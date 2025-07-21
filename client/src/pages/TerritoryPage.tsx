@@ -915,33 +915,25 @@ export default function TerritoryPage() {
     return [...new Set(xyzData.map(d => d.name))].sort();
   }, [xyzData]);
 
-  // Playback effect for auto-advancing timeline
+  // Playback effect for auto-advancing timeline (copied from LiveViewPage)
   useEffect(() => {
-    if (!isPlaying || filteredData.length === 0) return;
-    
-    const maxTick = Math.max(...filteredData.map(d => d.tick));
+    if (!isPlaying) return;
     
     const interval = setInterval(() => {
       setCurrentTick(prev => {
-        if (prev >= maxTick) {
+        if (prev >= uniqueTicks.length - 1) {
           setIsPlaying(false);
-          return 0; // Reset to beginning
+          return prev;
         }
-        return prev + Math.ceil(playbackSpeed * 64 / 10); // Advance by 6.4 ticks per frame at 1x (smooth 10fps)
+        return prev + 1;
       });
-    }, 100); // Update 10 times per second for smooth playback without flashing
-    
-    return () => clearInterval(interval);
-  }, [isPlaying, playbackSpeed, filteredData]);
+    }, 1000 / playbackSpeed);
 
-  // Playback control functions
+    return () => clearInterval(interval);
+  }, [isPlaying, playbackSpeed, uniqueTicks.length]);
+
+  // Playback control functions (copied from LiveViewPage)
   const togglePlayback = () => {
-    if (!isPlaying && filteredData.length > 0) {
-      const maxTick = Math.max(...filteredData.map(d => d.tick));
-      if (currentTick >= maxTick) {
-        setCurrentTick(0); // Restart from beginning if at end
-      }
-    }
     setIsPlaying(!isPlaying);
   };
 
@@ -1071,14 +1063,14 @@ export default function TerritoryPage() {
                 <Slider
                   value={[currentTick]}
                   onValueChange={([value]) => setCurrentTick(value)}
-                  min={Math.min(...uniqueTicks)}
-                  max={Math.max(...uniqueTicks)}
-                  step={64}
+                  min={0}
+                  max={Math.max(0, uniqueTicks.length - 1)}
+                  step={1}
                   className="w-full"
                   disabled={isPlaying}
                 />
                 <div className="text-xs text-muted-foreground mt-1">
-                  Tick: {currentTick} ({Math.max(...uniqueTicks)})
+                  Tick: {uniqueTicks[currentTick] || 0} ({uniqueTicks[uniqueTicks.length - 1] || 0})
                 </div>
               </div>
             </CardContent>
