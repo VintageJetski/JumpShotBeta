@@ -932,15 +932,7 @@ export default function TerritoryPage() {
     return () => clearInterval(interval);
   }, [isPlaying, playbackSpeed, uniqueTicks.length]);
 
-  // Playback control functions (copied from LiveViewPage)
-  const togglePlayback = () => {
-    setIsPlaying(!isPlaying);
-  };
 
-  const resetPlayback = () => {
-    setCurrentTick(0);
-    setIsPlaying(false);
-  };
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -975,40 +967,36 @@ export default function TerritoryPage() {
                 </Select>
               </div>
 
-              {/* Playback Controls */}
-              <div className="space-y-3">
-                <div className="flex gap-2">
-                  <Button 
-                    variant={isPlaying ? "secondary" : "default"}
-                    size="sm"
-                    onClick={togglePlayback}
-                    className="flex-1"
-                  >
-                    {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                  </Button>
-                  <Button 
-                    variant="outline"
-                    size="sm"
-                    onClick={resetPlayback}
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                  </Button>
-                </div>
-                
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Speed: {playbackSpeed}x</label>
-                  <Select value={playbackSpeed.toString()} onValueChange={(value) => setPlaybackSpeed(Number(value))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">1x (Realtime)</SelectItem>
-                      <SelectItem value="2">2x Speed</SelectItem>
-                      <SelectItem value="4">4x Speed</SelectItem>
-                      <SelectItem value="8">8x Speed</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+              {/* Playback Controls - copied exactly from LiveViewPage */}
+              <div className="flex gap-2">
+                <Button 
+                  variant={isPlaying ? "destructive" : "default"}
+                  size="sm"
+                  onClick={() => setIsPlaying(!isPlaying)}
+                  disabled={uniqueTicks.length === 0}
+                >
+                  {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setCurrentTick(0)}
+                  disabled={uniqueTicks.length === 0}
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </Button>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium mb-2 block">Speed: {playbackSpeed}x</label>
+                <Slider
+                  value={[playbackSpeed]}
+                  onValueChange={([value]) => setPlaybackSpeed(value)}
+                  min={0.5}
+                  max={8}
+                  step={0.5}
+                  className="w-full"
+                />
               </div>
 
               <div className="flex gap-2">
@@ -1070,7 +1058,7 @@ export default function TerritoryPage() {
                   disabled={isPlaying}
                 />
                 <div className="text-xs text-muted-foreground mt-1">
-                  Tick: {uniqueTicks[currentTick] || 0} ({uniqueTicks[uniqueTicks.length - 1] || 0})
+                  Tick: {uniqueTicks[currentTick] || 0} ({currentTick + 1}/{uniqueTicks.length})
                 </div>
               </div>
             </CardContent>
