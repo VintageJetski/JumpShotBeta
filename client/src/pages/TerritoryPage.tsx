@@ -915,6 +915,41 @@ export default function TerritoryPage() {
     return [...new Set(xyzData.map(d => d.name))].sort();
   }, [xyzData]);
 
+  // Playback effect for auto-advancing timeline
+  useEffect(() => {
+    if (!isPlaying || filteredData.length === 0) return;
+    
+    const maxTick = Math.max(...filteredData.map(d => d.tick));
+    
+    const interval = setInterval(() => {
+      setCurrentTick(prev => {
+        if (prev >= maxTick) {
+          setIsPlaying(false);
+          return 0; // Reset to beginning
+        }
+        return prev + (playbackSpeed * 64); // 64 ticks per second at 1x speed
+      });
+    }, 1000 / 64); // Update 64 times per second for smooth playback
+    
+    return () => clearInterval(interval);
+  }, [isPlaying, playbackSpeed, filteredData]);
+
+  // Playback control functions
+  const togglePlayback = () => {
+    if (!isPlaying && filteredData.length > 0) {
+      const maxTick = Math.max(...filteredData.map(d => d.tick));
+      if (currentTick >= maxTick) {
+        setCurrentTick(0); // Restart from beginning if at end
+      }
+    }
+    setIsPlaying(!isPlaying);
+  };
+
+  const resetPlayback = () => {
+    setCurrentTick(0);
+    setIsPlaying(false);
+  };
+
   return (
     <div className="container mx-auto p-6 space-y-6">
       {/* Header */}
@@ -946,6 +981,42 @@ export default function TerritoryPage() {
                     <SelectItem value="all">All Rounds</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+
+              {/* Playback Controls */}
+              <div className="space-y-3">
+                <div className="flex gap-2">
+                  <Button 
+                    variant={isPlaying ? "secondary" : "default"}
+                    size="sm"
+                    onClick={togglePlayback}
+                    className="flex-1"
+                  >
+                    {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    size="sm"
+                    onClick={resetPlayback}
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                  </Button>
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Speed: {playbackSpeed}x</label>
+                  <Select value={playbackSpeed.toString()} onValueChange={(value) => setPlaybackSpeed(Number(value))}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1">1x (Realtime)</SelectItem>
+                      <SelectItem value="2">2x Speed</SelectItem>
+                      <SelectItem value="4">4x Speed</SelectItem>
+                      <SelectItem value="8">8x Speed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               <div className="flex gap-2">
@@ -1000,13 +1071,14 @@ export default function TerritoryPage() {
                 <Slider
                   value={[currentTick]}
                   onValueChange={([value]) => setCurrentTick(value)}
-                  min={0}
-                  max={Math.max(0, uniqueTicks.length - 1)}
-                  step={1}
+                  min={Math.min(...uniqueTicks)}
+                  max={Math.max(...uniqueTicks)}
+                  step={64}
                   className="w-full"
+                  disabled={isPlaying}
                 />
                 <div className="text-xs text-muted-foreground mt-1">
-                  Tick: {uniqueTicks[currentTick] || 0}
+                  Tick: {currentTick} ({Math.max(...uniqueTicks)})
                 </div>
               </div>
             </CardContent>
