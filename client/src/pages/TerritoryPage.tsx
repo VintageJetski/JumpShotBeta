@@ -480,6 +480,8 @@ export default function TerritoryPage() {
       tacticalEvents: Array<{icon: string, color: string, description: string}>;
       strategicValue: number;
       actualKills: number;
+      killDetails: Array<{player: string, side: 't' | 'ct', tick: number}>;
+      roundPresence: {total: number, t: number, ct: number};
     }>();
 
     // Get authentic kill events for the round
@@ -533,6 +535,12 @@ export default function TerritoryPage() {
       const allRoundZoneData = filteredData.filter(point => {
         return isPlayerInZone(point.X, point.Y, zone);
       });
+
+      // Calculate round-wide presence for better analytics
+      const roundLivingPlayers = allRoundZoneData.filter(p => p.health > 0);
+      const roundTPresence = roundLivingPlayers.filter(p => p.side === 't').length;
+      const roundCtPresence = roundLivingPlayers.filter(p => p.side === 'ct').length;
+      const roundTotalPresence = roundLivingPlayers.length;
 
       // Get actual kill events in this zone
       const zoneKillEvents = killEvents.filter(kill => kill.zone === zoneName);
@@ -642,7 +650,17 @@ export default function TerritoryPage() {
         territoryControl,
         tacticalEvents,
         strategicValue: Math.min(strategicValue, 1.0),
-        actualKills: zoneKillEvents.length
+        actualKills: zoneKillEvents.length,
+        killDetails: zoneKillEvents.map(kill => ({
+          player: kill.player,
+          side: kill.side,
+          tick: kill.tick
+        })),
+        roundPresence: {
+          total: roundTotalPresence,
+          t: roundTPresence,
+          ct: roundCtPresence
+        }
       });
 
       // DEBUG: Log zone analytics with authentic kills and current tick context
@@ -994,44 +1012,7 @@ export default function TerritoryPage() {
             </CardContent>
           </Card>
 
-          {/* Simple Role-Based Territory Analysis */}
-          {(() => {
-            if (zoneAnalytics.size === 0) return null;
-            
-            // Find zones with player activity
-            const activeZones = Array.from(zoneAnalytics.entries())
-              .filter(([_, analytics]) => analytics.totalPresence > 0)
-              .sort((a, b) => b[1].totalPresence - a[1].totalPresence)
-              .slice(0, 3);
-            
-            if (activeZones.length === 0) return null;
-            
-            return (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">Territory Activity</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    {activeZones.map(([zoneName, analytics]) => (
-                      <div key={zoneName} className="flex justify-between items-center text-sm">
-                        <span className="font-medium">{zoneName.replace('_', ' ')}</span>
-                        <div className="flex gap-2 text-xs">
-                          <span className="text-red-400">T: {analytics.tPresence}</span>
-                          <span className="text-blue-400">CT: {analytics.ctPresence}</span>
-                          <span className={`${analytics.territoryControl === 'T' ? 'text-red-400' : 
-                                          analytics.territoryControl === 'CT' ? 'text-blue-400' : 
-                                          analytics.territoryControl === 'Contested' ? 'text-orange-400' : 'text-gray-400'}`}>
-                            ({analytics.territoryControl})
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })()}
+
         </div>
 
         {/* Sophisticated Zone Management (exact copy from original) */}
@@ -1135,13 +1116,23 @@ export default function TerritoryPage() {
                               <div className="font-bold text-red-400 text-lg">
                                 {analytics.actualKills}
                               </div>
+                              {analytics.killDetails.length > 0 && (
+                                <div className="text-xs text-slate-300 mt-1">
+                                  {analytics.killDetails.map((kill, idx) => (
+                                    <span key={idx} className={`${kill.side === 't' ? 'text-red-300' : 'text-blue-300'}`}>
+                                      {kill.player}
+                                      {idx < analytics.killDetails.length - 1 ? ', ' : ''}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </div>
                           </div>
 
                           <div className="flex justify-between items-center text-sm pt-2 border-t border-slate-700">
-                            <div className="text-red-400">T: {analytics.tPresence}</div>
-                            <div className="text-blue-400">CT: {analytics.ctPresence}</div>
-                            <div className="text-slate-400">Total: {analytics.totalPresence}</div>
+                            <div className="text-red-400">T: {analytics.roundPresence.t}</div>
+                            <div className="text-blue-400">CT: {analytics.roundPresence.ct}</div>
+                            <div className="text-slate-400">Total: {analytics.roundPresence.total}</div>
                           </div>
                           
                           <Progress 
