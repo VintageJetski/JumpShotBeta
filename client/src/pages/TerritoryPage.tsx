@@ -1130,9 +1130,9 @@ export default function TerritoryPage() {
                           </div>
 
                           <div className="flex justify-between items-center text-sm pt-2 border-t border-slate-700">
-                            <div className="text-red-400">T: {analytics.roundPresence.t}</div>
-                            <div className="text-blue-400">CT: {analytics.roundPresence.ct}</div>
-                            <div className="text-slate-400">Total: {analytics.roundPresence.total}</div>
+                            <div className="text-red-400">T: {Math.round(analytics.roundPresence.t / 64)}s</div>
+                            <div className="text-blue-400">CT: {Math.round(analytics.roundPresence.ct / 64)}s</div>
+                            <div className="text-slate-400">Total: {Math.round(analytics.roundPresence.total / 64)}s</div>
                           </div>
                           
                           <Progress 
