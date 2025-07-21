@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Shield, Zap, Activity, Users } from 'lucide-react';
+import { Shield, Zap, Activity, Users, MapPin } from 'lucide-react';
 
 // Import map assets
 import infernoRadarPath from '@assets/CS2_inferno_radar_1749672397531.webp';
@@ -38,31 +38,53 @@ interface PlayerData {
   piv: number;
 }
 
-// Accurate CS2 de_inferno map coordinate mapping
-const INFERNO_MAP_CONFIG = {
-  bounds: { 
-    minX: -1675.62, maxX: 2644.97,
-    minY: -755.62, maxY: 3452.23
-  }
+// Zone interface matching our manual zone mapping system
+interface Zone {
+  name: string;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  strategicValue: number;
+}
+
+// CS2 coordinate transformation (using same system as Territory Control)
+const CS2_MAP_BOUNDS = {
+  minX: -2100, maxX: 2850,
+  minY: -1250, maxY: 3600
 };
 
-// Convert CS2 coordinates to map percentage with proper scaling
-function coordToMapPercent(x: number, y: number): { x: number, y: number } {
-  const { bounds } = INFERNO_MAP_CONFIG;
+function transformCS2Coordinates(x: number, y: number): { x: number, y: number } {
+  const mapX = ((x - CS2_MAP_BOUNDS.minX) / (CS2_MAP_BOUNDS.maxX - CS2_MAP_BOUNDS.minX)) * 100;
+  const mapY = ((y - CS2_MAP_BOUNDS.minY) / (CS2_MAP_BOUNDS.maxY - CS2_MAP_BOUNDS.minY)) * 100;
   
-  // Apply padding to ensure all coordinates fit within the visible map area
-  const padding = 0.1; // 10% padding
-  const width = bounds.maxX - bounds.minX;
-  const height = bounds.maxY - bounds.minY;
-  
-  const mapX = ((x - bounds.minX) / width) * (1 - 2 * padding) + padding;
-  const mapY = ((y - bounds.minY) / height) * (1 - 2 * padding) + padding;
-  
-  // Invert Y coordinate for proper map orientation
   return { 
-    x: Math.max(0, Math.min(100, mapX * 100)), 
-    y: Math.max(0, Math.min(100, (1 - mapY) * 100)) 
+    x: Math.max(0, Math.min(100, mapX)), 
+    y: Math.max(0, Math.min(100, 100 - mapY))
   };
+}
+
+// Load manual zones from localStorage
+function loadManualZones(): Zone[] {
+  try {
+    const storedZones = localStorage.getItem('manualZones');
+    if (storedZones) {
+      return JSON.parse(storedZones);
+    }
+  } catch (error) {
+    console.warn('Failed to load manual zones from localStorage:', error);
+  }
+  return [];
+}
+
+// Check if a point is within a zone
+function isPointInZone(x: number, y: number, zone: Zone): boolean {
+  return x >= zone.minX && x <= zone.maxX && y >= zone.minY && y <= zone.maxY;
+}
+
+// Find which zone a player is in
+function findPlayerZone(x: number, y: number, zones: Zone[]): Zone | null {
+  return zones.find(zone => isPointInZone(x, y, zone)) || null;
 }
 
 export default function TacticalInsightsPage() {
@@ -82,6 +104,12 @@ export default function TacticalInsightsPage() {
   const [selectedTeam, setSelectedTeam] = useState('all');
   const [currentTick, setCurrentTick] = useState(0);
   const [insightType, setInsightType] = useState('positioning');
+  const [showZones, setShowZones] = useState(true);
+
+  // Load manual zones
+  const manualZones = useMemo(() => {
+    return loadManualZones();
+  }, []);
 
   // Filtered data based on current selections
   const filteredData = useMemo(() => {
@@ -103,7 +131,8 @@ export default function TacticalInsightsPage() {
 
   // Get unique ticks for timeline
   const uniqueTicks = useMemo(() => {
-    const ticks = [...new Set(filteredData.map(d => d.tick))].sort((a, b) => a - b);
+    const tickSet = new Set(filteredData.map(d => d.tick));
+    const ticks = Array.from(tickSet).sort((a, b) => a - b);
     return ticks;
   }, [filteredData]);
 
@@ -114,49 +143,53 @@ export default function TacticalInsightsPage() {
     return filteredData.filter(d => d.tick === targetTick);
   }, [filteredData, currentTick, uniqueTicks]);
 
-  // Tactical insights calculations
+  // Enhanced tactical insights with zone analysis
   const tacticalInsights = useMemo(() => {
     const insights = {
-      teamPositioning: new Map<string, number>(),
-      playerPerformance: new Map<string, {health: number, piv: number}>(),
-      tacticalFlow: [],
-      keyMoments: []
+      zoneControl: new Map<string, {t: number, ct: number}>(),
+      playerZones: new Map<string, {zone: string | null, role: string}>(),
+      roleEffectiveness: new Map<string, number>(),
+      strategicPositioning: new Map<string, number>()
     };
 
-    // Team positioning analysis
-    const teamPositions = filteredData.reduce((acc, point) => {
-      const key = `${point.side}_${Math.floor(point.tick / 1000)}`;
-      if (!acc[key]) acc[key] = [];
-      acc[key].push({ x: point.X, y: point.Y });
-      return acc;
-    }, {} as Record<string, Array<{x: number, y: number}>>);
-
-    // Calculate team spread for each time segment
-    Object.entries(teamPositions).forEach(([key, positions]) => {
-      const [side, timeSegment] = key.split('_');
-      const avgX = positions.reduce((sum, p) => sum + p.x, 0) / positions.length;
-      const avgY = positions.reduce((sum, p) => sum + p.y, 0) / positions.length;
-      const spread = Math.sqrt(positions.reduce((sum, p) => 
-        sum + Math.pow(p.x - avgX, 2) + Math.pow(p.y - avgY, 2), 0) / positions.length);
+    // Zone control analysis
+    currentTickData.forEach(point => {
+      const playerZone = findPlayerZone(point.X, point.Y, manualZones);
+      const zoneName = playerZone?.name || 'Unknown';
       
-      insights.teamPositioning.set(key, spread);
-    });
+      if (!insights.zoneControl.has(zoneName)) {
+        insights.zoneControl.set(zoneName, {t: 0, ct: 0});
+      }
+      
+      const control = insights.zoneControl.get(zoneName)!;
+      if (point.side === 't') control.t += 1;
+      else control.ct += 1;
 
-    // Player performance analysis
-    filteredData.forEach(point => {
+      // Player zone tracking with roles
       const playerData = playersData.find(p => p.name === point.name);
       if (playerData) {
-        insights.playerPerformance.set(point.name, {
-          health: point.health,
-          piv: playerData.piv
+        insights.playerZones.set(point.name, {
+          zone: zoneName,
+          role: playerData.role
         });
+
+        // Strategic positioning score based on zone value
+        const strategicScore = playerZone ? playerZone.strategicValue : 0.1;
+        insights.strategicPositioning.set(point.name, strategicScore);
       }
     });
 
-    return insights;
-  }, [filteredData, playersData]);
+    // Role effectiveness in current positioning
+    insights.playerZones.forEach((data, playerName) => {
+      const zone = manualZones.find(z => z.name === data.zone);
+      const effectivenessScore = zone ? zone.strategicValue * 100 : 10;
+      insights.roleEffectiveness.set(playerName, effectivenessScore);
+    });
 
-  // Canvas rendering
+    return insights;
+  }, [currentTickData, manualZones, playersData]);
+
+  // Enhanced canvas rendering with zones and roles
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -172,81 +205,120 @@ export default function TacticalInsightsPage() {
     img.onload = () => {
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       
+      // Draw manual zones if enabled
+      if (showZones && manualZones.length > 0) {
+        manualZones.forEach(zone => {
+          const topLeft = transformCS2Coordinates(zone.minX, zone.maxY);
+          const bottomRight = transformCS2Coordinates(zone.maxX, zone.minY);
+          
+          const x = (topLeft.x / 100) * canvas.width;
+          const y = (topLeft.y / 100) * canvas.height;
+          const width = ((bottomRight.x - topLeft.x) / 100) * canvas.width;
+          const height = ((bottomRight.y - topLeft.y) / 100) * canvas.height;
+
+          // Zone background with strategic value opacity
+          ctx.fillStyle = `rgba(255, 255, 255, ${zone.strategicValue * 0.1})`;
+          ctx.fillRect(x, y, width, height);
+
+          // Zone border
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.strokeRect(x, y, width, height);
+          ctx.setLineDash([]);
+
+          // Zone label
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '10px Arial';
+          ctx.textAlign = 'left';
+          ctx.fillText(zone.name, x + 2, y + 12);
+        });
+      }
+      
       // Draw tactical insights based on selected type
       if (insightType === 'positioning') {
-        // Draw team positioning analysis
+        // Draw players with zone and role information
         currentTickData.forEach(point => {
-          const pos = coordToMapPercent(point.X, point.Y);
+          const pos = transformCS2Coordinates(point.X, point.Y);
           const x = (pos.x / 100) * canvas.width;
           const y = (pos.y / 100) * canvas.height;
 
-          // Player dot with tactical importance
+          // Player data and zone
           const playerData = playersData.find(p => p.name === point.name);
-          const importance = playerData ? playerData.piv : 0.1;
-          const radius = 4 + (importance * 8);
+          const playerZone = findPlayerZone(point.X, point.Y, manualZones);
+          
+          // Player dot size based on strategic positioning
+          const strategicScore = tacticalInsights.strategicPositioning.get(point.name) || 0.1;
+          const radius = 6 + (strategicScore * 8);
 
+          // Draw player dot
           ctx.beginPath();
           ctx.arc(x, y, radius, 0, 2 * Math.PI);
           ctx.fillStyle = point.side === 't' ? '#dc2626' : '#2563eb';
-          ctx.globalAlpha = 0.7 + (importance * 0.3);
+          ctx.globalAlpha = 0.8;
           ctx.fill();
           ctx.globalAlpha = 1;
           ctx.strokeStyle = 'white';
           ctx.lineWidth = 2;
           ctx.stroke();
 
-          // PIV indicator
-          if (playerData && playerData.piv > 0.15) {
-            ctx.fillStyle = '#fbbf24';
-            ctx.font = 'bold 12px Arial';
+          // Role and zone indicator
+          if (playerData) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px Arial';
             ctx.textAlign = 'center';
-            ctx.fillText('★', x, y - radius - 5);
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 3;
+            
+            // Player name and role
+            const roleText = `${point.name} (${point.side.toUpperCase()}-${playerData.role})`;
+            ctx.strokeText(roleText, x, y - radius - 15);
+            ctx.fillText(roleText, x, y - radius - 15);
+            
+            // Zone name if in a zone
+            if (playerZone) {
+              ctx.font = '8px Arial';
+              ctx.strokeText(playerZone.name, x, y - radius - 3);
+              ctx.fillText(playerZone.name, x, y - radius - 3);
+            }
           }
+
+          // Health indicator
+          ctx.fillStyle = point.health > 50 ? '#10b981' : point.health > 25 ? '#f59e0b' : '#ef4444';
+          ctx.fillRect(x - 8, y + radius + 2, 16, 3);
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(x - 8, y + radius + 2, 16 * (point.health / 100), 3);
         });
       } else if (insightType === 'movement') {
-        // Draw movement patterns
-        const playerPaths = new Map<string, Array<{x: number, y: number}>>();
-        
-        filteredData.forEach(point => {
-          if (!playerPaths.has(point.name)) {
-            playerPaths.set(point.name, []);
-          }
-          const pos = coordToMapPercent(point.X, point.Y);
-          playerPaths.get(point.name)!.push({
-            x: (pos.x / 100) * canvas.width,
-            y: (pos.y / 100) * canvas.height
-          });
-        });
+        // Enhanced movement analysis (placeholder for heatmap integration)
+        currentTickData.forEach(point => {
+          const pos = transformCS2Coordinates(point.X, point.Y);
+          const x = (pos.x / 100) * canvas.width;
+          const y = (pos.y / 100) * canvas.height;
 
-        // Draw paths
-        playerPaths.forEach((path, playerName) => {
-          if (path.length < 2) return;
-          
-          const point = currentTickData.find(p => p.name === playerName);
-          if (!point) return;
-
-          ctx.strokeStyle = point.side === 't' ? '#dc2626' : '#2563eb';
-          ctx.lineWidth = 2;
-          ctx.globalAlpha = 0.6;
+          // Draw basic movement indicator for now
           ctx.beginPath();
-          ctx.moveTo(path[0].x, path[0].y);
-          for (let i = 1; i < path.length; i++) {
-            ctx.lineTo(path[i].x, path[i].y);
-          }
-          ctx.stroke();
-          ctx.globalAlpha = 1;
+          ctx.arc(x, y, 4, 0, 2 * Math.PI);
+          ctx.fillStyle = point.side === 't' ? '#dc262680' : '#2563eb80';
+          ctx.fill();
+          
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '8px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText(point.name, x, y - 8);
         });
+        
+        // Note: Full heatmap integration will come in Phase 2
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '12px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('Movement Patterns - Heatmap Integration Coming Soon', canvas.width / 2, 30);
       }
     };
     img.src = infernoRadarPath;
-  }, [currentTickData, playersData, insightType, filteredData]);
+  }, [currentTickData, playersData, insightType, manualZones, showZones, tacticalInsights]);
 
-  // Get top performers
-  const topPerformers = useMemo(() => {
-    return Array.from(tacticalInsights.playerPerformance.entries())
-      .sort((a, b) => b[1].piv - a[1].piv)
-      .slice(0, 5);
-  }, [tacticalInsights]);
+
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -308,6 +380,19 @@ export default function TacticalInsightsPage() {
                 </Select>
               </div>
 
+              <div className="flex items-center space-x-2">
+                <input 
+                  type="checkbox" 
+                  id="showZones" 
+                  checked={showZones}
+                  onChange={(e) => setShowZones(e.target.checked)}
+                  className="rounded border-gray-300"
+                />
+                <label htmlFor="showZones" className="text-sm font-medium">
+                  Show Manual Zones
+                </label>
+              </div>
+
               <div>
                 <label className="text-sm font-medium mb-2 block">Timeline</label>
                 <Slider
@@ -325,46 +410,94 @@ export default function TacticalInsightsPage() {
             </CardContent>
           </Card>
 
-          {/* Top Performers */}
+          {/* Zone Control */}
           <Card>
             <CardHeader>
-              <CardTitle>Top Performers</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <MapPin className="w-4 h-4" />
+                Zone Control
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                {topPerformers.map(([playerName, stats], index) => (
-                  <div key={playerName} className="space-y-1">
-                    <div className="flex justify-between text-sm">
-                      <span className="font-medium">#{index + 1} {playerName}</span>
-                      <Badge variant="secondary">
-                        PIV: {(stats.piv * 100).toFixed(1)}
-                      </Badge>
+              <div className="space-y-2">
+                {Array.from(tacticalInsights.zoneControl.entries())
+                  .filter(([zone]) => zone !== 'Unknown')
+                  .sort((a, b) => (b[1].t + b[1].ct) - (a[1].t + a[1].ct))
+                  .slice(0, 5)
+                  .map(([zoneName, control]) => (
+                    <div key={zoneName} className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span className="font-medium">{zoneName}</span>
+                        <div className="flex gap-1">
+                          <Badge variant="destructive" className="text-xs px-1 py-0">
+                            T:{control.t}
+                          </Badge>
+                          <Badge variant="default" className="text-xs px-1 py-0">
+                            CT:{control.ct}
+                          </Badge>
+                        </div>
+                      </div>
                     </div>
-                    <Progress value={stats.piv * 100} className="h-2" />
+                  ))}
+                {manualZones.length === 0 && (
+                  <div className="text-xs text-muted-foreground">
+                    No manual zones loaded
                   </div>
-                ))}
+                )}
               </div>
             </CardContent>
           </Card>
 
-          {/* Tactical Metrics */}
+          {/* Role Analysis */}
           <Card>
             <CardHeader>
-              <CardTitle>Tactical Metrics</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="w-4 h-4" />
+                Role Analysis
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {Array.from(tacticalInsights.playerZones.entries())
+                  .slice(0, 6)
+                  .map(([playerName, data]) => (
+                    <div key={playerName} className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span className="font-medium">{playerName}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {data.role}
+                        </Badge>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Zone: {data.zone || 'Outside zones'}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Strategic Metrics */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="w-4 h-4" />
+                Strategic Metrics
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
                 <div className="flex justify-between text-sm">
-                  <span>Active Players:</span>
-                  <Badge variant="secondary">{currentTickData.length}</Badge>
+                  <span>Players in Zones:</span>
+                  <Badge variant="secondary">
+                    {Array.from(tacticalInsights.playerZones.values())
+                      .filter(p => p.zone && p.zone !== 'Unknown').length}
+                  </Badge>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span>High PIV Players:</span>
+                  <span>Controlled Zones:</span>
                   <Badge variant="default">
-                    {currentTickData.filter(p => {
-                      const playerData = playersData.find(pd => pd.name === p.name);
-                      return playerData && playerData.piv > 0.15;
-                    }).length}
+                    {tacticalInsights.zoneControl.size - (tacticalInsights.zoneControl.has('Unknown') ? 1 : 0)}
                   </Badge>
                 </div>
                 <div className="flex justify-between text-sm">
@@ -389,8 +522,8 @@ export default function TacticalInsightsPage() {
               </CardTitle>
               <CardDescription>
                 {insightType === 'positioning' ? 
-                  'PIV-weighted player positions with tactical importance indicators' :
-                  'Movement patterns and flow analysis of player positioning'
+                  'Zone-based tactical positioning with role identification and strategic value analysis' :
+                  'Movement patterns and flow analysis (Heatmap integration coming in Phase 2)'
                 }
               </CardDescription>
             </CardHeader>
