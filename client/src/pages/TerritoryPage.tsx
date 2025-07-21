@@ -927,9 +927,9 @@ export default function TerritoryPage() {
           setIsPlaying(false);
           return 0; // Reset to beginning
         }
-        return prev + (playbackSpeed * 64); // 64 ticks per second at 1x speed
+        return prev + Math.ceil(playbackSpeed * 64 / 10); // Advance by 6.4 ticks per frame at 1x (smooth 10fps)
       });
-    }, 1000 / 64); // Update 64 times per second for smooth playback
+    }, 100); // Update 10 times per second for smooth playback without flashing
     
     return () => clearInterval(interval);
   }, [isPlaying, playbackSpeed, filteredData]);
