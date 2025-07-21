@@ -64,27 +64,23 @@ function transformCS2Coordinates(x: number, y: number): { x: number, y: number }
   };
 }
 
-// Load manual zones from localStorage (same key as Territory Control)
-function loadManualZones(): Zone[] {
+// Load manual zones from localStorage (using correct Territory Control format)
+function loadManualZones(): Array<{name: string, canvasRect: {x: number, y: number, w: number, h: number}, strategicValue: number}> {
   try {
     const stored = localStorage.getItem('infernoZoneMapping');
     if (stored) {
       const zonesObject = JSON.parse(stored);
-      // Convert from Territory Control format to Zone format
-      const zones: Zone[] = [];
+      // Keep zones in original canvas format for proper detection
+      const zones: Array<{name: string, canvasRect: {x: number, y: number, w: number, h: number}, strategicValue: number}> = [];
       Object.entries(zonesObject).forEach(([name, rect]: [string, any]) => {
-        // Convert canvas coordinates to CS2 coordinates for zone detection
-        const minX = ((rect.x / 800) * 100 - 8) / 84 * (2850 - (-2100)) + (-2100);
-        const maxX = (((rect.x + rect.w) / 800) * 100 - 8) / 84 * (2850 - (-2100)) + (-2100);
-        const minY = (((100 - (rect.y / 600) * 100) - 8) / 84) * (3600 - (-1250)) + (-1250);
-        const maxY = (((100 - ((rect.y + rect.h) / 600) * 100) - 8) / 84) * (3600 - (-1250)) + (-1250);
-        
         zones.push({
           name,
-          minX: Math.min(minX, maxX),
-          maxX: Math.max(minX, maxX),
-          minY: Math.min(minY, maxY),
-          maxY: Math.max(minY, maxY),
+          canvasRect: {
+            x: rect.x,
+            y: rect.y, 
+            w: rect.w,
+            h: rect.h
+          },
           strategicValue: getStrategicValue(name)
         });
       });
@@ -114,33 +110,59 @@ function getStrategicValue(zoneName: string): number {
   return 0.50;
 }
 
-// Check if a point is within a zone
-function isPointInZone(x: number, y: number, zone: Zone): boolean {
-  return x >= zone.minX && x <= zone.maxX && y >= zone.minY && y <= zone.maxY;
+// Convert CS2 coordinates to map percentage (IDENTICAL to Territory Control)
+function coordToMapPercent(x: number, y: number): { x: number, y: number } {
+  // Use same bounds as Territory Control for consistency
+  const bounds = { minX: -2100, maxX: 2850, minY: -1250, maxY: 3600 };
+  
+  // Apply padding to ensure all coordinates fit within the visible map area
+  const padding = 0.08; // 8% padding - matches Territory Control
+  const width = bounds.maxX - bounds.minX;
+  const height = bounds.maxY - bounds.minY;
+  
+  const mapX = ((x - bounds.minX) / width) * (1 - 2 * padding) + padding;
+  const mapY = ((y - bounds.minY) / height) * (1 - 2 * padding) + padding;
+  
+  // Return with proper Y-axis inversion for map orientation
+  return { 
+    x: Math.max(0, Math.min(100, mapX * 100)), 
+    y: Math.max(0, Math.min(100, 100 - mapY))
+  };
 }
 
-// Find which zone a player is in
-function findPlayerZone(x: number, y: number, zones: Zone[]): Zone | null {
-  return zones.find(zone => isPointInZone(x, y, zone)) || null;
+
+
+// Check if a CS2 coordinate point is within a canvas-based zone (IDENTICAL to Territory Control)
+function isPlayerInCanvasZone(playerX: number, playerY: number, canvasRect: {x: number, y: number, w: number, h: number}): boolean {
+  // Convert player CS2 coordinates to canvas coordinates
+  const pos = coordToMapPercent(playerX, playerY);
+  const canvasX = (pos.x / 100) * 800; // Canvas width = 800
+  const canvasY = (pos.y / 100) * 600; // Canvas height = 600
+  
+  return canvasX >= canvasRect.x && 
+         canvasX <= canvasRect.x + canvasRect.w &&
+         canvasY >= canvasRect.y && 
+         canvasY <= canvasRect.y + canvasRect.h;
 }
 
-// Get side-specific role based on current team
-function getSideSpecificRole(generalRole: string, side: 't' | 'ct'): string {
-  if (side === 't') {
-    // T-side roles: IGL, AWP, Spacetaker, Lurker, Support
-    switch (generalRole.toLowerCase()) {
-      case 'anchor': return 'Support'; // CT anchors become T supports
-      case 'rotator': return 'Spacetaker'; // CT rotators become T spacetakers  
-      default: return generalRole; // IGL, AWP, Spacetaker, Lurker, Support stay same
-    }
-  } else {
-    // CT-side roles: IGL, AWP, Anchor, Rotator, Support
-    switch (generalRole.toLowerCase()) {
-      case 'spacetaker': return 'Rotator'; // T spacetakers become CT rotators
-      case 'lurker': return 'Anchor'; // T lurkers become CT anchors
-      default: return generalRole; // IGL, AWP, Anchor, Rotator, Support stay same
-    }
+// Find which zone a player is in using canvas coordinate system
+function findPlayerZone(x: number, y: number, zones: Array<{name: string, canvasRect: {x: number, y: number, w: number, h: number}, strategicValue: number}>): {name: string, canvasRect: {x: number, y: number, w: number, h: number}, strategicValue: number} | null {
+  return zones.find(zone => isPlayerInCanvasZone(x, y, zone.canvasRect)) || null;
+}
+
+// Format authentic role for display (preserves authentic roles from CSV)
+function formatRoleForDisplay(authenticRole: string, side: 't' | 'ct'): string {
+  // Use authentic role from CSV data - no conversion needed
+  // Just add side context for multi-role players like Karrigan
+  const role = authenticRole.trim();
+  
+  // Handle multi-role players (e.g., "IGL + Spacetaker")
+  if (role.includes('+')) {
+    return role; // Keep multi-roles exactly as defined
   }
+  
+  // Return authentic single role from CSV
+  return role;
 }
 
 export default function TacticalInsightsPage() {
@@ -224,11 +246,11 @@ export default function TacticalInsightsPage() {
       // Player zone tracking with side-specific roles
       const playerData = playersData.find(p => p.name === point.name);
       if (playerData) {
-        // Assign roles based on current side (T-side vs CT-side)
-        const sideSpecificRole = getSideSpecificRole(playerData.role, point.side);
+        // Use authentic role from CSV data
+        const formattedRole = formatRoleForDisplay(playerData.role, point.side);
         insights.playerZones.set(point.name, {
           zone: zoneName,
-          role: sideSpecificRole
+          role: formattedRole
         });
 
         // Strategic positioning score based on zone value
@@ -263,33 +285,27 @@ export default function TacticalInsightsPage() {
     img.onload = () => {
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       
-      // Draw manual zones if enabled
+      // Draw manual zones if enabled (using canvas coordinates directly)
       if (showZones && manualZones.length > 0) {
         manualZones.forEach(zone => {
-          const topLeft = transformCS2Coordinates(zone.minX, zone.maxY);
-          const bottomRight = transformCS2Coordinates(zone.maxX, zone.minY);
+          const rect = zone.canvasRect;
           
-          const x = (topLeft.x / 100) * canvas.width;
-          const y = (topLeft.y / 100) * canvas.height;
-          const width = ((bottomRight.x - topLeft.x) / 100) * canvas.width;
-          const height = ((bottomRight.y - topLeft.y) / 100) * canvas.height;
-
           // Zone background with strategic value opacity
           ctx.fillStyle = `rgba(255, 255, 255, ${zone.strategicValue * 0.1})`;
-          ctx.fillRect(x, y, width, height);
+          ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
 
           // Zone border
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 1;
           ctx.setLineDash([3, 3]);
-          ctx.strokeRect(x, y, width, height);
+          ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
           ctx.setLineDash([]);
 
           // Zone label
           ctx.fillStyle = '#ffffff';
           ctx.font = '10px Arial';
           ctx.textAlign = 'left';
-          ctx.fillText(zone.name, x + 2, y + 12);
+          ctx.fillText(zone.name, rect.x + 2, rect.y + 12);
         });
       }
       
