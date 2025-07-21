@@ -928,9 +928,9 @@ export default function TerritoryPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Controls Panel */}
+        {/* Controls Panel - Fixed Position */}
         <div className="space-y-4">
-          <Card>
+          <Card className="sticky top-6 z-10">
             <CardHeader>
               <CardTitle>Zone Mapping Controls</CardTitle>
             </CardHeader>
