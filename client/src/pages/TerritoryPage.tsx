@@ -909,77 +909,6 @@ export default function TerritoryPage() {
         </p>
       </div>
 
-      {/* Zone Analysis - Full Width Above Map */}
-      {zoneAnalytics.size > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Activity className="w-5 h-5" />
-              Zone Analysis
-            </CardTitle>
-            <CardDescription>
-              Territory control and contest intensity by zone
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {Array.from(zoneAnalytics.entries())
-                .filter(([_, analytics]) => analytics.contestIntensity > 0.05 || analytics.actualKills > 0 || analytics.totalPresence > 5)
-                .sort((a, b) => b[1].contestIntensity - a[1].contestIntensity)
-                .slice(0, 8)
-                .map(([zoneName, analytics]) => (
-                <Card key={zoneName} className="bg-slate-800/50 border-slate-700">
-                  <CardContent className="p-4">
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-start">
-                        <h4 className="font-semibold text-white text-base">{zoneName.replace('_', ' ')}</h4>
-                        <Badge 
-                          className="ml-2 text-xs"
-                          variant={
-                            analytics.territoryControl === 'T' ? 'destructive' :
-                            analytics.territoryControl === 'CT' ? 'default' :
-                            analytics.territoryControl === 'Contested' ? 'secondary' : 'outline'
-                          }
-                        >
-                          {analytics.territoryControl}
-                        </Badge>
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <div>
-                          <div className="text-slate-400 text-sm mb-1">Contest Intensity</div>
-                          <div className="font-bold text-orange-400 text-lg">
-                            {(analytics.contestIntensity * 100).toFixed(0)}%
-                          </div>
-                        </div>
-                        
-                        <div>
-                          <div className="text-slate-400 text-sm mb-1">Kills</div>
-                          <div className="font-bold text-red-400 text-lg">
-                            {analytics.actualKills}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex justify-between items-center text-sm pt-2 border-t border-slate-700">
-                        <div className="text-red-400">T: {analytics.tPresence}</div>
-                        <div className="text-blue-400">CT: {analytics.ctPresence}</div>
-                        <div className="text-slate-400">Total: {analytics.totalPresence}</div>
-                      </div>
-                      
-                      <Progress 
-                        value={analytics.contestIntensity * 100} 
-                        className="h-2 mt-2"
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Controls Panel */}
         <div className="space-y-4">
@@ -1155,8 +1084,80 @@ export default function TerritoryPage() {
           </div>
         )}
 
-        {/* Main Canvas */}
-        <div className="lg:col-span-3">
+        {/* Zone Analysis and Map Column */}
+        <div className="lg:col-span-3 space-y-6">
+          {/* Zone Analysis - Above Map */}
+          {zoneAnalytics.size > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Activity className="w-5 h-5" />
+                  Zone Analysis
+                </CardTitle>
+                <CardDescription>
+                  Territory control and contest intensity by zone
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {Array.from(zoneAnalytics.entries())
+                    .filter(([_, analytics]) => analytics.contestIntensity > 0.05 || analytics.actualKills > 0 || analytics.totalPresence > 5)
+                    .sort((a, b) => b[1].contestIntensity - a[1].contestIntensity)
+                    .slice(0, 6)
+                    .map(([zoneName, analytics]) => (
+                    <Card key={zoneName} className="bg-slate-800/50 border-slate-700">
+                      <CardContent className="p-4">
+                        <div className="space-y-3">
+                          <div className="flex justify-between items-start">
+                            <h4 className="font-semibold text-white text-base">{zoneName.replace('_', ' ')}</h4>
+                            <Badge 
+                              className="ml-2 text-xs"
+                              variant={
+                                analytics.territoryControl === 'T' ? 'destructive' :
+                                analytics.territoryControl === 'CT' ? 'default' :
+                                analytics.territoryControl === 'Contested' ? 'secondary' : 'outline'
+                              }
+                            >
+                              {analytics.territoryControl}
+                            </Badge>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <div>
+                              <div className="text-slate-400 text-sm mb-1">Contest Intensity</div>
+                              <div className="font-bold text-orange-400 text-lg">
+                                {(analytics.contestIntensity * 100).toFixed(0)}%
+                              </div>
+                            </div>
+                            
+                            <div>
+                              <div className="text-slate-400 text-sm mb-1">Kills</div>
+                              <div className="font-bold text-red-400 text-lg">
+                                {analytics.actualKills}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex justify-between items-center text-sm pt-2 border-t border-slate-700">
+                            <div className="text-red-400">T: {analytics.tPresence}</div>
+                            <div className="text-blue-400">CT: {analytics.ctPresence}</div>
+                            <div className="text-slate-400">Total: {analytics.totalPresence}</div>
+                          </div>
+                          
+                          <Progress 
+                            value={analytics.contestIntensity * 100} 
+                            className="h-2 mt-2"
+                          />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Main Canvas */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
