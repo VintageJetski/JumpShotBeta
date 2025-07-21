@@ -64,17 +64,54 @@ function transformCS2Coordinates(x: number, y: number): { x: number, y: number }
   };
 }
 
-// Load manual zones from localStorage
+// Load manual zones from localStorage (same key as Territory Control)
 function loadManualZones(): Zone[] {
   try {
-    const storedZones = localStorage.getItem('manualZones');
-    if (storedZones) {
-      return JSON.parse(storedZones);
+    const stored = localStorage.getItem('infernoZoneMapping');
+    if (stored) {
+      const zonesObject = JSON.parse(stored);
+      // Convert from Territory Control format to Zone format
+      const zones: Zone[] = [];
+      Object.entries(zonesObject).forEach(([name, rect]: [string, any]) => {
+        // Convert canvas coordinates to CS2 coordinates for zone detection
+        const minX = ((rect.x / 800) * 100 - 8) / 84 * (2850 - (-2100)) + (-2100);
+        const maxX = (((rect.x + rect.w) / 800) * 100 - 8) / 84 * (2850 - (-2100)) + (-2100);
+        const minY = (((100 - (rect.y / 600) * 100) - 8) / 84) * (3600 - (-1250)) + (-1250);
+        const maxY = (((100 - ((rect.y + rect.h) / 600) * 100) - 8) / 84) * (3600 - (-1250)) + (-1250);
+        
+        zones.push({
+          name,
+          minX: Math.min(minX, maxX),
+          maxX: Math.max(minX, maxX),
+          minY: Math.min(minY, maxY),
+          maxY: Math.max(minY, maxY),
+          strategicValue: getStrategicValue(name)
+        });
+      });
+      console.log('✅ LOADED MANUAL ZONES:', zones.length, 'zones');
+      return zones;
     }
   } catch (error) {
     console.warn('Failed to load manual zones from localStorage:', error);
   }
   return [];
+}
+
+// Assign strategic values based on zone names
+function getStrategicValue(zoneName: string): number {
+  const name = zoneName.toLowerCase();
+  // Major chokepoints = 95%
+  if (name.includes('banana') || name.includes('apartments') || name.includes('middle')) return 0.95;
+  // Bomb sites = 70%  
+  if (name.includes('site') || name.includes('a_') || name.includes('b_')) return 0.70;
+  // Key angles = 70%
+  if (name.includes('long') || name.includes('short') || name.includes('pit')) return 0.70;
+  // Support positions = 60%
+  if (name.includes('boiler') || name.includes('graveyard') || name.includes('speedway')) return 0.60;
+  // Spawns = 0% (no tactical value mid-round)
+  if (name.includes('spawn')) return 0.00;
+  // Default medium value
+  return 0.50;
 }
 
 // Check if a point is within a zone
@@ -85,6 +122,25 @@ function isPointInZone(x: number, y: number, zone: Zone): boolean {
 // Find which zone a player is in
 function findPlayerZone(x: number, y: number, zones: Zone[]): Zone | null {
   return zones.find(zone => isPointInZone(x, y, zone)) || null;
+}
+
+// Get side-specific role based on current team
+function getSideSpecificRole(generalRole: string, side: 't' | 'ct'): string {
+  if (side === 't') {
+    // T-side roles: IGL, AWP, Spacetaker, Lurker, Support
+    switch (generalRole.toLowerCase()) {
+      case 'anchor': return 'Support'; // CT anchors become T supports
+      case 'rotator': return 'Spacetaker'; // CT rotators become T spacetakers  
+      default: return generalRole; // IGL, AWP, Spacetaker, Lurker, Support stay same
+    }
+  } else {
+    // CT-side roles: IGL, AWP, Anchor, Rotator, Support
+    switch (generalRole.toLowerCase()) {
+      case 'spacetaker': return 'Rotator'; // T spacetakers become CT rotators
+      case 'lurker': return 'Anchor'; // T lurkers become CT anchors
+      default: return generalRole; // IGL, AWP, Anchor, Rotator, Support stay same
+    }
+  }
 }
 
 export default function TacticalInsightsPage() {
@@ -165,12 +221,14 @@ export default function TacticalInsightsPage() {
       if (point.side === 't') control.t += 1;
       else control.ct += 1;
 
-      // Player zone tracking with roles
+      // Player zone tracking with side-specific roles
       const playerData = playersData.find(p => p.name === point.name);
       if (playerData) {
+        // Assign roles based on current side (T-side vs CT-side)
+        const sideSpecificRole = getSideSpecificRole(playerData.role, point.side);
         insights.playerZones.set(point.name, {
           zone: zoneName,
-          role: playerData.role
+          role: sideSpecificRole
         });
 
         // Strategic positioning score based on zone value
