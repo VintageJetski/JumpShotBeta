@@ -125,22 +125,24 @@ function findPlayerZone(x: number, y: number, zones: Zone[]): Zone | null {
 }
 
 // Get side-specific role based on current team
-function getSideSpecificRole(generalRole: string, side: 't' | 'ct'): string {
-  if (side === 't') {
-    // T-side roles: IGL, AWP, Spacetaker, Lurker, Support
-    switch (generalRole.toLowerCase()) {
-      case 'anchor': return 'Support'; // CT anchors become T supports
-      case 'rotator': return 'Spacetaker'; // CT rotators become T spacetakers  
-      default: return generalRole; // IGL, AWP, Spacetaker, Lurker, Support stay same
-    }
-  } else {
-    // CT-side roles: IGL, AWP, Anchor, Rotator, Support
-    switch (generalRole.toLowerCase()) {
-      case 'spacetaker': return 'Rotator'; // T spacetakers become CT rotators
-      case 'lurker': return 'Anchor'; // T lurkers become CT anchors
-      default: return generalRole; // IGL, AWP, Anchor, Rotator, Support stay same
-    }
+function getSideSpecificRole(playerName: string, side: 't' | 'ct', rawRolesData: any[]): string {
+  // Find player's role information
+  const playerRoleInfo = rawRolesData.find(r => r.playerName === playerName);
+  
+  if (!playerRoleInfo) {
+    return 'Support'; // Fallback for unknown players
   }
+  
+  // Get the appropriate tactical role for the side
+  const tacticalRole = side === 't' ? playerRoleInfo.tRole : playerRoleInfo.ctRole;
+  
+  // If player is IGL, show dual role: "IGL + Tactical Role"
+  if (playerRoleInfo.isIGL) {
+    return `IGL + ${tacticalRole}`;
+  }
+  
+  // For non-IGLs, just show their tactical role
+  return tacticalRole;
 }
 
 export default function TacticalInsightsPage() {
@@ -153,6 +155,11 @@ export default function TacticalInsightsPage() {
 
   const { data: playersData = [] } = useQuery<PlayerData[]>({
     queryKey: ['/api/players'],
+  });
+
+  // Raw role data for accessing IGL information and side-specific roles
+  const { data: rawRolesData = [] } = useQuery<any[]>({
+    queryKey: ['/api/raw/roles'],
   });
 
   // State for filtering and controls
@@ -224,8 +231,8 @@ export default function TacticalInsightsPage() {
       // Player zone tracking with side-specific roles
       const playerData = playersData.find(p => p.name === point.name);
       if (playerData) {
-        // Assign roles based on current side (T-side vs CT-side)
-        const sideSpecificRole = getSideSpecificRole(playerData.role, point.side);
+        // Assign roles based on current side (T-side vs CT-side) with IGL dual role support
+        const sideSpecificRole = getSideSpecificRole(point.name, point.side, rawRolesData);
         insights.playerZones.set(point.name, {
           zone: zoneName,
           role: sideSpecificRole
@@ -245,7 +252,7 @@ export default function TacticalInsightsPage() {
     });
 
     return insights;
-  }, [currentTickData, manualZones, playersData]);
+  }, [currentTickData, manualZones, playersData, rawRolesData]);
 
   // Enhanced canvas rendering with zones and roles
   useEffect(() => {
