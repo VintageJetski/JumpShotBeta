@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import infernoMapUrl from '@assets/De_inferno_GS_1749671392877.jpg';
+import infernoMapUrl from '@assets/CS2_inferno_radar_1749672397531.webp';
 
 // XYZ coordinate data interface
 interface XYZPlayerData {
@@ -165,7 +165,7 @@ export default function TacticalInsightsPage() {
   const currentTickData = useMemo(() => {
     if (filteredData.length === 0) return [];
     
-    const ticks = [...new Set(filteredData.map(d => d.tick))].sort((a, b) => a - b);
+    const ticks = Array.from(new Set(filteredData.map(d => d.tick))).sort((a, b) => a - b);
     if (ticks.length === 0) return [];
     
     const targetTick = ticks[currentTick] || ticks[0];
@@ -238,33 +238,27 @@ export default function TacticalInsightsPage() {
     img.onload = () => {
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       
-      // Draw manual zones if enabled
+      // Draw manual zones if enabled (using canvas coordinates like Territory Control)
       if (showZones && manualZones.length > 0) {
         manualZones.forEach(zone => {
-          const topLeft = transformCS2Coordinates(zone.minX, zone.maxY);
-          const bottomRight = transformCS2Coordinates(zone.maxX, zone.minY);
+          const rect = zone.canvasRect;
           
-          const x = (topLeft.x / 100) * canvas.width;
-          const y = (topLeft.y / 100) * canvas.height;
-          const width = ((bottomRight.x - topLeft.x) / 100) * canvas.width;
-          const height = ((bottomRight.y - topLeft.y) / 100) * canvas.height;
-
           // Zone background with strategic value opacity
           ctx.fillStyle = `rgba(255, 255, 255, ${zone.strategicValue * 0.1})`;
-          ctx.fillRect(x, y, width, height);
+          ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
 
           // Zone border
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 1;
           ctx.setLineDash([3, 3]);
-          ctx.strokeRect(x, y, width, height);
+          ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
           ctx.setLineDash([]);
 
           // Zone label
           ctx.fillStyle = '#ffffff';
           ctx.font = '10px Arial';
           ctx.textAlign = 'left';
-          ctx.fillText(zone.name, x + 2, y + 12);
+          ctx.fillText(zone.name, rect.x + 2, rect.y + 12);
         });
       }
       
@@ -324,13 +318,13 @@ export default function TacticalInsightsPage() {
 
   // Get available rounds and ticks
   const availableRounds = useMemo(() => {
-    const rounds = [...new Set(xyzData.map(d => d.round_num))].sort((a, b) => a - b);
+    const rounds = Array.from(new Set(xyzData.map(d => d.round_num))).sort((a, b) => a - b);
     return rounds.map(r => ({ value: `round_${r}`, label: `Round ${r}` }));
   }, [xyzData]);
 
   const availableTicks = useMemo(() => {
-    if (filteredData.length === 0) return [];
-    const ticks = [...new Set(filteredData.map(d => d.tick))].sort((a, b) => a - b);
+    if (filteredData.length === 0) return 0;
+    const ticks = Array.from(new Set(filteredData.map(d => d.tick))).sort((a, b) => a - b);
     return ticks.length;
   }, [filteredData]);
 
