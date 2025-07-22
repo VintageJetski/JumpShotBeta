@@ -584,28 +584,24 @@ export function processPlayerStatsWithRoles(
   
   for (const stats of rawStats) {
     // Try to find player in role map
-    const roleInfo = findPlayerRoleInfo(stats.userName, roleMap);
+    let roleInfo = findPlayerRoleInfo(stats.userName, roleMap);
     
     if (!roleInfo) {
       // Try alternative name matching for special cases
-      let altRoleInfo = null;
       
       // Check for exact match in parentheses (e.g., "SH1R0" matches "sh1ro (SH1R0)")  
       for (const [key, value] of roleMap.entries()) {
         const parenthesesMatch = value.player.match(/\(([^)]+)\)/);
         if (parenthesesMatch && parenthesesMatch[1].trim() === stats.userName) {
-          altRoleInfo = value;
+          roleInfo = value;
+          console.log(`Found alternative match for ${stats.userName}: ${roleInfo.player}`);
           break;
         }
       }
       
-      if (!altRoleInfo) {
+      if (!roleInfo) {
         console.warn(`No role information found for player ${stats.userName}, skipping`);
         continue;
-      } else {
-        console.log(`Found alternative match for ${stats.userName}: ${altRoleInfo.player}`);
-        // Use the alternative match
-        roleInfo = altRoleInfo;
       }
     }
     
