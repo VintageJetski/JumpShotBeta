@@ -33,13 +33,10 @@ interface PlayerData {
   piv: number;
 }
 
-// Zone interface matching our manual zone mapping system
-interface Zone {
+// Zone interface using canvas coordinates (same as Territory Control)
+interface CanvasZone {
   name: string;
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
+  canvasRect: {x: number, y: number, w: number, h: number};
   strategicValue: number;
 }
 
@@ -64,27 +61,23 @@ function transformCS2Coordinates(x: number, y: number): { x: number, y: number }
   };
 }
 
-// Load manual zones from localStorage - MINIMAL FIX: just change the key
-function loadManualZones(): Zone[] {
+// Load manual zones from localStorage (keep canvas format - same as Territory Control)
+function loadManualZones(): CanvasZone[] {
   try {
     const storedZones = localStorage.getItem('infernoZoneMapping'); // Fixed key
     if (storedZones) {
       const zonesObject = JSON.parse(storedZones);
-      // Convert Territory Control canvas zones to CS2 world coordinates 
-      const zones: Zone[] = [];
+      // Keep zones in original canvas format - no conversion needed
+      const zones: CanvasZone[] = [];
       Object.entries(zonesObject).forEach(([name, rect]: [string, any]) => {
-        // Simple conversion from canvas to world coordinates
-        const minX = ((rect.x / 800) - 0.08) / 0.84 * (CS2_MAP_BOUNDS.maxX - CS2_MAP_BOUNDS.minX) + CS2_MAP_BOUNDS.minX;
-        const maxX = (((rect.x + rect.w) / 800) - 0.08) / 0.84 * (CS2_MAP_BOUNDS.maxX - CS2_MAP_BOUNDS.minX) + CS2_MAP_BOUNDS.minX;
-        const minY = (((600 - (rect.y + rect.h)) / 600) - 0.08) / 0.84 * (CS2_MAP_BOUNDS.maxY - CS2_MAP_BOUNDS.minY) + CS2_MAP_BOUNDS.minY;
-        const maxY = (((600 - rect.y) / 600) - 0.08) / 0.84 * (CS2_MAP_BOUNDS.maxY - CS2_MAP_BOUNDS.minY) + CS2_MAP_BOUNDS.minY;
-        
         zones.push({
           name,
-          minX: Math.min(minX, maxX),
-          maxX: Math.max(minX, maxX), 
-          minY: Math.min(minY, maxY),
-          maxY: Math.max(minY, maxY),
+          canvasRect: {
+            x: rect.x,
+            y: rect.y,
+            w: rect.w,
+            h: rect.h
+          },
           strategicValue: getStrategicValue(name)
         });
       });
@@ -108,14 +101,22 @@ function getStrategicValue(zoneName: string): number {
   return 0.50;
 }
 
-// Check if a point is within a zone (ORIGINAL WORKING SYSTEM)
-function isPointInZone(x: number, y: number, zone: Zone): boolean {
-  return x >= zone.minX && x <= zone.maxX && y >= zone.minY && y <= zone.maxY;
+// Check if a CS2 coordinate point is within a canvas zone (IDENTICAL to Territory Control)
+function isPlayerInCanvasZone(playerX: number, playerY: number, canvasRect: {x: number, y: number, w: number, h: number}): boolean {
+  // Convert player CS2 coordinates to canvas coordinates
+  const pos = transformCS2Coordinates(playerX, playerY);
+  const canvasX = (pos.x / 100) * 800; // Canvas width = 800
+  const canvasY = (pos.y / 100) * 600; // Canvas height = 600
+  
+  return canvasX >= canvasRect.x && 
+         canvasX <= canvasRect.x + canvasRect.w &&
+         canvasY >= canvasRect.y && 
+         canvasY <= canvasRect.y + canvasRect.h;
 }
 
-// Find which zone a player is in (ORIGINAL WORKING SYSTEM)
-function findPlayerZone(x: number, y: number, zones: Zone[]): Zone | null {
-  return zones.find(zone => isPointInZone(x, y, zone)) || null;
+// Find which zone a player is in using canvas coordinate system (IDENTICAL to Territory Control)
+function findPlayerZone(x: number, y: number, zones: CanvasZone[]): CanvasZone | null {
+  return zones.find(zone => isPlayerInCanvasZone(x, y, zone.canvasRect)) || null;
 }
 
 export default function TacticalInsightsPage() {
