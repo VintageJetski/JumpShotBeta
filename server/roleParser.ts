@@ -81,7 +81,7 @@ function mapToPlayerRole(roleString: string): PlayerRole {
  * Load player roles from the CSV file in attached_assets
  */
 export async function loadPlayerRoles(): Promise<Map<string, PlayerRoleInfo>> {
-  const filePath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles.csv');
+  const filePath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1753200319411.csv');
   const playerRoles = await parsePlayerRolesFromCSV(filePath);
   
   // Create a map with player name as key for easy lookup
@@ -99,9 +99,17 @@ export async function loadPlayerRoles(): Promise<Map<string, PlayerRoleInfo>> {
  * Find role info for a player by fuzzy matching names
  */
 export function findPlayerRoleInfo(playerName: string, roleMap: Map<string, PlayerRoleInfo>): PlayerRoleInfo | undefined {
+  // Debug logging for specific problem case
+  const isDebugPlayer = playerName === "SH1R0";
+  
+  if (isDebugPlayer) {
+    console.log(`DEBUG findPlayerRoleInfo: Looking for "${playerName}"`);
+  }
+  
   // First, try exact match
   const cleanName = playerName.replace(/\s*\([^)]*\)\s*/g, '').trim();
   if (roleMap.has(cleanName)) {
+    if (isDebugPlayer) console.log(`DEBUG: Found exact match with cleanName "${cleanName}"`);
     return roleMap.get(cleanName);
   }
   
@@ -111,8 +119,45 @@ export function findPlayerRoleInfo(playerName: string, roleMap: Map<string, Play
   
   for (const key of keys) {
     if (key.toLowerCase() === lowerName) {
+      if (isDebugPlayer) console.log(`DEBUG: Found lowercase match with key "${key}"`);
       return roleMap.get(key);
     }
+  }
+  
+  // Check if player name matches content inside parentheses
+  // For cases like "SH1R0" matching "sh1ro (SH1R0)"
+  for (const [key, roleInfo] of roleMap.entries()) {
+    const originalPlayer = roleInfo.player;
+    
+    // Extract content from parentheses
+    const parenthesesMatch = originalPlayer.match(/\(([^)]+)\)/);
+    if (parenthesesMatch) {
+      const parenthesesContent = parenthesesMatch[1].trim();
+      if (isDebugPlayer) {
+        console.log(`DEBUG: Checking parentheses "${parenthesesContent}" vs "${playerName}"`);
+      }
+      if (parenthesesContent === playerName || parenthesesContent.toLowerCase() === lowerName) {
+        if (isDebugPlayer) console.log(`DEBUG: MATCH FOUND in parentheses!`);
+        return roleInfo;
+      }
+    }
+    
+    // Check if the player name (without parentheses) matches
+    const cleanOriginal = originalPlayer.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
+    if (cleanOriginal === lowerName) {
+      if (isDebugPlayer) console.log(`DEBUG: Found cleanOriginal match "${cleanOriginal}"`);
+      return roleInfo;
+    }
+    
+    // Check if the provided name matches the key
+    if (key.toLowerCase() === lowerName) {
+      if (isDebugPlayer) console.log(`DEBUG: Found key match "${key}"`);
+      return roleInfo;
+    }
+  }
+  
+  if (isDebugPlayer) {
+    console.log(`DEBUG: No match found for "${playerName}"`);
   }
   
   // No match found
