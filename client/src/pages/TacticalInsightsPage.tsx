@@ -126,6 +126,11 @@ function findPlayerZone(x: number, y: number, zones: Zone[]): Zone | null {
 
 // Get side-specific role based on current team
 function getSideSpecificRole(playerName: string, side: 't' | 'ct', rawRolesData: any[]): string {
+  // Safety check - ensure rawRolesData is an array
+  if (!Array.isArray(rawRolesData) || rawRolesData.length === 0) {
+    return 'Support'; // Fallback when data is not loaded
+  }
+  
   // Find player's role information
   const playerRoleInfo = rawRolesData.find(r => r.playerName === playerName);
   
