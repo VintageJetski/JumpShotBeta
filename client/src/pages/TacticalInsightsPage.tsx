@@ -340,8 +340,9 @@ export default function TacticalInsightsPage() {
             ctx.strokeStyle = 'black';
             ctx.lineWidth = 3;
             
-            // Player name and role
-            const roleText = `${point.name} (${point.side.toUpperCase()}-${playerData.role})`;
+            // Player name and role with dual role support for IGLs
+            const sideSpecificRole = getSideSpecificRole(point.name, point.side, rawRolesData);
+            const roleText = `${point.name} (${point.side.toUpperCase()}-${sideSpecificRole})`;
             ctx.strokeText(roleText, x, y - radius - 15);
             ctx.fillText(roleText, x, y - radius - 15);
             
@@ -529,7 +530,6 @@ export default function TacticalInsightsPage() {
             <CardContent>
               <div className="space-y-2">
                 {Array.from(tacticalInsights.playerZones.entries())
-                  .slice(0, 6)
                   .map(([playerName, data]) => (
                     <div key={playerName} className="space-y-1">
                       <div className="flex justify-between text-xs">
