@@ -13,6 +13,14 @@ import { MapPin, TrendingUp, Zap, Target, Activity, Play, Pause, RotateCcw, Eye,
 import infernoMapPath from '@assets/De_inferno_GS_1749671392877.jpg';
 import infernoRadarPath from '@assets/CS2_inferno_radar_1749672397531.webp';
 
+// Import unified coordinate system
+import { 
+  transformCS2Coordinates, 
+  loadManualZones, 
+  zoneToCanvas,
+  findPlayerZone
+} from '@shared/coordinateSystem';
+
 interface XYZPlayerData {
   health: number;
   flash_duration: number;
@@ -33,168 +41,7 @@ interface XYZPlayerData {
   round_num: number;
 }
 
-// Accurate CS2 de_inferno map coordinate mapping based on actual round 4 data  
-const INFERNO_MAP_CONFIG = {
-  // Real coordinate bounds from round 4 data analysis (copied from working TacticalMapAnalysis)
-  bounds: { 
-    minX: -1675.62, maxX: 2644.97,  // Exact bounds from data
-    minY: -755.62, maxY: 3452.23    // Exact bounds from data
-  },
-  // Zone labels positioned using AUTHENTIC spawn coordinates from place column
-  zones: {
-    'T_SPAWN': { 
-      bounds: { minX: -1700, maxX: -1500, minY: 280, maxY: 450 },
-      color: '#22c55e', name: 'T Spawn', priority: 'low'
-    },
-    'CONSTRUCTION': { 
-      bounds: { minX: -600, maxX: -200, minY: -800, maxY: -400 },
-      color: '#8b5cf6', name: 'Construction', priority: 'high'
-    },
-    'SPOOLS': { 
-      bounds: { minX: -1200, maxX: -800, minY: -200, maxY: 200 },
-      color: '#dc2626', name: 'Spools', priority: 'medium'
-    },
-    'GRILL': { 
-      bounds: { minX: -600, maxX: -200, minY: -600, maxY: -200 },
-      color: '#f59e0b', name: 'Grill', priority: 'medium'
-    },
-    'TRUCK': { 
-      bounds: { minX: -400, maxX: 200, minY: -800, maxY: -400 },
-      color: '#8b5cf6', name: 'Truck', priority: 'medium'
-    },
-    'CONNECTOR': { 
-      bounds: { minX: -200, maxX: 400, minY: 200, maxY: 600 },
-      color: '#8b5cf6', name: 'Connector', priority: 'medium'
-    },
-    'WELL': { 
-      bounds: { minX: 1200, maxX: 1600, minY: -400, maxY: 0 },
-      color: '#22c55e', name: 'Well', priority: 'medium'
-    },
-    'APARTMENTS': { 
-      bounds: { minX: -800, maxX: -200, minY: -400, maxY: 200 },
-      color: '#3b82f6', name: 'Apartments', priority: 'high'
-    },
-    'UNDERPASS': { 
-      bounds: { minX: -600, maxX: -200, minY: 200, maxY: 600 },
-      color: '#f59e0b', name: 'Underpass', priority: 'high'
-    },
-    'BOILER': { 
-      bounds: { minX: -1200, maxX: -800, minY: 600, maxY: 1000 },
-      color: '#8b5cf6', name: 'Boiler', priority: 'low'
-    },
-    'ALLEY': { 
-      bounds: { minX: -1000, maxX: -600, minY: 1000, maxY: 1400 },
-      color: '#dc2626', name: 'Alley', priority: 'medium'
-    },
-    'BANANA': { 
-      bounds: { minX: -1000, maxX: -300, minY: 2000, maxY: 3000 },
-      color: '#eab308', name: 'Banana', priority: 'medium'
-    },
-    'B_SITE': { 
-      bounds: { minX: -200, maxX: 400, minY: 2600, maxY: 3200 },
-      color: '#dc2626', name: 'B Site', priority: 'high'
-    },
-    'NEWBOX': { 
-      bounds: { minX: 400, maxX: 800, minY: 2600, maxY: 3000 },
-      color: '#f59e0b', name: 'New Box', priority: 'medium'
-    },
-    'FOUNTAIN': { 
-      bounds: { minX: 0, maxX: 400, minY: 2000, maxY: 2400 },
-      color: '#a3a3a3', name: 'Fountain', priority: 'medium'
-    },
-    'SPEEDWAY': { 
-      bounds: { minX: 0, maxX: 400, minY: 1600, maxY: 2000 },
-      color: '#a3a3a3', name: 'Speedway', priority: 'medium'
-    },
-    'MIDDLE': { 
-      bounds: { minX: 400, maxX: 1200, minY: 800, maxY: 1400 },
-      color: '#a3a3a3', name: 'Middle', priority: 'high'
-    },
-    'ARCH': { 
-      bounds: { minX: 600, maxX: 1000, minY: 1400, maxY: 2000 },
-      color: '#dc2626', name: 'Arch', priority: 'medium'
-    },
-    'QUAD': { 
-      bounds: { minX: 800, maxX: 1200, minY: 1600, maxY: 2200 },
-      color: '#dc2626', name: 'Quad', priority: 'medium'
-    },
-    'A_SITE': { 
-      bounds: { minX: 1200, maxX: 2000, minY: 800, maxY: 1600 },
-      color: '#3b82f6', name: 'A Site', priority: 'high'
-    },
-    'BALCONY': { 
-      bounds: { minX: 1600, maxX: 2200, minY: 400, maxY: 800 },
-      color: '#22c55e', name: 'Balcony', priority: 'medium'
-    },
-    'CT_SPAWN': { 
-      bounds: { minX: 2290, maxX: 2500, minY: 2000, maxY: 2160 },
-      color: '#22c55e', name: 'CT Spawn', priority: 'low'
-    }
-  }
-};
-
-// Convert CS2 coordinates to map percentage with proper scaling (IDENTICAL to TacticalMapAnalysis)
-function coordToMapPercent(x: number, y: number): { x: number, y: number } {
-  const { bounds } = INFERNO_MAP_CONFIG;
-  
-  // Apply padding to ensure all coordinates fit within the visible map area
-  const padding = 0.08; // 8% padding - reduced to better fit players in spawn zones
-  const width = bounds.maxX - bounds.minX;
-  const height = bounds.maxY - bounds.minY;
-  
-  const mapX = ((x - bounds.minX) / width) * (1 - 2 * padding) + padding;
-  const mapY = ((y - bounds.minY) / height) * (1 - 2 * padding) + padding;
-  
-  // Invert Y coordinate for proper map orientation
-  return { 
-    x: Math.max(0, Math.min(100, mapX * 100)), 
-    y: Math.max(0, Math.min(100, (1 - mapY) * 100)) 
-  };
-}
-
-// IDENTICAL zone detection logic from TacticalMapAnalysis
-function isPlayerInZone(playerX: number, playerY: number, zoneRect: {x: number, y: number, w: number, h: number}): boolean {
-  // Convert player world coordinates to canvas coordinates
-  const pos = coordToMapPercent(playerX, playerY);
-  const canvasX = (pos.x / 100) * 800; // Canvas width
-  const canvasY = (pos.y / 100) * 600; // Canvas height
-  
-  return canvasX >= zoneRect.x && 
-         canvasX <= zoneRect.x + zoneRect.w &&
-         canvasY >= zoneRect.y && 
-         canvasY <= zoneRect.y + zoneRect.h;
-}
-
-// Determine which zone a player is in using manually mapped zones (IDENTICAL to TacticalMapAnalysis)
-function getPlayerZone(x: number, y: number, mappedZones?: Map<string, {x: number, y: number, w: number, h: number}>): string {
-  // Always try to load manually mapped zones first
-  let actualMappedZones = mappedZones;
-  if (!actualMappedZones || actualMappedZones.size === 0) {
-    const saved = localStorage.getItem('infernoZoneMapping');
-    if (saved) {
-      try {
-        const zonesObject = JSON.parse(saved);
-        actualMappedZones = new Map(Object.entries(zonesObject));
-        console.log('✅ LOADED HARDCODED ZONES:', actualMappedZones.size, 'zones for analysis');
-      } catch (error) {
-        console.error('❌ ERROR LOADING ZONES:', error);
-      }
-    }
-  }
-  
-  // Do NOT load fallback zones - only use manually mapped zones
-  
-  // Check manually mapped zones for player position
-  if (actualMappedZones && actualMappedZones.size > 0) {
-    for (const [zoneKey, zoneRect] of actualMappedZones) {
-      if (isPlayerInZone(x, y, zoneRect)) {
-        return zoneKey;
-      }
-    }
-  }
-  
-  return 'UNKNOWN';
-}
+// All coordinate bounds and transformation functions now imported from shared module
 
 export default function TerritoryPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -455,7 +302,7 @@ export default function TerritoryPage() {
           side: point.side,
           tick: point.tick,
           coords: [point.X, point.Y] as [number, number],
-          zone: getPlayerZone(point.X, point.Y, mappedZones.size > 0 ? mappedZones : undefined)
+          zone: findPlayerZone(point.X, point.Y, loadManualZones())?.name || 'UNKNOWN'
         };
         killEvents.push(killEvent);
         
@@ -491,7 +338,7 @@ export default function TerritoryPage() {
     console.log('💀 AUTHENTIC KILL EVENTS DETECTED:', killEvents.length);
     if (killEvents.length > 0) {
       killEvents.forEach((kill, idx) => {
-        const mapPercent = coordToMapPercent(kill.coords[0], kill.coords[1]);
+        const mapPercent = transformCS2Coordinates(kill.coords[0], kill.coords[1]);
         console.log(`Kill ${idx + 1}: ${kill.player} (${kill.side}) in ${kill.zone} at tick ${kill.tick}`);
         console.log(`  Coords: [${kill.coords[0].toFixed(1)}, ${kill.coords[1].toFixed(1)}] -> Map: [${mapPercent.x.toFixed(1)}%, ${mapPercent.y.toFixed(1)}%]`);
       });
@@ -521,8 +368,11 @@ export default function TerritoryPage() {
 
     mappedZones.forEach((zone, zoneName) => {
       // Get position data for this zone FROM CURRENT ROUND ONLY
+      const unifiedZones = loadManualZones();
+      const unifiedZone = unifiedZones.find(z => z.name === zoneName);
       const zoneData = currentTickData.filter(point => {
-        return isPlayerInZone(point.X, point.Y, zone);
+        return unifiedZone ? (point.X >= unifiedZone.minX && point.X <= unifiedZone.maxX && 
+                             point.Y >= unifiedZone.minY && point.Y <= unifiedZone.maxY) : false;
       });
 
       // Use living players for territory control at current tick
@@ -758,7 +608,7 @@ export default function TerritoryPage() {
       
       // Draw player positions with death markers and health
       currentTickData.forEach(point => {
-        const pos = coordToMapPercent(point.X, point.Y);
+        const pos = transformCS2Coordinates(point.X, point.Y);
         const x = (pos.x / 100) * canvas.width;
         const y = (pos.y / 100) * canvas.height;
 

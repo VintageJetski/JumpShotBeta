@@ -10,6 +10,9 @@ import { MapPin, Activity, Play, Pause, RotateCcw, Eye } from 'lucide-react';
 // Import map assets
 import infernoRadarPath from '@assets/CS2_inferno_radar_1749672397531.webp';
 
+// Import unified coordinate system
+import { transformCS2Coordinates } from '@shared/coordinateSystem';
+
 interface XYZPlayerData {
   health: number;
   flash_duration: number;
@@ -30,32 +33,7 @@ interface XYZPlayerData {
   round_num: number;
 }
 
-// Accurate CS2 de_inferno map coordinate mapping
-const INFERNO_MAP_CONFIG = {
-  bounds: { 
-    minX: -1675.62, maxX: 2644.97,
-    minY: -755.62, maxY: 3452.23
-  }
-};
-
-// Convert CS2 coordinates to map percentage with proper scaling
-function coordToMapPercent(x: number, y: number): { x: number, y: number } {
-  const { bounds } = INFERNO_MAP_CONFIG;
-  
-  // Apply padding to ensure all coordinates fit within the visible map area
-  const padding = 0.1; // 10% padding
-  const width = bounds.maxX - bounds.minX;
-  const height = bounds.maxY - bounds.minY;
-  
-  const mapX = ((x - bounds.minX) / width) * (1 - 2 * padding) + padding;
-  const mapY = ((y - bounds.minY) / height) * (1 - 2 * padding) + padding;
-  
-  // Invert Y coordinate for proper map orientation
-  return { 
-    x: Math.max(0, Math.min(100, mapX * 100)), 
-    y: Math.max(0, Math.min(100, (1 - mapY) * 100)) 
-  };
-}
+// All coordinate transformation functions now imported from shared module
 
 export default function LiveViewPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -121,7 +99,7 @@ export default function LiveViewPage() {
       
       // Draw player positions
       currentTickData.forEach(point => {
-        const pos = coordToMapPercent(point.X, point.Y);
+        const pos = transformCS2Coordinates(point.X, point.Y);
         const x = (pos.x / 100) * canvas.width;
         const y = (pos.y / 100) * canvas.height;
 

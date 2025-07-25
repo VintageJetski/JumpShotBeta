@@ -10,6 +10,17 @@ import { Shield, Zap, Activity, Users, MapPin } from 'lucide-react';
 // Import map assets
 import infernoRadarPath from '@assets/CS2_inferno_radar_1749672397531.webp';
 
+// Import unified coordinate system
+import {
+  Zone,
+  transformCS2Coordinates,
+  loadManualZones,
+  zoneToCanvas,
+  findPlayerZone,
+  isPointInZone,
+  getStrategicValue
+} from '@shared/coordinateSystem';
+
 interface XYZPlayerData {
   health: number;
   flash_duration: number;
@@ -38,91 +49,7 @@ interface PlayerData {
   piv: number;
 }
 
-// Zone interface matching our manual zone mapping system
-interface Zone {
-  name: string;
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
-  strategicValue: number;
-}
-
-// CS2 coordinate transformation (using same system as Territory Control)
-const CS2_MAP_BOUNDS = {
-  minX: -2100, maxX: 2850,
-  minY: -1250, maxY: 3600
-};
-
-function transformCS2Coordinates(x: number, y: number): { x: number, y: number } {
-  const mapX = ((x - CS2_MAP_BOUNDS.minX) / (CS2_MAP_BOUNDS.maxX - CS2_MAP_BOUNDS.minX)) * 100;
-  const mapY = ((y - CS2_MAP_BOUNDS.minY) / (CS2_MAP_BOUNDS.maxY - CS2_MAP_BOUNDS.minY)) * 100;
-  
-  return { 
-    x: Math.max(0, Math.min(100, mapX)), 
-    y: Math.max(0, Math.min(100, 100 - mapY))
-  };
-}
-
-// Load manual zones from localStorage (same key as Territory Control)
-function loadManualZones(): Zone[] {
-  try {
-    const stored = localStorage.getItem('infernoZoneMapping');
-    if (stored) {
-      const zonesObject = JSON.parse(stored);
-      // Convert from Territory Control format to Zone format
-      const zones: Zone[] = [];
-      Object.entries(zonesObject).forEach(([name, rect]: [string, any]) => {
-        // Convert canvas coordinates to CS2 coordinates for zone detection
-        const minX = ((rect.x / 800) * 100 - 8) / 84 * (2850 - (-2100)) + (-2100);
-        const maxX = (((rect.x + rect.w) / 800) * 100 - 8) / 84 * (2850 - (-2100)) + (-2100);
-        const minY = (((100 - (rect.y / 600) * 100) - 8) / 84) * (3600 - (-1250)) + (-1250);
-        const maxY = (((100 - ((rect.y + rect.h) / 600) * 100) - 8) / 84) * (3600 - (-1250)) + (-1250);
-        
-        zones.push({
-          name,
-          minX: Math.min(minX, maxX),
-          maxX: Math.max(minX, maxX),
-          minY: Math.min(minY, maxY),
-          maxY: Math.max(minY, maxY),
-          strategicValue: getStrategicValue(name)
-        });
-      });
-      console.log('✅ LOADED MANUAL ZONES:', zones.length, 'zones');
-      return zones;
-    }
-  } catch (error) {
-    console.warn('Failed to load manual zones from localStorage:', error);
-  }
-  return [];
-}
-
-// Assign strategic values based on zone names
-function getStrategicValue(zoneName: string): number {
-  const name = zoneName.toLowerCase();
-  // Major chokepoints = 95%
-  if (name.includes('banana') || name.includes('apartments') || name.includes('middle')) return 0.95;
-  // Bomb sites = 70%  
-  if (name.includes('site') || name.includes('a_') || name.includes('b_')) return 0.70;
-  // Key angles = 70%
-  if (name.includes('long') || name.includes('short') || name.includes('pit')) return 0.70;
-  // Support positions = 60%
-  if (name.includes('boiler') || name.includes('graveyard') || name.includes('speedway')) return 0.60;
-  // Spawns = 0% (no tactical value mid-round)
-  if (name.includes('spawn')) return 0.00;
-  // Default medium value
-  return 0.50;
-}
-
-// Check if a point is within a zone
-function isPointInZone(x: number, y: number, zone: Zone): boolean {
-  return x >= zone.minX && x <= zone.maxX && y >= zone.minY && y <= zone.maxY;
-}
-
-// Find which zone a player is in
-function findPlayerZone(x: number, y: number, zones: Zone[]): Zone | null {
-  return zones.find(zone => isPointInZone(x, y, zone)) || null;
-}
+// All coordinate transformation and zone functions now imported from shared module
 
 // Get side-specific role based on current team
 function getSideSpecificRole(playerName: string, side: 't' | 'ct', rawRolesData: any[]): string {
@@ -278,30 +205,24 @@ export default function TacticalInsightsPage() {
       // Draw manual zones if enabled
       if (showZones && manualZones.length > 0) {
         manualZones.forEach(zone => {
-          const topLeft = transformCS2Coordinates(zone.minX, zone.maxY);
-          const bottomRight = transformCS2Coordinates(zone.maxX, zone.minY);
-          
-          const x = (topLeft.x / 100) * canvas.width;
-          const y = (topLeft.y / 100) * canvas.height;
-          const width = ((bottomRight.x - topLeft.x) / 100) * canvas.width;
-          const height = ((bottomRight.y - topLeft.y) / 100) * canvas.height;
+          const canvasRect = zoneToCanvas(zone, canvas.width, canvas.height);
 
           // Zone background with strategic value opacity
           ctx.fillStyle = `rgba(255, 255, 255, ${zone.strategicValue * 0.1})`;
-          ctx.fillRect(x, y, width, height);
+          ctx.fillRect(canvasRect.x, canvasRect.y, canvasRect.width, canvasRect.height);
 
           // Zone border
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 1;
           ctx.setLineDash([3, 3]);
-          ctx.strokeRect(x, y, width, height);
+          ctx.strokeRect(canvasRect.x, canvasRect.y, canvasRect.width, canvasRect.height);
           ctx.setLineDash([]);
 
           // Zone label
           ctx.fillStyle = '#ffffff';
           ctx.font = '10px Arial';
           ctx.textAlign = 'left';
-          ctx.fillText(zone.name, x + 2, y + 12);
+          ctx.fillText(zone.name, canvasRect.x + 2, canvasRect.y + 12);
         });
       }
       

@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import infernoRadarPath from '@assets/CS2_inferno_radar_1749672397531.webp';
 
+// Import unified coordinate system
+import { transformCS2Coordinates } from '@shared/coordinateSystem';
+
 interface XYZPlayerData {
   health: number;
   flash_duration: number;
@@ -26,33 +29,7 @@ interface SimpleHeatmapProps {
   xyzData: XYZPlayerData[];
 }
 
-// Map coordinate bounds from round 4 data analysis
-const INFERNO_MAP_CONFIG = {
-  // Real coordinate bounds from round 4 data analysis
-  bounds: { 
-    minX: -1675.62, maxX: 2644.97,  // Exact bounds from data
-    minY: -755.62, maxY: 3452.23    // Exact bounds from data
-  }
-};
-
-// Convert CS2 coordinates to map percentage with proper scaling
-function coordToMapPercent(x: number, y: number): { x: number, y: number } {
-  const { bounds } = INFERNO_MAP_CONFIG;
-  
-  // Apply padding to ensure all coordinates fit within the visible map area
-  const padding = 0.08; // 8% padding (copied from working PositionalAnalysisPage)
-  const width = bounds.maxX - bounds.minX;
-  const height = bounds.maxY - bounds.minY;
-  
-  const mapX = ((x - bounds.minX) / width) * (1 - 2 * padding) + padding;
-  const mapY = ((y - bounds.minY) / height) * (1 - 2 * padding) + padding;
-  
-  // Invert Y coordinate for proper map orientation
-  return { 
-    x: Math.max(0, Math.min(100, mapX * 100)), 
-    y: Math.max(0, Math.min(100, (1 - mapY) * 100)) 
-  };
-}
+// All coordinate transformation functions now imported from shared module
 
 export function SimpleHeatmap({ xyzData }: SimpleHeatmapProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -101,7 +78,7 @@ export function SimpleHeatmap({ xyzData }: SimpleHeatmapProps) {
 
       // Calculate intensity for each grid cell
       filteredData.forEach(point => {
-        const pos = coordToMapPercent(point.X, point.Y);
+        const pos = transformCS2Coordinates(point.X, point.Y);
         const gridX = Math.floor((pos.x / 100) * (canvas.width / gridSize));
         const gridY = Math.floor((pos.y / 100) * (canvas.height / gridSize));
         const key = `${gridX},${gridY}`;
@@ -157,7 +134,7 @@ export function SimpleHeatmap({ xyzData }: SimpleHeatmapProps) {
           
           ctx.beginPath();
           playerPositions.forEach((pos, index) => {
-            const mapPos = coordToMapPercent(pos.X, pos.Y);
+            const mapPos = transformCS2Coordinates(pos.X, pos.Y);
             const x = (mapPos.x / 100) * canvas.width;
             const y = (mapPos.y / 100) * canvas.height;
             
@@ -178,7 +155,7 @@ export function SimpleHeatmap({ xyzData }: SimpleHeatmapProps) {
         
         ctx.beginPath();
         playerPositions.forEach((pos, index) => {
-          const mapPos = coordToMapPercent(pos.X, pos.Y);
+          const mapPos = transformCS2Coordinates(pos.X, pos.Y);
           const x = (mapPos.x / 100) * canvas.width;
           const y = (mapPos.y / 100) * canvas.height;
           
@@ -193,7 +170,7 @@ export function SimpleHeatmap({ xyzData }: SimpleHeatmapProps) {
         // Mark start and end positions
         if (playerPositions.length > 0) {
           // Start position (white circle)
-          const startPos = coordToMapPercent(playerPositions[0].X, playerPositions[0].Y);
+          const startPos = transformCS2Coordinates(playerPositions[0].X, playerPositions[0].Y);
           const startX = (startPos.x / 100) * canvas.width;
           const startY = (startPos.y / 100) * canvas.height;
           
@@ -206,7 +183,7 @@ export function SimpleHeatmap({ xyzData }: SimpleHeatmapProps) {
           ctx.stroke();
           
           // End position (colored circle)
-          const endPos = coordToMapPercent(playerPositions[playerPositions.length - 1].X, playerPositions[playerPositions.length - 1].Y);
+          const endPos = transformCS2Coordinates(playerPositions[playerPositions.length - 1].X, playerPositions[playerPositions.length - 1].Y);
           const endX = (endPos.x / 100) * canvas.width;
           const endY = (endPos.y / 100) * canvas.height;
           

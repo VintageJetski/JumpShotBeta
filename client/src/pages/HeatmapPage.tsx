@@ -2,6 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SimpleHeatmap } from '@/components/data-visualization/SimpleHeatmap';
 
+// Import unified coordinate system
+import { transformCS2Coordinates } from '@shared/coordinateSystem';
+
 interface XYZPlayerData {
   health: number;
   flash_duration: number;
