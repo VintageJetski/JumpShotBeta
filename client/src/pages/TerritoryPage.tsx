@@ -43,6 +43,11 @@ interface XYZPlayerData {
 
 // All coordinate bounds and transformation functions now imported from shared module
 
+// Helper function to check if player is in zone
+function isPlayerInZone(x: number, y: number, zone: {x: number, y: number, w: number, h: number}): boolean {
+  return x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h;
+}
+
 export default function TerritoryPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
@@ -103,7 +108,7 @@ export default function TerritoryPage() {
 
   // Check if mouse is over a zone (exact copy from original)
   const getZoneAtPosition = useCallback((mouseX: number, mouseY: number) => {
-    for (const [zoneKey, zone] of mappedZones) {
+    for (const [zoneKey, zone] of Array.from(mappedZones.entries())) {
       if (mouseX >= zone.x && mouseX <= zone.x + zone.w &&
           mouseY >= zone.y && mouseY <= zone.y + zone.h) {
         return zoneKey;
@@ -130,7 +135,7 @@ export default function TerritoryPage() {
     if (saved) {
       try {
         const zonesObject = JSON.parse(saved);
-        const manualZones = new Map(Object.entries(zonesObject));
+        const manualZones = new Map(Object.entries(zonesObject)) as Map<string, {x: number, y: number, w: number, h: number}>;
         setMappedZones(manualZones);
         console.log('✅ LOADED MANUAL ZONES:', manualZones.size, 'zones');
       } catch (error) {
@@ -211,7 +216,7 @@ export default function TerritoryPage() {
     
     if (data.length > 0) {
       console.log('- Sample filtered data:', data.slice(0, 3));
-      const rounds = [...new Set(data.map(d => d.round_num))];
+      const rounds = Array.from(new Set(data.map(d => d.round_num)));
       console.log('- Available rounds in data:', rounds.slice(0, 10));
     }
     
@@ -220,7 +225,7 @@ export default function TerritoryPage() {
 
   // Get unique ticks for timeline
   const uniqueTicks = useMemo(() => {
-    const ticks = [...new Set(filteredData.map(d => d.tick))].sort((a, b) => a - b);
+    const ticks = Array.from(new Set(filteredData.map(d => d.tick))).sort((a, b) => a - b);
     return ticks;
   }, [filteredData]);
 
@@ -279,7 +284,7 @@ export default function TerritoryPage() {
       });
       
       // Player health distribution 
-      const healthValues = [...new Set(sortedData.map(d => d.health))].sort((a, b) => a - b);
+      const healthValues = Array.from(new Set(sortedData.map(d => d.health))).sort((a, b) => a - b);
       console.log('💊 HEALTH VALUE DISTRIBUTION:', healthValues.slice(0, 20));
       
       const zeroHealthCount = sortedData.filter(d => d.health <= 0).length;
@@ -360,7 +365,7 @@ export default function TerritoryPage() {
     } else {
       console.log('⚠️ NO KILL EVENTS DETECTED - Checking health data distribution');
       const healthValues = filteredData.map(d => d.health);
-      const uniqueHealths = [...new Set(healthValues)];
+      const uniqueHealths = Array.from(new Set(healthValues));
       console.log('- Unique health values:', uniqueHealths.slice(0, 10));
       console.log('- Health ≤ 0 records:', filteredData.filter(d => d.health <= 0).length);
       console.log('- Health > 0 records:', filteredData.filter(d => d.health > 0).length);
@@ -476,16 +481,15 @@ export default function TerritoryPage() {
       }
 
       // Calculate strategic value based on zone importance and authentic activity
-      const zoneImportance = INFERNO_MAP_CONFIG.zones[zoneName as keyof typeof INFERNO_MAP_CONFIG.zones];
-      let strategicValue = 0.5; // Base value
-      
-      if (zoneImportance) {
-        switch(zoneImportance.priority) {
-          case 'high': strategicValue = 0.95; break;
-          case 'medium': strategicValue = 0.7; break;
-          case 'low': strategicValue = 0.5; break;
-        }
-      }
+      // Major chokepoints (Banana, Apartments, Middle) are MORE important than bomb sites
+      const strategicValueMap: Record<string, number> = {
+        'BANANA': 0.95, 'APARTMENTS': 0.95, 'MIDDLE': 0.95, 'TOP_MID': 0.95,
+        'A_SITE': 0.70, 'B_SITE': 0.70,
+        'A_LONG': 0.70, 'ARCH': 0.70, 'LIBRARY': 0.70,
+        'KITCHEN': 0.60, 'BALCONY': 0.60, 'STAIRS': 0.60,
+        'T_SPAWN': 0.0, 'CT_SPAWN': 0.0, 'CT': 0.0
+      };
+      let strategicValue = strategicValueMap[zoneName] || 0.5;
 
       // Adjust based on authentic activity
       if (contestIntensity > 0.5) strategicValue *= 1.2;
@@ -669,7 +673,7 @@ export default function TerritoryPage() {
     const mousePos = getMousePos(event);
     
     // Check for resize handles first
-    for (const [zoneKey, zone] of mappedZones) {
+    for (const [zoneKey, zone] of Array.from(mappedZones.entries())) {
       const handle = getResizeHandle(mousePos.x, mousePos.y, zone);
       if (handle) {
         setResizingZone(zoneKey);
@@ -762,7 +766,7 @@ export default function TerritoryPage() {
 
   // Get unique players for dropdown
   const uniquePlayers = useMemo(() => {
-    return [...new Set(xyzData.map(d => d.name))].sort();
+    return Array.from(new Set(xyzData.map(d => d.name))).sort();
   }, [xyzData]);
 
   // Playback effect for auto-advancing timeline (copied from LiveViewPage)
