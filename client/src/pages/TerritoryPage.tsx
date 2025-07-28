@@ -391,11 +391,31 @@ export default function TerritoryPage() {
         return isPlayerInZone(point.X, point.Y, zone);
       });
 
-      // Calculate round-wide presence for better analytics
-      const roundLivingPlayers = allRoundZoneData.filter(p => p.health > 0);
-      const roundTPresence = roundLivingPlayers.filter(p => p.side === 't').length;
-      const roundCtPresence = roundLivingPlayers.filter(p => p.side === 'ct').length;
-      const roundTotalPresence = roundLivingPlayers.length;
+      // Calculate actual time-in-zone for each side (in ticks)
+      const timeTracking = new Map<string, {side: 't' | 'ct', ticksInZone: Set<number>}>();
+      
+      allRoundZoneData.filter(p => p.health > 0).forEach(point => {
+        const playerId = `${point.name}_${point.side}`;
+        if (!timeTracking.has(playerId)) {
+          timeTracking.set(playerId, { side: point.side, ticksInZone: new Set() });
+        }
+        timeTracking.get(playerId)!.ticksInZone.add(point.tick);
+      });
+      
+      // Sum up total ticks for each side
+      let totalTTicks = 0;
+      let totalCTTicks = 0;
+      
+      timeTracking.forEach(({side, ticksInZone}) => {
+        const tickCount = ticksInZone.size;
+        if (side === 't') {
+          totalTTicks += tickCount;
+        } else {
+          totalCTTicks += tickCount;
+        }
+      });
+      
+      const totalTicks = totalTTicks + totalCTTicks;
 
       // Get actual kill events in this zone
       const zoneKillEvents = killEvents.filter(kill => kill.zone === zoneName);
@@ -511,9 +531,9 @@ export default function TerritoryPage() {
           tick: kill.tick
         })),
         roundPresence: {
-          total: roundTotalPresence,
-          t: roundTPresence,
-          ct: roundCtPresence
+          total: totalTicks,
+          t: totalTTicks,
+          ct: totalCTTicks
         }
       });
 
