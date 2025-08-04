@@ -74,6 +74,10 @@ export default function DocumentationPage() {
             <Calculator className="h-4 w-4" />
             <span>PIV Formula</span>
           </TabsTrigger>
+          <TabsTrigger value="rework" className="flex items-center gap-2">
+            <Database className="h-4 w-4" />
+            <span>Rework</span>
+          </TabsTrigger>
           <TabsTrigger value="roles" className="flex items-center gap-2">
             <Users className="h-4 w-4" />
             <span>Role System</span>
@@ -105,7 +109,332 @@ export default function DocumentationPage() {
         </TabsList>
         
         <div id="documentation-content">
-          <TabsContent value="piv" className="space-y-6">
+          {/* Rework Tab - New Content */}
+        <TabsContent value="rework" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Database className="h-5 w-5 text-primary" />
+                Project Rework Analysis
+              </CardTitle>
+              <CardDescription>
+                Comprehensive review of current implementation and transition to authentic IEM Katowice 2025 data
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              
+              {/* Executive Summary */}
+              <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4">
+                <h3 className="text-lg font-semibold mb-3 text-red-400">Critical Issue: Synthetic Data Throughout</h3>
+                <p className="text-sm text-gray-300 mb-3">
+                  Current implementation uses entirely synthetic data across all modules. We have authentic IEM Katowice 2025 tournament data 
+                  (77 players across 16 teams in 3 CSV files) that must replace all synthetic metrics.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                  <div>
+                    <h4 className="font-medium text-yellow-400 mb-2">Authentic Data Available:</h4>
+                    <ul className="text-sm space-y-1 text-gray-300">
+                      <li>• player_stats: 77 players, 39 raw metrics</li>
+                      <li>• rounds: 1,141 rounds across maps</li>
+                      <li>• clutches: 164 clutch situations</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-red-400 mb-2">Current Synthetic Elements:</h4>
+                    <ul className="text-sm space-y-1 text-gray-300">
+                      <li>• All PIV calculations</li>
+                      <li>• All TIR calculations</li>
+                      <li>• All role assignments</li>
+                      <li>• All metric weightings</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              {/* Module-by-Module Analysis */}
+              <div className="space-y-6">
+                <h3 className="text-xl font-semibold">Module Analysis</h3>
+                
+                {/* Players Page */}
+                <Card className="border-blue-500/20">
+                  <CardHeader>
+                    <CardTitle className="text-blue-400">Players Page - PIV Framework</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <h4 className="font-medium text-green-400 mb-2">Working Elements:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• React components and UI structure</li>
+                          <li>• Search and filtering functionality</li>
+                          <li>• Data visualization components</li>
+                          <li>• Role-based grouping logic</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-red-400 mb-2">Issues Identified:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• PIV calculations use synthetic formulas</li>
+                          <li>• Role assignments are hardcoded/random</li>
+                          <li>• Metric weightings not validated against real data</li>
+                          <li>• No integration with authentic CSV data</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Teams Page */}
+                <Card className="border-purple-500/20">
+                  <CardHeader>
+                    <CardTitle className="text-purple-400">Teams Page - TIR Framework</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <h4 className="font-medium text-green-400 mb-2">Working Elements:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• Team aggregation logic</li>
+                          <li>• TIR calculation framework</li>
+                          <li>• Synergy layer concept</li>
+                          <li>• Top player identification</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-red-400 mb-2">Issues Identified:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• Team synergy uses simplified proxy metrics</li>
+                          <li>• No authentic team performance data</li>
+                          <li>• Chain-kill conversion not implemented</li>
+                          <li>• Missing team coordination metrics</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Match Predictor */}
+                <Card className="border-orange-500/20">
+                  <CardHeader>
+                    <CardTitle className="text-orange-400">Match Predictor</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <h4 className="font-medium text-green-400 mb-2">Working Elements:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• Probability calculation engine</li>
+                          <li>• Contextual factors integration</li>
+                          <li>• Confidence rating system</li>
+                          <li>• Interactive team selection</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-red-400 mb-2">Issues Identified:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• No historical match data for validation</li>
+                          <li>• Team strengths are placeholder text</li>
+                          <li>• Head-to-head records missing</li>
+                          <li>• Map-specific performance unavailable</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Scout Page */}
+                <Card className="border-teal-500/20">
+                  <CardHeader>
+                    <CardTitle className="text-teal-400">Scout Page</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <h4 className="font-medium text-green-400 mb-2">Working Elements:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• Team chemistry simulator framework</li>
+                          <li>• Player selection interface</li>
+                          <li>• Role optimization logic</li>
+                          <li>• UI component structure</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-red-400 mb-2">Issues Identified:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• Chemistry calculations use synthetic data</li>
+                          <li>• Player search functionality incomplete</li>
+                          <li>• No authentic player compatibility metrics</li>
+                          <li>• Role synergy not validated</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Data Integration Analysis */}
+              <div className="space-y-4">
+                <h3 className="text-xl font-semibold">Data Integration Requirements</h3>
+                
+                <Card className="border-yellow-500/20">
+                  <CardHeader>
+                    <CardTitle className="text-yellow-400">Authentic Data Structure</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <h4 className="font-medium mb-2">Player Stats CSV</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• 77 unique players</li>
+                          <li>• 16 teams represented</li>
+                          <li>• 39 raw statistical metrics</li>
+                          <li>• Side-specific breakdown (CT/T)</li>
+                          <li>• Utility usage tracking</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <h4 className="font-medium mb-2">Rounds CSV</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• 1,141 total rounds</li>
+                          <li>• Economy tracking</li>
+                          <li>• Buy type analysis</li>
+                          <li>• Bomb site preferences</li>
+                          <li>• Win condition data</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <h4 className="font-medium mb-2">Clutches CSV</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• 164 clutch situations</li>
+                          <li>• Player performance in clutches</li>
+                          <li>• Success rates by scenario</li>
+                          <li>• Round context data</li>
+                          <li>• Outcome tracking</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Implementation Strategy */}
+              <div className="space-y-4">
+                <h3 className="text-xl font-semibold">Implementation Strategy</h3>
+                
+                <Card className="border-green-500/20">
+                  <CardHeader>
+                    <CardTitle className="text-green-400">Phase 1: Data Foundation</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ol className="list-decimal list-inside space-y-2 text-sm text-gray-300">
+                      <li>Implement CSV data loading and parsing</li>
+                      <li>Create authentic player role detection from performance patterns</li>
+                      <li>Establish team composition analysis from actual roster data</li>
+                      <li>Build real metric calculation engine using tournament data</li>
+                    </ol>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-blue-500/20">
+                  <CardHeader>
+                    <CardTitle className="text-blue-400">Phase 2: PIV Framework Rebuild</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ol className="list-decimal list-inside space-y-2 text-sm text-gray-300">
+                      <li>Replace synthetic PIV calculations with authentic metric-based formulas</li>
+                      <li>Implement role-specific performance evaluation using real statistics</li>
+                      <li>Validate metric weightings against actual tournament outcomes</li>
+                      <li>Create dynamic role assignment based on performance patterns</li>
+                    </ol>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-purple-500/20">
+                  <CardHeader>
+                    <CardTitle className="text-purple-400">Phase 3: TIR & Team Analytics</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ol className="list-decimal list-inside space-y-2 text-sm text-gray-300">
+                      <li>Build authentic team synergy calculations from round data</li>
+                      <li>Implement chain-kill conversion tracking</li>
+                      <li>Create team coordination metrics from utility usage patterns</li>
+                      <li>Develop economic efficiency analysis from buy patterns</li>
+                    </ol>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-orange-500/20">
+                  <CardHeader>
+                    <CardTitle className="text-orange-400">Phase 4: Advanced Features</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ol className="list-decimal list-inside space-y-2 text-sm text-gray-300">
+                      <li>Enhance match predictor with historical performance data</li>
+                      <li>Implement scout recommendations based on authentic compatibility</li>
+                      <li>Create map-specific performance analysis</li>
+                      <li>Add clutch performance integration across all modules</li>
+                    </ol>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Framework Recommendations */}
+              <div className="space-y-4">
+                <h3 className="text-xl font-semibold">Framework Recommendations</h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card className="border-indigo-500/20">
+                    <CardHeader>
+                      <CardTitle className="text-indigo-400">Realistic PIV Framework</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-gray-300 mb-3">
+                        Recommended for authentic implementation based on tournament data analysis.
+                      </p>
+                      <ul className="text-sm space-y-1 text-gray-300">
+                        <li>• Performance-based role detection</li>
+                        <li>• Metric validation against outcomes</li>
+                        <li>• Side-specific evaluation (CT/T)</li>
+                        <li>• Dynamic weighting system</li>
+                      </ul>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-pink-500/20">
+                    <CardHeader>
+                      <CardTitle className="text-pink-400">New Roles Framework</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-gray-300 mb-3">
+                        Alternative approach with enhanced role granularity and specialization.
+                      </p>
+                      <ul className="text-sm space-y-1 text-gray-300">
+                        <li>• Expanded role taxonomy</li>
+                        <li>• Hybrid role support</li>
+                        <li>• Context-aware assignments</li>
+                        <li>• Advanced synergy calculations</li>
+                      </ul>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+
+              {/* Next Steps */}
+              <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+                <h3 className="text-lg font-semibold mb-3 text-blue-400">Immediate Next Steps</h3>
+                <ol className="list-decimal list-inside space-y-2 text-sm text-gray-300">
+                  <li>Choose between Realistic PIV Framework or New Roles Framework approach</li>
+                  <li>Implement CSV data loading and establish authentic data pipeline</li>
+                  <li>Replace synthetic calculations with tournament data-driven metrics</li>
+                  <li>Validate all metric weightings against actual performance outcomes</li>
+                  <li>Create comprehensive testing framework for authentic data accuracy</li>
+                </ol>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="piv" className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
