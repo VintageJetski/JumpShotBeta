@@ -1,0 +1,324 @@
+Philosophy: Role-specific PIV calculations using only authentic CSV data from IEM Katowice 2025
+
+No Synthetic Data: Zero estimated values, no performance boosters, pure tournament statistics
+
+Inspiration: HLTV 2.0 rating system + traditional sports analytics (basketball PER, hockey Corsi)
+
+CORE FRAMEWORK STRUCTURE
+T-Side PIV Formula: T-RCS + (ICF × OSM × BaselineScore)
+
+CT-Side PIV Formula: CT-RCS + (ICF × OSM × BaselineScore)
+
+Overall PIV: (T-Side + CT-Side) / 2 × 80% + BaselineScore × 20%
+
+OSM (Tournament Context): 0.96 (IEM Katowice elite level)
+
+ICF (Individual Consistency): K/D normalized (60%) + KAST average (40%)
+
+T-SIDE SPACETAKER (ENTRY FRAGGER)
+Primary Role: Create space and open rounds through aggressive entry attempts
+
+Key Metrics (T-RCS Calculation):
+
+• Entry Frag Success Rate (40%): t_first_kills / (t_first_kills + t_first_deaths)
+
+Inspiration: Basketball field goal percentage - reward successful attempts
+
+• Trade Kill Generation (30%): trade_kills / kills
+
+Measures ability to create tradeable situations for teammates
+
+• Round Impact Frequency (20%): t_first_kills / t_rounds_won
+
+How often the player directly impacts T-side round wins
+
+• Utility Coordination (10%): assisted_flashes / total_util_thrown
+
+Team-first mentality in utility usage
+
+Expected PIV Range: 65-85 (elite entry fraggers)
+
+CT-SIDE ROTATOR
+Primary Role: Flexible site defense and rotation between positions
+
+Key Metrics (CT-RCS Calculation):
+
+• Entry Denial Success (35%): ct_first_kills / (ct_first_kills + ct_first_deaths)
+
+Winning crucial early-round duels on CT side
+
+• Rotation Impact Rate (25%): ct_first_kills / ct_rounds_won
+
+Contributing to CT round wins through positioning
+
+• CT Survival Impact (25%): kast_ct_side
+
+Staying alive to impact rounds (KAST on CT side)
+
+• Defensive Utility Usage (15%): (total_util_thrown - assisted_flashes) / ct_rounds_won / 3
+
+Non-flash utility usage normalized by CT rounds
+
+Expected PIV Range: 60-80 (strong CT side players)
+
+T-SIDE IGL (IN-GAME LEADER)
+Primary Role: Strategic leadership and mid-round calling on T side
+
+Key Metrics (T-RCS Calculation):
+
+• Strategic Round Win Rate (35%): t_rounds_won / (t_rounds_won + t_rounds_lost)
+
+T-side round win percentage as strategic measure
+
+• Team Coordination (25%): (assists + assisted_flashes) / t_rounds_won
+
+Supporting teammates through calls and utility
+
+• Clutch Leadership (25%): (kills_in_clutch_situations) / total_clutch_attempts
+
+Proxy: kast_t_side (survival in difficult situations)
+
+• Economic Management (15%): saves / (saves + force_buys)
+
+Proxy: Using consistent performance across rounds (headshots/kills ratio)
+
+Expected PIV Range: 55-75 (IGL tax compensated by leadership value)
+
+CT-SIDE IGL (IN-GAME LEADER)
+Primary Role: Defensive coordination and anti-stratting
+
+Key Metrics (CT-RCS Calculation):
+
+• Defensive Coordination (40%): ct_rounds_won / (ct_rounds_won + ct_rounds_lost)
+
+CT-side round win percentage
+
+• Information Gathering (25%): assists / ct_rounds_won
+
+Helping teammates through calls and positioning
+
+• Site Anchor Backup (20%): ct_first_kills / ct_rounds_won
+
+Supporting site anchors when needed
+
+• Rotation Efficiency (15%): kast_ct_side
+
+Staying alive to continue calling
+
+Expected PIV Range: 55-75 (leadership value over individual performance)
+
+T-SIDE SUPPORT
+Primary Role: Enable teammates through utility and trading
+
+Key Metrics (T-RCS Calculation):
+
+• Flash Assist Efficiency (35%): assisted_flashes / total_flashes_thrown
+
+Quality of flash usage for teammates
+
+• Trade Kill Success (30%): trade_kills / t_rounds_played
+
+Following up on entry fragger attempts
+
+• Utility Distribution (20%): total_util_thrown / t_rounds_won
+
+Consistent utility usage to support team
+
+• Team Play Impact (15%): assists / kills
+
+Assisting teammates rather than seeking individual frags
+
+Expected PIV Range: 50-70 (utility-focused role)
+
+CT-SIDE SUPPORT
+Primary Role: Defensive utility and rotation assistance
+
+Key Metrics (CT-RCS Calculation):
+
+• Defensive Flash Efficiency (30%): assisted_flashes / total_flashes_thrown
+
+Supporting defensive holds with utility
+
+• Retake Contribution (30%): assists / ct_rounds_won
+
+Helping win back sites through coordination
+
+• Utility Coverage (25%): (total_util_thrown - assisted_flashes) / ct_rounds_won
+
+Smokes, HE grenades for site control
+
+• Survival for Information (15%): kast_ct_side
+
+Staying alive to provide intel and late-round impact
+
+Expected PIV Range: 45-65 (supportive defensive role)
+
+T-SIDE ANCHOR (TRADE FRAGGER)
+Primary Role: Second contact and trade fragger behind entry
+
+Key Metrics (T-RCS Calculation):
+
+• Trade Kill Efficiency (40%): trade_kills / (entry_deaths_of_teammates)
+
+Proxy: trade_kills / t_first_deaths (team entry failures)
+
+• Follow-up Impact (25%): multi_kills / t_rounds_won
+
+Proxy: (kills - t_first_kills) / t_rounds_won
+
+• Round Conversion (20%): t_rounds_won_after_entry / total_entries
+
+Proxy: kast_t_side (staying alive to convert advantages)
+
+• Positioning Discipline (15%): deaths_after_first_pick / t_rounds_played
+
+Proxy: 1 - (t_first_deaths / t_rounds_played)
+
+Expected PIV Range: 60-80 (consistent fragger behind entry)
+
+CT-SIDE ANCHOR
+Primary Role: Hold assigned site and delay pushes
+
+Key Metrics (CT-RCS Calculation):
+
+• Site Hold Success (40%): ct_first_kills / (ct_first_kills + ct_first_deaths)
+
+Winning initial duels when holding site
+
+• Delay Effectiveness (25%): survival_time_on_site / rounds_anchoring
+
+Proxy: kast_ct_side (staying alive for rotations)
+
+• Multi-Kill Defense (20%): multi_kills_on_site / ct_rounds_played
+
+Proxy: (kills × 0.7) / ct_rounds_won (impact per round)
+
+• Information Provision (15%): damage_per_death / 100
+
+Proxy: assists / ct_rounds_played (calling and assisting)
+
+Expected PIV Range: 65-85 (strong individual site holders)
+
+T-SIDE AWP
+Primary Role: Pick plays and long-range control on T side
+
+Key Metrics (T-RCS Calculation):
+
+• Opening Pick Success (35%): t_first_kills / (t_first_kills + t_first_deaths)
+
+AWP's primary job is winning opening duels
+
+• Pick Impact Rate (30%): t_first_kills / t_rounds_played
+
+How often AWP creates picks per round
+
+• Multi-Pick Potential (20%): (multi_kills) / t_rounds_won
+
+Proxy: max(0, (kills - t_first_kills)) / t_rounds_won
+
+• Economic Efficiency (15%): survival_rate_with_awp / rounds_with_awp
+
+Proxy: kast_t_side (keeping expensive weapon alive)
+
+Expected PIV Range: 70-95 (elite AWPers with high impact)
+
+CT-SIDE AWP
+Primary Role: Long-range site control and early picks
+
+Key Metrics (CT-RCS Calculation):
+
+• Entry Denial Rate (40%): ct_first_kills / (ct_first_kills + ct_first_deaths)
+
+Stopping T-side entries with AWP
+
+• Map Control Contribution (25%): ct_first_kills / ct_rounds_played
+
+Creating early advantages for team
+
+• Rotation Value (20%): multi_kills / ct_rounds_won
+
+Proxy: (kills - ct_first_kills) / ct_rounds_won
+
+• Economic Preservation (15%): awp_survival_rate
+
+Proxy: kast_ct_side (keeping weapon for next rounds)
+
+Expected PIV Range: 65-90 (AWP impact varies by map/opponent)
+
+T-SIDE LURKER
+Primary Role: Information gathering and flank timing
+
+Key Metrics (T-RCS Calculation):
+
+• Flank Timing Success (35%): lurk_kills / lurk_attempts
+
+Proxy: (kills - trade_kills - t_first_kills) / t_rounds_played
+
+• Information Value (25%): rounds_with_info_provided / t_rounds_played
+
+Proxy: assists / t_rounds_played (calls leading to kills)
+
+• Clutch Opportunity Creation (25%): clutch_wins / clutch_attempts
+
+Proxy: kast_t_side (surviving to late round situations)
+
+• Map Control Extension (15%): time_alive_alone / total_lurk_time
+
+Proxy: (total_rounds - t_first_deaths) / t_rounds_played
+
+Expected PIV Range: 55-75 (high variance, timing-dependent role)
+
+CT-SIDE LURKER (FLANKER)
+Primary Role: Backstab timing and rotation disruption
+
+Key Metrics (CT-RCS Calculation):
+
+• Flank Success Rate (40%): flank_kills / flank_attempts
+
+Proxy: (kills - ct_first_kills - assists) / ct_rounds_played
+
+• Late Round Impact (30%): clutch_round_contribution
+
+Proxy: kast_ct_side (alive for crucial moments)
+
+• Information Disruption (20%): enemy_utility_forced / ct_rounds_played
+
+Proxy: damage_dealt / ct_rounds_played / 100
+
+• Rotation Punishment (10%): rotation_kills / rotation_attempts
+
+Proxy: multi_kills / ct_rounds_won
+
+Expected PIV Range: 50-70 (situational, high-risk role)
+
+AUTHENTIC DATA SOURCES
+✓ t_first_kills, t_first_deaths, ct_first_kills, ct_first_deaths
+
+✓ trade_kills, assists, headshots, total_util_thrown
+
+✓ assisted_flashes, kast_t_side, kast_ct_side
+
+✓ t_rounds_won, ct_rounds_won, total_rounds_won
+
+✓ kills, deaths, kd ratio
+
+✗ NO totalUtilityDamage (not in CSV)
+
+✗ NO tradeDeaths (not in CSV)
+
+✗ NO synthetic multipliers or performance boosters
+
+IMPLEMENTATION NOTES
+• All percentages are role-specific weightings within T-RCS or CT-RCS
+
+• Proxy metrics used only when direct measurement unavailable in CSV
+
+• Expected PIV ranges based on role difficulty and impact potential
+
+• OSM (0.96) reflects IEM Katowice tournament strength
+
+• ICF rewards consistency: K/D normalized (60%) + KAST average (40%)
+
+• BaselineScore provides 20% foundation: (K/D + ADR + KAST) / 3
+
+• No artificial performance boosters - pure tournament performan
