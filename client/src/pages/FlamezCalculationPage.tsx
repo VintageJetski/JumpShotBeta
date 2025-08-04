@@ -275,192 +275,224 @@ export default function FlamezCalculationPage() {
                   Role-Specific PIV Calculations
                 </CardTitle>
                 <CardDescription>
-                  How PIV is calculated differently for each of the 6 CS2 roles using authentic tournament data
+                  How PIV is calculated using only authentic IEM Katowice 2025 tournament data for each role (side-specific assignments)
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {/* IGL Role */}
+                  {/* IGL Role - BOTH SIDES */}
                   <Card className="border border-yellow-500/30 bg-yellow-900/10">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-yellow-400 text-lg flex items-center gap-2">
-                        <Shield className="w-4 h-4" />
-                        IGL (In-Game Leader)
+                        <Crown className="w-4 h-4" />
+                        IGL (Both Sides)
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <div className="text-xs space-y-2">
-                        <div className="font-bold text-yellow-300">T-Side Metrics (40% weight):</div>
+                        <div className="font-bold text-yellow-300">Authentic T-Side Metrics:</div>
                         <div className="pl-2 space-y-1">
-                          <div>• Round Win Rate: 35%</div>
-                          <div>• Economy Management: 25%</div>
-                          <div>• Tactical Execution: 25%</div>
-                          <div>• Communication Index: 15%</div>
+                          <div>• Strategic Round Win Rate (35%): t_rounds_won / total_rounds</div>
+                          <div>• Team Coordination (25%): (assists + assisted_flashes) / t_rounds_won</div>
+                          <div>• Consistency Leadership (25%): headshots / kills (skill proxy)</div>
+                          <div>• Economic Discipline (15%): survival rate approximation</div>
                         </div>
-                        <div className="font-bold text-yellow-300">CT-Side Metrics (35% weight):</div>
+                        <div className="font-bold text-yellow-300">Authentic CT-Side Metrics:</div>
                         <div className="pl-2 space-y-1">
-                          <div>• Defensive Setup Success: 30%</div>
-                          <div>• Retake Coordination: 25%</div>
-                          <div>• Site Hold Efficiency: 25%</div>
-                          <div>• Rotation Management: 20%</div>
+                          <div>• Defensive Coordination (40%): ct_rounds_won / total_rounds</div>
+                          <div>• Information Gathering (25%): assists / ct_rounds_won</div>
+                          <div>• Site Anchor Backup (20%): ct_first_kills / ct_rounds_won</div>
+                          <div>• Rotation Efficiency (15%): survival rate approximation</div>
                         </div>
-                        <div className="font-bold text-yellow-300">Role Modifier:</div>
-                        <div className="pl-2">IGL Bonus: +5% (1.05x)</div>
+                        <div className="font-bold text-green-300">CSV Data Sources:</div>
+                        <div className="pl-2 text-green-200/80 space-y-1">
+                          <div>✓ t/ct_rounds_won, total_rounds_won</div>
+                          <div>✓ assists, assisted_flashes, headshots</div>
+                          <div>✓ ct_first_kills, kills, deaths</div>
+                        </div>
+                        <div className="font-bold text-yellow-300">Expected PIV Range: 55-75</div>
                       </div>
                     </CardContent>
                   </Card>
 
-                  {/* AWP Role */}
+                  {/* AWP Role - BOTH SIDES */}
                   <Card className="border border-green-500/30 bg-green-900/10">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-green-400 text-lg flex items-center gap-2">
                         <Crosshair className="w-4 h-4" />
-                        AWP (Sniper)
+                        AWP (Both Sides)
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <div className="text-xs space-y-2">
-                        <div className="font-bold text-green-300">T-Side Metrics (35% weight):</div>
+                        <div className="font-bold text-green-300">Authentic T-Side Metrics:</div>
                         <div className="pl-2 space-y-1">
-                          <div>• Opening Pick Success Rate: 40%</div>
-                          <div>• AWP Kill Rating: 30%</div>
-                          <div>• Utility Punish Rate: 20%</div>
-                          <div>• First Pick Impact: 10%</div>
+                          <div>• Opening Pick Success (35%): t_first_kills / (t_first_kills + t_first_deaths)</div>
+                          <div>• Pick Impact Rate (30%): t_first_kills / t_rounds_won</div>
+                          <div>• Multi-Pick Potential (20%): (kills - t_first_kills) / t_rounds_won</div>
+                          <div>• Economic Efficiency (15%): survival rate approximation</div>
                         </div>
-                        <div className="font-bold text-green-300">CT-Side Metrics (40% weight):</div>
+                        <div className="font-bold text-green-300">Authentic CT-Side Metrics:</div>
                         <div className="pl-2 space-y-1">
-                          <div>• Site Lockdown Rate: 35%</div>
-                          <div>• Entry Denial Efficiency: 30%</div>
-                          <div>• Angle Hold Success: 25%</div>
-                          <div>• Retake Contribution: 10%</div>
+                          <div>• Entry Denial Rate (40%): ct_first_kills / (ct_first_kills + ct_first_deaths)</div>
+                          <div>• Map Control Contribution (25%): ct_first_kills / ct_rounds_won</div>
+                          <div>• Rotation Value (20%): (kills - ct_first_kills) / ct_rounds_won</div>
+                          <div>• Economic Preservation (15%): survival rate approximation</div>
                         </div>
-                        <div className="font-bold text-green-300">Role Modifier:</div>
-                        <div className="pl-2">AWP Penalty: -10% (0.9x)</div>
-                        <div className="text-xs text-green-200/70 pl-2">Compensates for weapon advantage</div>
+                        <div className="font-bold text-green-300">CSV Data Sources:</div>
+                        <div className="pl-2 text-green-200/80 space-y-1">
+                          <div>✓ t/ct_first_kills, t/ct_first_deaths</div>
+                          <div>✓ kills, t/ct_rounds_won, deaths</div>
+                          <div>✓ awp_kills column for identification</div>
+                        </div>
+                        <div className="font-bold text-green-300">Expected PIV Range: 70-95</div>
                       </div>
                     </CardContent>
                   </Card>
 
-                  {/* Spacetaker Role */}
+                  {/* Spacetaker Role - T-SIDE ONLY */}
                   <Card className="border border-red-500/30 bg-red-900/10">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-red-400 text-lg flex items-center gap-2">
                         <Target className="w-4 h-4" />
-                        Spacetaker (Entry)
+                        Spacetaker (T-Side Only)
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <div className="text-xs space-y-2">
-                        <div className="font-bold text-red-300">T-Side Metrics (45% weight):</div>
+                        <div className="font-bold text-red-300">Authentic T-Side Metrics:</div>
                         <div className="pl-2 space-y-1">
-                          <div>• Entry Frag Success: 40%</div>
-                          <div>• Trade Kill Generation: 30%</div>
-                          <div>• Round Impact Frequency: 20%</div>
-                          <div>• Utility Coordination: 10%</div>
+                          <div>• Entry Frag Success Rate (40%): t_first_kills / (t_first_kills + t_first_deaths)</div>
+                          <div>• Trade Kill Generation (30%): assists / kills (proxy for tradeable situations)</div>
+                          <div>• Round Impact Frequency (20%): t_first_kills / t_rounds_won</div>
+                          <div>• Utility Coordination (10%): assisted_flashes / total_util_thrown</div>
                         </div>
-                        <div className="font-bold text-red-300">CT-Side Metrics (30% weight):</div>
-                        <div className="pl-2 space-y-1">
-                          <div>• Aggressive Hold Success: 35%</div>
-                          <div>• Early Pick Rate: 30%</div>
-                          <div>• Multi-frag Potential: 25%</div>
-                          <div>• Rotation Speed: 10%</div>
+                        <div className="font-bold text-yellow-300">CSV Data Sources:</div>
+                        <div className="pl-2 text-yellow-200/80 space-y-1">
+                          <div>✓ t_first_kills, t_first_deaths</div>
+                          <div>✓ assists, kills, t_rounds_won</div>
+                          <div>✓ assisted_flashes, total_util_thrown</div>
                         </div>
-                        <div className="font-bold text-red-300">Multi-kill Weighting:</div>
-                        <div className="pl-2">Entry Focus: 1.6x multiplier</div>
-                        <div className="text-xs text-red-200/70 pl-2">Opening kills highly valued</div>
+                        <div className="font-bold text-red-300">Expected PIV Range: 65-85</div>
                       </div>
                     </CardContent>
                   </Card>
 
-                  {/* Lurker Role */}
+                  {/* Lurker Role - T-SIDE ONLY */}
                   <Card className="border border-purple-500/30 bg-purple-900/10">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-purple-400 text-lg flex items-center gap-2">
                         <Activity className="w-4 h-4" />
-                        Lurker (Flanker)
+                        Lurker (T-Side Only)
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <div className="text-xs space-y-2">
-                        <div className="font-bold text-purple-300">T-Side Metrics (40% weight):</div>
+                        <div className="font-bold text-purple-300">Authentic T-Side Metrics:</div>
                         <div className="pl-2 space-y-1">
-                          <div>• Isolated Kill Success: 35%</div>
-                          <div>• Information Gathering: 25%</div>
-                          <div>• Flanking Effectiveness: 25%</div>
-                          <div>• Survival Rate: 15%</div>
+                          <div>• Non-Entry Kill Rate (35%): (kills - t_first_kills) / t_rounds_played</div>
+                          <div>• Assist Contribution (25%): assists / t_rounds_played</div>
+                          <div>• Survival Rate (25%): 1 - (deaths / total_rounds)</div>
+                          <div>• Positioning Discipline (15%): 1 - (t_first_deaths / t_rounds_played)</div>
                         </div>
-                        <div className="font-bold text-purple-300">CT-Side Metrics (35% weight):</div>
-                        <div className="pl-2 space-y-1">
-                          <div>• Rotation Timing: 30%</div>
-                          <div>• Backstab Frequency: 25%</div>
-                          <div>• Info Denial: 25%</div>
-                          <div>• Late Round Impact: 20%</div>
+                        <div className="font-bold text-yellow-300">CSV Data Sources:</div>
+                        <div className="pl-2 text-yellow-200/80 space-y-1">
+                          <div>✓ kills, t_first_kills, assists</div>
+                          <div>✓ deaths, t_first_deaths</div>
+                          <div>✓ total_rounds_won (approximation)</div>
                         </div>
-                        <div className="font-bold text-purple-300">Multi-kill Weighting:</div>
-                        <div className="pl-2">Isolation Bonus: 1.8x multiplier</div>
-                        <div className="text-xs text-purple-200/70 pl-2">Solo impact emphasized</div>
+                        <div className="font-bold text-red-300">❌ Cannot Measure (Missing Data):</div>
+                        <div className="pl-2 text-red-200/80 space-y-1">
+                          <div>× Backstab Frequency (no positional data)</div>
+                          <div>× Late Round Impact (no round timer data)</div>
+                          <div>× Information Gathering (not in CSV)</div>
+                          <div>× Flank Timing (no map position data)</div>
+                        </div>
+                        <div className="font-bold text-purple-300">Expected PIV Range: 55-75</div>
                       </div>
                     </CardContent>
                   </Card>
 
-                  {/* Anchor Role */}
+                  {/* Anchor Role - CT-SIDE ONLY */}
                   <Card className="border border-blue-500/30 bg-blue-900/10">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-blue-400 text-lg flex items-center gap-2">
                         <Shield className="w-4 h-4" />
-                        Anchor (Site Holder)
+                        Anchor (CT-Side Only)
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <div className="text-xs space-y-2">
-                        <div className="font-bold text-blue-300">T-Side Metrics (30% weight):</div>
+                        <div className="font-bold text-blue-300">Authentic CT-Side Metrics:</div>
                         <div className="pl-2 space-y-1">
-                          <div>• Execute Support: 30%</div>
-                          <div>• Site Take Efficiency: 25%</div>
-                          <div>• Post-plant Control: 25%</div>
-                          <div>• Utility Usage: 20%</div>
+                          <div>• Site Hold Success (40%): ct_first_kills / (ct_first_kills + ct_first_deaths)</div>
+                          <div>• Delay Effectiveness (25%): survival rate approximation</div>
+                          <div>• Multi-Kill Defense (20%): (kills × 0.7) / ct_rounds_won</div>
+                          <div>• Information Provision (15%): assists / ct_rounds_won</div>
                         </div>
-                        <div className="font-bold text-blue-300">CT-Side Metrics (45% weight):</div>
-                        <div className="pl-2 space-y-1">
-                          <div>• Site Defense Rate: 40%</div>
-                          <div>• Clutch Conversion: 25%</div>
-                          <div>• Delay Tactics: 20%</div>
-                          <div>• Information Relay: 15%</div>
+                        <div className="font-bold text-yellow-300">CSV Data Sources:</div>
+                        <div className="pl-2 text-yellow-200/80 space-y-1">
+                          <div>✓ ct_first_kills, ct_first_deaths</div>
+                          <div>✓ kills, assists, ct_rounds_won</div>
+                          <div>✓ deaths (for survival calculation)</div>
                         </div>
-                        <div className="font-bold text-blue-300">Clutch Specialization:</div>
-                        <div className="pl-2">Defensive Focus: +3% (1.03x)</div>
-                        <div className="text-xs text-blue-200/70 pl-2">Clutch situations weighted higher</div>
+                        <div className="font-bold text-blue-300">Expected PIV Range: 65-85</div>
                       </div>
                     </CardContent>
                   </Card>
 
-                  {/* Support Role */}
-                  <Card className="border border-orange-500/30 bg-orange-900/10">
+                  {/* Rotator Role - CT-SIDE ONLY */}
+                  <Card className="border border-cyan-500/30 bg-cyan-900/10">
                     <CardHeader className="pb-3">
-                      <CardTitle className="text-orange-400 text-lg flex items-center gap-2">
-                        <Users className="w-4 h-4" />
-                        Support (Utility)
+                      <CardTitle className="text-cyan-400 text-lg flex items-center gap-2">
+                        <Activity className="w-4 h-4" />
+                        Rotator (CT-Side Only)
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <div className="text-xs space-y-2">
-                        <div className="font-bold text-orange-300">T-Side Metrics (35% weight):</div>
+                        <div className="font-bold text-cyan-300">Authentic CT-Side Metrics:</div>
                         <div className="pl-2 space-y-1">
-                          <div>• Flash Assist Rate: 30%</div>
-                          <div>• Utility Efficiency: 25%</div>
-                          <div>• Team Setup Success: 25%</div>
-                          <div>• Trade Support: 20%</div>
+                          <div>• Entry Denial Success (35%): ct_first_kills / (ct_first_kills + ct_first_deaths)</div>
+                          <div>• Rotation Impact Rate (25%): ct_first_kills / ct_rounds_won</div>
+                          <div>• CT Survival Impact (25%): survival rate approximation</div>
+                          <div>• Defensive Utility Usage (15%): (total_util_thrown - assisted_flashes) / ct_rounds_won</div>
                         </div>
-                        <div className="font-bold text-orange-300">CT-Side Metrics (40% weight):</div>
+                        <div className="font-bold text-yellow-300">CSV Data Sources:</div>
+                        <div className="pl-2 text-yellow-200/80 space-y-1">
+                          <div>✓ ct_first_kills, ct_first_deaths</div>
+                          <div>✓ ct_rounds_won, deaths</div>
+                          <div>✓ total_util_thrown, assisted_flashes</div>
+                        </div>
+                        <div className="font-bold text-cyan-300">Expected PIV Range: 60-80</div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Support Role - T-SIDE ONLY */}
+                  <Card className="border border-orange-500/30 bg-orange-900/10">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-orange-400 text-lg flex items-center gap-2">
+                        <Users className="w-4 h-4" />
+                        Support (T-Side Only)
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="text-xs space-y-2">
+                        <div className="font-bold text-orange-300">Authentic T-Side Metrics:</div>
                         <div className="pl-2 space-y-1">
-                          <div>• Utility Damage: 30%</div>
-                          <div>• Smoke Efficiency: 25%</div>
-                          <div>• Retake Setup: 25%</div>
-                          <div>• Team Assist Rate: 20%</div>
+                          <div>• Flash Assist Efficiency (35%): assisted_flashes / flashes_thrown</div>
+                          <div>• Team Play Success (30%): assists / t_rounds_won</div>
+                          <div>• Utility Distribution (20%): total_util_thrown / t_rounds_won</div>
+                          <div>• Team Play Impact (15%): assists / kills</div>
                         </div>
-                        <div className="font-bold text-orange-300">Team Play Bonus:</div>
-                        <div className="pl-2">Support Focus: +8% (1.08x)</div>
-                        <div className="text-xs text-orange-200/70 pl-2">Utility impact amplified</div>
+                        <div className="font-bold text-yellow-300">CSV Data Sources:</div>
+                        <div className="pl-2 text-yellow-200/80 space-y-1">
+                          <div>✓ assisted_flashes, flashes_thrown</div>
+                          <div>✓ assists, kills, t_rounds_won</div>
+                          <div>✓ total_util_thrown</div>
+                        </div>
+                        <div className="font-bold text-orange-300">Expected PIV Range: 50-70</div>
                       </div>
                     </CardContent>
                   </Card>
@@ -495,14 +527,18 @@ export default function FlamezCalculationPage() {
                   
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="bg-green-900/20 p-3 rounded-lg">
-                      <h4 className="font-bold text-green-300 mb-2">Role Modifiers</h4>
+                      <h4 className="font-bold text-green-300 mb-2">Side-Specific Roles</h4>
                       <div className="text-xs space-y-1">
-                        <div>• IGL: +5% leadership bonus</div>
-                        <div>• AWP: -10% weapon advantage</div>
-                        <div>• Spacetaker: Standard (1.0x)</div>
-                        <div>• Lurker: Standard (1.0x)</div>
-                        <div>• Anchor: +3% clutch focus</div>
-                        <div>• Support: +8% utility focus</div>
+                        <div className="font-bold text-orange-300">T-Side Only:</div>
+                        <div>• Spacetaker (Entry fragger)</div>
+                        <div>• Lurker (Flanker)</div>
+                        <div>• Support (Utility)</div>
+                        <div className="font-bold text-blue-300 mt-2">CT-Side Only:</div>
+                        <div>• Anchor (Site holder)</div>
+                        <div>• Rotator (Flexible defender)</div>
+                        <div className="font-bold text-yellow-300 mt-2">Both Sides:</div>
+                        <div>• IGL (In-game leader)</div>
+                        <div>• AWP (Sniper)</div>
                       </div>
                     </div>
                     
