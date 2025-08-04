@@ -19,7 +19,7 @@ import StatisticalAnalysisPage from "@/pages/StatisticalAnalysisPage";
 import DataVisualizationPage from "@/pages/DataVisualizationPage";
 import AdvancedAnalyticsPage from "@/pages/AdvancedAnalyticsPage";
 import DashboardPage from "@/pages/DashboardPage";
-import VentionStyleMockup from "@/pages/VentionStyleMockup";
+
 import PositionalAnalysisPage from "@/pages/PositionalAnalysisPage";
 import LiveViewPage from "@/pages/LiveViewPage";
 import HeatmapPage from "@/pages/HeatmapPage";
@@ -51,7 +51,7 @@ function Router() {
         <Route path="/tactical-insights" component={TacticalInsightsPage} />
         <Route path="/advanced-analytics" component={AdvancedAnalyticsPage} />
         <Route path="/dashboard" component={DashboardPage} />
-        <Route path="/vention-mockup" component={VentionStyleMockup} />
+
         <Route path="/players/:id" component={PlayerDetailPage} />
         <Route path="/teams/:name" component={TeamDetailPage} />
         <Route path="/admin" component={() => <div className="p-8"><h1 className="text-2xl font-bold">Admin Dashboard</h1><p>System statistics and management tools would go here.</p></div>} />
