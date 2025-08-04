@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Calculator, TrendingUp, Target, Zap, Users, Shield, Crosshair, Activity } from "lucide-react";
+import { Calculator, TrendingUp, Target, Zap, Users, Shield, Crosshair, Activity, Crown } from "lucide-react";
 
 export default function FlamezCalculationPage() {
   const [activeSection, setActiveSection] = useState<'overview' | 'calculations' | 'roles' | 'phase1' | 'examples'>('overview');
