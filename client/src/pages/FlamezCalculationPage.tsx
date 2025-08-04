@@ -401,13 +401,7 @@ export default function FlamezCalculationPage() {
                           <div>✓ deaths, t_first_deaths</div>
                           <div>✓ total_rounds_won (approximation)</div>
                         </div>
-                        <div className="font-bold text-red-300">❌ Cannot Measure (Missing Data):</div>
-                        <div className="pl-2 text-red-200/80 space-y-1">
-                          <div>× Backstab Frequency (no positional data)</div>
-                          <div>× Late Round Impact (no round timer data)</div>
-                          <div>× Information Gathering (not in CSV)</div>
-                          <div>× Flank Timing (no map position data)</div>
-                        </div>
+
                         <div className="font-bold text-purple-300">Expected PIV Range: 55-75</div>
                       </div>
                     </CardContent>
