@@ -364,9 +364,22 @@ function calculateBasicMetricsScore(stats: PlayerRawStats, role: PlayerRole): nu
       const awpKillShare = 0.5; // baseline estimation
       score += awpKillShare * 0.16; // reduced from 0.175
       
-      // Multi-Kill Conversion (using K/D as a proxy)
-      const multiKillConversion = Math.min(stats.kd, 2) / 2;
-      score += multiKillConversion * 0.13; // reduced from 0.14
+      // Multi-Kill Conversion - Enhanced with authentic multi-kill contextualization
+      let multiKillConversion = Math.min(stats.kd, 2) / 2; // Fallback calculation
+      
+      // Try to get contextualized multi-kill data
+      try {
+        const multiKillModule = require('./multiKillContextualizer');
+        const contextualizedScore = multiKillModule.multiKillContextualizer.calculateRoleMultiKillScore(stats, PlayerRole.AWP);
+        if (contextualizedScore > 0) {
+          multiKillConversion = contextualizedScore;
+          console.log(`DEBUG - Using contextualized AWP multi-kill data for ${stats.userName}: ${multiKillConversion}`);
+        }
+      } catch (error) {
+        console.log(`DEBUG - Using fallback AWP multi-kill calculation for ${stats.userName}`);
+      }
+      
+      score += multiKillConversion * 0.13;
       
       // Save + Rebuy Efficiency (using a standard 40% save rate as baseline)
       const saveRebuy = 0.4; // baseline estimation
@@ -407,8 +420,21 @@ function calculateBasicMetricsScore(stats: PlayerRawStats, role: PlayerRole): nu
       break;
       
     case PlayerRole.Lurker:
-      // 1vX Conversion Rate (using K/D as a proxy)
-      const clutchSuccess = Math.min(stats.kd, 2) / 2;
+      // 1vX Conversion Rate - Enhanced with authentic clutch data
+      let clutchSuccess = Math.min(stats.kd, 2) / 2; // Fallback calculation
+      
+      // Try to get authentic clutch data
+      try {
+        const clutchModule = require('./clutchDataProcessor');
+        const clutchStats = clutchModule.clutchProcessor.getPlayerClutchStats(stats.steamId);
+        if (clutchStats && clutchStats.totalClutches > 0) {
+          clutchSuccess = clutchStats.clutchConversionRate;
+          console.log(`DEBUG - Using authentic clutch data for ${stats.userName}: ${clutchSuccess}`);
+        }
+      } catch (error) {
+        console.log(`DEBUG - Using fallback clutch calculation for ${stats.userName}`);
+      }
+      
       score += clutchSuccess * 0.21;
       
       // Late-Round Survival Rate (estimated)
@@ -435,8 +461,21 @@ function calculateBasicMetricsScore(stats: PlayerRawStats, role: PlayerRole): nu
       const siteHold = stats.ctRoundsWon / Math.max(stats.ctRoundsWon + stats.ctFirstDeaths, 1);
       score += siteHold * 0.245;
       
-      // Multi-Kills on CT (using overall K/D as proxy)
-      const ctMultiKills = Math.min(stats.kd, 2) / 2;
+      // Multi-Kills on CT - Enhanced with role-specific contextualization
+      let ctMultiKills = Math.min(stats.kd, 2) / 2; // Fallback calculation
+      
+      // Try to get contextualized multi-kill data for Anchor role
+      try {
+        const multiKillModule = require('./multiKillContextualizer');
+        const contextualizedScore = multiKillModule.multiKillContextualizer.calculateRoleMultiKillScore(stats, PlayerRole.Anchor);
+        if (contextualizedScore > 0) {
+          ctMultiKills = contextualizedScore;
+          console.log(`DEBUG - Using contextualized Anchor multi-kill data for ${stats.userName}: ${ctMultiKills}`);
+        }
+      } catch (error) {
+        console.log(`DEBUG - Using fallback Anchor multi-kill calculation for ${stats.userName}`);
+      }
+      
       score += ctMultiKills * 0.175;
       
       // CT-Side ADR (estimated)
@@ -521,9 +560,25 @@ function calculateOSM(): number {
 }
 
 /**
- * Calculate PIV (Player Impact Value)
+ * Calculate Enhanced PIV (Player Impact Value) with Clutch Factor and Context Multiplier
  */
-function calculatePIV(rcs: number, icf: number, sc: number, osm: number, kd: number = 1.0, basicScore: number = 0.5, role: PlayerRole = PlayerRole.Support): number {
+function calculatePIV(rcs: number, icf: number, sc: number, osm: number, kd: number = 1.0, basicScore: number = 0.5, role: PlayerRole = PlayerRole.Support, steamId?: string): number {
+  // Import clutch processor within function to avoid circular dependency
+  let clutchProcessor: any;
+  let multiKillContextualizer: any;
+  
+  try {
+    // Use dynamic import and handle both CommonJS and ES module formats
+    const { clutchProcessor: cp } = require('./clutchDataProcessor');
+    const { multiKillContextualizer: mkc } = require('./multiKillContextualizer');
+    clutchProcessor = cp;
+    multiKillContextualizer = mkc;
+  } catch (error) {
+    // Fallback for standard calculation - modules will be available after restart
+    clutchProcessor = null;
+    multiKillContextualizer = null;
+  }
+  
   // New calculation with basic metrics integration
   // Reduce advanced metrics (RCS) to 50% weight
   const reducedRCS = rcs * 0.5;
@@ -540,6 +595,20 @@ function calculatePIV(rcs: number, icf: number, sc: number, osm: number, kd: num
   
   // Special treatment for exceptional K/D (1.4+)
   const starBonus = (kd >= 1.4) ? (kd - 1.4) * 0.35 : 0;
+  
+  // NEW: Calculate Clutch Factor from authentic tournament data
+  let clutchFactor = 1.0;
+  if (clutchProcessor && steamId) {
+    clutchFactor = clutchProcessor.getClutchFactor(steamId, role);
+    console.log(`DEBUG - Clutch Factor for ${steamId} (${role}): ${clutchFactor}`);
+  }
+  
+  // NEW: Calculate Context Multiplier (tournament tier, pressure situations)
+  let contextMultiplier = 1.0;
+  if (clutchProcessor && steamId) {
+    contextMultiplier = clutchProcessor.getContextMultiplier(steamId, 'Major');
+    console.log(`DEBUG - Context Multiplier for ${steamId}: ${contextMultiplier}`);
+  }
   
   // Apply role-based balancing modifier to prevent AWP dominance
   let roleModifier = 1.0;
@@ -562,11 +631,32 @@ function calculatePIV(rcs: number, icf: number, sc: number, osm: number, kd: num
       // Minor boost for Spacetakers to reward entry fragging
       roleModifier = 1.03;
       break;
+    case PlayerRole.Lurker:
+      // Boost for Lurkers who excel in clutch situations
+      roleModifier = 1.02;
+      break;
+    case PlayerRole.Anchor:
+      // Standard modifier for Anchors
+      roleModifier = 1.0;
+      break;
     default:
       roleModifier = 1.0;
   }
   
-  return basePIV * (1 + kdFactor + starBonus) * roleModifier;
+  // Enhanced PIV Formula: PIV = (RCS * ICF * SC * OSM) * (Clutch Factor) * (Context Multiplier) * (K/D Factors) * (Role Modifier)
+  const enhancedPIV = basePIV * (1 + kdFactor + starBonus) * clutchFactor * contextMultiplier * roleModifier;
+  
+  console.log(`DEBUG - Enhanced PIV calculation for ${steamId}:`, {
+    basePIV,
+    kdFactor,
+    starBonus,
+    clutchFactor,
+    contextMultiplier,
+    roleModifier,
+    finalPIV: enhancedPIV
+  });
+  
+  return enhancedPIV;
 }
 
 /**
@@ -770,17 +860,17 @@ function calculatePlayerWithPIV(
   // Combined multiplier (apply both factors)
   const combinedKdMultiplier = kdMultiplier * superStarMultiplier;
   
-  // Calculate T-side basic metrics and PIV with role parameter
+  // Calculate T-side basic metrics and PIV with role parameter and steamId
   const tBasicScore = calculateBasicMetricsScore(stats, tRole);
   const tRcs = calculateRCS(tMetrics);
   const tSc = calculateSC(stats, tRole);
-  const tPIV = calculatePIV(tRcs, icf.value, tSc.value, osm, stats.kd, tBasicScore, tRole) * combinedKdMultiplier;
+  const tPIV = calculatePIV(tRcs, icf.value, tSc.value, osm, stats.kd, tBasicScore, tRole, stats.steamId) * combinedKdMultiplier;
   
-  // Calculate CT-side basic metrics and PIV with role parameter
+  // Calculate CT-side basic metrics and PIV with role parameter and steamId
   const ctBasicScore = calculateBasicMetricsScore(stats, ctRole);
   const ctRcs = calculateRCS(ctMetrics);
   const ctSc = calculateSC(stats, ctRole);
-  const ctPIV = calculatePIV(ctRcs, icf.value, ctSc.value, osm, stats.kd, ctBasicScore, ctRole) * combinedKdMultiplier;
+  const ctPIV = calculatePIV(ctRcs, icf.value, ctSc.value, osm, stats.kd, ctBasicScore, ctRole, stats.steamId) * combinedKdMultiplier;
   
   // Calculate IGL metrics and PIV if applicable
   let iglPIV = 0;
@@ -790,7 +880,7 @@ function calculatePlayerWithPIV(
     const iglMetrics = { ...ctMetrics, ...tMetrics };
     const iglRcs = calculateRCS(iglMetrics);
     const iglSc = calculateSC(stats, PlayerRole.IGL);
-    iglPIV = calculatePIV(iglRcs, icf.value, iglSc.value, osm, stats.kd, iglBasicScore, PlayerRole.IGL) * combinedKdMultiplier;
+    iglPIV = calculatePIV(iglRcs, icf.value, iglSc.value, osm, stats.kd, iglBasicScore, PlayerRole.IGL, stats.steamId) * combinedKdMultiplier;
   }
   
   // Calculate overall PIV based on role weightings

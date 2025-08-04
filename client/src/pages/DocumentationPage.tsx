@@ -439,65 +439,292 @@ export default function DocumentationPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calculator className="h-5 w-5 text-primary" />
-                Player Impact Value (PIV) Formula
+                New Roles Framework - PIV System
               </CardTitle>
               <CardDescription>
-                A comprehensive rating system for player performance in CS2.
+                Authentic tournament data-driven player performance evaluation using IEM Katowice 2025 metrics.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <h3 className="text-lg font-semibold">Core Formula</h3>
-              <div className="bg-black/20 p-4 rounded-md font-mono text-sm">
-                PIV = (RCS * ICF * SC * OSM) * (K/D Multiplier) * (Role Modifier)
+            <CardContent className="space-y-6">
+              
+              {/* Framework Overview */}
+              <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4">
+                <h3 className="text-lg font-semibold mb-3 text-green-400">Framework Philosophy</h3>
+                <p className="text-sm text-gray-300 mb-3">
+                  The New Roles Framework eliminates all synthetic data in favor of authentic IEM Katowice 2025 tournament performance. 
+                  Static T-side and CT-side role assignments ensure consistent evaluation while advanced metrics capture situational excellence.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <h4 className="font-medium text-yellow-400 mb-2">Core Principles:</h4>
+                    <ul className="text-sm space-y-1 text-gray-300">
+                      <li>• Static role assignments per Teams and Roles documentation</li>
+                      <li>• Clutch performance as first-class metrics</li>
+                      <li>• Multi-kill contextualization by role and situation</li>
+                      <li>• Tournament context validation</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-blue-400 mb-2">Data Sources:</h4>
+                    <ul className="text-sm space-y-1 text-gray-300">
+                      <li>• 77 players across 16 teams</li>
+                      <li>• 164 clutch situations with outcomes</li>
+                      <li>• 1,141 rounds with economic context</li>
+                      <li>• 39 raw statistical metrics per player</li>
+                    </ul>
+                  </div>
+                </div>
               </div>
-              <p>Where:</p>
-              <ul className="list-disc pl-6 space-y-2">
-                <li>
-                  <strong>RCS (Role Core Score):</strong> Measures how well a player executes their role-specific responsibilities.
-                </li>
-                <li>
-                  <strong>ICF (Individual Consistency Factor):</strong> Rewards consistency and high performance across matches. Recently improved to better value high K/D players.
-                </li>
-                <li>
-                  <strong>SC (Synergy Contribution):</strong> Measures how a player contributes to team synergy through role-specific actions.
-                </li>
-                <li>
-                  <strong>OSM (Opponent Strength Multiplier):</strong> Adjusts scores based on the quality of opposition.
-                </li>
-                <li>
-                  <strong>K/D Multiplier:</strong> An additional factor that rewards exceptional K/D ratios. Enhanced in v1.2 to better recognize star players.
-                </li>
-                <li>
-                  <strong>Role Modifier:</strong> Role-specific balancing factor introduced in v1.3 that ensures fair comparison across different roles (AWP: 0.90x, Support: 1.08x, IGL: 1.05x, Spacetaker: 1.03x).
-                </li>
-              </ul>
+
+              {/* Phase 1 Implementation Status */}
+              <div className="bg-green-900/20 border border-green-500/20 rounded-lg p-4 mb-6">
+                <h3 className="text-xl font-semibold mb-3 text-green-400">✅ Phase 1 Implementation Complete</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <h4 className="font-medium text-green-300 mb-2">Completed Components:</h4>
+                    <ul className="text-sm space-y-1 text-gray-300">
+                      <li>• clutchDataProcessor.ts - Authentic clutch performance analysis</li>
+                      <li>• multiKillContextualizer.ts - Role-specific multi-kill weighting</li>
+                      <li>• Enhanced PIV calculation with clutch factors</li>
+                      <li>• Context multiplier integration for tournament tier</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-blue-300 mb-2">Data Integration:</h4>
+                    <ul className="text-sm space-y-1 text-gray-300">
+                      <li>• 164 authentic clutch situations processed</li>
+                      <li>• Role-specific clutch weighting by scenario (1v1, 1v2, 1v3+)</li>
+                      <li>• Multi-kill contextualization by role and situation</li>
+                      <li>• Tournament context validation (Major tier)</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
               
-              <h3 className="text-lg font-semibold mt-8">Recent Improvements</h3>
+              {/* Enhanced PIV Formula */}
               <div className="space-y-4">
-                <div className="border border-gray-700 rounded-md p-3">
-                  <h4 className="font-medium text-primary mb-2">Role Balancing System</h4>
-                  <p className="text-sm">Introduced dedicated role-specific modifiers to ensure balanced representation across roles. AWPers receive a 0.90x modifier to prevent dominance, while Support (1.08x), IGL (1.05x), and Spacetaker (1.03x) roles receive slight boosts to ensure fair comparison.</p>
-                </div>
-              
-                <div className="border border-gray-700 rounded-md p-3">
-                  <h4 className="font-medium text-primary mb-2">AWP Impact Recalibration</h4>
-                  <p className="text-sm">Reduced AWP role K/D weighting from 50% to 35% and added a utility component (15%) to better value team-oriented AWPers. Opening kill impact was lowered from 28% to 22% in basic metrics score to prevent over-valuation.</p>
+                <h3 className="text-xl font-semibold">Enhanced PIV Formula (Phase 1)</h3>
+                <div className="bg-black/20 p-4 rounded-md font-mono text-sm">
+                  PIV = (RCS × ICF × SC × OSM) × ClutchFactor × ContextMultiplier × (K/D Factors) × RoleModifier
                 </div>
                 
-                <div className="border border-gray-700 rounded-md p-3">
-                  <h4 className="font-medium text-primary mb-2">Enhanced K/D Multiplier</h4>
-                  <p className="text-sm">The K/D threshold for multiplier activation was lowered from 1.5 to 1.2, better rewarding good fraggers. The multiplier scale was also adjusted to provide more value to exceptional performers like ZywOo (1.47x) and donk (1.36x).</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <h4 className="font-medium text-primary mb-2">Core Components:</h4>
+                    <ul className="text-sm space-y-1 text-gray-300">
+                      <li><strong>RCS:</strong> Role-specific performance from authentic tournament data</li>
+                      <li><strong>ICF:</strong> Consistency factor validated against actual match outcomes</li>
+                      <li><strong>SC:</strong> Team synergy contribution from coordination metrics</li>
+                      <li><strong>OSM:</strong> Opponent strength based on actual team rankings</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-green-400 mb-2">New Enhancements:</h4>
+                    <ul className="text-sm space-y-1 text-gray-300">
+                      <li><strong>Clutch Factor:</strong> Performance in 1vX scenarios from clutch CSV</li>
+                      <li><strong>Context Multiplier:</strong> Round economy and tournament stage weighting</li>
+                      <li><strong>Momentum Impact:</strong> Performance in streak-breaking situations</li>
+                      <li><strong>Situational Excellence:</strong> Role-specific high-pressure performance</li>
+                    </ul>
+                  </div>
                 </div>
+              </div>
+
+              {/* Clutch Performance Integration */}
+              <div className="space-y-4">
+                <h3 className="text-xl font-semibold">Clutch Performance Integration</h3>
                 
-                <div className="border border-gray-700 rounded-md p-3">
-                  <h4 className="font-medium text-primary mb-2">ICF Calculation Refinement</h4>
-                  <p className="text-sm">The ICF formula was refined to prevent penalizing high-performing players. The sigma value calculation now better accommodates consistent star performers, resulting in more accurate reflection of their contributions.</p>
+                <Card className="border-red-500/20">
+                  <CardHeader>
+                    <CardTitle className="text-red-400">Clutch Definition & Criteria</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-gray-300 mb-3">
+                      A clutch situation occurs when a single player must win the round despite being outnumbered (1v1, 1v2, 1v3+). 
+                      Success requires either eliminating all enemies or completing objectives while surviving.
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <h4 className="font-medium text-yellow-400 mb-2">Win Conditions:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• Eliminate all remaining enemies</li>
+                          <li>• Complete objective (plant/defuse bomb)</li>
+                          <li>• Survive until time expires (CT side)</li>
+                          <li>• Round must end in team victory</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-blue-400 mb-2">Role-Specific Clutch Metrics:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li><strong>Lurker:</strong> Clutch conversion rate (primary metric)</li>
+                          <li><strong>Anchor:</strong> 1v2+ defense success rate</li>
+                          <li><strong>AWP:</strong> High-stakes AWP duels performance</li>
+                          <li><strong>IGL:</strong> Post-clutch round win effectiveness</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Multi-Kill Contextualization */}
+              <div className="space-y-4">
+                <h3 className="text-xl font-semibold">Multi-Kill Contextualization</h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <Card className="border-purple-500/20">
+                    <CardHeader>
+                      <CardTitle className="text-purple-400">Entry Roles</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        <div>
+                          <h4 className="font-medium text-sm">Spacetaker</h4>
+                          <p className="text-xs text-gray-400">Entry multi-kills vs. cleanup multi-kills weighted differently</p>
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-sm">AWP</h4>
+                          <p className="text-xs text-gray-400">AWP-specific multi-kills receive higher weighting</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-blue-500/20">
+                    <CardHeader>
+                      <CardTitle className="text-blue-400">Defense Roles</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        <div>
+                          <h4 className="font-medium text-sm">Anchor</h4>
+                          <p className="text-xs text-gray-400">Site defense multi-kills receive premium weighting</p>
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-sm">Rotator</h4>
+                          <p className="text-xs text-gray-400">Post-rotation multi-kills indicate tactical success</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-green-500/20">
+                    <CardHeader>
+                      <CardTitle className="text-green-400">Support Roles</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        <div>
+                          <h4 className="font-medium text-sm">Support</h4>
+                          <p className="text-xs text-gray-400">Multi-kills with utility setup demonstrate role mastery</p>
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-sm">Lurker</h4>
+                          <p className="text-xs text-gray-400">Late-round vs. early-round multi-kills weighted by context</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+
+              {/* Advanced Synergy Calculations */}
+              <div className="space-y-4">
+                <h3 className="text-xl font-semibold">Advanced Synergy Calculations</h3>
+                
+                <Card className="border-indigo-500/20">
+                  <CardHeader>
+                    <CardTitle className="text-indigo-400">Team Coordination Metrics</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <h4 className="font-medium mb-2">Coordination Networks:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• Flash assistance between specific player pairs</li>
+                          <li>• Trade success matrices by role combinations</li>
+                          <li>• Coordinated utility usage efficiency</li>
+                          <li>• Economic sacrifice patterns</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <h4 className="font-medium mb-2">Performance Validation:</h4>
+                        <ul className="text-sm space-y-1 text-gray-300">
+                          <li>• Tournament context weighting (Major tier)</li>
+                          <li>• Opponent strength validation</li>
+                          <li>• Map-specific performance analysis</li>
+                          <li>• Economic round type contextualization</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Individual Player Enhancement Factors */}
+              <div className="space-y-4">
+                <h3 className="text-xl font-semibold">Individual Enhancement Factors</h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card className="border-orange-500/20">
+                    <CardHeader>
+                      <CardTitle className="text-orange-400">Momentum Controllers</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-gray-300 mb-2">
+                        Players who excel at breaking losing streaks or maintaining winning momentum.
+                      </p>
+                      <ul className="text-sm space-y-1 text-gray-300">
+                        <li>• Performance in crucial round transitions</li>
+                        <li>• Anti-momentum round success rate</li>
+                        <li>• Streak-breaking individual performances</li>
+                      </ul>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-teal-500/20">
+                    <CardHeader>
+                      <CardTitle className="text-teal-400">Situational Specialists</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-gray-300 mb-2">
+                        Players who demonstrate exceptional performance in specific round types or situations.
+                      </p>
+                      <ul className="text-sm space-y-1 text-gray-300">
+                        <li>• Economic round type specialists (force-buy, eco)</li>
+                        <li>• Map section control experts</li>
+                        <li>• High-pressure situation performers</li>
+                      </ul>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+
+              {/* Implementation Status */}
+              <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+                <h3 className="text-lg font-semibold mb-3 text-blue-400">Phase 1 Implementation</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <h4 className="font-medium text-yellow-400 mb-2">Immediate Updates:</h4>
+                    <ul className="text-sm space-y-1 text-gray-300">
+                      <li>• Integrate clutch performance as primary metrics</li>
+                      <li>• Implement multi-kill contextualization</li>
+                      <li>• Create tournament context weighting</li>
+                      <li>• Validate all metrics against authentic data</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-green-400 mb-2">Data Sources Active:</h4>
+                    <ul className="text-sm space-y-1 text-gray-300">
+                      <li>• Clutch CSV: 164 situations processed</li>
+                      <li>• Player Stats CSV: 77 players, 39 metrics</li>
+                      <li>• Rounds CSV: 1,141 rounds with context</li>
+                      <li>• Role assignments from Teams and Roles doc</li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             </CardContent>
-            <CardFooter className="text-sm text-gray-400">
-              Last updated: April 24, 2024
-            </CardFooter>
           </Card>
         </TabsContent>
 

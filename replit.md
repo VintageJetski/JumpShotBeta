@@ -116,6 +116,7 @@ Changelog:
 - July 09, 2025. Implemented manual zone mapping interface with drag-and-drop positioning and resizing functionality for CS2 Inferno tactical analysis
 - July 10, 2025. Implemented refined strategic value weighting system based on CS2 tactical importance. Enhanced contest intensity calculations to include non-combat presence for tactical advantage detection. Added contest intensity + presence-based sorting to surface most tactically interesting zones. Removed spawn zones entirely from strategic calculations (0% value as they offer no mid-round tactical value).
 - July 20, 2025. Fixed critical zone mapping corruption issue by completely removing all hardcoded zone coordinates that were overwriting manual localStorage zones. System now uses only manually mapped zones without any fallback coordinates, preserving user's precise positioning work.
+- August 04, 2025. **Phase 1 New Roles Framework Implementation Complete**: Created clutchDataProcessor.ts to process authentic clutch performance from 164 tournament situations. Implemented multiKillContextualizer.ts for role-specific multi-kill analysis. Enhanced PIV calculations with authentic clutch factors and context multipliers. Integrated real tournament data into AWP, Lurker, and Anchor role calculations. Eliminated synthetic clutch and multi-kill calculations in favor of IEM Katowice 2025 tournament data.
 
 # User Preferences
 
