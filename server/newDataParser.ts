@@ -26,12 +26,7 @@ export async function parsePlayerStatsCSV(filePath: string): Promise<PlayerRawSt
         teamName: record.team_clan_name,
         kills: kills,
         headshots: parseInt(record.headshots, 10),
-        wallbangKills: parseInt(record.wallbang_kills, 10),
         assistedFlashes: parseInt(record.assisted_flashes, 10),
-        noScope: parseInt(record.no_scope, 10),
-        throughSmoke: parseInt(record.through_smoke, 10),
-        blindKills: parseInt(record.blind_kills, 10),
-        victimBlindKills: parseInt(record.victim_blind_kills, 10),
         assists: parseInt(record.assists, 10),
         deaths: deaths,
         kd: deaths > 0 ? kills / deaths : kills, // Handle division by zero
@@ -61,7 +56,40 @@ export async function parsePlayerStatsCSV(filePath: string): Promise<PlayerRawSt
         tSmokesThrown: parseInt(record.t_smokes_thrown || '0', 10),
         smokesThrownInPistolRound: parseInt(record.smokes_thrown_in_pistol_round || '0', 10),
         totalUtilityThrown: parseInt(record.flahes_thrown || '0', 10) + parseInt(record.he_thrown || '0', 10) + 
-                           parseInt(record.infernos_thrown || '0', 10) + parseInt(record.smokes_thrown || '0', 10)
+                           parseInt(record.infernos_thrown || '0', 10) + parseInt(record.smokes_thrown || '0', 10),
+        
+        // Advanced combat metrics - previously unused
+        wallbangKills: parseInt(record.wallbang_kills || '0', 10),
+        noScopeKills: parseInt(record.no_scope || '0', 10),
+        throughSmokeKills: parseInt(record.through_smoke || '0', 10),
+        airborneKills: parseInt(record.airborne_kills || '0', 10),
+        blindKills: parseInt(record.blind_kills || '0', 10),
+        victimBlindKills: parseInt(record.victim_blind_kills || '0', 10),
+        
+        // Multi-kill data - previously unused
+        twoK: parseInt(record['2k'] || '0', 10),
+        threeK: parseInt(record['3k'] || '0', 10),
+        fourK: parseInt(record['4k'] || '0', 10),
+        fiveK: parseInt(record['5k'] || '0', 10),
+        
+        // Side-specific performance - previously unused
+        adrCtSide: parseFloat(record.adr_ct_side || '0'),
+        adrTSide: parseFloat(record.adr_t_side || '0'),
+        kastCtSide: parseFloat(record.kast_ct_side || '0'),
+        kastTSide: parseFloat(record.kast_t_side || '0'),
+        
+        // Utility impact - previously unused
+        totalUtilityDamage: parseInt(record.total_util_dmg || '0', 10),
+        ctTotalUtilityDamage: parseInt(record.ct_total_util_dmg || '0', 10),
+        tTotalUtilityDamage: parseInt(record.t_total_util_dmg || '0', 10),
+        
+        // Weapon-specific kills - previously unused
+        awpKills: parseInt(record.awp_kills || '0', 10),
+        pistolKills: parseInt(record.pistol_kills || '0', 10),
+        
+        // Economic metrics
+        kdDiff: parseInt(record.k_d_diff || '0', 10),
+        utilInPistolRound: parseInt(record.util_in_pistol_round || '0', 10)
       };
     });
 

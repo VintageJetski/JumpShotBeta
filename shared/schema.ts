@@ -10,12 +10,7 @@ export const playerStats = pgTable("player_stats", {
   teamName: text("team_clan_name").notNull(),
   kills: integer("kills").notNull(),
   headshots: integer("headshots").notNull(),
-  wallbangKills: integer("wallbang_kills").notNull(),
   assistedFlashes: integer("assisted_flashes").notNull(),
-  noScope: integer("no_scope").notNull(),
-  throughSmoke: integer("through_smoke").notNull(),
-  blindKills: integer("blind_kills").notNull(),
-  victimBlindKills: integer("victim_blind_kills").notNull(),
   assists: integer("assists").notNull(),
   deaths: integer("deaths").notNull(),
   kd: real("kd").notNull(),
@@ -45,6 +40,39 @@ export const playerStats = pgTable("player_stats", {
   tSmokesThrown: integer("t_smokes_thrown").notNull(),
   smokesThrownInPistolRound: integer("smokes_thrown_in_pistol_round").notNull(),
   totalUtilityThrown: integer("total_utility_thrown").notNull(),
+  
+  // Advanced combat metrics - previously unused
+  wallbangKills: integer("wallbang_kills").notNull(),
+  noScopeKills: integer("no_scope_kills").notNull(),
+  throughSmokeKills: integer("through_smoke_kills").notNull(),
+  airborneKills: integer("airborne_kills").notNull(),
+  blindKills: integer("blind_kills").notNull(),
+  victimBlindKills: integer("victim_blind_kills").notNull(),
+  
+  // Multi-kill data - previously unused
+  twoK: integer("two_k").notNull(),
+  threeK: integer("three_k").notNull(),
+  fourK: integer("four_k").notNull(),
+  fiveK: integer("five_k").notNull(),
+  
+  // Side-specific performance - previously unused
+  adrCtSide: real("adr_ct_side").notNull(),
+  adrTSide: real("adr_t_side").notNull(),
+  kastCtSide: real("kast_ct_side").notNull(),
+  kastTSide: real("kast_t_side").notNull(),
+  
+  // Utility impact - previously unused
+  totalUtilityDamage: integer("total_utility_damage").notNull(),
+  ctTotalUtilityDamage: integer("ct_total_utility_damage").notNull(),
+  tTotalUtilityDamage: integer("t_total_utility_damage").notNull(),
+  
+  // Weapon-specific kills - previously unused
+  awpKills: integer("awp_kills").notNull(),
+  pistolKills: integer("pistol_kills").notNull(),
+  
+  // Economic metrics
+  kdDiff: integer("kd_diff").notNull(),
+  utilInPistolRound: integer("util_in_pistol_round").notNull(),
   
   // Calculated metrics
   role: text("role"),
@@ -263,6 +291,36 @@ export interface PlayerRawStats {
   tSmokesThrown: number;
   smokesThrownInPistolRound: number;
   totalUtilityThrown: number;
+  
+  // Advanced combat metrics - newly added
+  noScopeKills: number;
+  throughSmokeKills: number;
+  airborneKills: number;
+  
+  // Multi-kill data - newly added
+  twoK: number;
+  threeK: number;
+  fourK: number;
+  fiveK: number;
+  
+  // Side-specific performance - newly added
+  adrCtSide: number;
+  adrTSide: number;
+  kastCtSide: number;
+  kastTSide: number;
+  
+  // Utility impact - newly added
+  totalUtilityDamage: number;
+  ctTotalUtilityDamage: number;
+  tTotalUtilityDamage: number;
+  
+  // Weapon-specific kills - newly added
+  awpKills: number;
+  pistolKills: number;
+  
+  // Economic metrics - newly added
+  kdDiff: number;
+  utilInPistolRound: number;
 }
 
 // Player metrics for PIV calculation
