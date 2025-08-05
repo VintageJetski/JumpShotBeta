@@ -6,6 +6,9 @@ import { processPlayerStatsWithRoles } from "./newPlayerAnalytics";
 import { calculateTeamImpactRatings } from "./teamAnalytics";
 import { loadPlayerRoles } from "./roleParser";
 import { initializeRoundData } from "./roundDataLoader";
+import { enhancedDataLoader } from "./enhancedDataLoader";
+import { generateScoutingRecommendations, generateMatchPrediction } from "./enhancedAnalytics";
+import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
 
 // Global cache for processed data
@@ -250,6 +253,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhanced Analytics Endpoints
+
+  // GET /api/enhanced/players - Enhanced players with authentic PIV
+  app.get("/api/enhanced/players", async (req: Request, res: Response) => {
+    try {
+      await enhancedDataLoader.initialize();
+      const enhancedPlayers = enhancedDataLoader.getEnhancedPlayers();
+      res.json(enhancedPlayers);
+    } catch (error) {
+      console.error("Error fetching enhanced players:", error);
+      res.status(500).json({ error: "Failed to fetch enhanced players" });
+    }
+  });
+
+  // GET /api/enhanced/teams - Enhanced teams with authentic TIR
+  app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
+    try {
+      await enhancedDataLoader.initialize();
+      const enhancedTeams = enhancedDataLoader.getEnhancedTeams();
+      res.json(enhancedTeams);
+    } catch (error) {
+      console.error("Error fetching enhanced teams:", error);
+      res.status(500).json({ error: "Failed to fetch enhanced teams" });
+    }
+  });
+
+  // GET /api/enhanced/analytics - Analytics summary
+  app.get("/api/enhanced/analytics", async (req: Request, res: Response) => {
+    try {
+      await enhancedDataLoader.initialize();
+      const summary = enhancedDataLoader.getAnalyticsSummary();
+      res.json(summary);
+    } catch (error) {
+      console.error("Error fetching analytics summary:", error);
+      res.status(500).json({ error: "Failed to fetch analytics summary" });
+    }
+  });
+
+  // POST /api/enhanced/scout - Generate scouting recommendations
+  app.post("/api/enhanced/scout", async (req: Request, res: Response) => {
+    try {
+      await enhancedDataLoader.initialize();
+      const enhancedPlayers = enhancedDataLoader.getEnhancedPlayers();
+      const { targetRole, minPIV, maxPrice } = req.body;
+      
+      const recommendations = generateScoutingRecommendations(
+        enhancedPlayers,
+        targetRole,
+        minPIV,
+        maxPrice
+      );
+      
+      res.json(recommendations);
+    } catch (error) {
+      console.error("Error generating scouting recommendations:", error);
+      res.status(500).json({ error: "Failed to generate scouting recommendations" });
+    }
+  });
+
+  // POST /api/enhanced/predict - Generate match prediction
+  app.post("/api/enhanced/predict", async (req: Request, res: Response) => {
+    try {
+      await enhancedDataLoader.initialize();
+      const { team1Name, team2Name, mapName } = req.body;
+      
+      const team1 = enhancedDataLoader.getEnhancedTeamByName(team1Name);
+      const team2 = enhancedDataLoader.getEnhancedTeamByName(team2Name);
+      
+      if (!team1 || !team2) {
+        return res.status(404).json({ error: "One or both teams not found" });
+      }
+      
+      const prediction = generateMatchPrediction(team1, team2, mapName);
+      res.json(prediction);
+    } catch (error) {
+      console.error("Error generating match prediction:", error);
+      res.status(500).json({ error: "Failed to generate match prediction" });
+    }
+  });
+
+  // GET /api/database/health - Check database connectivity
+  app.get("/api/database/health", async (req: Request, res: Response) => {
+    try {
+      const isHealthy = await checkDatabaseHealth();
+      res.json({ 
+        healthy: isHealthy,
+        timestamp: new Date().toISOString(),
+        message: isHealthy ? "Database connection healthy" : "Database connection failed"
+      });
+    } catch (error) {
+      res.status(500).json({ 
+        healthy: false,
+        error: "Database health check failed",
+        timestamp: new Date().toISOString()
+      });
+    }
+  });
+
+  // Health check endpoint
+  app.get('/health', (req: Request, res: Response) => {
+    res.status(200).json({ status: 'healthy', timestamp: new Date().toISOString() });
+  });
   
   const httpServer = createServer(app);
   return httpServer;

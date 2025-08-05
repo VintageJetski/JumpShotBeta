@@ -127,6 +127,14 @@ Changelog:
 
 Preferred communication style: Simple, everyday language.
 
+## Technical Requirements & Features
+- **Team Logos**: Fetch from external sources (fallback: manual upload capability)
+- **Player Photos**: Basic placeholder system (manual updates later)
+- **Pricing System**: Synthetic but live-editable values for demo purposes
+- **Tournament Schedules**: Pull from HLTV.org API (fallback: manual update interface)
+- **Database Migration**: Prepare for complete CSV replacement with PostgreSQL database
+- **Implementation Priority**: Algorithms first (Phase 1), then UI refinement (Phase 2-4)
+
 ## Tactical Analysis Principles
 - Major chokepoints (Banana, Apartments, Middle) are MORE important than bomb sites as they control round flow and rotations
 - Controlling chokepoints dictates rotations and site executes, making them the most critical areas
