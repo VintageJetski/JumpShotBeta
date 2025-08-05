@@ -15,7 +15,8 @@ import {
   Award,
   BarChart3,
   Network,
-  Calculator
+  Calculator,
+  DollarSign
 } from 'lucide-react';
 
 export default function TIRDocumentationPage() {
@@ -727,9 +728,78 @@ export default function TIRDocumentationPage() {
                   <div className="bg-green-900/20 rounded p-4 border border-green-500/30">
                     <h4 className="font-bold text-green-300 mb-2">Implementation Data Points</h4>
                     <div className="text-xs text-green-200/80 space-y-1">
-                      <div><strong>Required CSV Fields:</strong> trade_kills, trade_deaths, assisted_flashes, total_flashes, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side</div>
-                      <div><strong>Calculation Order:</strong> 1) Calculate individual role effectiveness → 2) Apply archetype weights → 3) Compute synergy coefficients → 4) Aggregate team TIR</div>
+                      <div><strong>Required CSV Fields:</strong> trade_kills, trade_deaths, assisted_flashes, total_flashes, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side, pistol_kills, roundNum, winner</div>
+                      <div><strong>Calculation Order:</strong> 1) Calculate individual role effectiveness → 2) Apply archetype weights → 3) Compute synergy coefficients → 4) Apply economic/anti-synergy modifiers → 5) Aggregate team TIR</div>
                       <div><strong>Validation:</strong> All coefficients must derive from IEM Katowice 2025 authentic tournament data, no synthetic fallbacks</div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            {/* Economic Performance & Anti-Synergy Section */}
+            <Card className="glassmorphism border-2 border-purple-500/30 mt-6">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <DollarSign className="w-5 h-5 text-purple-400" />
+                  Economic Performance & Anti-Synergy Modifiers
+                </CardTitle>
+                <CardDescription>
+                  Final calculation components for complete TIR assessment using authentic round data
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="bg-yellow-900/20 rounded p-4 border border-yellow-500/30">
+                      <h4 className="font-bold text-yellow-300 mb-3">Economic Team Efficiency Formula</h4>
+                      <div className="font-mono text-sm text-yellow-200 mb-2">
+                        Economic_Efficiency = (pistol_round_performance + full_buy_win_rate) / 2
+                      </div>
+                      <div className="text-xs text-blue-100/80 space-y-2">
+                        <div><strong>Pistol Round Performance:</strong></div>
+                        <div className="ml-2">pistol_wins / pistol_total_rounds</div>
+                        <div className="ml-2 text-xs">• Pistol rounds: roundNum = 1 OR roundNum = 13</div>
+                        <div className="ml-2 text-xs">• Team pistol_kills aggregation per round</div>
+                        
+                        <div><strong>Full Buy Win Rate:</strong></div>
+                        <div className="ml-2">full_buy_wins / full_buy_total_rounds</div>
+                        <div className="ml-2 text-xs">• Full buy: 5 rifles OR 4 rifles + 1 AWP</div>
+                        <div className="ml-2 text-xs">• Detected via weapon loadout analysis</div>
+                        
+                        <div><strong>Economic Impact:</strong></div>
+                        <div className="ml-2">TIR × (0.9 + Economic_Efficiency × 0.2)</div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-red-900/20 rounded p-4 border border-red-500/30">
+                      <h4 className="font-bold text-red-300 mb-3">Anti-Synergy Mathematical Penalties</h4>
+                      <div className="text-xs text-red-200/80 space-y-2">
+                        <div><strong>No IGL Penalty (Critical):</strong></div>
+                        <div className="font-mono text-sm">TIR × 0.75 (severe coordination loss)</div>
+                        <div className="ml-2 text-xs">• Applied when no player has IGL role</div>
+                        <div className="ml-2 text-xs">• 25% reduction in team coordination</div>
+                        
+                        <div><strong>Role Imbalance Penalties:</strong></div>
+                        <div className="ml-2 text-xs">• Missing AWP: TIR × 0.92 (opening pick disadvantage)</div>
+                        <div className="ml-2 text-xs">• Missing Anchor: TIR × 0.88 (CT-side weakness)</div>
+                        <div className="ml-2 text-xs">• Missing Support: TIR × 0.85 (utility coordination loss)</div>
+                        
+                        <div><strong>Final TIR Integration:</strong></div>
+                        <div className="font-mono text-sm">Final_TIR = Base_TIR × Economic_Modifier × Anti_Synergy_Penalties</div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-black/30 rounded p-4">
+                    <h4 className="font-bold text-cyan-300 mb-3">Complete TIR Master Formula</h4>
+                    <div className="font-mono text-sm text-cyan-200 space-y-1">
+                      <div>Step 1: Base_TIR = Σ(Individual_PIV × Role_Synergy_Coefficients)</div>
+                      <div>Step 2: Economic_TIR = Base_TIR × (0.9 + Economic_Efficiency × 0.2)</div>
+                      <div>Step 3: Final_TIR = Economic_TIR × Anti_Synergy_Penalties</div>
+                    </div>
+                    <div className="text-xs text-blue-100/80 mt-2">
+                      <div><strong>Typical TIR Ranges:</strong> Elite teams (7.0-8.5), Tier-1 (5.5-7.0), Tier-2 (4.0-5.5), Regional (2.5-4.0)</div>
                     </div>
                   </div>
                 </div>
