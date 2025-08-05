@@ -185,20 +185,11 @@ export default function PlayersPage() {
         const isAuthentic = !!row.original.authenticPIV;
         let displayValue: number;
         
-        if (isAuthentic) {
-          // Authentic PIV is already on 0-100 scale
-          displayValue = Math.round(row.original.authenticPIV);
-        } else {
-          // Legacy PIV needs scaling to 0-100
-          displayValue = Math.round(row.original.piv * 100);
-        }
+        const pivValue = row.original.authenticPIV || row.original.piv;
         
         return (
           <div className="font-medium text-white">
-            {displayValue}
-            {isAuthentic && (
-              <div className="text-xs text-green-400">Authentic</div>
-            )}
+            {pivValue.toFixed(2)}
           </div>
         );
       }

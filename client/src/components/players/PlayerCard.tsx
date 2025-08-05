@@ -60,23 +60,14 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
     rolesToDisplay.add(player.ctRole);
   }
 
-  // Format PIV score for display - use authentic PIV if available
-  const isAuthentic = !!player.authenticPIV;
-  let pivScore: number;
+  // Get raw PIV value for display (0-7 range)
+  const pivScore = player.authenticPIV || player.piv || 0;
   
-  if (isAuthentic && player.authenticPIV) {
-    // Authentic PIV is already on 0-100 scale
-    pivScore = Math.round(player.authenticPIV);
-  } else {
-    // Legacy PIV needs scaling to 0-100
-    pivScore = Math.round(player.piv * 100);
-  }
-  
-  // Determine color based on PIV score
+  // Determine color based on PIV score (0-7 range)
   const getPivColor = (score: number) => {
-    if (score >= 85) return 'text-green-400';
-    if (score >= 70) return 'text-blue-400';
-    if (score >= 50) return 'text-yellow-400';
+    if (score >= 6) return 'text-green-400';
+    if (score >= 5) return 'text-blue-400';
+    if (score >= 4) return 'text-yellow-400';
     return 'text-orange-400';
   };
   
@@ -286,9 +277,6 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
           <div className="flex justify-between items-center mb-1">
             <div>
               <span className="text-sm text-blue-300">Player Impact Value</span>
-              {isAuthentic && (
-                <div className="text-xs text-green-400">Authentic</div>
-              )}
             </div>
             <motion.span 
               className={`text-lg font-bold ${getPivColor(pivScore)}`}
@@ -296,14 +284,14 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: staggerDelay + 0.3, type: "spring" }}
             >
-              {pivScore}
+              {pivScore.toFixed(2)}
             </motion.span>
           </div>
           <div className="h-2 w-full bg-gray-800 rounded-full overflow-hidden">
             <motion.div 
               className={`h-full bg-gradient-to-r from-blue-600 to-blue-400`}
               initial={{ width: 0 }}
-              animate={{ width: `${Math.min(pivScore, 100)}%` }}
+              animate={{ width: `${Math.min((pivScore / 7) * 100, 100)}%` }}
               transition={{ 
                 duration: 1.2, 
                 delay: staggerDelay + 0.3, 
@@ -358,7 +346,7 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
           >
             <span>CT PIV</span>
             <span className="font-medium text-blue-200">
-              {player.ctSidePIV ? Math.round(player.ctSidePIV) : (player.ctPIV ? Math.round(player.ctPIV * 100) : '-')}
+              {player.ctSidePIV ? player.ctSidePIV.toFixed(2) : '-'}
             </span>
           </motion.div>
           <motion.div 
@@ -367,7 +355,7 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
           >
             <span>T PIV</span>
             <span className="font-medium text-blue-200">
-              {player.tSidePIV ? Math.round(player.tSidePIV) : (player.tPIV ? Math.round(player.tPIV * 100) : '-')}
+              {player.tSidePIV ? player.tSidePIV.toFixed(2) : '-'}
             </span>
           </motion.div>
         </motion.div>

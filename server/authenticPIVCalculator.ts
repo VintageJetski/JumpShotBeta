@@ -184,29 +184,56 @@ export function calculateSidePIV(
  * Extract side-specific metrics from raw stats
  */
 function getSideSpecificMetrics(rawStats: any, side: 'T' | 'CT'): any {
-  const suffix = side.toLowerCase();
-  
-  return {
-    adr_t_side: side === 'T' ? rawStats.adr_t_side : rawStats.adr_ct_side,
-    adr_ct_side: side === 'CT' ? rawStats.adr_ct_side : rawStats.adr_t_side,
-    kast_t_side: side === 'T' ? rawStats.kast_t_side : rawStats.kast_ct_side,
-    kast_ct_side: side === 'CT' ? rawStats.kast_ct_side : rawStats.kast_t_side,
-    trade_kills: rawStats.trade_kills || 0,
-    trade_deaths: rawStats.trade_deaths || 0,
-    assisted_flashes: rawStats.assisted_flashes || 0,
-    total_util_dmg: rawStats.total_util_dmg || 0,
-    pistol_kills: rawStats.pistol_kills || 0,
-    victim_blind_kills: rawStats.victim_blind_kills || 0,
-    first_kills: side === 'T' ? rawStats.t_first_kills : rawStats.ct_first_kills,
-    first_deaths: side === 'T' ? rawStats.t_first_deaths : rawStats.ct_first_deaths,
-    clutch_1v1_won: rawStats.clutch_1v1_won || 0,
-    clutch_1v2_won: rawStats.clutch_1v2_won || 0,
-    clutch_1v3_won: rawStats.clutch_1v3_won || 0,
-    "2k": rawStats["2k"] || 0,
-    "3k": rawStats["3k"] || 0,
-    "4k": rawStats["4k"] || 0,
-    "5k": rawStats["5k"] || 0
-  };
+  // CRITICAL FIX: Use side-specific stats correctly
+  if (side === 'T') {
+    return {
+      // T-side specific metrics
+      adr_t_side: rawStats.adr_t_side || 0,
+      adr_ct_side: 0, // Not used for T-side PIV
+      kast_t_side: rawStats.kast_t_side || 0,
+      kast_ct_side: 0, // Not used for T-side PIV
+      first_kills: rawStats.t_first_kills || 0,
+      first_deaths: rawStats.t_first_deaths || 0,
+      // Universal metrics
+      trade_kills: rawStats.trade_kills || 0,
+      trade_deaths: rawStats.trade_deaths || 0,
+      assisted_flashes: rawStats.assisted_flashes || 0,
+      total_util_dmg: rawStats.total_util_dmg || 0,
+      pistol_kills: rawStats.pistol_kills || 0,
+      victim_blind_kills: rawStats.victim_blind_kills || 0,
+      clutch_1v1_won: rawStats.clutch_1v1_won || 0,
+      clutch_1v2_won: rawStats.clutch_1v2_won || 0,
+      clutch_1v3_won: rawStats.clutch_1v3_won || 0,
+      "2k": rawStats["2k"] || 0,
+      "3k": rawStats["3k"] || 0,
+      "4k": rawStats["4k"] || 0,
+      "5k": rawStats["5k"] || 0
+    };
+  } else {
+    return {
+      // CT-side specific metrics
+      adr_t_side: 0, // Not used for CT-side PIV  
+      adr_ct_side: rawStats.adr_ct_side || 0,
+      kast_t_side: 0, // Not used for CT-side PIV
+      kast_ct_side: rawStats.kast_ct_side || 0,
+      first_kills: rawStats.ct_first_kills || 0,
+      first_deaths: rawStats.ct_first_deaths || 0,
+      // Universal metrics
+      trade_kills: rawStats.trade_kills || 0,
+      trade_deaths: rawStats.trade_deaths || 0,
+      assisted_flashes: rawStats.assisted_flashes || 0,
+      total_util_dmg: rawStats.total_util_dmg || 0,
+      pistol_kills: rawStats.pistol_kills || 0,
+      victim_blind_kills: rawStats.victim_blind_kills || 0,
+      clutch_1v1_won: rawStats.clutch_1v1_won || 0,
+      clutch_1v2_won: rawStats.clutch_1v2_won || 0,
+      clutch_1v3_won: rawStats.clutch_1v3_won || 0,
+      "2k": rawStats["2k"] || 0,
+      "3k": rawStats["3k"] || 0,
+      "4k": rawStats["4k"] || 0,
+      "5k": rawStats["5k"] || 0
+    };
+  }
 }
 
 /**
