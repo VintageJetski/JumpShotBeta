@@ -54,6 +54,17 @@ export class CSVMigrator {
     for (const row of rows) {
       if (row.user_name && row.steam_id) {
         this.steamIdMap.set(row.user_name, row.steam_id);
+        // Add common name variations for missing players
+        const name = row.user_name.toLowerCase();
+        if (name === 'siuhy_') this.steamIdMap.set('Siuhy', row.steam_id);
+        if (name === 'jimpphat_') this.steamIdMap.set('jimpphat', row.steam_id);
+        if (name === 'spinx_') this.steamIdMap.set('Spinx', row.steam_id);
+        if (name === 'hades_') this.steamIdMap.set('hades', row.steam_id);
+        if (name === 'molodoy_') this.steamIdMap.set('molodoy', row.steam_id);
+        if (name === 'yekindar_') this.steamIdMap.set('YEKINDAR', row.steam_id);
+        if (name === 'hooxi_') this.steamIdMap.set('Hooxi', row.steam_id);
+        if (name === 'bodyy_') this.steamIdMap.set('bodyy', row.steam_id);
+        if (name === 'chopper_') this.steamIdMap.set('Chopper', row.steam_id);
       }
     }
 

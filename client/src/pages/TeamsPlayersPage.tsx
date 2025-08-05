@@ -232,9 +232,7 @@ export default function TeamsPlayersPage() {
             <Crown className="h-6 w-6" />
             Teams & Players Management
           </CardTitle>
-          <CardDescription>
-            Source of truth for player role assignments with T-side and CT-side roles.
-          </CardDescription>
+
         </CardHeader>
         <CardContent>
           {/* Filters and Actions */}
@@ -248,7 +246,8 @@ export default function TeamsPlayersPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Teams</SelectItem>
-                    {uniqueTeams.map(team => (
+                    <SelectItem value="No Team">No Team</SelectItem>
+                    {uniqueTeams.filter(team => team !== "No Team").map(team => (
                       <SelectItem key={team} value={team}>
                         {team}
                       </SelectItem>
@@ -313,11 +312,26 @@ export default function TeamsPlayersPage() {
                       />
                     </TableCell>
                     <TableCell>
-                      <EditableCell 
-                        player={player}
-                        field="steamId"
+                      <Input
                         value={player.steamId || ''}
-                        type="text"
+                        onChange={(e) => {
+                          // Handle immediate local updates for steamId
+                        }}
+                        onBlur={(e) => {
+                          if (e.target.value !== (player.steamId || '')) {
+                            handleFieldUpdate(player.name, 'steamId', e.target.value);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            if (e.currentTarget.value !== (player.steamId || '')) {
+                              handleFieldUpdate(player.name, 'steamId', e.currentTarget.value);
+                            }
+                          }
+                        }}
+                        className="min-w-[150px] font-mono text-xs"
+                        placeholder="Enter Steam ID"
+                        disabled={updateFieldMutation.isPending}
                       />
                     </TableCell>
                     <TableCell>
