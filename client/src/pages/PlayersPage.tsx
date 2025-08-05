@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ import TeamGroup from "@/components/players/TeamGroup";
 import RoleFilterChips from "@/components/players/RoleFilterChips";
 import EnhancedStatsCard from "@/components/stats/EnhancedStatsCard";
 import StatisticalOutliers from "@/components/players/StatisticalOutliers";
-import { useCalculatedPlayers } from "@/hooks/useCalculatedData";
+import EnhancedPlayerCard from "@/components/enhanced/EnhancedPlayerCard";
 
 export default function PlayersPage() {
   const [, setLocation] = useLocation();
@@ -21,8 +22,10 @@ export default function PlayersPage() {
   const [roleFilter, setRoleFilter] = useState<string>("All Roles");
   const [viewMode, setViewMode] = useState<"cards" | "table" | "teams">("cards");
   
-  // Use new frontend calculation system
-  const { data: players, isLoading } = useCalculatedPlayers();
+  // Use enhanced backend calculations with authentic PIV
+  const { data: players, isLoading } = useQuery({
+    queryKey: ["/api/enhanced/players"],
+  });
 
   // Generate teams data from players
   const [teams, setTeams] = useState<{[key: string]: PlayerWithPIV[]}>({});
@@ -39,7 +42,7 @@ export default function PlayersPage() {
       });
       setTeams(teamGroups);
     }
-  }, [players.length]);
+  }, [players?.length]);
 
   // Helper function to check if a player has a specific role
   const hasRole = (player: PlayerWithPIV, role: string): boolean => {
@@ -69,7 +72,7 @@ export default function PlayersPage() {
         
         return matchesSearch && matchesRole;
       })
-      .sort((a, b) => b.piv - a.piv);
+      .sort((a, b) => (b.authenticPIV || b.piv) - (a.authenticPIV || a.piv));
   }, [players, searchQuery, roleFilter]);
 
   // Extract top players by role with comprehensive role checking

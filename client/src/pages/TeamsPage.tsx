@@ -12,9 +12,9 @@ export default function TeamsPage() {
   const [location, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Fetch teams data
+  // Fetch enhanced teams data with authentic TIR
   const { data: teams, isLoading, isError } = useQuery<TeamWithTIR[]>({
-    queryKey: ["/api/teams"],
+    queryKey: ["/api/enhanced/teams"],
   });
 
   // Apply search filter
@@ -22,7 +22,7 @@ export default function TeamsPage() {
     .filter(team => 
       team.name.toLowerCase().includes(searchQuery.toLowerCase())
     )
-    .sort((a, b) => b.tir - a.tir) : [];
+    .sort((a, b) => (b.tirScale100 || b.tir) - (a.tirScale100 || a.tir)) : [];
 
   // Get top teams for cards
   const topTeams = {
@@ -56,9 +56,14 @@ export default function TeamsPage() {
     },
     {
       header: "TIR",
-      accessorKey: "tir",
+      accessorKey: "tirScale100", 
       cell: ({ row }: any) => (
-        <div className="font-medium text-white">{row.original.tir}</div>
+        <div className="font-medium text-white">
+          {Math.round(row.original.tirScale100 || row.original.tir)}/100
+          <div className="text-xs text-gray-400">
+            {row.original.tirScale100 ? 'Authentic TIR' : 'Legacy TIR'}
+          </div>
+        </div>
       )
     },
     {
