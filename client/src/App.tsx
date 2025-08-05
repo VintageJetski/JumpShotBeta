@@ -27,6 +27,7 @@ import HeatmapPage from "@/pages/HeatmapPage";
 import TerritoryPage from "@/pages/TerritoryPage";
 import TacticalInsightsPage from "@/pages/TacticalInsightsPage";
 import Layout from "@/components/layout/Layout";
+import TeamsPlayersPage from "@/pages/TeamsPlayersPage";
 
 function Router() {
   return (
@@ -34,6 +35,7 @@ function Router() {
       <Switch>
         <Route path="/" component={PlayersPage} />
         <Route path="/players" component={PlayersPage} />
+        <Route path="/teams-players" component={TeamsPlayersPage} />
         <Route path="/teams" component={TeamsPage} />
         <Route path="/role-weightings" component={RoleWeightingsPage} />
         <Route path="/flamez-calculation" component={FlamezCalculationPage} />

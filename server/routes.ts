@@ -254,6 +254,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Teams and players CSV management endpoint
+  app.get('/api/teams-players', async (req, res) => {
+    try {
+      const csvPath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles.csv');
+      const teamsData: any[] = [];
+      
+      await new Promise((resolve, reject) => {
+        fs.createReadStream(csvPath)
+          .pipe(parse({ 
+            columns: true, 
+            skip_empty_lines: true,
+            trim: true 
+          }))
+          .on('data', (row) => {
+            if (row.Player && row.Team) {
+              teamsData.push({
+                name: row.Player,
+                team: row.Team,
+                role: row['T Role'] || row['CT Role'] || 'Support',
+                igl: row['In-Game Leader?'] === 'Yes',
+                awp: row['T Role'] === 'AWP' || row['CT Role'] === 'AWP',
+                tRole: row['T Role'],
+                ctRole: row['CT Role']
+              });
+            }
+          })
+          .on('end', resolve)
+          .on('error', reject);
+      });
+      
+      res.json(teamsData);
+    } catch (error) {
+      console.error('Error loading teams data:', error);
+      res.status(500).json({ error: 'Failed to load teams data' });
+    }
+  });
+
   // Clean Analytics Endpoints - Raw Data with Live Calculations
 
   // GET /api/enhanced/players - Clean live PIV calculations from raw data
