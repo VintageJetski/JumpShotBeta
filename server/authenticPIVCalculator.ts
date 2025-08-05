@@ -111,7 +111,7 @@ export class AuthenticPIVCalculator {
   /**
    * Calculate T-Side RCS based on role-specific metrics
    */
-  private calculateTSideRCS(player: ExtendedPlayerStats, role: string): { value: number; metrics: { [key: string]: number } } {
+  calculateTSideRCS(player: ExtendedPlayerStats, role: string): { value: number; metrics: { [key: string]: number } } {
     const metrics: { [key: string]: number } = {};
     
     switch (role) {
@@ -246,7 +246,7 @@ export class AuthenticPIVCalculator {
   /**
    * Calculate CT-Side RCS based on role-specific metrics
    */
-  private calculateCTSideRCS(player: ExtendedPlayerStats, role: string): { value: number; metrics: { [key: string]: number } } {
+  calculateCTSideRCS(player: ExtendedPlayerStats, role: string): { value: number; metrics: { [key: string]: number } } {
     const metrics: { [key: string]: number } = {};
     
     switch (role) {
@@ -356,7 +356,7 @@ export class AuthenticPIVCalculator {
   /**
    * Calculate BasicScore (role-specific fundamental metrics)
    */
-  private calculateBasicScore(player: ExtendedPlayerStats, tRole: string, ctRole: string): number {
+  calculateBasicScore(player: ExtendedPlayerStats, tRole: string, ctRole: string): number {
     // Combine basic performance metrics across both sides
     const adrPerformance = ((player.adrTSide || 0) + (player.adrCtSide || 0)) / (TOURNAMENT_BASELINES.adr_t + TOURNAMENT_BASELINES.adr_ct);
     const kastPerformance = ((player.kastTSide || 0) + (player.kastCtSide || 0)) / 2;
@@ -369,7 +369,7 @@ export class AuthenticPIVCalculator {
    * Calculate ICF (Individual Capability Factor)
    * ICF = (ADR/100 × 0.35) + (AuthenticKAST × 0.35) + (K/D_Factor × 0.20) + (TradeEfficiency × 0.10)
    */
-  private calculateICF(player: ExtendedPlayerStats): number {
+  calculateICF(player: ExtendedPlayerStats): number {
     // ADR Performance (35%)
     const adrComponent = (player.adrTotal / 100) * 0.35;
     
@@ -389,7 +389,7 @@ export class AuthenticPIVCalculator {
    * Calculate SC (Synergy Contribution)
    * SC = (TradeGeneration × 0.4) + (UtilityDamage × 0.3) + (TeamPlay × 0.2) + (EconomicRounds × 0.1)
    */
-  private calculateSC(player: ExtendedPlayerStats): number {
+  calculateSC(player: ExtendedPlayerStats): number {
     // Trade Generation (40%)
     const tradeGeneration = ((player.tradeKills || 0) / Math.max(player.kills, 1)) * 0.4;
     
@@ -439,8 +439,55 @@ export function calculateAuthenticPIV(player: any, tRole: string, ctRole: string
 }
 
 export function calculateSidePIV(player: any, role: string, side: 'ct' | 't'): number {
-  // For side-specific calculations, use the same role for both sides
-  const result = calculateAuthenticPIV(player, role, role);
-  // Return the same value for now - in the future we can implement side-specific logic
-  return result;
+  // Convert the player data to ExtendedPlayerStats format
+  const extendedPlayer: ExtendedPlayerStats = {
+    ...player,
+    tradeKills: player.trade_kills,
+    tradeDeaths: player.trade_deaths,
+    kastTSide: player.kast_t_side,
+    kastCtSide: player.kast_ct_side,
+    adrTSide: player.adr_t_side,
+    adrCtSide: player.adr_ct_side,
+    adrTotal: (player.adr_t_side + player.adr_ct_side) / 2,
+    multiKill2k: player["2k"],
+    multiKill3k: player["3k"],
+    multiKill4k: player["4k"],
+    multiKill5k: player["5k"],
+    totalUtilityDamage: player.total_util_dmg,
+    pistolKills: player.pistol_kills,
+    victimBlindKills: player.victim_blind_kills,
+    tFirstKills: player.t_first_kills,
+    ctFirstKills: player.ct_first_kills,
+    tFirstDeaths: player.t_first_deaths,
+    ctFirstDeaths: player.ct_first_deaths
+  };
+  
+  // Calculate side-specific PIV using only that side's RCS
+  if (side === 't') {
+    const tRCS = authenticPIVCalculator.calculateTSideRCS(extendedPlayer, role);
+    const basicScore = authenticPIVCalculator.calculateBasicScore(extendedPlayer, role, role);
+    const icf = authenticPIVCalculator.calculateICF(extendedPlayer);
+    const sc = authenticPIVCalculator.calculateSC(extendedPlayer);
+    const osm = 1.0;
+    
+    let sidePIV = ((tRCS.value * 0.5 + basicScore * 0.5) * icf + sc) * osm;
+    if (isNaN(sidePIV)) {
+      sidePIV = (basicScore * icf) * osm;
+      if (isNaN(sidePIV)) sidePIV = 0.5;
+    }
+    return sidePIV;
+  } else {
+    const ctRCS = authenticPIVCalculator.calculateCTSideRCS(extendedPlayer, role);
+    const basicScore = authenticPIVCalculator.calculateBasicScore(extendedPlayer, role, role);
+    const icf = authenticPIVCalculator.calculateICF(extendedPlayer);
+    const sc = authenticPIVCalculator.calculateSC(extendedPlayer);
+    const osm = 1.0;
+    
+    let sidePIV = ((ctRCS.value * 0.5 + basicScore * 0.5) * icf + sc) * osm;
+    if (isNaN(sidePIV)) {
+      sidePIV = (basicScore * icf) * osm;
+      if (isNaN(sidePIV)) sidePIV = 0.5;
+    }
+    return sidePIV;
+  }
 }
