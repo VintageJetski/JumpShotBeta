@@ -5,8 +5,57 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, User, Shield, Target, Lightbulb, Crown, Award, TrendingUp } from "lucide-react";
-import { PlayerRole, PlayerWithPIV } from "@shared/schema";
+import { PlayerRole } from "@shared/schema";
 import { useLocation } from "wouter";
+
+// Player interface matching our live PIV calculator output
+interface PlayerWithPIV {
+  id: string;
+  name: string;
+  team: string;
+  role: string;
+  tRole: string;
+  ctRole: string;
+  isIGL: boolean;
+  piv: number;
+  tSidePIV: number;
+  ctSidePIV: number;
+  kd: number;
+  rawStats: {
+    steamId: string;
+    userName: string;
+    teamName: string;
+    kills: number;
+    deaths: number;
+    assists: number;
+    kd: number;
+    adr_t_side: number;
+    adr_ct_side: number;
+    kast_t_side: number;
+    kast_ct_side: number;
+    trade_kills: number;
+    trade_deaths: number;
+    t_first_kills: number;
+    ct_first_kills: number;
+    t_first_deaths: number;
+    ct_first_deaths: number;
+    "2k": number;
+    "3k": number;
+    "4k": number;
+    "5k": number;
+    total_util_dmg: number;
+    assisted_flashes: number;
+    victim_blind_kills: number;
+    pistol_kills: number;
+    t_rounds_won: number;
+    ct_rounds_won: number;
+    total_rounds_won: number;
+  };
+  primaryMetric: {
+    name: string;
+    value: number;
+  };
+}
 
 // Role icons mapping
 const roleIcons = {
@@ -129,37 +178,36 @@ export default function PlayerDetailPage() {
       {/* Player header */}
       <Card>
         <CardContent className="p-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-            <div className="space-y-2">
-              <div className="flex items-center gap-3">
-                <h1 className="text-3xl font-bold">{player.name}</h1>
-                {player.isIGL && (
-                  <Badge variant="outline" className="bg-yellow-500/20 text-yellow-400 border-yellow-500/50">
-                    <Crown className="h-3 w-3 mr-1" />
-                    IGL
-                  </Badge>
-                )}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="h-16 w-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-2xl font-bold text-white">
+                {player.name.charAt(0).toUpperCase()}
               </div>
-              <p className="text-lg text-gray-400">{player.team}</p>
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <TRoleIcon className="h-4 w-4 text-orange-400" />
-                  <span className="text-sm">T-Side: {player.tRole}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CTRoleIcon className="h-4 w-4 text-blue-400" />
-                  <span className="text-sm">CT-Side: {player.ctRole}</span>
+              <div>
+                <h1 className="text-3xl font-bold">{player.name}</h1>
+                <p className="text-lg text-gray-400">{player.team}</p>
+                <div className="flex items-center gap-2 mt-2">
+                  <Badge variant="secondary" className="text-orange-400">
+                    T: {player.tRole}
+                  </Badge>
+                  <Badge variant="secondary" className="text-blue-400">
+                    CT: {player.ctRole}
+                  </Badge>
+                  {player.isIGL && (
+                    <Badge variant="outline" className="text-yellow-400 border-yellow-400">
+                      IGL
+                    </Badge>
+                  )}
                 </div>
               </div>
             </div>
-            
-            <div className="mt-4 md:mt-0 flex flex-col items-start md:items-end">
-              <div className="bg-primary/20 text-primary rounded-full px-4 py-2 text-lg font-bold">
-                {(player.authenticPIV || player.piv).toFixed(2)} PIV
-                {player.authenticPIV && <span className="text-xs ml-1 opacity-75">Raw</span>}
+            <div className="text-right">
+              <div className="text-4xl font-bold text-green-400">
+                {player.piv.toFixed(2)}
               </div>
-              <div className="text-sm text-gray-400 mt-1">
-                Steam ID: {player.id}
+              <p className="text-sm text-gray-400">Overall PIV</p>
+              <div className="text-sm text-gray-500 mt-1">
+                {player.primaryMetric.name}: {player.primaryMetric.value.toFixed(1)}
               </div>
             </div>
           </div>
@@ -184,20 +232,20 @@ export default function PlayerDetailPage() {
             </p>
             <div className="space-y-4">
               <MetricDisplay
-                label="K/D Ratio"
-                value={player.kd || 0}
-                format="ratio"
-                description="Overall kills per death ratio"
+                label="T-Side ADR"
+                value={player.rawStats?.adr_t_side || 0}
+                description="Average damage per round on T-side"
               />
               <MetricDisplay
-                label="T-Side First Kills"
-                value={player.tFirstKills || 0}
-                description="Opening kills on T-side"
+                label="T-Side KAST"
+                value={player.rawStats?.kast_t_side || 0}
+                format="percentage"
+                description="Kill, Assist, Survive, Trade percentage"
               />
               <MetricDisplay
-                label="Assisted Flashes"
-                value={player.assistedFlashes || 0}
-                description="Teammates flashed for successful kills"
+                label="T-Side Entry Frags"
+                value={player.rawStats?.t_first_kills || 0}
+                description="First kills on T-side executes"
               />
             </div>
           </CardContent>
@@ -219,144 +267,161 @@ export default function PlayerDetailPage() {
             </p>
             <div className="space-y-4">
               <MetricDisplay
-                label="K/D Ratio"
-                value={player.kd || 0}
-                format="ratio"
-                description="Overall kills per death ratio"
+                label="CT-Side ADR"
+                value={player.rawStats?.adr_ct_side || 0}
+                description="Average damage per round on CT-side"
+              />
+              <MetricDisplay
+                label="CT-Side KAST"
+                value={player.rawStats?.kast_ct_side || 0}
+                format="percentage"
+                description="Kill, Assist, Survive, Trade percentage"
               />
               <MetricDisplay
                 label="CT-Side First Kills"
-                value={player.ctFirstKills || 0}
+                value={player.rawStats?.ct_first_kills || 0}
                 description="Opening kills on CT-side"
-              />
-              <MetricDisplay
-                label="Total Utility Thrown"
-                value={player.totalUtilityThrown || 0}
-                description="All grenades thrown"
               />
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Core Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* Detailed statistics */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Fragging Power</CardTitle>
+            <CardTitle>Combat Statistics</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <MetricDisplay
-              label="Total Kills"
-              value={player.kills || 0}
-              description="Total tournament kills"
+              label="Kills"
+              value={player.rawStats?.kills || 0}
+              description="Total eliminations"
             />
             <MetricDisplay
-              label="Headshots"
-              value={player.headshots || 0}
-              description="Headshot kills"
+              label="Deaths"
+              value={player.rawStats?.deaths || 0}
+              description="Total deaths"
             />
-            <MetricDisplay
-              label="Wallbang Kills"
-              value={player.wallbangKills || 0}
-              description="Kills through walls"
-            />
-            <MetricDisplay
-              label="No Scope Kills"
-              value={player.noScope || 0}
-              description="AWP kills without scoping"
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Team Impact</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
             <MetricDisplay
               label="Assists"
-              value={player.assists || 0}
+              value={player.rawStats?.assists || 0}
               description="Kill assists"
             />
             <MetricDisplay
-              label="First Kills"
-              value={player.firstKills || 0}
-              description="Opening kills per map"
-            />
-            <MetricDisplay
-              label="First Deaths"
-              value={player.firstDeaths || 0}
-              description="Times killed first"
-            />
-            <MetricDisplay
-              label="Flashes Thrown"
-              value={player.flashesThrown || 0}
-              description="Total flashbangs thrown"
+              label="K/D Ratio"
+              value={player.rawStats?.kd || 0}
+              format="ratio"
+              description="Kills per death"
             />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Special Situations</CardTitle>
+            <CardTitle>Multi-Kill Performance</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <MetricDisplay
-              label="Through Smoke Kills"
-              value={player.throughSmoke || 0}
-              description="Kills made through smoke"
+              label="2k Rounds"
+              value={player.rawStats?.["2k"] || 0}
+              description="Rounds with 2 kills"
             />
             <MetricDisplay
-              label="Blind Kills"
-              value={player.blindKills || 0}
-              description="Kills while flashed"
+              label="3k Rounds"
+              value={player.rawStats?.["3k"] || 0}
+              description="Rounds with 3 kills"
+            />
+            <MetricDisplay
+              label="4k Rounds"
+              value={player.rawStats?.["4k"] || 0}
+              description="Rounds with 4 kills"
+            />
+            <MetricDisplay
+              label="5k Rounds"
+              value={player.rawStats?.["5k"] || 0}
+              description="Rounds with 5 kills (ace)"
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Trade Performance</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <MetricDisplay
+              label="Trade Kills"
+              value={player.rawStats?.trade_kills || 0}
+              description="Revenge kills for teammates"
+            />
+            <MetricDisplay
+              label="Trade Deaths"
+              value={player.rawStats?.trade_deaths || 0}
+              description="Deaths that were traded"
+            />
+            <MetricDisplay
+              label="Trade Efficiency"
+              value={player.rawStats?.trade_kills && player.rawStats?.trade_deaths ? 
+                     player.rawStats.trade_kills / (player.rawStats.trade_kills + player.rawStats.trade_deaths) : 0}
+              format="percentage"
+              description="Trade kill success rate"
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Utility Impact</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <MetricDisplay
+              label="Utility Damage"
+              value={player.rawStats?.total_util_dmg || 0}
+              description="Total damage from grenades"
+            />
+            <MetricDisplay
+              label="Assisted Flashes"
+              value={player.rawStats?.assisted_flashes || 0}
+              description="Successful flash assists"
             />
             <MetricDisplay
               label="Victim Blind Kills"
-              value={player.victimBlindKills || 0}
-              description="Kills on flashed enemies"
+              value={player.rawStats?.victim_blind_kills || 0}
+              description="Kills while enemy was flashed"
             />
             <MetricDisplay
-              label="HE Grenades Thrown"
-              value={player.heThrown || 0}
-              description="High explosive grenades"
+              label="Pistol Round Kills"
+              value={player.rawStats?.pistol_kills || 0}
+              description="Eliminations in pistol rounds"
             />
           </CardContent>
         </Card>
       </div>
 
-      {/* Tournament Summary */}
+      {/* Round performance */}
       <Card>
         <CardHeader>
-          <CardTitle>Tournament Statistics Summary</CardTitle>
+          <CardTitle>Round Statistics</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 text-sm">
-            <div>
-              <div className="text-gray-400">Rounds Won</div>
-              <div className="font-semibold">{player.totalRoundsWon || 0}</div>
-            </div>
-            <div>
-              <div className="text-gray-400">T-Rounds Won</div>
-              <div className="font-semibold">{player.tRoundsWon || 0}</div>
-            </div>
-            <div>
-              <div className="text-gray-400">CT-Rounds Won</div>
-              <div className="font-semibold">{player.ctRoundsWon || 0}</div>
-            </div>
-            <div>
-              <div className="text-gray-400">Deaths</div>
-              <div className="font-semibold">{player.deaths || 0}</div>
-            </div>
-            <div>
-              <div className="text-gray-400">Smokes Thrown</div>
-              <div className="font-semibold">{player.smokesThrown || 0}</div>
-            </div>
-            <div>
-              <div className="text-gray-400">Infernos Thrown</div>
-              <div className="font-semibold">{player.infernosThrown || 0}</div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <MetricDisplay
+              label="Total Rounds Won"
+              value={player.rawStats?.total_rounds_won || 0}
+              description="All rounds participated in wins"
+            />
+            <MetricDisplay
+              label="T-Side Rounds Won"
+              value={player.rawStats?.t_rounds_won || 0}
+              description="Terrorist side round wins"
+            />
+            <MetricDisplay
+              label="CT-Side Rounds Won"
+              value={player.rawStats?.ct_rounds_won || 0}
+              description="Counter-terrorist side round wins"
+            />
           </div>
         </CardContent>
       </Card>

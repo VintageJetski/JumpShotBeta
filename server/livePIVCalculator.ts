@@ -222,8 +222,9 @@ export class LivePIVCalculator {
     if (firstKills + firstDeaths === 0) missingData.push('first_kill_data');
     const openingSuccess = firstKills / (firstKills + firstDeaths);
     
-    // Multi-kill Context (20%) - weighted multi-kills
-    const multiKillContext = (player["2k"] * 1.4 + player["3k"] * 1.8 + player["4k"] * 2.2 + player["5k"] * 2.6) / player.kills;
+    // Multi-kill Context (20%) - normalized for AWP
+    const totalMultiKills = player["2k"] + player["3k"] + player["4k"] + player["5k"];
+    const multiKillContext = Math.min(0.3, totalMultiKills / Math.max(player.kills, 1)); // Cap at 30%
     
     // Trade Avoidance (15%)
     if (player.deaths === 0) missingData.push('trade_avoidance_data');
@@ -259,8 +260,9 @@ export class LivePIVCalculator {
     if (!player.kills) missingData.push('trade_generation_data');
     const tradeGeneration = player.trade_kills / player.kills;
     
-    // Multi-kill Context (15%)
-    const multiKillContext = (player["2k"] * 1.6 + player["3k"] * 2.0 + player["4k"] * 2.4 + player["5k"] * 2.8) / player.kills;
+    // Multi-kill Context (15%) - normalized for spacetakers
+    const totalMultiKills = player["2k"] + player["3k"] + player["4k"] + player["5k"];
+    const multiKillContext = Math.min(0.4, totalMultiKills / Math.max(player.kills, 1)); // Cap at 40%
     
     // KAST Foundation (5%)
     if (!player.kast_t_side) missingData.push('t_kast');
@@ -283,15 +285,17 @@ export class LivePIVCalculator {
   private calculateLurkerPIV(player: AuthenticPlayerData): number {
     const missingData: string[] = [];
     
-    // Non-Entry Impact (30%)
+    // Non-Entry Impact (30%) - normalized to 0-1 scale
     if (!player.t_rounds_won) missingData.push('t_rounds');
-    const nonEntryImpact = (player.kills - player.t_first_kills) / player.t_rounds_won;
+    const nonEntryKills = player.kills - player.t_first_kills;
+    const nonEntryImpact = Math.min(1.0, nonEntryKills / Math.max(player.t_rounds_won * 2, 1)); // Cap at 2 kills per round max
     
     // KAST Foundation (25%)
     if (!player.kast_t_side) missingData.push('t_kast');
     
-    // Multi-kill Context (20%) - highest weighting for lurkers
-    const multiKillContext = (player["2k"] * 1.8 + player["3k"] * 2.2 + player["4k"] * 2.6 + player["5k"] * 3.0) / player.kills;
+    // Multi-kill Context (20%) - normalized for lurkers
+    const totalMultiKills = player["2k"] + player["3k"] + player["4k"] + player["5k"];
+    const multiKillContext = Math.min(0.5, totalMultiKills / Math.max(player.kills, 1)); // Cap at 50% multi-kill rate
     
     // Trade Avoidance (15%)
     if (!player.deaths) missingData.push('trade_avoidance_data');
@@ -383,6 +387,16 @@ export class LivePIVCalculator {
   }
 
   /**
+   * Calculate OSM (Opponent Strength Modifier) using opponent TIR values
+   * Match-context specific - varies per opponent faced
+   */
+  private async calculateOSM(playerSteamId: string): Promise<number> {
+    // TODO: Implement OSM calculation using opponent TIR values from rounds CSV
+    // For now, return neutral modifier until TIR system is integrated
+    return 1.0;
+  }
+
+  /**
    * Calculate live PIV for a player using authentic data and role assignments
    */
   async calculatePlayerPIV(steamId: string): Promise<{
@@ -390,6 +404,7 @@ export class LivePIVCalculator {
     tSide: number;
     ctSide: number;
     role: string;
+    osm: number;
     missingData?: string[];
   }> {
     await this.loadRoleAssignments();
@@ -449,13 +464,18 @@ export class LivePIVCalculator {
           throw new Error(`Unknown CT-side role: ${roleAssignment.ctRole} for ${player.userName}`);
       }
       
-      const overall = (tSidePIV + ctSidePIV) / 2;
+      // Calculate OSM (Opponent Strength Modifier)
+      const osm = await this.calculateOSM(steamId);
+      
+      // Apply OSM to final PIV calculation
+      const overall = ((tSidePIV + ctSidePIV) / 2) * osm;
       
       return {
         overall,
-        tSide: tSidePIV,
-        ctSide: ctSidePIV,
-        role: roleAssignment.tRole // Primary role
+        tSide: tSidePIV * osm,
+        ctSide: ctSidePIV * osm,
+        role: roleAssignment.tRole, // Primary role
+        osm
       };
       
     } catch (error) {
