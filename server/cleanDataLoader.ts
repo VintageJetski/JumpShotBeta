@@ -3,7 +3,7 @@ import { calculateAuthenticPIV, calculateSidePIV } from "./authenticPIVCalculato
 import { PlayerWithPIV, PlayerRole } from "@shared/schema";
 import type { PlayerRawStats, PlayerMetrics } from "@shared/types";
 import { db } from "./db";
-import { playerStats, teams } from "@shared/schema";
+import { playerStats, teams, managedPlayers } from "@shared/schema";
 import fs from "fs";
 import path from "path";
 import { parse } from "csv-parse";
@@ -60,7 +60,26 @@ export class CleanDataLoader {
     console.log("🔄 Calculating PIV values on-demand from raw data...");
     
     // Fetch raw data from database
-    const rawPlayers = await db.select().from(playerStats);
+    const allRawPlayers = await db.select().from(playerStats);
+    
+    // DEDUPLICATE: Remove duplicate players by steamId (keeping the first occurrence)
+    const seenSteamIds = new Set<string>();
+    const rawPlayers = allRawPlayers.filter(player => {
+      if (seenSteamIds.has(player.steamId)) {
+        return false; // Skip duplicate
+      }
+      seenSteamIds.add(player.steamId);
+      return true; // Keep first occurrence
+    });
+    
+    console.log(`🔍 Deduplicated ${allRawPlayers.length} -> ${rawPlayers.length} players`);
+    
+    // Merge PostgreSQL role data into players
+    const managedPlayersData = await db.select().from(managedPlayers);
+    const roleDataMap = new Map<string, any>();
+    managedPlayersData.forEach(mp => {
+      roleDataMap.set(mp.steamId, mp);
+    });
     
     // Calculate metrics live for each player
     const playersWithPIV: PlayerWithPIV[] = [];
@@ -108,13 +127,18 @@ export class CleanDataLoader {
         clutch_1v3_won: 0, // Not in current CSV
       };
 
+      // Get role data from PostgreSQL
+      const roleInfo = roleDataMap.get(rawPlayer.steamId);
+      
       const playerWithPIV: PlayerWithPIV = {
         id: rawPlayer.steamId,
         name: rawPlayer.userName,
         team: rawPlayer.teamName,
-        role: (rawPlayer.role as PlayerRole) || PlayerRole.Support,
+        role: roleInfo?.tRole || (rawPlayer.role as PlayerRole) || PlayerRole.Support,
+        tRole: roleInfo?.tRole as PlayerRole,
+        ctRole: roleInfo?.ctRole as PlayerRole,
         secondaryRole: rawPlayer.secondaryRole as PlayerRole | undefined,
-        isIGL: rawPlayer.isIGL || false,
+        isIGL: roleInfo?.igl || rawPlayer.isIGL || false,
         isMainAwper: rawPlayer.isMainAwper || false,
         
         // Live calculated values (NOT stored in database)
@@ -124,10 +148,7 @@ export class CleanDataLoader {
         tSidePIV: tSidePIV,
         
         kd: rawPlayer.kd,
-        primaryMetric: {
-          name: "Authentic PIV",
-          value: authenticPIV
-        },
+        primaryMetric: this.getRoleSpecificOutlierStat(rawPlayer, roleInfo?.tRole || rawPlayer.role, csvRow),
         
         // Use extended data with correct CSV mapping
         rawStats: extendedData,
@@ -139,6 +160,49 @@ export class CleanDataLoader {
     
     console.log(`📊 Calculated live PIV for ${playersWithPIV.length} players`);
     return playersWithPIV;
+  }
+
+  /**
+   * Get role-specific outlier stat for display next to K/D Ratio
+   */
+  private getRoleSpecificOutlierStat(rawPlayer: any, role: string, csvRow: any): { name: string; value: number } {
+    switch (role) {
+      case 'IGL':
+        return {
+          name: "Trade Kill %",
+          value: rawPlayer.kills > 0 ? ((parseInt(csvRow?.trade_kills) || 0) / rawPlayer.kills * 100) : 0
+        };
+      case 'AWP':
+        return {
+          name: "First Kill %",
+          value: rawPlayer.kills > 0 ? ((parseInt(csvRow?.first_kills) || 0) / rawPlayer.kills * 100) : 0
+        };
+      case 'Spacetaker':
+        return {
+          name: "Entry Success",
+          value: (parseInt(csvRow?.t_first_kills) || 0) / Math.max((parseInt(csvRow?.t_first_deaths) || 0), 1)
+        };
+      case 'Lurker':
+        return {
+          name: "Multi-Kill Rate",
+          value: ((parseInt(csvRow?.["2k"]) || 0) + (parseInt(csvRow?.["3k"]) || 0) + (parseInt(csvRow?.["4k"]) || 0) + (parseInt(csvRow?.["5k"]) || 0)) / Math.max(rawPlayer.kills, 1) * 100
+        };
+      case 'Anchor':
+        return {
+          name: "Hold Success %",
+          value: (parseInt(csvRow?.ct_first_kills) || 0) / Math.max((parseInt(csvRow?.ct_first_deaths) || 0), 1) * 100
+        };
+      case 'Support':
+        return {
+          name: "Utility Dmg/Rnd",
+          value: (parseInt(csvRow?.total_util_dmg) || 0) / Math.max((rawPlayer.roundsPlayed || 30), 1)
+        };
+      default:
+        return {
+          name: "Authentic PIV",
+          value: rawPlayer.authenticPIV || rawPlayer.piv || 0
+        };
+    }
   }
 
   /**
