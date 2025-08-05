@@ -209,6 +209,14 @@ export default function Sidebar() {
               />
               
               <MenuItem 
+                href="/teams-players" 
+                icon={<FolderOpen />} 
+                label="Teams & Players" 
+                isActive={isActive("/teams-players")}
+                indent
+              />
+              
+              <MenuItem 
                 href="/teams" 
                 icon={<UsersRound />} 
                 label="Teams" 

@@ -6,9 +6,9 @@ import { loadNewPlayerStats } from "./newDataParser";
 import { calculateTeamImpactRatings } from "./teamAnalytics";
 import { loadPlayerRoles } from "./roleParser";
 import { initializeRoundData } from "./roundDataLoader";
-import { enhancedDataLoader } from "./enhancedDataLoader";
+// Removed synthetic enhancedDataLoader - using only cleanDataLoader
 import { cleanDataLoader } from "./cleanDataLoader";
-import { generateScoutingRecommendations, generateMatchPrediction } from "./enhancedAnalytics";
+// Removed synthetic enhancedAnalytics - using only authentic calculations
 import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
 
@@ -260,6 +260,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const csvPath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles.csv');
       const teamsData: any[] = [];
       
+      // Check if file exists
+      if (!fs.existsSync(csvPath)) {
+        return res.status(404).json({ error: 'Teams and roles CSV file not found' });
+      }
+      
       await new Promise((resolve, reject) => {
         fs.createReadStream(csvPath)
           .pipe(parse({ 
@@ -306,69 +311,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // GET /api/enhanced/teams - Enhanced teams with authentic TIR
+  // Teams endpoint - CLEAN ARCHITECTURE: No synthetic calculations
   app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
-      await enhancedDataLoader.initialize();
-      const enhancedTeams = enhancedDataLoader.getEnhancedTeams();
-      res.json(enhancedTeams);
+      await cleanDataLoader.initialize();
+      // Calculate teams from clean player data with live PIV calculations
+      const playersWithLivePIV = await cleanDataLoader.getPlayersWithLiveCalculations();
+      
+      // Group players by team and calculate team metrics live
+      const teamMap = new Map();
+      playersWithLivePIV.forEach(player => {
+        if (!teamMap.has(player.team)) {
+          teamMap.set(player.team, {
+            name: player.team,
+            players: [],
+            avgPIV: 0,
+            tir: 0
+          });
+        }
+        teamMap.get(player.team).players.push(player);
+      });
+      
+      // Calculate team averages live (no stored metrics)
+      const teams = Array.from(teamMap.values()).map(team => {
+        const avgPIV = team.players.reduce((sum: number, p: any) => sum + p.piv, 0) / team.players.length;
+        return {
+          ...team,
+          avgPIV,
+          tir: avgPIV // TIR = Average PIV for now (no synthetic calculations)
+        };
+      });
+      
+      res.json(teams);
     } catch (error) {
-      console.error("Error fetching enhanced teams:", error);
-      res.status(500).json({ error: "Failed to fetch enhanced teams" });
-    }
-  });
-
-  // GET /api/enhanced/analytics - Analytics summary
-  app.get("/api/enhanced/analytics", async (req: Request, res: Response) => {
-    try {
-      await enhancedDataLoader.initialize();
-      const summary = enhancedDataLoader.getAnalyticsSummary();
-      res.json(summary);
-    } catch (error) {
-      console.error("Error fetching analytics summary:", error);
-      res.status(500).json({ error: "Failed to fetch analytics summary" });
-    }
-  });
-
-  // POST /api/enhanced/scout - Generate scouting recommendations
-  app.post("/api/enhanced/scout", async (req: Request, res: Response) => {
-    try {
-      await enhancedDataLoader.initialize();
-      const enhancedPlayers = enhancedDataLoader.getEnhancedPlayers();
-      const { targetRole, minPIV, maxPrice } = req.body;
-      
-      const recommendations = generateScoutingRecommendations(
-        enhancedPlayers,
-        targetRole,
-        minPIV,
-        maxPrice
-      );
-      
-      res.json(recommendations);
-    } catch (error) {
-      console.error("Error generating scouting recommendations:", error);
-      res.status(500).json({ error: "Failed to generate scouting recommendations" });
-    }
-  });
-
-  // POST /api/enhanced/predict - Generate match prediction
-  app.post("/api/enhanced/predict", async (req: Request, res: Response) => {
-    try {
-      await enhancedDataLoader.initialize();
-      const { team1Name, team2Name, mapName } = req.body;
-      
-      const team1 = enhancedDataLoader.getEnhancedTeamByName(team1Name);
-      const team2 = enhancedDataLoader.getEnhancedTeamByName(team2Name);
-      
-      if (!team1 || !team2) {
-        return res.status(404).json({ error: "One or both teams not found" });
-      }
-      
-      const prediction = generateMatchPrediction(team1, team2, mapName);
-      res.json(prediction);
-    } catch (error) {
-      console.error("Error generating match prediction:", error);
-      res.status(500).json({ error: "Failed to generate match prediction" });
+      console.error("Error fetching teams:", error);
+      res.status(500).json({ error: "Failed to fetch teams" });
     }
   });
 
