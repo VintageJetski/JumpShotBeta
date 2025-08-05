@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { loadNewPlayerStats } from "./newDataParser";
-import { processPlayerStatsWithRoles } from "./newPlayerAnalytics";
+// Removed synthetic newPlayerAnalytics - using only authentic calculations
 import { calculateTeamImpactRatings } from "./teamAnalytics";
 import { loadPlayerRoles } from "./roleParser";
 import { initializeRoundData } from "./roundDataLoader";
@@ -50,15 +50,15 @@ async function initializeDataIfNeeded() {
     }, 1000);
     
     // Process player data and store in cache
-    const processedPlayers = processPlayerStatsWithRoles(rawPlayerStats, roleMap);
-    await storage.setPlayers(processedPlayers);
+    // CLEAN ARCHITECTURE: Store only raw data, calculate metrics on-demand
+    await storage.setPlayers(rawPlayerStats);
     
-    // Calculate and store team data
-    const teams = calculateTeamImpactRatings(processedPlayers);
+    // Calculate and store team data (basic team info only)
+    const teams = calculateTeamImpactRatings(rawPlayerStats);
     await storage.setTeams(teams);
     
     console.log(`Loaded ${rawPlayerStats.length} raw player records`);
-    console.log(`Processed ${processedPlayers.length} players and ${teams.length} teams`);
+    console.log(`Processed ${rawPlayerStats.length} players and ${teams.length} teams`);
     dataInitialized = true;
   } catch (error) {
     console.error('Error loading raw data:', error);

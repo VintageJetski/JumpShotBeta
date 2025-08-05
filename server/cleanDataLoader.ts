@@ -20,6 +20,7 @@ import { parse } from "csv-parse";
 export class CleanDataLoader {
   private isInitialized = false;
   private csvData: any[] = [];
+  private roleAssignments: Map<string, any> = new Map();
 
   /**
    * Initialize with clean database refresh
@@ -38,10 +39,10 @@ export class CleanDataLoader {
       
       // Step 2: Load raw data from new CSV
       this.csvData = await this.loadRawPlayerData();
-      const roleAssignments = await this.loadRoleAssignments();
+      this.roleAssignments = await this.loadRoleAssignments();
       
       // Step 3: Insert ONLY raw data (NO calculations)
-      await this.insertRawDataOnly(this.csvData, roleAssignments);
+      await this.insertRawDataOnly(this.csvData, this.roleAssignments);
       
       this.isInitialized = true;
       console.log("✅ Clean database refresh complete");
@@ -107,6 +108,9 @@ export class CleanDataLoader {
    * Calculate PIV live from raw data (NO database storage)
    */
   private calculateLivePIV(rawPlayer: any, side?: 'ct' | 't'): number {
+    // Get role assignment from authentic Teams & Roles CSV
+    const roleData = this.roleAssignments.get(rawPlayer.userName) || {};
+    
     // Find corresponding CSV row for authentic data mapping
     const csvRow = this.csvData.find(row => row.user_name === rawPlayer.userName);
     
@@ -145,14 +149,15 @@ export class CleanDataLoader {
       clutch_1v2_won: parseInt(csvRow?.clutch_1v2_won) || 0,
       clutch_1v3_won: parseInt(csvRow?.clutch_1v3_won) || 0,
       
-      // Basic stats
+      // Basic stats  
       headshots: rawPlayer.headshots,
-      role: rawPlayer.role || 'Support',
-      isIGL: rawPlayer.isIGL || false,
-      isMainAwper: rawPlayer.isMainAwper || false,
+      role: roleData.role || 'Support', // Use authentic role from Teams & Roles CSV
+      isIGL: roleData.isIGL || false,
+      isMainAwper: roleData.isMainAwper || false,
     };
     
-    const role = (rawPlayer.role as PlayerRole) || PlayerRole.Support;
+    // Use role from the roleData already retrieved above
+    const role = (roleData?.role as PlayerRole) || PlayerRole.Support;
     
     if (side) {
       return calculateSidePIV(extendedData, role, side);
@@ -163,13 +168,13 @@ export class CleanDataLoader {
     try {
       calculatedPIV = calculateAuthenticPIV(extendedData, role);
     } catch (error) {
-      console.log(`⚠️ PIV calculation failed for ${rawPlayer.userName}, using basic calculation`);
-      // Fallback to basic PIV calculation
-      calculatedPIV = this.calculateBasicPIV(rawPlayer);
+      console.log(`⚠️ PIV calculation failed for ${rawPlayer.userName}: ${error.message}`);
+      // NO FALLBACK - Return 0 if authentic calculation fails
+      calculatedPIV = 0;
     }
     
-    // Ensure PIV is in 0-100 range
-    const finalPIV = Math.max(0, Math.min(100, calculatedPIV * 100));
+    // Ensure PIV is properly scaled (authentic PIV should already be 0-100)
+    const finalPIV = Math.max(0, Math.min(100, calculatedPIV));
     
     if (finalPIV === 0) {
       console.log(`🔍 Zero PIV for ${rawPlayer.userName}: CSV data=${JSON.stringify({trade_kills: csvRow?.trade_kills, kast_t_side: csvRow?.kast_t_side})}`);
@@ -230,13 +235,13 @@ export class CleanDataLoader {
           trim: true 
         }))
         .on('data', (row) => {
-          const playerName = row['Player'] || row['player'] || row['name'];
+          const playerName = row['Player'];
           if (playerName) {
             roleMap.set(playerName, {
-              role: row['Role'] || row['role'],
-              team: row['Team'] || row['team'],
-              isIGL: row['IGL'] === 'TRUE' || row['igl'] === 'TRUE',
-              isMainAwper: row['AWP'] === 'TRUE' || row['awp'] === 'TRUE'
+              role: row['T Role'] || row['CT Role'] || 'Support', // Use actual CSV column names
+              team: row['Team'],
+              isIGL: row['In-Game Leader?'] === 'Yes',
+              isMainAwper: row['T Role'] === 'AWP' || row['CT Role'] === 'AWP'
             });
           }
         })
@@ -353,17 +358,10 @@ export class CleanDataLoader {
   }
 
   /**
-   * Basic PIV calculation fallback
+   * Helper to get role data by player name
    */
-  private calculateBasicPIV(rawPlayer: any): number {
-    const kd = rawPlayer.kd || 0;
-    const kills = rawPlayer.kills || 0;
-    const assists = rawPlayer.assists || 0;
-    const deaths = rawPlayer.deaths || 1; // Avoid division by zero
-    
-    // Simple performance-based PIV
-    const basicScore = (kills + assists * 0.5) / deaths;
-    return Math.min(1, basicScore / 2); // Normalize to 0-1 range
+  private getRoleDataByName(playerName: string) {
+    return this.roleAssignments.get(playerName);
   }
 }
 
