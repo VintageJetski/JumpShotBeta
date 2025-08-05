@@ -69,32 +69,9 @@ export default function TeamsPlayersPage() {
       if (!response.ok) throw new Error('Failed to update field');
       return response.json();
     },
-    onMutate: async ({ playerName, field, value }) => {
-      // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: ['/api/teams-players'] });
-      
-      // Snapshot previous value
-      const previousData = queryClient.getQueryData(['/api/teams-players']);
-      
-      // Optimistically update
-      queryClient.setQueryData(['/api/teams-players'], (old: TeamPlayer[] | undefined) => {
-        if (!old) return old;
-        return old.map(player => 
-          player.name === playerName 
-            ? { ...player, [field]: value }
-            : player
-        );
-      });
-      
-      return { previousData };
-    },
-    onError: (err, variables, context) => {
-      // Rollback on error
-      if (context?.previousData) {
-        queryClient.setQueryData(['/api/teams-players'], context.previousData);
-      }
-    },
-    onSuccess: () => {
+
+    onSettled: () => {
+      // Always refetch to get server truth, removing optimistic update complexity
       queryClient.invalidateQueries({ queryKey: ['/api/teams-players'] });
       setEditingCell(null);
     }
@@ -111,28 +88,9 @@ export default function TeamsPlayersPage() {
       if (!response.ok) throw new Error('Failed to add player');
       return response.json();
     },
-    onMutate: async (newPlayer) => {
-      // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: ['/api/teams-players'] });
-      
-      // Snapshot previous value
-      const previousData = queryClient.getQueryData(['/api/teams-players']);
-      
-      // Optimistically add new player
-      queryClient.setQueryData(['/api/teams-players'], (old: TeamPlayer[] | undefined) => {
-        if (!old) return [newPlayer as TeamPlayer];
-        return [...old, newPlayer as TeamPlayer];
-      });
-      
-      return { previousData };
-    },
-    onError: (err, variables, context) => {
-      // Rollback on error
-      if (context?.previousData) {
-        queryClient.setQueryData(['/api/teams-players'], context.previousData);
-      }
-    },
-    onSuccess: () => {
+
+    onSettled: () => {
+      // Always refetch to get server truth, removing optimistic update complexity
       queryClient.invalidateQueries({ queryKey: ['/api/teams-players'] });
       setShowAddPlayer(false);
       setNewPlayer({

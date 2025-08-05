@@ -317,7 +317,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 tRole: row['T Role'] || 'Support',
                 ctRole: row['CT Role'] || 'Support',
                 igl: row['In-Game Leader?'] === 'Yes',
-                isActive: true // Default to active
+                isActive: true // Default to active since CSV doesn't have Active column
               });
             }
           })
@@ -336,11 +336,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/teams-players', async (req, res) => {
     try {
       const newPlayer = req.body;
+      const csvPath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1754400004221.csv');
       
-      // Here you would add the player to the CSV file or database
-      // For now, we'll return success (implement CSV writing later)
-      console.log(`Adding new player: ${newPlayer.name} to team ${newPlayer.team}`);
+      // Read existing CSV
+      const existingContent = fs.readFileSync(csvPath, 'utf8');
       
+      // Create new row
+      const newRow = `${newPlayer.name},${newPlayer.team},${newPlayer.tRole},${newPlayer.ctRole},${newPlayer.igl ? 'Yes' : 'No'}`;
+      
+      // Append new row
+      const updatedContent = existingContent.trim() + '\n' + newRow;
+      fs.writeFileSync(csvPath, updatedContent);
+      
+      console.log(`Added new player: ${newPlayer.name} to team ${newPlayer.team}`);
       res.json({ success: true, message: `Added player ${newPlayer.name}`, player: newPlayer });
     } catch (error) {
       console.error('Error adding player:', error);
@@ -352,15 +360,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/teams-players/update-field', async (req, res) => {
     try {
       const { playerName, field, value } = req.body;
+      const csvPath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1754400004221.csv');
       
-      // Here you would update the CSV file or database
-      // For now, we'll return success (implement CSV writing later)
+      // Read and parse CSV
+      const content = fs.readFileSync(csvPath, 'utf8');
+      const lines = content.split('\n');
+      const headers = lines[0].split(',');
+      
+      // Find player and update field
+      for (let i = 1; i < lines.length; i++) {
+        const row = lines[i].split(',');
+        if (row[0] === playerName) { // Player column is first
+          const headerIndex = headers.findIndex(h => {
+            if (field === 'team') return h === 'Team';
+            if (field === 'tRole') return h === 'T Role';
+            if (field === 'ctRole') return h === 'CT Role';
+            if (field === 'igl') return h === 'In-Game Leader?';
+            if (field === 'isActive') return h === 'Active';
+            return false;
+          });
+          
+          if (headerIndex !== -1) {
+            if (field === 'igl') {
+              row[headerIndex] = value ? 'Yes' : 'No';
+            } else if (field === 'isActive') {
+              row[headerIndex] = value ? 'Active' : 'Inactive';
+            } else {
+              row[headerIndex] = value;
+            }
+            lines[i] = row.join(',');
+            break;
+          }
+        }
+      }
+      
+      // Write back to CSV
+      fs.writeFileSync(csvPath, lines.join('\n'));
+      
       console.log(`Updating ${playerName}: ${field} = ${value}`);
-      
-      res.json({ success: true, message: `Updated ${field} for ${playerName}` });
+      res.json({ success: true, message: `Updated ${playerName}` });
     } catch (error) {
-      console.error('Error updating field:', error);
-      res.status(500).json({ error: 'Failed to update field' });
+      console.error('Error updating player:', error);
+      res.status(500).json({ error: 'Failed to update player' });
     }
   });
 
