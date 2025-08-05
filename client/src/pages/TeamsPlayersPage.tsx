@@ -22,7 +22,7 @@ interface TeamPlayer {
 
 const T_SIDE_ROLES = ['Spacetaker', 'Lurker', 'Support', 'AWP'];
 const CT_SIDE_ROLES = ['Anchor', 'Rotator', 'AWP'];
-const AVAILABLE_TEAMS = ['Virtus.pro', 'The MongolZ', 'Team Vitality', 'Team Spirit', 'Team Liquid', 'Team Falcons', 'Natus Vincere', 'MOUZ', 'GamerLegion', 'G2 Esports', 'FURIA', 'FaZe Clan', 'Aurora', 'BIG', 'Astralis', '3DMAX'];
+const AVAILABLE_TEAMS = ['No Team', 'Virtus.pro', 'The MongolZ', 'Team Vitality', 'Team Spirit', 'Team Liquid', 'Team Falcons', 'Natus Vincere', 'MOUZ', 'GamerLegion', 'G2 Esports', 'FURIA', 'FaZe Clan', 'Aurora', 'BIG', 'Astralis', '3DMAX'];
 
 const ROLE_COLORS: Record<string, string> = {
   'AWP': "bg-purple-500/20 text-purple-300 border-purple-500/30",
@@ -39,7 +39,7 @@ export default function TeamsPlayersPage() {
   const [showAddPlayer, setShowAddPlayer] = useState(false);
   const [newPlayer, setNewPlayer] = useState<Partial<TeamPlayer>>({
     name: '',
-    team: AVAILABLE_TEAMS[0],
+    team: AVAILABLE_TEAMS[1], // Skip "No Team" as default
     steamId: '',
     tRole: T_SIDE_ROLES[0],
     ctRole: CT_SIDE_ROLES[0],
@@ -69,6 +69,31 @@ export default function TeamsPlayersPage() {
       if (!response.ok) throw new Error('Failed to update field');
       return response.json();
     },
+    onMutate: async ({ playerName, field, value }) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['/api/teams-players'] });
+      
+      // Snapshot previous value
+      const previousData = queryClient.getQueryData(['/api/teams-players']);
+      
+      // Optimistically update
+      queryClient.setQueryData(['/api/teams-players'], (old: TeamPlayer[] | undefined) => {
+        if (!old) return old;
+        return old.map(player => 
+          player.name === playerName 
+            ? { ...player, [field]: value }
+            : player
+        );
+      });
+      
+      return { previousData };
+    },
+    onError: (err, variables, context) => {
+      // Rollback on error
+      if (context?.previousData) {
+        queryClient.setQueryData(['/api/teams-players'], context.previousData);
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/teams-players'] });
       setEditingCell(null);
@@ -86,12 +111,33 @@ export default function TeamsPlayersPage() {
       if (!response.ok) throw new Error('Failed to add player');
       return response.json();
     },
+    onMutate: async (newPlayer) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['/api/teams-players'] });
+      
+      // Snapshot previous value
+      const previousData = queryClient.getQueryData(['/api/teams-players']);
+      
+      // Optimistically add new player
+      queryClient.setQueryData(['/api/teams-players'], (old: TeamPlayer[] | undefined) => {
+        if (!old) return [newPlayer as TeamPlayer];
+        return [...old, newPlayer as TeamPlayer];
+      });
+      
+      return { previousData };
+    },
+    onError: (err, variables, context) => {
+      // Rollback on error
+      if (context?.previousData) {
+        queryClient.setQueryData(['/api/teams-players'], context.previousData);
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/teams-players'] });
       setShowAddPlayer(false);
       setNewPlayer({
         name: '',
-        team: AVAILABLE_TEAMS[0],
+        team: AVAILABLE_TEAMS[1], // Skip "No Team" as default
         steamId: '',
         tRole: T_SIDE_ROLES[0],
         ctRole: CT_SIDE_ROLES[0],
@@ -229,7 +275,7 @@ export default function TeamsPlayersPage() {
             Teams & Players Management
           </CardTitle>
           <CardDescription>
-            Source of truth for player role assignments. Each player has separate T-side and CT-side roles.
+            Source of truth for player role assignments with T-side and CT-side roles.
           </CardDescription>
         </CardHeader>
         <CardContent>

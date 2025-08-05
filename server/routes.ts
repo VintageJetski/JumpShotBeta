@@ -267,6 +267,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: 'Teams and roles CSV file not found' });
       }
       
+      // Load player stats CSV to get Steam IDs
+      const playerStatsPath = path.join(process.cwd(), 'attached_assets/CS Data Points (IEM_Katowice_2025) - player_stats (IEM_Katowice_2025).csv');
+      let steamIdMap = new Map<string, string>();
+      
+      if (fs.existsSync(playerStatsPath)) {
+        const playerStatsContent = fs.readFileSync(playerStatsPath, 'utf8');
+        const playerStatsRows = await new Promise<any[]>((resolve, reject) => {
+          const results: any[] = [];
+          const parser = parse(playerStatsContent, { 
+            columns: true, 
+            skip_empty_lines: true,
+            trim: true
+          });
+          parser.on('readable', function() {
+            let record;
+            while (record = parser.read()) {
+              results.push(record);
+            }
+          });
+          parser.on('error', reject);
+          parser.on('end', () => resolve(results));
+        });
+
+        // Create map of player names to Steam IDs
+        console.log(`Loading Steam IDs for ${playerStatsRows.length} players from stats CSV`);
+        for (const statsRow of playerStatsRows) {
+          if (statsRow.user_name && statsRow.steam_id) {
+            steamIdMap.set(statsRow.user_name, statsRow.steam_id);
+            console.log(`Mapped ${statsRow.user_name} -> ${statsRow.steam_id}`);
+          }
+        }
+        console.log(`Steam ID map has ${steamIdMap.size} entries`);
+      }
+
       await new Promise((resolve, reject) => {
         fs.createReadStream(csvPath)
           .pipe(parse({ 
@@ -279,7 +313,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               teamsData.push({
                 name: row.Player,
                 team: row.Team,
-                steamId: row.steam_id || '',
+                steamId: steamIdMap.get(row.Player) || '',
                 tRole: row['T Role'] || 'Support',
                 ctRole: row['CT Role'] || 'Support',
                 igl: row['In-Game Leader?'] === 'Yes',
