@@ -13,6 +13,10 @@ import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
 import fs from "fs";
 import { parse } from 'csv-parse';
+import { managedPlayers } from '@shared/schema';
+import { csvMigrator } from './csvMigrator';
+import { eq } from 'drizzle-orm';
+import { db } from './db';
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -256,74 +260,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Teams and players CSV management endpoint
+  // Teams and players management endpoint (PostgreSQL)
   app.get('/api/teams-players', async (req, res) => {
     try {
-      const csvPath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1754400004221.csv');
-      const teamsData: any[] = [];
+      // Check if migration needed
+      const migrationStatus = await csvMigrator.checkMigrationStatus();
       
-      // Check if file exists
-      if (!fs.existsSync(csvPath)) {
-        return res.status(404).json({ error: 'Teams and roles CSV file not found' });
-      }
-      
-      // Load player stats CSV to get Steam IDs
-      const playerStatsPath = path.join(process.cwd(), 'attached_assets/CS Data Points (IEM_Katowice_2025) - player_stats (IEM_Katowice_2025).csv');
-      let steamIdMap = new Map<string, string>();
-      
-      if (fs.existsSync(playerStatsPath)) {
-        const playerStatsContent = fs.readFileSync(playerStatsPath, 'utf8');
-        const playerStatsRows = await new Promise<any[]>((resolve, reject) => {
-          const results: any[] = [];
-          const parser = parse(playerStatsContent, { 
-            columns: true, 
-            skip_empty_lines: true,
-            trim: true
-          });
-          parser.on('readable', function() {
-            let record;
-            while (record = parser.read()) {
-              results.push(record);
-            }
-          });
-          parser.on('error', reject);
-          parser.on('end', () => resolve(results));
-        });
-
-        // Create map of player names to Steam IDs
-        console.log(`Loading Steam IDs for ${playerStatsRows.length} players from stats CSV`);
-        for (const statsRow of playerStatsRows) {
-          if (statsRow.user_name && statsRow.steam_id) {
-            steamIdMap.set(statsRow.user_name, statsRow.steam_id);
-            console.log(`Mapped ${statsRow.user_name} -> ${statsRow.steam_id}`);
-          }
-        }
-        console.log(`Steam ID map has ${steamIdMap.size} entries`);
+      if (!migrationStatus.hasData) {
+        console.log('🔄 No data in PostgreSQL, running migration...');
+        await csvMigrator.initialize();
+        await csvMigrator.migrateFromCSV();
       }
 
-      await new Promise((resolve, reject) => {
-        fs.createReadStream(csvPath)
-          .pipe(parse({ 
-            columns: true, 
-            skip_empty_lines: true,
-            trim: true 
-          }))
-          .on('data', (row) => {
-            if (row.Player && row.Team) {
-              teamsData.push({
-                name: row.Player,
-                team: row.Team,
-                steamId: steamIdMap.get(row.Player) || '',
-                tRole: row['T Role'] || 'Support',
-                ctRole: row['CT Role'] || 'Support',
-                igl: row['In-Game Leader?'] === 'Yes',
-                isActive: true // Default to active since CSV doesn't have Active column
-              });
-            }
-          })
-          .on('end', resolve)
-          .on('error', reject);
-      });
+      // Fetch all players from PostgreSQL
+      const players = await db.select().from(managedPlayers).orderBy(managedPlayers.team, managedPlayers.name);
+      
+      // Transform to match frontend format
+      const teamsData = players.map(player => ({
+        name: player.name,
+        team: player.team,
+        steamId: player.steamId,
+        tRole: player.tRole,
+        ctRole: player.ctRole,
+        igl: player.igl,
+        isActive: player.isActive
+      }));
       
       res.json(teamsData);
     } catch (error) {
@@ -332,72 +293,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Add new player endpoint
+  // Add new player endpoint (PostgreSQL)
   app.post('/api/teams-players', async (req, res) => {
     try {
       const newPlayer = req.body;
-      const csvPath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1754400004221.csv');
       
-      // Read existing CSV
-      const existingContent = fs.readFileSync(csvPath, 'utf8');
-      
-      // Create new row
-      const newRow = `${newPlayer.name},${newPlayer.team},${newPlayer.tRole},${newPlayer.ctRole},${newPlayer.igl ? 'Yes' : 'No'}`;
-      
-      // Append new row
-      const updatedContent = existingContent.trim() + '\n' + newRow;
-      fs.writeFileSync(csvPath, updatedContent);
+      // Insert into PostgreSQL
+      const [player] = await db.insert(managedPlayers)
+        .values({
+          name: newPlayer.name,
+          team: newPlayer.team,
+          steamId: newPlayer.steamId || '',
+          tRole: newPlayer.tRole,
+          ctRole: newPlayer.ctRole,
+          igl: newPlayer.igl,
+          isActive: newPlayer.isActive,
+        })
+        .returning();
       
       console.log(`Added new player: ${newPlayer.name} to team ${newPlayer.team}`);
-      res.json({ success: true, message: `Added player ${newPlayer.name}`, player: newPlayer });
+      res.json({ success: true, message: `Added player ${newPlayer.name}`, player });
     } catch (error) {
       console.error('Error adding player:', error);
       res.status(500).json({ error: 'Failed to add player' });
     }
   });
 
-  // Update individual field endpoint
+  // Update individual field endpoint (PostgreSQL)
   app.put('/api/teams-players/update-field', async (req, res) => {
     try {
       const { playerName, field, value } = req.body;
-      const csvPath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1754400004221.csv');
       
-      // Read and parse CSV
-      const content = fs.readFileSync(csvPath, 'utf8');
-      const lines = content.split('\n');
-      const headers = lines[0].split(',');
+      // Build update object
+      const updateData: any = {};
+      updateData[field] = value;
+      updateData.updatedAt = new Date();
       
-      // Find player and update field
-      for (let i = 1; i < lines.length; i++) {
-        const row = lines[i].split(',');
-        if (row[0] === playerName) { // Player column is first
-          const headerIndex = headers.findIndex(h => {
-            if (field === 'team') return h === 'Team';
-            if (field === 'tRole') return h === 'T Role';
-            if (field === 'ctRole') return h === 'CT Role';
-            if (field === 'igl') return h === 'In-Game Leader?';
-            if (field === 'isActive') return h === 'Active';
-            return false;
-          });
-          
-          if (headerIndex !== -1) {
-            if (field === 'igl') {
-              row[headerIndex] = value ? 'Yes' : 'No';
-            } else if (field === 'isActive') {
-              row[headerIndex] = value ? 'Active' : 'Inactive';
-            } else {
-              row[headerIndex] = value;
-            }
-            lines[i] = row.join(',');
-            break;
-          }
-        }
+      // Update in PostgreSQL
+      const [updatedPlayer] = await db.update(managedPlayers)
+        .set(updateData)
+        .where(eq(managedPlayers.name, playerName))
+        .returning();
+      
+      if (!updatedPlayer) {
+        return res.status(404).json({ error: 'Player not found' });
       }
       
-      // Write back to CSV
-      fs.writeFileSync(csvPath, lines.join('\n'));
-      
-      console.log(`Updating ${playerName}: ${field} = ${value}`);
+      console.log(`Updated ${playerName}: ${field} = ${value}`);
       res.json({ success: true, message: `Updated ${playerName}` });
     } catch (error) {
       console.error('Error updating player:', error);

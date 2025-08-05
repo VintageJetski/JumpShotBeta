@@ -1,6 +1,27 @@
-import { pgTable, text, serial, integer, boolean, real } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, real, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+// Teams & Players Management Tables
+export const managedTeams = pgTable("managed_teams", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const managedPlayers = pgTable("managed_players", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  team: text("team").notNull(), // Team name, not foreign key for flexibility
+  steamId: text("steam_id").notNull(),
+  tRole: text("t_role").notNull(), // T-side role
+  ctRole: text("ct_role").notNull(), // CT-side role
+  igl: boolean("igl").default(false).notNull(), // In-Game Leader
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 // Clean raw player statistics - NO CALCULATED METRICS
 export const playerStats = pgTable("player_stats", {
@@ -319,5 +340,14 @@ export type PlayerStat = typeof playerStats.$inferSelect;
 export const insertTeamSchema = createInsertSchema(teams);
 export type InsertTeam = z.infer<typeof insertTeamSchema>;
 export type Team = typeof teams.$inferSelect;
+
+// Teams & Players Management Schema Types
+export const insertManagedTeamSchema = createInsertSchema(managedTeams);
+export const insertManagedPlayerSchema = createInsertSchema(managedPlayers);
+
+export type InsertManagedTeam = z.infer<typeof insertManagedTeamSchema>;
+export type InsertManagedPlayer = z.infer<typeof insertManagedPlayerSchema>;
+export type ManagedTeam = typeof managedTeams.$inferSelect;
+export type ManagedPlayer = typeof managedPlayers.$inferSelect;
 
 
