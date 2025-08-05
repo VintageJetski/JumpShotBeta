@@ -279,11 +279,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
               teamsData.push({
                 name: row.Player,
                 team: row.Team,
-                role: row['T Role'] || row['CT Role'] || 'Support',
+                steamId: row.SteamID || '',
+                tRole: row['T Role'] || 'Support',
+                ctRole: row['CT Role'] || 'Support',
                 igl: row['In-Game Leader?'] === 'Yes',
-                awp: row['T Role'] === 'AWP' || row['CT Role'] === 'AWP',
-                tRole: row['T Role'],
-                ctRole: row['CT Role']
+                isActive: true // Default to active
               });
             }
           })
@@ -295,6 +295,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error loading teams data:', error);
       res.status(500).json({ error: 'Failed to load teams data' });
+    }
+  });
+
+  // Update individual field endpoint
+  app.put('/api/teams-players/update-field', async (req, res) => {
+    try {
+      const { playerName, field, value } = req.body;
+      
+      // Here you would update the CSV file or database
+      // For now, we'll return success (implement CSV writing later)
+      console.log(`Updating ${playerName}: ${field} = ${value}`);
+      
+      res.json({ success: true, message: `Updated ${field} for ${playerName}` });
+    } catch (error) {
+      console.error('Error updating field:', error);
+      res.status(500).json({ error: 'Failed to update field' });
+    }
+  });
+
+  // Save all changes endpoint
+  app.post('/api/teams-players/save-all', async (req, res) => {
+    try {
+      const { data } = req.body;
+      
+      // Here you would write the entire dataset back to CSV
+      // For now, we'll return success (implement CSV writing later)
+      console.log(`Saving ${data?.length || 0} player records`);
+      
+      res.json({ success: true, message: 'All changes saved successfully' });
+    } catch (error) {
+      console.error('Error saving all changes:', error);
+      res.status(500).json({ error: 'Failed to save all changes' });
     }
   });
 

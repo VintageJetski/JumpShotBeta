@@ -111,6 +111,10 @@ export class CleanDataLoader {
     // Get role assignment from authentic Teams & Roles CSV
     const roleData = this.roleAssignments.get(rawPlayer.userName) || {};
     
+    // Use T-side role by default, CT-side role for CT calculations
+    const primaryRole = side === 'ct' ? roleData.ctRole : roleData.tRole;
+    const secondaryRole = side === 'ct' ? roleData.tRole : roleData.ctRole;
+    
     // Find corresponding CSV row for authentic data mapping
     const csvRow = this.csvData.find(row => row.user_name === rawPlayer.userName);
     
@@ -151,13 +155,13 @@ export class CleanDataLoader {
       
       // Basic stats  
       headshots: rawPlayer.headshots,
-      role: roleData.role || 'Support', // Use authentic role from Teams & Roles CSV
+      role: primaryRole || 'Support', // Use authentic role from Teams & Roles CSV
       isIGL: roleData.isIGL || false,
       isMainAwper: roleData.isMainAwper || false,
     };
     
-    // Use role from the roleData already retrieved above
-    const role = (roleData?.role as PlayerRole) || PlayerRole.Support;
+    // Use the correct role based on side calculation
+    const role = (primaryRole as PlayerRole) || PlayerRole.Support;
     
     if (side) {
       return calculateSidePIV(extendedData, role, side);
@@ -166,7 +170,7 @@ export class CleanDataLoader {
     let calculatedPIV = 0;
     
     try {
-      calculatedPIV = calculateAuthenticPIV(extendedData, role);
+      calculatedPIV = calculateAuthenticPIV(extendedData, role, secondaryRole as PlayerRole);
     } catch (error) {
       console.log(`⚠️ PIV calculation failed for ${rawPlayer.userName}: ${error.message}`);
       // NO FALLBACK - Return 0 if authentic calculation fails
