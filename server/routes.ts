@@ -11,6 +11,8 @@ import { cleanDataLoader } from "./cleanDataLoader";
 // Removed synthetic enhancedAnalytics - using only authentic calculations
 import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
+import fs from "fs";
+import { parse } from 'csv-parse';
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -257,7 +259,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Teams and players CSV management endpoint
   app.get('/api/teams-players', async (req, res) => {
     try {
-      const csvPath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles.csv');
+      const csvPath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1754400004221.csv');
       const teamsData: any[] = [];
       
       // Check if file exists

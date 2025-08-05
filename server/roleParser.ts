@@ -81,7 +81,7 @@ function mapToPlayerRole(roleString: string): PlayerRole {
  * Load player roles from the CSV file in attached_assets
  */
 export async function loadPlayerRoles(): Promise<Map<string, PlayerRoleInfo>> {
-  const filePath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1753200319411.csv');
+  const filePath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1754400004221.csv');
   const playerRoles = await parsePlayerRolesFromCSV(filePath);
   
   // Create a map with player name as key for easy lookup

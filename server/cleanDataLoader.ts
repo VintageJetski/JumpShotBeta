@@ -124,7 +124,7 @@ export class CleanDataLoader {
       assists: rawPlayer.assists,
       kd: rawPlayer.kd,
       
-      // Authentic metrics from CSV (the ones PIV calculator expects)
+      // Authentic metrics from CSV (the ones PIV calculator expects) - FIXED FIELD MAPPINGS
       trade_kills: parseInt(csvRow?.trade_kills) || 0,
       trade_deaths: parseInt(csvRow?.trade_deaths) || 0,
       kast_t_side: parseFloat(csvRow?.kast_t_side) || 0,
@@ -176,8 +176,8 @@ export class CleanDataLoader {
     // Ensure PIV is properly scaled (authentic PIV should already be 0-100)
     const finalPIV = Math.max(0, Math.min(100, calculatedPIV));
     
-    if (finalPIV === 0) {
-      console.log(`🔍 Zero PIV for ${rawPlayer.userName}: CSV data=${JSON.stringify({trade_kills: csvRow?.trade_kills, kast_t_side: csvRow?.kast_t_side})}`);
+    if (finalPIV === 0 || finalPIV === 100) {
+      console.log(`🔍 PIV Debug for ${rawPlayer.userName}: PIV=${finalPIV}, Raw CSV data: trade_kills=${csvRow?.trade_kills}, kast_t_side=${csvRow?.kast_t_side}, csvRow exists=${!!csvRow}`);
     }
     
     return finalPIV;
