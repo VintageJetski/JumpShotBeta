@@ -6,8 +6,8 @@ import { loadNewPlayerStats } from "./newDataParser";
 import { calculateTeamImpactRatings } from "./teamAnalytics";
 import { loadPlayerRoles } from "./roleParser";
 import { initializeRoundData } from "./roundDataLoader";
-// Removed synthetic enhancedDataLoader - using only cleanDataLoader
-import { cleanDataLoader } from "./cleanDataLoader";
+// Using new authentic data loader with proper multi-kill data
+import { authenticDataLoader } from "./authenticDataLoader";
 // Removed synthetic enhancedAnalytics - using only authentic calculations
 import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
@@ -368,8 +368,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // GET /api/enhanced/players - Clean live PIV calculations from raw data
   app.get("/api/enhanced/players", async (req: Request, res: Response) => {
     try {
-      await cleanDataLoader.initialize();
-      const playersWithLivePIV = await cleanDataLoader.getPlayersWithLiveCalculations();
+      const playersWithLivePIV = await authenticDataLoader.getPlayersWithAuthenticPIV();
       console.log(`🔄 Returned ${playersWithLivePIV.length} players with live PIV calculations`);
       res.json(playersWithLivePIV);
     } catch (error) {
@@ -381,9 +380,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Teams endpoint - CLEAN ARCHITECTURE: No synthetic calculations
   app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
-      await cleanDataLoader.initialize();
-      // Calculate teams from clean player data with live PIV calculations
-      const playersWithLivePIV = await cleanDataLoader.getPlayersWithLiveCalculations();
+      // Calculate teams from authentic player data with live PIV calculations
+      const playersWithLivePIV = await authenticDataLoader.getPlayersWithAuthenticPIV();
       
       // Group players by team and calculate team metrics live
       const teamMap = new Map();
