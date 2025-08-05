@@ -6,8 +6,8 @@ import { loadNewPlayerStats } from "./newDataParser";
 import { calculateTeamImpactRatings } from "./teamAnalytics";
 import { loadPlayerRoles } from "./roleParser";
 import { initializeRoundData } from "./roundDataLoader";
-// Using new authentic data loader with proper multi-kill data
-import { authenticDataLoader } from "./authenticDataLoader";
+// Using live PIV calculator based on FlamezCalculationPage.tsx documentation
+import { livePIVCalculator } from "./livePIVCalculator";
 // Removed synthetic enhancedAnalytics - using only authentic calculations
 import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
@@ -365,23 +365,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Clean Analytics Endpoints - Raw Data with Live Calculations
 
-  // GET /api/enhanced/players - Clean live PIV calculations from raw data
+  // GET /api/enhanced/players - Live PIV calculations using FlamezCalculationPage.tsx formulas
   app.get("/api/enhanced/players", async (req: Request, res: Response) => {
     try {
-      const playersWithLivePIV = await authenticDataLoader.getPlayersWithAuthenticPIV();
+      const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
       console.log(`🔄 Returned ${playersWithLivePIV.length} players with live PIV calculations`);
       res.json(playersWithLivePIV);
     } catch (error) {
-      console.error("Error fetching players with live calculations:", error);
-      res.status(500).json({ error: "Failed to fetch players with live calculations" });
+      console.error("Error fetching players with live PIV calculations:", error);
+      res.status(500).json({ error: `Failed to fetch players: ${error}` });
     }
   });
 
   // Teams endpoint - CLEAN ARCHITECTURE: No synthetic calculations
   app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
-      // Calculate teams from authentic player data with live PIV calculations
-      const playersWithLivePIV = await authenticDataLoader.getPlayersWithAuthenticPIV();
+      // Calculate teams from live PIV calculations
+      const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
       
       // Group players by team and calculate team metrics live
       const teamMap = new Map();
