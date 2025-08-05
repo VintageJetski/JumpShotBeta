@@ -34,7 +34,24 @@ export async function parsePlayerStatsCSV(filePath: string): Promise<PlayerRawSt
         victimBlindKills: parseInt(record.victim_blind_kills, 10),
         assists: parseInt(record.assists, 10),
         deaths: deaths,
-        kd: deaths > 0 ? kills / deaths : kills, // Handle division by zero
+        kd: deaths > 0 ? kills / deaths : kills,
+        
+        // CRITICAL: Add all side-specific fields for PIV calculation
+        adr_t_side: parseFloat(record.adr_t_side) || 0,
+        adr_ct_side: parseFloat(record.adr_ct_side) || 0,
+        kast_t_side: parseFloat(record.kast_t_side) || 0,
+        kast_ct_side: parseFloat(record.kast_ct_side) || 0,
+        trade_kills: parseInt(record.trade_kills, 10) || 0,
+        trade_deaths: parseInt(record.trade_deaths, 10) || 0,
+        pistol_kills: parseInt(record.pistol_kills, 10) || 0,
+        awp_kills: parseInt(record.awp_kills, 10) || 0,
+        
+        // Multi-kill metrics for clutch performance  
+        "2k": parseInt(record["2k"] || '0', 10),
+        "3k": parseInt(record["3k"] || '0', 10),
+        "4k": parseInt(record["4k"] || '0', 10),
+        "5k": parseInt(record["5k"] || '0', 10),
+        
         totalRoundsWon: parseInt(record.total_rounds_won, 10),
         tRoundsWon: parseInt(record.t_rounds_won, 10),
         ctRoundsWon: parseInt(record.ct_rounds_won, 10),
@@ -44,10 +61,12 @@ export async function parsePlayerStatsCSV(filePath: string): Promise<PlayerRawSt
         firstDeaths: parseInt(record.first_deaths, 10),
         ctFirstDeaths: parseInt(record.ct_first_deaths, 10),
         tFirstDeaths: parseInt(record.t_first_deaths, 10),
-        flashesThrown: parseInt(record.flahes_thrown || '0', 10), // Note: Typo in CSV column name
-        ctFlashesThrown: parseInt(record.ct_flahes_thrown || '0', 10), // Note: Typo in CSV column name
-        tFlashesThrown: parseInt(record.t_flahes_thrown || '0', 10), // Note: Typo in CSV column name
-        flashesThrownInPistolRound: parseInt(record.flahes_thrown_in_pistol_round || '0', 10), // Note: Typo in CSV column name
+        
+        // Utility metrics
+        flashesThrown: parseInt(record.flahes_thrown || '0', 10),
+        ctFlashesThrown: parseInt(record.ct_flahes_thrown || '0', 10),
+        tFlashesThrown: parseInt(record.t_flahes_thrown || '0', 10),
+        flashesThrownInPistolRound: parseInt(record.flahes_thrown_in_pistol_round || '0', 10),
         heThrown: parseInt(record.he_thrown || '0', 10),
         ctHeThrown: parseInt(record.ct_he_thrown || '0', 10),
         tHeThrown: parseInt(record.t_he_thrown || '0', 10),
@@ -60,6 +79,12 @@ export async function parsePlayerStatsCSV(filePath: string): Promise<PlayerRawSt
         ctSmokesThrown: parseInt(record.ct_smokes_thrown || '0', 10),
         tSmokesThrown: parseInt(record.t_smokes_thrown || '0', 10),
         smokesThrownInPistolRound: parseInt(record.smokes_thrown_in_pistol_round || '0', 10),
+        
+        // Calculated utility damage from CSV
+        total_util_dmg: parseInt(record.total_util_dmg || '0', 10),
+        ct_total_util_dmg: parseInt(record.ct_total_util_dmg || '0', 10),
+        t_total_util_dmg: parseInt(record.t_total_util_dmg || '0', 10),
+        
         totalUtilityThrown: parseInt(record.flahes_thrown || '0', 10) + parseInt(record.he_thrown || '0', 10) + 
                            parseInt(record.infernos_thrown || '0', 10) + parseInt(record.smokes_thrown || '0', 10)
       };

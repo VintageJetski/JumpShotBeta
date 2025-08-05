@@ -71,6 +71,43 @@ export class CleanDataLoader {
       const ctSidePIV = this.calculateLivePIV(rawPlayer, 'ct');
       const tSidePIV = this.calculateLivePIV(rawPlayer, 't');
       
+      // Create extended data for this player
+      const csvRow = this.csvData.find(row => row.user_name === rawPlayer.userName);
+      const extendedData = {
+        steamId: rawPlayer.steamId,
+        userName: rawPlayer.userName,
+        teamName: rawPlayer.teamName,
+        kills: rawPlayer.kills,
+        deaths: rawPlayer.deaths,
+        assists: rawPlayer.assists,
+        kd: rawPlayer.kd,
+        
+        // CRITICAL: Map CSV data correctly for PIV calculation
+        trade_kills: parseInt(csvRow?.trade_kills) || 0,
+        trade_deaths: parseInt(csvRow?.trade_deaths) || 0,
+        kast_t_side: parseFloat(csvRow?.kast_t_side) || 0,
+        kast_ct_side: parseFloat(csvRow?.kast_ct_side) || 0,
+        adr_t_side: parseFloat(csvRow?.adr_t_side) || 0,
+        adr_ct_side: parseFloat(csvRow?.adr_ct_side) || 0,
+        assisted_flashes: rawPlayer.assistedFlashes,
+        total_util_dmg: parseInt(csvRow?.total_util_dmg) || 0,
+        pistol_kills: parseInt(csvRow?.pistol_kills) || 0,
+        victim_blind_kills: rawPlayer.victimBlindKills,
+        first_kills: rawPlayer.firstKills,
+        first_deaths: rawPlayer.firstDeaths,
+        t_first_kills: parseInt(csvRow?.t_first_kills) || 0,
+        ct_first_kills: parseInt(csvRow?.ct_first_kills) || 0,
+        t_first_deaths: parseInt(csvRow?.t_first_deaths) || 0,
+        ct_first_deaths: parseInt(csvRow?.ct_first_deaths) || 0,
+        "2k": parseInt(csvRow?.["2k"]) || 0,
+        "3k": parseInt(csvRow?.["3k"]) || 0,
+        "4k": parseInt(csvRow?.["4k"]) || 0,
+        "5k": parseInt(csvRow?.["5k"]) || 0,
+        clutch_1v1_won: 0, // Not in current CSV
+        clutch_1v2_won: 0, // Not in current CSV
+        clutch_1v3_won: 0, // Not in current CSV
+      };
+
       const playerWithPIV: PlayerWithPIV = {
         id: rawPlayer.steamId,
         name: rawPlayer.userName,
@@ -92,8 +129,8 @@ export class CleanDataLoader {
           value: authenticPIV
         },
         
-        // Convert raw stats to expected format
-        rawStats: this.convertToRawStats(rawPlayer),
+        // Use extended data with correct CSV mapping
+        rawStats: extendedData,
         metrics: this.convertToPlayerMetrics(rawPlayer),
       };
       
@@ -118,6 +155,11 @@ export class CleanDataLoader {
     // Find corresponding CSV row for authentic data mapping
     const csvRow = this.csvData.find(row => row.user_name === rawPlayer.userName);
     
+    if (!csvRow) {
+      console.warn(`No CSV data found for player: ${rawPlayer.userName}`);
+      return 0;
+    }
+    
     // Map CSV data to authentic metrics expected by PIV calculator
     const extendedData = {
       steamId: rawPlayer.steamId,
@@ -128,21 +170,25 @@ export class CleanDataLoader {
       assists: rawPlayer.assists,
       kd: rawPlayer.kd,
       
-      // Authentic metrics from CSV (the ones PIV calculator expects) - FIXED FIELD MAPPINGS
-      trade_kills: parseInt(csvRow?.trade_kills) || 0,
-      trade_deaths: parseInt(csvRow?.trade_deaths) || 0,
-      kast_t_side: parseFloat(csvRow?.kast_t_side) || 0,
-      kast_ct_side: parseFloat(csvRow?.kast_ct_side) || 0,
-      adr_t_side: parseFloat(csvRow?.adr_t_side) || 0,
-      adr_ct_side: parseFloat(csvRow?.adr_ct_side) || 0,
-      assisted_flashes: rawPlayer.assistedFlashes,
-      total_util_dmg: parseInt(csvRow?.total_util_dmg) || 0,
-      pistol_kills: parseInt(csvRow?.pistol_kills) || 0,
-      victim_blind_kills: rawPlayer.victimBlindKills,
-      first_kills: rawPlayer.firstKills,
-      first_deaths: rawPlayer.firstDeaths,
+      // CRITICAL: Direct CSV field mapping for PIV calculation
+      trade_kills: parseInt(csvRow.trade_kills) || 0,
+      trade_deaths: parseInt(csvRow.trade_deaths) || 0,
+      kast_t_side: parseFloat(csvRow.kast_t_side) || 0,
+      kast_ct_side: parseFloat(csvRow.kast_ct_side) || 0,
+      adr_t_side: parseFloat(csvRow.adr_t_side) || 0,
+      adr_ct_side: parseFloat(csvRow.adr_ct_side) || 0,
+      assisted_flashes: parseInt(csvRow.assisted_flashes) || 0,
+      total_util_dmg: parseInt(csvRow.total_util_dmg) || 0,
+      pistol_kills: parseInt(csvRow.pistol_kills) || 0,
+      victim_blind_kills: parseInt(csvRow.victim_blind_kills) || 0,
+      t_first_kills: parseInt(csvRow.t_first_kills) || 0,
+      ct_first_kills: parseInt(csvRow.ct_first_kills) || 0,
+      t_first_deaths: parseInt(csvRow.t_first_deaths) || 0,
+      ct_first_deaths: parseInt(csvRow.ct_first_deaths) || 0,
+      first_kills: parseInt(csvRow.first_kills) || 0,
+      first_deaths: parseInt(csvRow.first_deaths) || 0,
       
-      // Multi-kill data (calculated from CSV if available)
+      // Multi-kill data from CSV
       "2k": parseInt(csvRow?.["2k"]) || 0,
       "3k": parseInt(csvRow?.["3k"]) || 0,
       "4k": parseInt(csvRow?.["4k"]) || 0,

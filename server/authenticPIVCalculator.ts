@@ -177,7 +177,21 @@ export function calculateSidePIV(
   side: 'T' | 'CT'
 ): number {
   const sideMetrics = getSideSpecificMetrics(rawStats, side);
-  return calculateAuthenticPIV(sideMetrics, role);
+  
+  // Debug logging for troubleshooting identical T/CT PIV values
+  if (rawStats.userName === 'FalleN') {
+    console.log(`DEBUG ${rawStats.userName} ${side}-side PIV:`);
+    console.log(`  Input ADR T: ${rawStats.adr_t_side}, CT: ${rawStats.adr_ct_side}`);
+    console.log(`  Side metrics ADR T: ${sideMetrics.adr_t_side}, CT: ${sideMetrics.adr_ct_side}`);
+  }
+  
+  const result = calculateAuthenticPIV(sideMetrics, role);
+  
+  if (rawStats.userName === 'FalleN') {
+    console.log(`  Result: ${result}`);
+  }
+  
+  return result;
 }
 
 /**
@@ -187,11 +201,11 @@ function getSideSpecificMetrics(rawStats: any, side: 'T' | 'CT'): any {
   // CRITICAL FIX: Use side-specific stats correctly
   if (side === 'T') {
     return {
-      // T-side specific metrics
+      // T-side specific metrics - MUST USE ONLY T-SIDE VALUES
       adr_t_side: rawStats.adr_t_side || 0,
-      adr_ct_side: 0, // Not used for T-side PIV
+      adr_ct_side: 0, // Zero out CT metrics for T-side calculation
       kast_t_side: rawStats.kast_t_side || 0,
-      kast_ct_side: 0, // Not used for T-side PIV
+      kast_ct_side: 0, // Zero out CT metrics for T-side calculation
       first_kills: rawStats.t_first_kills || 0,
       first_deaths: rawStats.t_first_deaths || 0,
       // Universal metrics
