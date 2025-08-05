@@ -5,7 +5,7 @@ import { z } from "zod";
 // Clean raw player statistics - NO CALCULATED METRICS
 export const playerStats = pgTable("player_stats", {
   id: serial("id").primaryKey(),
-  steamId: text("steam_id").notNull(),
+  steamId: text("steam_id"),
   userName: text("user_name").notNull(),
   teamName: text("team_clan_name").notNull(),
   kills: integer("kills").notNull(),

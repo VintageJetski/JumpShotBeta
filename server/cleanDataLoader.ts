@@ -19,6 +19,7 @@ import { parse } from "csv-parse";
 
 export class CleanDataLoader {
   private isInitialized = false;
+  private csvData: any[] = [];
 
   /**
    * Initialize with clean database refresh
@@ -36,11 +37,11 @@ export class CleanDataLoader {
       await this.clearDatabase();
       
       // Step 2: Load raw data from new CSV
-      const rawPlayerData = await this.loadRawPlayerData();
+      this.csvData = await this.loadRawPlayerData();
       const roleAssignments = await this.loadRoleAssignments();
       
       // Step 3: Insert ONLY raw data (NO calculations)
-      await this.insertRawDataOnly(rawPlayerData, roleAssignments);
+      await this.insertRawDataOnly(this.csvData, roleAssignments);
       
       this.isInitialized = true;
       console.log("✅ Clean database refresh complete");
@@ -106,25 +107,75 @@ export class CleanDataLoader {
    * Calculate PIV live from raw data (NO database storage)
    */
   private calculateLivePIV(rawPlayer: any, side?: 'ct' | 't'): number {
-    // Use authentic PIV calculator with raw tournament data
+    // Find corresponding CSV row for authentic data mapping
+    const csvRow = this.csvData.find(row => row.user_name === rawPlayer.userName);
+    
+    // Map CSV data to authentic metrics expected by PIV calculator
     const extendedData = {
       steamId: rawPlayer.steamId,
+      userName: rawPlayer.userName,
+      teamName: rawPlayer.teamName,
       kills: rawPlayer.kills,
       deaths: rawPlayer.deaths,
       assists: rawPlayer.assists,
       kd: rawPlayer.kd,
+      
+      // Authentic metrics from CSV (the ones PIV calculator expects)
+      trade_kills: parseInt(csvRow?.trade_kills) || 0,
+      trade_deaths: parseInt(csvRow?.trade_deaths) || 0,
+      kast_t_side: parseFloat(csvRow?.kast_t_side) || 0,
+      kast_ct_side: parseFloat(csvRow?.kast_ct_side) || 0,
+      adr_t_side: parseFloat(csvRow?.adr_t_side) || 0,
+      adr_ct_side: parseFloat(csvRow?.adr_ct_side) || 0,
+      assisted_flashes: rawPlayer.assistedFlashes,
+      total_util_dmg: parseInt(csvRow?.total_util_dmg) || 0,
+      pistol_kills: parseInt(csvRow?.pistol_kills) || 0,
+      victim_blind_kills: rawPlayer.victimBlindKills,
+      first_kills: rawPlayer.firstKills,
+      first_deaths: rawPlayer.firstDeaths,
+      
+      // Multi-kill data (calculated from CSV if available)
+      "2k": parseInt(csvRow?.["2k"]) || 0,
+      "3k": parseInt(csvRow?.["3k"]) || 0,
+      "4k": parseInt(csvRow?.["4k"]) || 0,
+      "5k": parseInt(csvRow?.["5k"]) || 0,
+      
+      // Clutch data (if available in CSV)
+      clutch_1v1_won: parseInt(csvRow?.clutch_1v1_won) || 0,
+      clutch_1v2_won: parseInt(csvRow?.clutch_1v2_won) || 0,
+      clutch_1v3_won: parseInt(csvRow?.clutch_1v3_won) || 0,
+      
+      // Basic stats
       headshots: rawPlayer.headshots,
-      // Add more raw fields as needed for authentic calculations
+      role: rawPlayer.role || 'Support',
+      isIGL: rawPlayer.isIGL || false,
+      isMainAwper: rawPlayer.isMainAwper || false,
     };
     
-    const role = rawPlayer.role || PlayerRole.Support;
-    const secondaryRole = rawPlayer.secondaryRole;
+    const role = (rawPlayer.role as PlayerRole) || PlayerRole.Support;
     
     if (side) {
       return calculateSidePIV(extendedData, role, side);
     }
     
-    return calculateAuthenticPIV(extendedData, role);
+    let calculatedPIV = 0;
+    
+    try {
+      calculatedPIV = calculateAuthenticPIV(extendedData, role);
+    } catch (error) {
+      console.log(`⚠️ PIV calculation failed for ${rawPlayer.userName}, using basic calculation`);
+      // Fallback to basic PIV calculation
+      calculatedPIV = this.calculateBasicPIV(rawPlayer);
+    }
+    
+    // Ensure PIV is in 0-100 range
+    const finalPIV = Math.max(0, Math.min(100, calculatedPIV * 100));
+    
+    if (finalPIV === 0) {
+      console.log(`🔍 Zero PIV for ${rawPlayer.userName}: CSV data=${JSON.stringify({trade_kills: csvRow?.trade_kills, kast_t_side: csvRow?.kast_t_side})}`);
+    }
+    
+    return finalPIV;
   }
 
   /**
@@ -207,8 +258,14 @@ export class CleanDataLoader {
       const playerName = player.user_name || player.userName;
       const roleData = roleAssignments.get(playerName) || {};
       
+      // Debug steam_id field
+      if (!player.steam_id) {
+        console.log(`⚠️ Missing steam_id for player: ${playerName}`, Object.keys(player).slice(0, 5));
+        console.log(`First few values:`, Object.values(player).slice(0, 5));
+      }
+      
       return {
-        steamId: player.user_steamid || player.steamId,
+        steamId: player.steam_id,
         userName: playerName,
         teamName: player.team_clan_name || player.teamName,
         kills: parseInt(player.kills) || 0,
@@ -231,10 +288,10 @@ export class CleanDataLoader {
         firstDeaths: parseInt(player.first_deaths) || 0,
         ctFirstDeaths: parseInt(player.ct_first_deaths) || 0,
         tFirstDeaths: parseInt(player.t_first_deaths) || 0,
-        flashesThrown: parseInt(player.flashes_thrown) || 0,
-        ctFlashesThrown: parseInt(player.ct_flashes_thrown) || 0,
-        tFlashesThrown: parseInt(player.t_flashes_thrown) || 0,
-        flashesThrownInPistolRound: parseInt(player.flashes_thrown_in_pistol_round) || 0,
+        flashesThrown: parseInt(player.flahes_thrown) || 0,
+        ctFlashesThrown: parseInt(player.ct_flahes_thrown) || 0,
+        tFlashesThrown: parseInt(player.t_flahes_thrown) || 0,
+        flashesThrownInPistolRound: parseInt(player.flahes_thrown_in_pistol_round) || 0,
         heThrown: parseInt(player.he_thrown) || 0,
         ctHeThrown: parseInt(player.ct_he_thrown) || 0,
         tHeThrown: parseInt(player.t_he_thrown) || 0,
@@ -247,7 +304,7 @@ export class CleanDataLoader {
         ctSmokesThrown: parseInt(player.ct_smokes_thrown) || 0,
         tSmokesThrown: parseInt(player.t_smokes_thrown) || 0,
         smokesThrownInPistolRound: parseInt(player.smokes_thrown_in_pistol_round) || 0,
-        totalUtilityThrown: parseInt(player.total_utility_thrown) || 0,
+        totalUtilityThrown: parseInt(player.total_util_thrown) || 0,
         
         // Role assignments only (NO calculated PIV/TIR)
         role: roleData.role || null,
@@ -255,7 +312,7 @@ export class CleanDataLoader {
         isMainAwper: roleData.isMainAwper || false,
         isIGL: roleData.isIGL || false,
       };
-    });
+    }).filter(player => player.steamId); // Filter out rows with missing steam_id
 
     // Insert in batches
     const batchSize = 50;
@@ -293,6 +350,20 @@ export class CleanDataLoader {
       }
       // Add metric calculations if needed
     } as PlayerMetrics;
+  }
+
+  /**
+   * Basic PIV calculation fallback
+   */
+  private calculateBasicPIV(rawPlayer: any): number {
+    const kd = rawPlayer.kd || 0;
+    const kills = rawPlayer.kills || 0;
+    const assists = rawPlayer.assists || 0;
+    const deaths = rawPlayer.deaths || 1; // Avoid division by zero
+    
+    // Simple performance-based PIV
+    const basicScore = (kills + assists * 0.5) / deaths;
+    return Math.min(1, basicScore / 2); // Normalize to 0-1 range
   }
 }
 
