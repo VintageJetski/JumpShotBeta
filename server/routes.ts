@@ -7,6 +7,7 @@ import { calculateTeamImpactRatings } from "./teamAnalytics";
 import { loadPlayerRoles } from "./roleParser";
 import { initializeRoundData } from "./roundDataLoader";
 import { enhancedDataLoader } from "./enhancedDataLoader";
+import { cleanDataLoader } from "./cleanDataLoader";
 import { generateScoutingRecommendations, generateMatchPrediction } from "./enhancedAnalytics";
 import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
@@ -253,17 +254,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enhanced Analytics Endpoints
+  // Clean Analytics Endpoints - Raw Data with Live Calculations
 
-  // GET /api/enhanced/players - Enhanced players with authentic PIV
+  // GET /api/enhanced/players - Clean live PIV calculations from raw data
   app.get("/api/enhanced/players", async (req: Request, res: Response) => {
     try {
-      await enhancedDataLoader.initialize();
-      const enhancedPlayers = enhancedDataLoader.getEnhancedPlayers();
-      res.json(enhancedPlayers);
+      await cleanDataLoader.initialize();
+      const playersWithLivePIV = await cleanDataLoader.getPlayersWithLiveCalculations();
+      console.log(`🔄 Returned ${playersWithLivePIV.length} players with live PIV calculations`);
+      res.json(playersWithLivePIV);
     } catch (error) {
-      console.error("Error fetching enhanced players:", error);
-      res.status(500).json({ error: "Failed to fetch enhanced players" });
+      console.error("Error fetching players with live calculations:", error);
+      res.status(500).json({ error: "Failed to fetch players with live calculations" });
     }
   });
 

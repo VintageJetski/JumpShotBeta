@@ -2,7 +2,7 @@ import { pgTable, text, serial, integer, boolean, real } from "drizzle-orm/pg-co
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Player statistics model from CSV
+// Clean raw player statistics - NO CALCULATED METRICS
 export const playerStats = pgTable("player_stats", {
   id: serial("id").primaryKey(),
   steamId: text("steam_id").notNull(),
@@ -46,12 +46,11 @@ export const playerStats = pgTable("player_stats", {
   smokesThrownInPistolRound: integer("smokes_thrown_in_pistol_round").notNull(),
   totalUtilityThrown: integer("total_utility_thrown").notNull(),
   
-  // Calculated metrics
+  // Role assignments only (from CSV) - NO CALCULATED METRICS
   role: text("role"),
   secondaryRole: text("secondary_role"),
   isMainAwper: boolean("is_main_awper"),
   isIGL: boolean("is_igl"),
-  piv: real("piv"),
 });
 
 // Player with calculated PIV metrics

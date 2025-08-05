@@ -141,14 +141,14 @@ export async function getTeamsFromDatabase(): Promise<Team[]> {
 /**
  * Update player PIV in database
  */
-export async function updatePlayerPIV(steamId: string, piv: number, role?: string): Promise<void> {
+export async function updatePlayerRole(steamId: string, role?: string): Promise<void> {
   try {
     await db
       .update(playerStats)
-      .set({ piv, role })
+      .set({ role })
       .where(eq(playerStats.steamId, steamId));
   } catch (error) {
-    console.error(`Failed to update PIV for player ${steamId}:`, error);
+    console.error(`Failed to update role for player ${steamId}:`, error);
     throw error;
   }
 }
