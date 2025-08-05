@@ -7,8 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { Save, Crown, Filter, PlusCircle, X } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Save, Crown, Filter, PlusCircle, X, Edit3 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 
 interface TeamPlayer {
   name: string;
@@ -37,6 +38,11 @@ export default function TeamsPlayersPage() {
   const [filterTeam, setFilterTeam] = useState<string>("all");
   const [editingCell, setEditingCell] = useState<{playerId: string, field: string} | null>(null);
   const [showAddPlayer, setShowAddPlayer] = useState(false);
+  const [steamIdEdit, setSteamIdEdit] = useState<{player: TeamPlayer, isOpen: boolean, value: string}>({
+    player: {} as TeamPlayer,
+    isOpen: false,
+    value: ''
+  });
   const [newPlayer, setNewPlayer] = useState<Partial<TeamPlayer>>({
     name: '',
     team: AVAILABLE_TEAMS[1], // Skip "No Team" as default
@@ -312,27 +318,67 @@ export default function TeamsPlayersPage() {
                       />
                     </TableCell>
                     <TableCell>
-                      <Input
-                        value={player.steamId || ''}
-                        onChange={(e) => {
-                          // Handle immediate local updates for steamId
-                        }}
-                        onBlur={(e) => {
-                          if (e.target.value !== (player.steamId || '')) {
-                            handleFieldUpdate(player.name, 'steamId', e.target.value);
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            if (e.currentTarget.value !== (player.steamId || '')) {
-                              handleFieldUpdate(player.name, 'steamId', e.currentTarget.value);
-                            }
-                          }
-                        }}
-                        className="min-w-[150px] font-mono text-xs"
-                        placeholder="Enter Steam ID"
-                        disabled={updateFieldMutation.isPending}
-                      />
+                      <Dialog 
+                        open={steamIdEdit.isOpen && steamIdEdit.player.name === player.name} 
+                        onOpenChange={(open) => setSteamIdEdit(prev => ({...prev, isOpen: open}))}
+                      >
+                        <DialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            className="h-auto p-2 justify-start font-mono text-xs text-left"
+                            onClick={() => setSteamIdEdit({
+                              player,
+                              isOpen: true,
+                              value: player.steamId || ''
+                            })}
+                          >
+                            <div className="flex items-center gap-2 w-full">
+                              <span className="flex-1 truncate">
+                                {player.steamId || 'Click to add Steam ID'}
+                              </span>
+                              <Edit3 className="h-3 w-3 opacity-50" />
+                            </div>
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-md">
+                          <DialogHeader>
+                            <DialogTitle>Edit Steam ID</DialogTitle>
+                            <DialogDescription>
+                              Update Steam ID for {player.name}
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <Label htmlFor="steamId">Steam ID</Label>
+                              <Input
+                                id="steamId"
+                                value={steamIdEdit.value}
+                                onChange={(e) => setSteamIdEdit(prev => ({...prev, value: e.target.value}))}
+                                className="font-mono"
+                                placeholder="Enter Steam ID (e.g., 76561198855375325)"
+                                autoFocus
+                              />
+                            </div>
+                          </div>
+                          <DialogFooter>
+                            <Button
+                              variant="outline"
+                              onClick={() => setSteamIdEdit(prev => ({...prev, isOpen: false}))}
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              onClick={() => {
+                                handleFieldUpdate(player.name, 'steamId', steamIdEdit.value);
+                                setSteamIdEdit(prev => ({...prev, isOpen: false}));
+                              }}
+                              disabled={updateFieldMutation.isPending}
+                            >
+                              {updateFieldMutation.isPending ? 'Saving...' : 'Save'}
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
