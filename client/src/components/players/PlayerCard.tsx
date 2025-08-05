@@ -61,9 +61,16 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
   }
 
   // Format PIV score for display - use authentic PIV if available
-  const pivValue = player.authenticPIV || player.piv;
-  const pivScore = Math.round(pivValue);
   const isAuthentic = !!player.authenticPIV;
+  let pivScore: number;
+  
+  if (isAuthentic) {
+    // Authentic PIV is already on 0-100 scale
+    pivScore = Math.round(player.authenticPIV);
+  } else {
+    // Legacy PIV needs scaling to 0-100
+    pivScore = Math.round(player.piv * 100);
+  }
   
   // Determine color based on PIV score
   const getPivColor = (score: number) => {
