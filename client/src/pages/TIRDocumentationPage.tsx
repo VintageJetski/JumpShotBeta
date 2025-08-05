@@ -728,8 +728,8 @@ export default function TIRDocumentationPage() {
                   <div className="bg-green-900/20 rounded p-4 border border-green-500/30">
                     <h4 className="font-bold text-green-300 mb-2">Implementation Data Points</h4>
                     <div className="text-xs text-green-200/80 space-y-1">
-                      <div><strong>Required CSV Fields:</strong> trade_kills, trade_deaths, assisted_flashes, total_flashes, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side, pistol_kills, roundNum, winner</div>
-                      <div><strong>Calculation Order:</strong> 1) Calculate individual role effectiveness → 2) Apply archetype weights → 3) Compute synergy coefficients → 4) Apply economic/anti-synergy modifiers → 5) Aggregate team TIR</div>
+                      <div><strong>Required CSV Fields:</strong> trade_kills, trade_deaths, assisted_flashes, total_flashes, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side, pistol_kills, roundNum, winner, CT_buy_type, T_buy_type</div>
+                      <div><strong>Calculation Order:</strong> 1) Calculate individual role effectiveness → 2) Apply archetype weights → 3) Compute synergy coefficients → 4) Apply economic/anti-synergy modifiers → 5) Convert to 0-100 scale</div>
                       <div><strong>Validation:</strong> All coefficients must derive from IEM Katowice 2025 authentic tournament data, no synthetic fallbacks</div>
                     </div>
                   </div>
@@ -764,8 +764,8 @@ export default function TIRDocumentationPage() {
                         
                         <div><strong>Full Buy Win Rate:</strong></div>
                         <div className="ml-2">full_buy_wins / full_buy_total_rounds</div>
-                        <div className="ml-2 text-xs">• Full buy: 5 rifles OR 4 rifles + 1 AWP</div>
-                        <div className="ml-2 text-xs">• Detected via weapon loadout analysis</div>
+                        <div className="ml-2 text-xs">• Full buy: CT_buy_type = "Full" OR T_buy_type = "Full"</div>
+                        <div className="ml-2 text-xs">• Direct from authentic round data, no detection needed</div>
                         
                         <div><strong>Economic Impact:</strong></div>
                         <div className="ml-2">TIR × (0.9 + Economic_Efficiency × 0.2)</div>
@@ -783,7 +783,7 @@ export default function TIRDocumentationPage() {
                         <div><strong>Role Imbalance Penalties:</strong></div>
                         <div className="ml-2 text-xs">• Missing AWP: TIR × 0.92 (opening pick disadvantage)</div>
                         <div className="ml-2 text-xs">• Missing Anchor: TIR × 0.88 (CT-side weakness)</div>
-                        <div className="ml-2 text-xs">• Missing Support: TIR × 0.85 (utility coordination loss)</div>
+                        <div className="ml-2 text-xs">• Missing Spacetaker: TIR × 0.82 (critical aggression/opening loss)</div>
                         
                         <div><strong>Final TIR Integration:</strong></div>
                         <div className="font-mono text-sm">Final_TIR = Base_TIR × Economic_Modifier × Anti_Synergy_Penalties</div>
@@ -799,7 +799,8 @@ export default function TIRDocumentationPage() {
                       <div>Step 3: Final_TIR = Economic_TIR × Anti_Synergy_Penalties</div>
                     </div>
                     <div className="text-xs text-blue-100/80 mt-2">
-                      <div><strong>Typical TIR Ranges:</strong> Elite teams (7.0-8.5), Tier-1 (5.5-7.0), Tier-2 (4.0-5.5), Regional (2.5-4.0)</div>
+                      <div><strong>TIR Scale Conversion:</strong> Final_TIR_100 = (Final_TIR / 8.5) × 100</div>
+                      <div><strong>Typical TIR Ranges (0-100):</strong> Elite teams (82-100), Tier-1 (65-82), Tier-2 (47-65), Regional (29-47)</div>
                     </div>
                   </div>
                 </div>
