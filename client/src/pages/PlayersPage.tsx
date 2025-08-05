@@ -180,12 +180,20 @@ export default function PlayersPage() {
     },
     {
       header: "PIV",
-      accessorKey: "piv",
+      accessorKey: "authenticPIV",
       cell: ({ row }: any) => {
-        // Convert decimal PIV (e.g., 0.798) to display format (80)
-        const scaledPIV = Math.round(row.original.piv * 100);
+        // Use authentic PIV if available, otherwise fall back to old PIV
+        const pivValue = row.original.authenticPIV || row.original.piv;
+        const displayValue = Math.round(pivValue);
+        const isAuthentic = !!row.original.authenticPIV;
+        
         return (
-          <div className="font-medium text-white">{scaledPIV}</div>
+          <div className="font-medium text-white">
+            {displayValue}
+            {isAuthentic && (
+              <div className="text-xs text-green-400">Authentic</div>
+            )}
+          </div>
         );
       }
     },
@@ -356,10 +364,7 @@ export default function PlayersPage() {
         onSelectRole={setRoleFilter}
       />
 
-      {/* Statistical Outliers Section */}
-      {!isLoading && filteredPlayers.length > 0 && (
-        <StatisticalOutliers players={players || []} />
-      )}
+
 
       {/* Stats Overview Cards (Top Players) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mb-8">
@@ -367,7 +372,7 @@ export default function PlayersPage() {
           <EnhancedStatsCard
             title="Highest PIV"
             value={topPlayersByRole.highest.name}
-            metric={`${Math.round(topPlayersByRole.highest.piv * 100)} PIV`}
+            metric={`${Math.round(topPlayersByRole.highest.authenticPIV || topPlayersByRole.highest.piv)} PIV`}
             metricColor="text-green-400"
             bgGradient="from-green-700 to-green-500"
             icon={<User2 className="h-6 w-6 text-green-400" />}
@@ -380,7 +385,7 @@ export default function PlayersPage() {
           <EnhancedStatsCard
             title="Best IGL"
             value={topPlayersByRole.igl.name}
-            metric={`${Math.round(topPlayersByRole.igl.piv * 100)} PIV`}
+            metric={`${Math.round(topPlayersByRole.igl.authenticPIV || topPlayersByRole.igl.piv)} PIV`}
             metricColor="text-purple-400"
             bgGradient="from-purple-700 to-purple-500"
             icon={<Lightbulb className="h-6 w-6 text-purple-400" />}
@@ -393,7 +398,7 @@ export default function PlayersPage() {
           <EnhancedStatsCard
             title="Best AWPer"
             value={topPlayersByRole.awper.name}
-            metric={`${Math.round(topPlayersByRole.awper.piv * 100)} PIV`}
+            metric={`${Math.round(topPlayersByRole.awper.authenticPIV || topPlayersByRole.awper.piv)} PIV`}
             metricColor="text-amber-400"
             bgGradient="from-amber-700 to-amber-500"
             icon={<Target className="h-6 w-6 text-amber-400" />}
@@ -406,7 +411,7 @@ export default function PlayersPage() {
           <EnhancedStatsCard
             title="Best Spacetaker"
             value={topPlayersByRole.spacetaker.name}
-            metric={`${Math.round(topPlayersByRole.spacetaker.piv * 100)} PIV`}
+            metric={`${Math.round(topPlayersByRole.spacetaker.authenticPIV || topPlayersByRole.spacetaker.piv)} PIV`}
             metricColor="text-orange-400"
             bgGradient="from-orange-700 to-orange-500"
             icon={<User2 className="h-6 w-6 text-orange-400" />}

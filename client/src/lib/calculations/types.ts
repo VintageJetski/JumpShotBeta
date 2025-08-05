@@ -124,6 +124,11 @@ export interface PlayerWithPIV {
   ctRole?: PlayerRole;
   tRole?: PlayerRole;
   isIGL?: boolean;
+  
+  // Enhanced fields (when available from enhanced APIs)
+  authenticPIV?: number;
+  ctSidePIV?: number;
+  tSidePIV?: number;
 }
 
 export interface TeamWithTIR {
@@ -136,4 +141,8 @@ export interface TeamWithTIR {
   avgPIV: number;
   topPlayerName: string;
   topPlayerPIV: number;
+  
+  // Enhanced fields (when available from enhanced APIs)
+  tirScale100?: number;
+  authenticTIR?: number;
 }

@@ -60,8 +60,10 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
     rolesToDisplay.add(player.ctRole);
   }
 
-  // Format PIV score for display (0-100 scale)
-  const pivScore = Math.round(player.piv * 100);
+  // Format PIV score for display - use authentic PIV if available
+  const pivValue = player.authenticPIV || player.piv;
+  const pivScore = Math.round(pivValue);
+  const isAuthentic = !!player.authenticPIV;
   
   // Determine color based on PIV score
   const getPivColor = (score: number) => {
@@ -250,7 +252,12 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
           variants={itemVariants}
         >
           <div className="flex justify-between items-center mb-1">
-            <span className="text-sm text-blue-300">Player Impact Value</span>
+            <div>
+              <span className="text-sm text-blue-300">Player Impact Value</span>
+              {isAuthentic && (
+                <div className="text-xs text-green-400">Authentic</div>
+              )}
+            </div>
             <motion.span 
               className={`text-lg font-bold ${getPivColor(pivScore)}`}
               initial={{ opacity: 0, scale: 0.5 }}
@@ -319,7 +326,7 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
           >
             <span>CT PIV</span>
             <span className="font-medium text-blue-200">
-              {player.ctPIV ? Math.round(player.ctPIV * 100) : '-'}
+              {player.ctSidePIV ? Math.round(player.ctSidePIV) : (player.ctPIV ? Math.round(player.ctPIV * 100) : '-')}
             </span>
           </motion.div>
           <motion.div 
@@ -328,7 +335,7 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
           >
             <span>T PIV</span>
             <span className="font-medium text-blue-200">
-              {player.tPIV ? Math.round(player.tPIV * 100) : '-'}
+              {player.tSidePIV ? Math.round(player.tSidePIV) : (player.tPIV ? Math.round(player.tPIV * 100) : '-')}
             </span>
           </motion.div>
         </motion.div>
