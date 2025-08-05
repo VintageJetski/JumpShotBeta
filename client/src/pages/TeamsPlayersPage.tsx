@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { Save, Crown, Filter } from "lucide-react";
+import { Save, Crown, Filter, PlusCircle, X } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface TeamPlayer {
   name: string;
@@ -19,7 +20,8 @@ interface TeamPlayer {
   isActive: boolean;
 }
 
-const AVAILABLE_ROLES = ['AWP', 'Spacetaker', 'Lurker', 'Anchor', 'Support', 'Rotator'];
+const T_SIDE_ROLES = ['Spacetaker', 'Lurker', 'Support', 'AWP'];
+const CT_SIDE_ROLES = ['Anchor', 'Rotator', 'AWP'];
 const AVAILABLE_TEAMS = ['Virtus.pro', 'The MongolZ', 'Team Vitality', 'Team Spirit', 'Team Liquid', 'Team Falcons', 'Natus Vincere', 'MOUZ', 'GamerLegion', 'G2 Esports', 'FURIA', 'FaZe Clan', 'Aurora', 'BIG', 'Astralis', '3DMAX'];
 
 const ROLE_COLORS: Record<string, string> = {
@@ -34,6 +36,16 @@ const ROLE_COLORS: Record<string, string> = {
 export default function TeamsPlayersPage() {
   const [filterTeam, setFilterTeam] = useState<string>("all");
   const [editingCell, setEditingCell] = useState<{playerId: string, field: string} | null>(null);
+  const [showAddPlayer, setShowAddPlayer] = useState(false);
+  const [newPlayer, setNewPlayer] = useState<Partial<TeamPlayer>>({
+    name: '',
+    team: AVAILABLE_TEAMS[0],
+    steamId: '',
+    tRole: T_SIDE_ROLES[0],
+    ctRole: CT_SIDE_ROLES[0],
+    igl: false,
+    isActive: true
+  });
   const queryClient = useQueryClient();
 
   // Fetch teams and players data
@@ -60,6 +72,32 @@ export default function TeamsPlayersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/teams-players'] });
       setEditingCell(null);
+    }
+  });
+
+  // Add player mutation
+  const addPlayerMutation = useMutation({
+    mutationFn: async (player: Partial<TeamPlayer>) => {
+      const response = await fetch('/api/teams-players', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(player)
+      });
+      if (!response.ok) throw new Error('Failed to add player');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/teams-players'] });
+      setShowAddPlayer(false);
+      setNewPlayer({
+        name: '',
+        team: AVAILABLE_TEAMS[0],
+        steamId: '',
+        tRole: T_SIDE_ROLES[0],
+        ctRole: CT_SIDE_ROLES[0],
+        igl: false,
+        isActive: true
+      });
     }
   });
 
@@ -216,14 +254,24 @@ export default function TeamsPlayersPage() {
               </div>
             </div>
             
-            <Button
-              onClick={() => saveAllMutation.mutate()}
-              disabled={saveAllMutation.isPending}
-              className="flex items-center gap-2"
-            >
-              <Save className="h-4 w-4" />
-              {saveAllMutation.isPending ? 'Saving...' : 'Save All Changes'}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={() => setShowAddPlayer(true)}
+                variant="outline"
+                className="flex items-center gap-2"
+              >
+                <PlusCircle className="h-4 w-4" />
+                Add Player
+              </Button>
+              <Button
+                onClick={() => saveAllMutation.mutate()}
+                disabled={saveAllMutation.isPending}
+                className="flex items-center gap-2"
+              >
+                <Save className="h-4 w-4" />
+                {saveAllMutation.isPending ? 'Saving...' : 'Save All Changes'}
+              </Button>
+            </div>
           </div>
 
           {/* Players Table */}
@@ -275,7 +323,7 @@ export default function TeamsPlayersPage() {
                           field="tRole"
                           value={player.tRole}
                           type="select"
-                          options={AVAILABLE_ROLES}
+                          options={T_SIDE_ROLES}
                         />
                         <RoleBadge role={player.tRole} />
                       </div>
@@ -287,7 +335,7 @@ export default function TeamsPlayersPage() {
                           field="ctRole"
                           value={player.ctRole}
                           type="select"
-                          options={AVAILABLE_ROLES}
+                          options={CT_SIDE_ROLES}
                         />
                         <RoleBadge role={player.ctRole} />
                       </div>
@@ -322,6 +370,100 @@ export default function TeamsPlayersPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Add Player Dialog */}
+      <Dialog open={showAddPlayer} onOpenChange={setShowAddPlayer}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Add New Player</DialogTitle>
+            <DialogDescription>
+              Add a new player to the database with their role assignments.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <label htmlFor="name" className="text-right">Name</label>
+              <Input
+                id="name"
+                value={newPlayer.name || ''}
+                onChange={(e) => setNewPlayer({...newPlayer, name: e.target.value})}
+                className="col-span-3"
+                placeholder="Player name"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <label htmlFor="team" className="text-right">Team</label>
+              <Select value={newPlayer.team} onValueChange={(value) => setNewPlayer({...newPlayer, team: value})}>
+                <SelectTrigger className="col-span-3">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {AVAILABLE_TEAMS.map(team => (
+                    <SelectItem key={team} value={team}>{team}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <label htmlFor="steamId" className="text-right">Steam ID</label>
+              <Input
+                id="steamId"
+                value={newPlayer.steamId || ''}
+                onChange={(e) => setNewPlayer({...newPlayer, steamId: e.target.value})}
+                className="col-span-3"
+                placeholder="Steam ID"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <label htmlFor="tRole" className="text-right">T-Side Role</label>
+              <Select value={newPlayer.tRole} onValueChange={(value) => setNewPlayer({...newPlayer, tRole: value})}>
+                <SelectTrigger className="col-span-3">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {T_SIDE_ROLES.map(role => (
+                    <SelectItem key={role} value={role}>{role}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <label htmlFor="ctRole" className="text-right">CT-Side Role</label>
+              <Select value={newPlayer.ctRole} onValueChange={(value) => setNewPlayer({...newPlayer, ctRole: value})}>
+                <SelectTrigger className="col-span-3">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CT_SIDE_ROLES.map(role => (
+                    <SelectItem key={role} value={role}>{role}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <label htmlFor="igl" className="text-right">IGL</label>
+              <div className="col-span-3">
+                <Switch
+                  id="igl"
+                  checked={newPlayer.igl || false}
+                  onCheckedChange={(checked) => setNewPlayer({...newPlayer, igl: checked})}
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddPlayer(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => addPlayerMutation.mutate(newPlayer)}
+              disabled={addPlayerMutation.isPending || !newPlayer.name}
+            >
+              {addPlayerMutation.isPending ? 'Adding...' : 'Add Player'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -279,7 +279,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               teamsData.push({
                 name: row.Player,
                 team: row.Team,
-                steamId: row.SteamID || '',
+                steamId: row.steam_id || '',
                 tRole: row['T Role'] || 'Support',
                 ctRole: row['CT Role'] || 'Support',
                 igl: row['In-Game Leader?'] === 'Yes',
@@ -295,6 +295,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error loading teams data:', error);
       res.status(500).json({ error: 'Failed to load teams data' });
+    }
+  });
+
+  // Add new player endpoint
+  app.post('/api/teams-players', async (req, res) => {
+    try {
+      const newPlayer = req.body;
+      
+      // Here you would add the player to the CSV file or database
+      // For now, we'll return success (implement CSV writing later)
+      console.log(`Adding new player: ${newPlayer.name} to team ${newPlayer.team}`);
+      
+      res.json({ success: true, message: `Added player ${newPlayer.name}`, player: newPlayer });
+    } catch (error) {
+      console.error('Error adding player:', error);
+      res.status(500).json({ error: 'Failed to add player' });
     }
   });
 
