@@ -184,8 +184,8 @@ export class CleanDataLoader {
         };
       case 'Lurker':
         return {
-          name: "Multi-Kill Rate",
-          value: ((parseInt(csvRow?.["2k"]) || 0) + (parseInt(csvRow?.["3k"]) || 0) + (parseInt(csvRow?.["4k"]) || 0) + (parseInt(csvRow?.["5k"]) || 0)) / Math.max(rawPlayer.kills, 1) * 100
+          name: "Solo Impact %",
+          value: rawPlayer.kills > 0 ? ((parseInt(csvRow?.first_kills) || 0) / rawPlayer.kills * 100) : 0
         };
       case 'Anchor':
         return {

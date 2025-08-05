@@ -291,7 +291,7 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
             <motion.div 
               className={`h-full bg-gradient-to-r from-blue-600 to-blue-400`}
               initial={{ width: 0 }}
-              animate={{ width: `${Math.min((pivScore / 7) * 100, 100)}%` }}
+              animate={{ width: `${Math.min((pivScore / 2.0) * 100, 100)}%` }}
               transition={{ 
                 duration: 1.2, 
                 delay: staggerDelay + 0.3, 
