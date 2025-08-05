@@ -45,8 +45,7 @@ Preferred communication style: Simple, everyday language.
 
 ## Data Storage Solutions
 - **Primary Database**: PostgreSQL with Drizzle ORM, using Neon serverless PostgreSQL.
-- **Raw Data Storage**: CSV files stored in `attached_assets` directory (read-only, authentic tournament data).
-- **Processing Layer**: Teams & Players Management uses PostgreSQL tables (`managed_teams`, `managed_players`) as source of truth for role assignments.
+- **File Storage**: CSV files stored in `attached_assets` directory.
 - **Session Management**: `connect-pg-simple` for PostgreSQL session store.
 
 ## Core Analytics Features

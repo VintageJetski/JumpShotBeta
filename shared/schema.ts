@@ -1,5 +1,4 @@
-import { pgTable, text, serial, integer, boolean, real, timestamp } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { pgTable, text, serial, integer, boolean, real } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -320,45 +319,5 @@ export type PlayerStat = typeof playerStats.$inferSelect;
 export const insertTeamSchema = createInsertSchema(teams);
 export type InsertTeam = z.infer<typeof insertTeamSchema>;
 export type Team = typeof teams.$inferSelect;
-
-// Teams & Players Management Tables - Processing Layer (separate from raw CSV data)
-export const managedTeams = pgTable("managed_teams", {
-  id: serial("id").primaryKey(),
-  name: text("name").unique().notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-export const managedPlayers = pgTable("managed_players", {
-  id: serial("id").primaryKey(),
-  name: text("name").unique().notNull(),
-  steamId: text("steam_id").unique(),
-  teamId: integer("team_id").references(() => managedTeams.id),
-  tRole: text("t_role", { enum: ["Spacetaker", "Lurker", "Support", "AWP"] }).notNull().default("Support"),
-  ctRole: text("ct_role", { enum: ["Anchor", "Rotator", "AWP"] }).notNull().default("Anchor"),
-  isIgl: boolean("is_igl").notNull().default(false),
-  isActive: boolean("is_active").notNull().default(true),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
-export const managedTeamsRelations = relations(managedTeams, ({ many }) => ({
-  players: many(managedPlayers),
-}));
-
-export const managedPlayersRelations = relations(managedPlayers, ({ one }) => ({
-  team: one(managedTeams, {
-    fields: [managedPlayers.teamId],
-    references: [managedTeams.id],
-  }),
-}));
-
-export const insertManagedTeamSchema = createInsertSchema(managedTeams);
-export const insertManagedPlayerSchema = createInsertSchema(managedPlayers);
-
-export type ManagedTeam = typeof managedTeams.$inferSelect;
-export type InsertManagedTeam = typeof managedTeams.$inferInsert;
-export type ManagedPlayer = typeof managedPlayers.$inferSelect;
-export type InsertManagedPlayer = typeof managedPlayers.$inferInsert;
 
 
