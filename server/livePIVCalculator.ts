@@ -201,7 +201,7 @@ export class LivePIVCalculator {
     
     console.log(`IGL PIV for ${player.userName} (${side}): ADR=${adrLeadership.toFixed(3)} Trade=${tradeEfficiency.toFixed(3)} Coord=${teamCoordination.toFixed(3)} KAST=${kast.toFixed(3)} Eco=${economicDiscipline.toFixed(3)} = ${piv.toFixed(3)}`);
     
-    return piv;
+    return piv * 100; // Scale to 0-100 range
   }
 
   /**
@@ -238,7 +238,7 @@ export class LivePIVCalculator {
     
     console.log(`AWP PIV for ${player.userName} (${side}): ADR=${adrPerformance.toFixed(3)} Opening=${openingSuccess.toFixed(3)} Multi=${multiKillContext.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} = ${piv.toFixed(3)}`);
     
-    return piv;
+    return piv * 100; // Scale to 0-100 range
   }
 
   /**
@@ -275,7 +275,7 @@ export class LivePIVCalculator {
     
     console.log(`Spacetaker PIV for ${player.userName}: ADR=${adrCombat.toFixed(3)} Entry=${entrySuccess.toFixed(3)} Trade=${tradeGeneration.toFixed(3)} Multi=${multiKillContext.toFixed(3)} = ${piv.toFixed(3)}`);
     
-    return piv;
+    return piv * 100; // Scale to 0-100 range
   }
 
   /**
@@ -312,7 +312,7 @@ export class LivePIVCalculator {
     
     console.log(`Lurker PIV for ${player.userName}: NonEntry=${nonEntryImpact.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} Multi=${multiKillContext.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} = ${piv.toFixed(3)}`);
     
-    return piv;
+    return piv * 100; // Scale to 0-100 range
   }
 
   /**
@@ -348,7 +348,7 @@ export class LivePIVCalculator {
     
     console.log(`Anchor PIV for ${player.userName}: Util=${utilityEffectiveness.toFixed(3)} Hold=${siteHoldSuccess.toFixed(3)} KAST=${player.kast_ct_side.toFixed(3)} Multi=${multiKillDefense.toFixed(3)} = ${piv.toFixed(3)}`);
     
-    return piv;
+    return piv * 100; // Scale to 0-100 range
   }
 
   /**
@@ -386,7 +386,7 @@ export class LivePIVCalculator {
     
     console.log(`Support PIV for ${player.userName}: Frag=${baseFragging.toFixed(3)} Util=${utilityImpact.toFixed(3)} Team=${teamSupport.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} = ${piv.toFixed(3)}`);
     
-    return piv;
+    return piv * 100; // Scale to 0-100 range
   }
 
   /**
