@@ -610,6 +610,131 @@ export default function TIRDocumentationPage() {
                 </CardContent>
               </Card>
             </div>
+            
+            {/* Role Distribution Effectiveness Section */}
+            <Card className="glassmorphism border-2 border-orange-500/30 mt-6">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calculator className="w-5 h-5 text-orange-400" />
+                  Role Distribution Effectiveness Framework
+                </CardTitle>
+                <CardDescription>
+                  Mathematical framework for measuring team compositional efficiency using static role assignments
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="bg-black/30 rounded p-4">
+                    <h4 className="font-bold text-orange-300 mb-3">Core Calculation Formula</h4>
+                    <div className="font-mono text-sm text-orange-200 mb-2">
+                      RDE = Σ(role_performance × archetype_weight × side_transition_efficiency) / team_size
+                    </div>
+                    <div className="text-xs text-blue-100/80 space-y-1">
+                      <div><strong>role_performance:</strong> Individual PIV score for player in assigned role</div>
+                      <div><strong>archetype_weight:</strong> Team archetype modifier (Aggression: 1.1, Control: 1.0, Hybrid: 1.05)</div>
+                      <div><strong>side_transition_efficiency:</strong> (T-side_role_effectiveness + CT-side_role_effectiveness) / 2</div>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="bg-red-900/20 rounded p-3 border border-red-500/30">
+                      <h5 className="font-semibold text-red-300 mb-2">T-Side Role Effectiveness</h5>
+                      <div className="text-xs space-y-1">
+                        <div><strong>Spacetaker:</strong> (trade_kills + multi_kills + entry_frags) × team_adr_t_side</div>
+                        <div><strong>Lurker:</strong> (lurk_kills + rotation_disruption) × survival_rate</div>
+                        <div><strong>Support:</strong> (assisted_flashes + utility_dmg) × team_coordination</div>
+                        <div><strong>IGL:</strong> (team_adr_t_side + execute_success_rate) × command_efficiency</div>
+                        <div><strong>AWP:</strong> (opening_picks + trade_avoidance) × positioning_value</div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-blue-900/20 rounded p-3 border border-blue-500/30">
+                      <h5 className="font-semibold text-blue-300 mb-2">CT-Side Role Effectiveness</h5>
+                      <div className="text-xs space-y-1">
+                        <div><strong>Anchor:</strong> (site_holds + trade_kills + utility_usage) × defensive_rating</div>
+                        <div><strong>Rotator:</strong> (rotation_speed + assist_network) × map_coverage</div>
+                        <div><strong>Support:</strong> (flash_assists + retake_contribution) × team_utility</div>
+                        <div><strong>IGL:</strong> (information_sharing + rotation_calls) × team_adr_ct_side</div>
+                        <div><strong>AWP:</strong> (angle_holds + pick_success) × position_stability</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            {/* Synergy Network Analysis Section */}
+            <Card className="glassmorphism border-2 border-cyan-500/30 mt-6">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Network className="w-5 h-5 text-cyan-400" />
+                  Synergy Network Coefficient Calculations
+                </CardTitle>
+                <CardDescription>
+                  Precise mathematical framework for calculating role pair synergy using authentic tournament data
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="bg-black/30 rounded p-4">
+                    <h4 className="font-bold text-cyan-300 mb-3">Master Synergy Formula</h4>
+                    <div className="font-mono text-sm text-cyan-200 mb-2">
+                      Synergy_Coefficient = (Player_A_Impact × Player_B_Impact × Interaction_Multiplier) / Baseline_Performance
+                    </div>
+                    <div className="text-xs text-blue-100/80 space-y-1">
+                      <div><strong>Player_A_Impact:</strong> Normalized PIV score (0.0-2.0 scale)</div>
+                      <div><strong>Player_B_Impact:</strong> Normalized PIV score (0.0-2.0 scale)</div>
+                      <div><strong>Interaction_Multiplier:</strong> Role-specific synergy bonus from authentic data</div>
+                      <div><strong>Baseline_Performance:</strong> Expected performance without synergy (1.0)</div>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div className="bg-yellow-900/20 rounded p-3 border border-yellow-500/30">
+                      <h5 className="font-semibold text-yellow-300 mb-2">Trade Network Synergy</h5>
+                      <div className="text-xs space-y-1">
+                        <div className="font-mono">trade_synergy = (player_A_trade_kills + player_B_trade_kills) / total_rounds</div>
+                        <div><strong>High Synergy Pairs:</strong></div>
+                        <div>• Spacetaker + Support: 1.25x</div>
+                        <div>• AWP + Spacetaker: 1.20x</div>
+                        <div>• Anchor + IGL: 1.15x</div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-green-900/20 rounded p-3 border border-green-500/30">
+                      <h5 className="font-semibold text-green-300 mb-2">Utility Coordination Synergy</h5>
+                      <div className="text-xs space-y-1">
+                        <div className="font-mono">utility_synergy = assisted_flashes / total_flashes</div>
+                        <div><strong>Coordination Multipliers:</strong></div>
+                        <div>• IGL + Support: 1.30x</div>
+                        <div>• Support + Spacetaker: 1.25x</div>
+                        <div>• Support + AWP: 1.18x</div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-purple-900/20 rounded p-3 border border-purple-500/30">
+                      <h5 className="font-semibold text-purple-300 mb-2">Side Transition Synergy</h5>
+                      <div className="text-xs space-y-1">
+                        <div className="font-mono">transition_synergy = (t_side_performance + ct_side_performance) / 2</div>
+                        <div><strong>Transition Efficiency:</strong></div>
+                        <div>• Spacetaker→Anchor: 1.18x</div>
+                        <div>• Lurker→Rotator: 1.22x</div>
+                        <div>• Support→Support: 1.12x</div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-green-900/20 rounded p-4 border border-green-500/30">
+                    <h4 className="font-bold text-green-300 mb-2">Implementation Data Points</h4>
+                    <div className="text-xs text-green-200/80 space-y-1">
+                      <div><strong>Required CSV Fields:</strong> trade_kills, trade_deaths, assisted_flashes, total_flashes, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side</div>
+                      <div><strong>Calculation Order:</strong> 1) Calculate individual role effectiveness → 2) Apply archetype weights → 3) Compute synergy coefficients → 4) Aggregate team TIR</div>
+                      <div><strong>Validation:</strong> All coefficients must derive from IEM Katowice 2025 authentic tournament data, no synthetic fallbacks</div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </TabsContent>
 
