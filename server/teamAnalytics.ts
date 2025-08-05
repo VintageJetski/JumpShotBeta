@@ -37,8 +37,8 @@ export function calculateTeamImpactRatings(players: PlayerWithPIV[]): TeamWithTI
     const avgPIV = sumPIV / teamPlayers.length;
     
     teams.push({
-      id: teamName.replace(/\s+/g, '-').toLowerCase(),
-      name: teamName,
+      id: teamName ? teamName.replace(/\s+/g, '-').toLowerCase() : 'unknown-team',
+      name: teamName || 'Unknown Team',
       tir: Number(tir.toFixed(2)),
       sumPIV: Number(sumPIV.toFixed(2)),
       synergy: Number(synergy.toFixed(2)),

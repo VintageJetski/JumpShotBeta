@@ -162,9 +162,8 @@ export function calculateAuthenticPIV(
   // Apply secondary role bonus (10% if applicable)
   const secondaryRoleBonus = secondaryRole ? 0.10 : 0;
   
-  // Final PIV score (0-100 scale) - FIXED scaling issue
-  const scaledPIV = basePIV * 50; // Scale the normalized value more reasonably 
-  const finalPIV = Math.min(100, Math.max(0, scaledPIV * (1 + secondaryRoleBonus)));
+  // Return raw PIV score without artificial scaling
+  const finalPIV = basePIV * (1 + secondaryRoleBonus);
 
   return Math.round(finalPIV * 100) / 100; // Round to 2 decimal places
 }

@@ -3,7 +3,7 @@ import { PlayerWithPIV, PlayerRole } from "@shared/schema";
 import { motion } from 'framer-motion';
 import { useLocation } from 'wouter';
 import RoleBadge from '@/components/ui/role-badge';
-import { Shield, Target, Lightbulb, CircleDot, Users, Gauge, ArrowRight } from 'lucide-react';
+import { Shield, Target, Lightbulb, CircleDot, Users, Gauge, ArrowRight, Crown } from 'lucide-react';
 
 interface PlayerCardProps {
   player: PlayerWithPIV;
@@ -209,7 +209,8 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: staggerDelay + 0.15, type: "spring", stiffness: 200 }}
-            whileHover={{ scale: 1.1, borderColor: "rgba(255,255,255,0.5)" }}
+            whileHover={{ scale: 1.1 }}
+      style={{ borderColor: "rgba(255, 255, 255, 0.2)" }}
           >
             {player.name.charAt(0)}
           </motion.div>
@@ -222,27 +223,51 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
             >
               {player.name}
             </motion.h3>
+            {/* Role Display - T-side and CT-side roles from PostgreSQL */}
             <motion.div 
               className="flex flex-wrap gap-1 mt-1"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: staggerDelay + 0.25 }}
             >
-              {Array.from(rolesToDisplay).map((role, i) => (
-                <motion.div 
-                  key={i} 
-                  className="flex items-center bg-black/30 backdrop-blur-sm text-white text-xs px-2 py-0.5 rounded-full"
+              {player.isIGL && (
+                <motion.div
+                  className="flex items-center bg-yellow-500/20 text-yellow-400 text-xs px-2 py-0.5 rounded-full border border-yellow-500/30"
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: staggerDelay + 0.25 + (i * 0.07) }}
-                  whileHover="hover"
+                  transition={{ delay: staggerDelay + 0.25 }}
+                  whileHover={{ scale: 1.05 }}
                 >
-                  <motion.div variants={roleIconVariants}>
-                    {roleIcons[role]}
-                  </motion.div>
-                  <span className="ml-1">{role}</span>
+                  <Crown className="h-3 w-3 mr-1" />
+                  <span>IGL</span>
                 </motion.div>
-              ))}
+              )}
+              
+              {player.tRole && (
+                <motion.div
+                  className="flex items-center bg-orange-500/20 text-orange-400 text-xs px-2 py-0.5 rounded-full border border-orange-500/30"
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: staggerDelay + 0.3 }}
+                  whileHover={{ scale: 1.05 }}
+                >
+                  <span className="text-orange-300">T:</span>
+                  <span className="ml-1">{player.tRole}</span>
+                </motion.div>
+              )}
+              
+              {player.ctRole && (
+                <motion.div
+                  className="flex items-center bg-blue-500/20 text-blue-400 text-xs px-2 py-0.5 rounded-full border border-blue-500/30"
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: staggerDelay + 0.35 }}
+                  whileHover={{ scale: 1.05 }}
+                >
+                  <span className="text-blue-300">CT:</span>
+                  <span className="ml-1">{player.ctRole}</span>
+                </motion.div>
+              )}
             </motion.div>
           </div>
         </div>

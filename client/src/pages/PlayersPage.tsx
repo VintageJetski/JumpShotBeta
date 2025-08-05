@@ -160,7 +160,7 @@ export default function PlayersPage() {
             <div className="flex flex-wrap gap-1">
               {Array.from(rolesToDisplay).map((role, index) => (
                 <div 
-                  key={index} 
+                  key={`${player.id}-${role}-${index}`} 
                   className="flex items-center bg-blue-900/20 border border-blue-500/20 text-white text-xs px-2 py-0.5 rounded-full"
                 >
                   {role}
