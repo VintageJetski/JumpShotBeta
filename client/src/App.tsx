@@ -9,6 +9,7 @@ import PlayerDetailPage from "@/pages/PlayerDetailPage";
 import TeamDetailPage from "@/pages/TeamDetailPage";
 import RoleWeightingsPage from "@/pages/RoleWeightingsPage";
 import FlamezCalculationPage from "@/pages/FlamezCalculationPage";
+import TIRDocumentationPage from "@/pages/TIRDocumentationPage";
 import DocumentationPage from "@/pages/DocumentationPage";
 import PlayerComparisonsPage from "@/pages/PlayerComparisonsPage";
 import MatchPredictorPage from "@/pages/MatchPredictorPage";
@@ -36,6 +37,7 @@ function Router() {
         <Route path="/teams" component={TeamsPage} />
         <Route path="/role-weightings" component={RoleWeightingsPage} />
         <Route path="/flamez-calculation" component={FlamezCalculationPage} />
+        <Route path="/tir-documentation" component={TIRDocumentationPage} />
         <Route path="/documentation" component={DocumentationPage} />
         <Route path="/player-comparisons" component={PlayerComparisonsPage} />
         <Route path="/match-predictor" component={MatchPredictorPage} />

@@ -360,6 +360,13 @@ export default function Sidebar() {
               label="PIV Framework Analysis" 
               isActive={isActive("/flamez-calculation")}
             />
+            
+            <MenuItem 
+              href="/tir-documentation" 
+              icon={<Network />} 
+              label="TIR Team Analysis" 
+              isActive={isActive("/tir-documentation")}
+            />
           </div>
           
           <div className="flex items-center px-4 mb-2">
