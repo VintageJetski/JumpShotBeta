@@ -64,7 +64,7 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
   const isAuthentic = !!player.authenticPIV;
   let pivScore: number;
   
-  if (isAuthentic) {
+  if (isAuthentic && player.authenticPIV) {
     // Authentic PIV is already on 0-100 scale
     pivScore = Math.round(player.authenticPIV);
   } else {

@@ -65,9 +65,12 @@ export interface PlayerWithPIV {
   ctRole?: PlayerRole;     // CT side role
   isIGL?: boolean;         // Is in-game leader
   isMainAwper?: boolean;   // Is the team's main AWPer
-  piv: number;             // Player Impact Value
-  ctPIV?: number;          // CT side PIV
-  tPIV?: number;           // T side PIV
+  piv: number;             // Player Impact Value (legacy)
+  authenticPIV?: number;   // Authentic PIV using tournament data (0-100 scale)
+  ctPIV?: number;          // CT side PIV (legacy)
+  tPIV?: number;           // T side PIV (legacy)
+  ctSidePIV?: number;      // CT side authentic PIV
+  tSidePIV?: number;       // T side authentic PIV
   kd: number;
   primaryMetric: {
     name: string;

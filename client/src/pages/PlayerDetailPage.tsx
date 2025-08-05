@@ -84,7 +84,8 @@ export default function PlayerDetailPage() {
           
           <div className="mt-4 md:mt-0 flex flex-col items-start md:items-end">
             <div className="bg-green-500/20 text-green-400 rounded-full px-3 py-1 text-sm font-medium">
-              {Math.round(player.piv * 100)} PIV
+              {player.authenticPIV ? Math.round(player.authenticPIV) : Math.round(player.piv * 100)} PIV
+              {player.authenticPIV && <span className="text-xs ml-1 opacity-75">Authentic</span>}
             </div>
             <div className="text-sm text-gray-400 mt-1">
               Steam ID: {player.id}
