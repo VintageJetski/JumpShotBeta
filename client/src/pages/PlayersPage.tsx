@@ -23,7 +23,7 @@ export default function PlayersPage() {
   const [viewMode, setViewMode] = useState<"cards" | "table" | "teams">("cards");
   
   // Use enhanced backend calculations with authentic PIV
-  const { data: players, isLoading } = useQuery({
+  const { data: players, isLoading } = useQuery<PlayerWithPIV[]>({
     queryKey: ["/api/enhanced/players"],
   });
 
@@ -34,7 +34,7 @@ export default function PlayersPage() {
     if (players && players.length > 0) {
       // Group players by team
       const teamGroups: {[key: string]: PlayerWithPIV[]} = {};
-      players.forEach(player => {
+      players.forEach((player: PlayerWithPIV) => {
         if (!teamGroups[player.team]) {
           teamGroups[player.team] = [];
         }

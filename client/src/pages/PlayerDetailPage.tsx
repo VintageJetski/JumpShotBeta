@@ -16,7 +16,8 @@ export default function PlayerDetailPage() {
   const [activeTab, setActiveTab] = useState("overall");
   
   const { data: player, isLoading, isError } = useQuery<PlayerWithPIV>({
-    queryKey: [`/api/players/${id}`],
+    queryKey: [`/api/enhanced/players`],
+    select: (data: PlayerWithPIV[]) => data?.find((p: PlayerWithPIV) => p.id === id),
   });
 
   if (isLoading) {
