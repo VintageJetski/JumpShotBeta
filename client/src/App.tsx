@@ -6,6 +6,7 @@ import NotFound from "@/pages/not-found";
 import PlayersPage from "@/pages/PlayersPage";
 import TeamsPage from "@/pages/TeamsPage";
 import PlayerDetailPage from "@/pages/PlayerDetailPage";
+import PlayerDetailPageEnhanced from "@/pages/PlayerDetailPageEnhanced";
 import TeamDetailPage from "@/pages/TeamDetailPage";
 import RoleWeightingsPage from "@/pages/RoleWeightingsPage";
 import FlamezCalculationPage from "@/pages/FlamezCalculationPage";
@@ -56,7 +57,7 @@ function Router() {
         <Route path="/advanced-analytics" component={AdvancedAnalyticsPage} />
         <Route path="/dashboard" component={DashboardPage} />
 
-        <Route path="/players/:id" component={PlayerDetailPage} />
+        <Route path="/players/:id" component={PlayerDetailPageEnhanced} />
         <Route path="/teams/:name" component={TeamDetailPage} />
         <Route path="/admin" component={() => <div className="p-8"><h1 className="text-2xl font-bold">Admin Dashboard</h1><p>System statistics and management tools would go here.</p></div>} />
         <Route component={NotFound} />

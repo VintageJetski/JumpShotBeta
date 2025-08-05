@@ -358,30 +358,33 @@ export class LivePIVCalculator {
   private calculateSupportPIV(player: AuthenticPlayerData): number {
     const missingData: string[] = [];
     
-    // Utility Damage Impact (35%)
+    // Support PIV - rebalanced to prevent inflation relative to star players
+    
+    // Base fragging performance (40%) - Support must still frag well
+    const baseFragging = Math.min(0.8, player.kd / 1.2); // K/D normalized against 1.2 baseline
+    
+    // Utility Impact (20%) - heavily capped to prevent inflation
     if (!player.total_util_dmg) missingData.push('utility_damage');
-    const utilityImpact = player.total_util_dmg / 1800;
+    const utilityImpact = Math.min(0.4, player.total_util_dmg / 5000); // Very high baseline, strict cap
     
-    // Flash Assist Efficiency (25%) - need flashes_thrown from CSV
-    const flashEfficiency = player.assisted_flashes / Math.max(player.assisted_flashes * 2, 1); // Estimate efficiency
+    // Team Support (20%) - flash assists + trade support
+    const flashSupport = Math.min(0.3, player.assisted_flashes / 20); // Per tournament baseline
+    const tradeSupport = Math.min(0.3, player.trade_kills / Math.max(player.kills * 0.5, 1)); // Max 50% of kills as trades
+    const teamSupport = (flashSupport + tradeSupport) / 2;
     
-    // Trade Support Generation (20%)
-    if (!player.assists) missingData.push('trade_support_data');
-    const tradeSupport = player.trade_kills / Math.max(player.assists, 1);
+    // Clutch Performance (10%) - economic rounds
+    const clutchPerformance = Math.min(0.3, player.pistol_kills / 25);
     
-    // KAST Foundation (15%)
+    // Consistency (10%) - KAST foundation
     if (!player.kast_t_side) missingData.push('t_kast');
-    
-    // Economic Support (5%)
-    const economicSupport = player.pistol_kills / 20; // Assume ~20 eco rounds
     
     if (missingData.length > 0) {
       throw new Error(`Support PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
     }
     
-    const piv = (utilityImpact * 0.35) + (flashEfficiency * 0.25) + (tradeSupport * 0.20) + (player.kast_t_side * 0.15) + (economicSupport * 0.05);
+    const piv = (baseFragging * 0.40) + (utilityImpact * 0.20) + (teamSupport * 0.20) + (clutchPerformance * 0.10) + (player.kast_t_side * 0.10);
     
-    console.log(`Support PIV for ${player.userName}: Util=${utilityImpact.toFixed(3)} Flash=${flashEfficiency.toFixed(3)} Trade=${tradeSupport.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} = ${piv.toFixed(3)}`);
+    console.log(`Support PIV for ${player.userName}: Frag=${baseFragging.toFixed(3)} Util=${utilityImpact.toFixed(3)} Team=${teamSupport.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} = ${piv.toFixed(3)}`);
     
     return piv;
   }
