@@ -63,8 +63,8 @@ function calculateTeamSynergy(players: PlayerWithPIV[]): number {
   const uniqueRoles = new Set(players.map(p => p.role));
   const roleDiversityFactor = uniqueRoles.size / 6; // 6 possible roles
   
-  // Assisted flashes factor (proxy for coordination)
-  const totalAssistedFlashes = players.reduce((sum, p) => sum + p.rawStats.assistedFlashes, 0);
+  // Assisted flashes factor (proxy for coordination) - using raw CSV data structure
+  const totalAssistedFlashes = players.reduce((sum, p) => sum + (p.assisted_flashes || 0), 0);
   const assistedFlashesFactor = Math.min(1, totalAssistedFlashes / (players.length * 10));
   
   // Simplified calculation

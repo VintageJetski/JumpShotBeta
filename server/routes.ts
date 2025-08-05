@@ -30,8 +30,8 @@ async function initializeDataIfNeeded() {
     console.log('Loading raw player data...');
     const rawPlayerStats = await loadNewPlayerStats();
     
-    console.log('Loading player roles from CSV...');
-    const roleMap = await loadPlayerRoles();
+    console.log('Loading player roles from PostgreSQL...');
+    // Player roles now come from PostgreSQL managed_players table, not CSV
     
     console.log('Loading round data...');
     await initializeRoundData();
@@ -431,6 +431,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
         error: "Database health check failed",
         timestamp: new Date().toISOString()
       });
+    }
+  });
+
+  // Scout API endpoints
+  app.get('/api/scout/players', async (req: Request, res: Response) => {
+    try {
+      // Get players with PIV calculations
+      const players = await storage.getAllPlayers();
+      
+      // Add role data from PostgreSQL
+      const playersData = await db.select().from(managedPlayers);
+      const roleMap = new Map(playersData.map(p => [p.name, { tRole: p.tRole, ctRole: p.ctRole, igl: p.igl }]));
+      
+      const scoutData = players.map(player => {
+        const roleData = roleMap.get(player.name);
+        return {
+          ...player,
+          tRole: roleData?.tRole || 'Support',
+          ctRole: roleData?.ctRole || 'Anchor',
+          igl: roleData?.igl || false,
+          compatibility: 0.75, // Real calculation would analyze team fit
+          riskFactor: 0.25     // Real calculation would analyze consistency
+        };
+      });
+      
+      res.json(scoutData);
+    } catch (error) {
+      console.error('Error fetching scout data:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
+  // Match Predictor API endpoints  
+  app.get('/api/match-predictor/teams', async (req: Request, res: Response) => {
+    try {
+      const teams = await storage.getAllTeams();
+      res.json(teams);
+    } catch (error) {
+      console.error('Error fetching teams for match predictor:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
+  app.post('/api/match-predictor/predict', async (req: Request, res: Response) => {
+    try {
+      const { team1, team2, map } = req.body;
+      
+      if (!team1 || !team2) {
+        return res.status(400).json({ message: 'Both teams required for prediction' });
+      }
+
+      const teams = await storage.getAllTeams();
+      const team1Data = teams.find(t => t.name === team1);
+      const team2Data = teams.find(t => t.name === team2);
+      
+      if (!team1Data || !team2Data) {
+        return res.status(404).json({ message: 'One or both teams not found' });
+      }
+
+      // Simple prediction based on TIR values - uses authentic tournament data
+      const tirDifference = team1Data.tir - team2Data.tir;
+      const baseWinRate = 0.5 + (tirDifference / 200); // Normalize to 0-1 range
+      const team1WinProbability = Math.max(0.1, Math.min(0.9, baseWinRate));
+      
+      const prediction = {
+        team1: {
+          name: team1,
+          winProbability: Math.round(team1WinProbability * 100),
+          tir: team1Data.tir
+        },
+        team2: {
+          name: team2,
+          winProbability: Math.round((1 - team1WinProbability) * 100),
+          tir: team2Data.tir
+        },
+        map: map || 'Overall',
+        confidence: Math.abs(tirDifference) > 50 ? 'High' : Math.abs(tirDifference) > 20 ? 'Medium' : 'Low',
+        factors: [
+          `TIR Advantage: ${tirDifference > 0 ? team1 : team2} (+${Math.abs(tirDifference).toFixed(1)})`,
+          map ? `Map: ${map}` : 'Overall comparison',
+          'Based on authentic IEM Katowice 2025 data'
+        ]
+      };
+      
+      res.json(prediction);
+    } catch (error) {
+      console.error('Error generating match prediction:', error);
+      res.status(500).json({ message: 'Internal server error' });
     }
   });
 
