@@ -217,6 +217,14 @@ export default function Sidebar() {
               />
               
               <MenuItem 
+                href="/piv-weightings" 
+                icon={<BarChart2 />} 
+                label="PIV Weighting System" 
+                isActive={isActive("/piv-weightings")}
+                indent
+              />
+              
+              <MenuItem 
                 href="/teams" 
                 icon={<UsersRound />} 
                 label="Teams" 
