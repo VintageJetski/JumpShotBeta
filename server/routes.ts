@@ -13,11 +13,11 @@ import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
 import fs from "fs";
 import { parse } from 'csv-parse';
-import { managedPlayers, pivWeightings, pivFormulaConfig, insertPivWeightingSchema } from '@shared/schema';
+import { managedPlayers } from '@shared/schema';
 import { csvMigrator } from './csvMigrator';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
-import { completePivWeightings, pivFormulaWeights } from '@shared/pivWeightings';
+// REMOVED: PIV weightings imports - violate "no stored metrics" rule
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -462,105 +462,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // PIV Weightings API endpoints
-  app.get('/api/piv-weightings', async (req: Request, res: Response) => {
-    try {
-      const weightings = await db.select().from(pivWeightings);
-      res.json(weightings);
-    } catch (error) {
-      console.error('Error fetching PIV weightings:', error);
-      res.status(500).json({ message: 'Internal server error' });
-    }
-  });
-
-  app.patch('/api/piv-weightings/:id', async (req: Request, res: Response) => {
-    try {
-      const { id } = req.params;
-      const updates = req.body;
-      
-      const result = await db
-        .update(pivWeightings)
-        .set({ ...updates, lastModified: new Date() })
-        .where(eq(pivWeightings.id, id))
-        .returning();
-      
-      if (result.length === 0) {
-        return res.status(404).json({ message: 'PIV weighting not found' });
-      }
-      
-      res.json(result[0]);
-    } catch (error) {
-      console.error('Error updating PIV weighting:', error);
-      res.status(500).json({ message: 'Internal server error' });
-    }
-  });
-
-  app.post('/api/piv-weightings/reset', async (req: Request, res: Response) => {
-    try {
-      // Delete all existing weightings and formula config
-      await db.delete(pivWeightings);
-      await db.delete(pivFormulaConfig);
-      
-      // Insert complete PIV weightings from shared schema
-      await db.insert(pivWeightings).values(completePivWeightings);
-      
-      // Insert default formula configuration
-      await db.insert(pivFormulaConfig).values([pivFormulaWeights]);
-      
-      const newWeightings = await db.select().from(pivWeightings);
-      const newFormula = await db.select().from(pivFormulaConfig);
-      
-      res.json({ weightings: newWeightings, formula: newFormula[0] });
-    } catch (error) {
-      console.error('Error resetting PIV weightings:', error);
-      res.status(500).json({ message: 'Internal server error' });
-    }
-  });
-
-  // PIV Formula Configuration API endpoints
-  app.get('/api/piv-formula-config', async (req: Request, res: Response) => {
-    try {
-      const configs = await db.select().from(pivFormulaConfig);
-      
-      // If no config exists, create default
-      if (configs.length === 0) {
-        const defaultConfig = await db.insert(pivFormulaConfig).values([pivFormulaWeights]).returning();
-        return res.json(defaultConfig[0]);
-      }
-      
-      res.json(configs[0]); // Return most recent config
-    } catch (error) {
-      console.error('Error fetching PIV formula config:', error);
-      res.status(500).json({ message: 'Internal server error' });
-    }
-  });
-
-  app.patch('/api/piv-formula-config', async (req: Request, res: Response) => {
-    try {
-      const updates = req.body;
-      
-      // Get existing config or create if none exists
-      const existingConfigs = await db.select().from(pivFormulaConfig);
-      
-      let result;
-      if (existingConfigs.length === 0) {
-        // Create new config
-        result = await db.insert(pivFormulaConfig).values([{ ...pivFormulaWeights, ...updates }]).returning();
-      } else {
-        // Update existing config
-        result = await db
-          .update(pivFormulaConfig)
-          .set({ ...updates, lastModified: new Date() })
-          .where(eq(pivFormulaConfig.id, existingConfigs[0].id))
-          .returning();
-      }
-      
-      res.json(result[0]);
-    } catch (error) {
-      console.error('Error updating PIV formula config:', error);
-      res.status(500).json({ message: 'Internal server error' });
-    }
-  });
+  // REMOVED: PIV weightings API endpoints - violate "no stored metrics" rule
+  // All PIV calculations must be live with hardcoded values in livePIVCalculator.ts
 
   // Match Predictor API endpoints  
   app.get('/api/match-predictor/teams', async (req: Request, res: Response) => {

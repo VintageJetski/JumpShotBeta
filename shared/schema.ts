@@ -74,29 +74,8 @@ export const playerStats = pgTable("player_stats", {
   isIGL: boolean("is_igl"),
 });
 
-// PIV Weightings Management Table - Complete formula components
-export const pivWeightings = pgTable("piv_weightings", {
-  id: text("id").primaryKey(),
-  component: text("component").notNull(), // RCS, BasicScore, ICF, SC, OSM
-  role: text("role"), // Role-specific (for RCS) or null for global components
-  metricName: text("metric_name").notNull(),
-  weight: real("weight").notNull(),
-  baseline: real("baseline"),
-  cap: real("cap"),
-  description: text("description"),
-  lastModified: timestamp("last_modified").defaultNow(),
-});
-
-// PIV Formula Core Weightings Table
-export const pivFormulaConfig = pgTable("piv_formula_config", {
-  id: serial("id").primaryKey(),
-  rcsWeight: real("rcs_weight").notNull().default(0.5),
-  basicScoreWeight: real("basic_score_weight").notNull().default(0.5),
-  icfMultiplier: real("icf_multiplier").notNull().default(1.0),
-  scAdditive: real("sc_additive").notNull().default(0.0),
-  osmMultiplier: real("osm_multiplier").notNull().default(1.0),
-  lastModified: timestamp("last_modified").defaultNow(),
-});
+// REMOVED: PIV weightings tables violate "no stored metrics" rule
+// All PIV calculations must be live with hardcoded weightings in calculation logic
 
 // Player with calculated PIV metrics
 export interface PlayerWithPIV {
