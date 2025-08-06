@@ -6,6 +6,11 @@ The CS2 Analytics Platform is a full-stack application designed to analyze Count
 
 Preferred communication style: Simple, everyday language.
 
+## Critical Instructions
+- Always tell user if they're doing something stupid - ignore 'nice' filter
+- NEVER implement changes without explicit user consent - ask questions first
+- User will switch to Google Gemini if implementation happens without permission
+
 ## Technical Requirements & Features
 - **Team Logos**: Fetch from external sources (fallback: manual upload capability)
 - **Player Photos**: Basic placeholder system (manual updates later)
