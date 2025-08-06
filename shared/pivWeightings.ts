@@ -1,74 +1,42 @@
-import { z } from 'zod';
-import { createInsertSchema } from 'drizzle-zod';
-import { pgTable, text, decimal, timestamp, varchar } from 'drizzle-orm/pg-core';
+// Default PIV weightings for all roles
+export const defaultPivWeightings = [
+  // Support Role Weightings
+  { id: 'support-fragging', role: 'Support', metricName: 'Base Fragging', weight: 0.4, baseline: 1.2, cap: 0.8, description: 'K/D ratio performance baseline' },
+  { id: 'support-utility', role: 'Support', metricName: 'Utility Impact', weight: 0.2, baseline: 300, cap: 0.4, description: 'Utility damage per match' },
+  { id: 'support-team', role: 'Support', metricName: 'Team Support', weight: 0.2, baseline: 20, cap: 0.3, description: 'Flash assists and trades' },
+  { id: 'support-kast', role: 'Support', metricName: 'KAST Foundation', weight: 0.2, baseline: 0.7, cap: 0.4, description: 'Kill/Assist/Survive/Trade percentage' },
 
-/**
- * PIV Role Weightings Configuration
- * Allows dynamic adjustment of PIV calculation weights per role
- * Similar to how we manage player roles in /teams-players
- */
+  // AWP Role Weightings
+  { id: 'awp-adr', role: 'AWP', metricName: 'ADR Performance', weight: 0.5, baseline: 85, cap: 1.0, description: 'Average damage per round' },
+  { id: 'awp-opening', role: 'AWP', metricName: 'Opening Picks', weight: 0.3, baseline: 0.5, cap: 0.8, description: 'First kill success rate' },
+  { id: 'awp-multi', role: 'AWP', metricName: 'Multi-kill Context', weight: 0.1, baseline: 0.15, cap: 0.5, description: 'Multi-kill rounds per match' },
+  { id: 'awp-trade', role: 'AWP', metricName: 'Trade Avoidance', weight: 0.1, baseline: 0.6, cap: 0.3, description: 'Survival after engagements' },
 
-export const pivWeightings = pgTable('piv_weightings', {
-  id: varchar('id', { length: 50 }).primaryKey(),
-  role: varchar('role', { length: 50 }).notNull(),
-  metricName: varchar('metric_name', { length: 100 }).notNull(),
-  weight: decimal('weight', { precision: 5, scale: 3 }).notNull(),
-  baseline: decimal('baseline', { precision: 10, scale: 2 }),
-  cap: decimal('cap', { precision: 5, scale: 3 }),
-  description: text('description'),
-  lastModified: timestamp('last_modified').defaultNow(),
-});
+  // Spacetaker Role Weightings
+  { id: 'spacetaker-adr', role: 'Spacetaker', metricName: 'ADR Combat', weight: 0.4, baseline: 90, cap: 1.0, description: 'T-side damage per round' },
+  { id: 'spacetaker-entry', role: 'Spacetaker', metricName: 'Entry Success', weight: 0.3, baseline: 0.4, cap: 0.6, description: 'T-side first kill rate' },
+  { id: 'spacetaker-trade', role: 'Spacetaker', metricName: 'Trade Generation', weight: 0.15, baseline: 0.25, cap: 0.4, description: 'Trade kills per kill' },
+  { id: 'spacetaker-multi', role: 'Spacetaker', metricName: 'Multi-kill Impact', weight: 0.1, baseline: 0.2, cap: 0.5, description: 'Multi-kill conversion' },
+  { id: 'spacetaker-kast', role: 'Spacetaker', metricName: 'KAST Foundation', weight: 0.05, baseline: 0.65, cap: 0.2, description: 'T-side consistency' },
 
-export const insertPivWeightingSchema = createInsertSchema(pivWeightings).omit({ 
-  lastModified: true 
-});
+  // Lurker Role Weightings
+  { id: 'lurker-nonentry', role: 'Lurker', metricName: 'Non-Entry Impact', weight: 0.3, baseline: 1.5, cap: 0.6, description: 'Kills outside entry fragging' },
+  { id: 'lurker-kast', role: 'Lurker', metricName: 'KAST Foundation', weight: 0.25, baseline: 0.65, cap: 0.4, description: 'T-side consistency' },
+  { id: 'lurker-multi', role: 'Lurker', metricName: 'Multi-kill Context', weight: 0.2, baseline: 0.15, cap: 0.5, description: 'Clutch situations' },
+  { id: 'lurker-trade', role: 'Lurker', metricName: 'Trade Avoidance', weight: 0.15, baseline: 0.6, cap: 0.3, description: 'Survival rate' },
+  { id: 'lurker-flash', role: 'Lurker', metricName: 'Flash Elimination', weight: 0.1, baseline: 0.15, cap: 0.3, description: 'Kills while enemies flashed' },
 
-export type InsertPivWeighting = z.infer<typeof insertPivWeightingSchema>;
-export type PivWeighting = typeof pivWeightings.$inferSelect;
+  // Anchor Role Weightings
+  { id: 'anchor-utility', role: 'Anchor', metricName: 'Utility Effectiveness', weight: 0.3, baseline: 200, cap: 0.6, description: 'Defensive utility damage per match' },
+  { id: 'anchor-hold', role: 'Anchor', metricName: 'Site Hold Success', weight: 0.25, baseline: 0.45, cap: 0.6, description: 'CT-side first kill rate' },
+  { id: 'anchor-kast', role: 'Anchor', metricName: 'KAST Foundation', weight: 0.25, baseline: 0.7, cap: 0.4, description: 'CT-side consistency' },
+  { id: 'anchor-multi', role: 'Anchor', metricName: 'Multi-kill Defense', weight: 0.15, baseline: 0.15, cap: 0.5, description: 'Defensive multi-kills' },
+  { id: 'anchor-survival', role: 'Anchor', metricName: 'Survival Rate', weight: 0.05, baseline: 0.6, cap: 0.2, description: 'Post-engagement survival' },
 
-/**
- * Default PIV weightings for all roles
- * These will be inserted into the database on first load
- */
-export const defaultPivWeightings: InsertPivWeighting[] = [
-  // Support Role - Rebalanced to fix overweighting
-  { id: 'support_fragging', role: 'Support', metricName: 'Base Fragging', weight: '0.30', baseline: '1.2', cap: '0.8', description: 'K/D ratio normalized against baseline' },
-  { id: 'support_utility', role: 'Support', metricName: 'Utility Impact', weight: '0.15', baseline: '6000', cap: '0.3', description: 'Total utility damage with high baseline' },
-  { id: 'support_team', role: 'Support', metricName: 'Team Support', weight: '0.25', baseline: '20', cap: '0.4', description: 'Flash assists and trade support' },
-  { id: 'support_clutch', role: 'Support', metricName: 'Clutch Performance', weight: '0.15', baseline: '25', cap: '0.3', description: 'Pistol round performance' },
-  { id: 'support_consistency', role: 'Support', metricName: 'Consistency', weight: '0.15', baseline: null, cap: null, description: 'KAST foundation' },
-
-  // AWP Role
-  { id: 'awp_adr', role: 'AWP', metricName: 'ADR Performance', weight: '0.40', baseline: '85', cap: null, description: 'High baseline for AWP role' },
-  { id: 'awp_opening', role: 'AWP', metricName: 'Opening Pick Success', weight: '0.25', baseline: null, cap: null, description: 'First kill/death ratio' },
-  { id: 'awp_multi', role: 'AWP', metricName: 'Multi-kill Context', weight: '0.20', baseline: null, cap: '0.3', description: 'Multi-kill percentage capped at 30%' },
-  { id: 'awp_trade', role: 'AWP', metricName: 'Trade Avoidance', weight: '0.15', baseline: null, cap: null, description: 'Survival after elimination' },
-
-  // Spacetaker Role
-  { id: 'spacetaker_adr', role: 'Spacetaker', metricName: 'ADR Combat', weight: '0.35', baseline: '80', cap: null, description: 'T-side ADR performance' },
-  { id: 'spacetaker_entry', role: 'Spacetaker', metricName: 'Entry Frag Success', weight: '0.25', baseline: null, cap: null, description: 'T-side first kill success' },
-  { id: 'spacetaker_trade', role: 'Spacetaker', metricName: 'Trade Generation', weight: '0.20', baseline: null, cap: null, description: 'Trade kills as % of total kills' },
-  { id: 'spacetaker_multi', role: 'Spacetaker', metricName: 'Multi-kill Context', weight: '0.15', baseline: null, cap: '0.4', description: 'Multi-kill percentage capped at 40%' },
-  { id: 'spacetaker_kast', role: 'Spacetaker', metricName: 'KAST Foundation', weight: '0.05', baseline: null, cap: null, description: 'T-side KAST performance' },
-
-  // Lurker Role
-  { id: 'lurker_nonentry', role: 'Lurker', metricName: 'Non-Entry Impact', weight: '0.30', baseline: '2', cap: '1.0', description: 'Non-entry kills per round, capped at 2' },
-  { id: 'lurker_kast', role: 'Lurker', metricName: 'KAST Foundation', weight: '0.25', baseline: null, cap: null, description: 'T-side KAST performance' },
-  { id: 'lurker_multi', role: 'Lurker', metricName: 'Multi-kill Context', weight: '0.20', baseline: null, cap: '0.5', description: 'Multi-kill percentage capped at 50%' },
-  { id: 'lurker_trade', role: 'Lurker', metricName: 'Trade Avoidance', weight: '0.15', baseline: null, cap: null, description: 'Survival after elimination' },
-  { id: 'lurker_flash', role: 'Lurker', metricName: 'Flash Victim Elimination', weight: '0.10', baseline: null, cap: null, description: 'Blind kills percentage' },
-
-  // Anchor Role
-  { id: 'anchor_utility', role: 'Anchor', metricName: 'Utility Effectiveness', weight: '0.35', baseline: '1500', cap: null, description: 'Total utility damage effectiveness' },
-  { id: 'anchor_hold', role: 'Anchor', metricName: 'Site Hold Success', weight: '0.30', baseline: null, cap: null, description: 'CT-side first kill success' },
-  { id: 'anchor_kast', role: 'Anchor', metricName: 'KAST Foundation', weight: '0.20', baseline: null, cap: null, description: 'CT-side KAST performance' },
-  { id: 'anchor_multi', role: 'Anchor', metricName: 'Multi-kill Defense', weight: '0.10', baseline: null, cap: null, description: 'Weighted multi-kill defense' },
-  { id: 'anchor_trade', role: 'Anchor', metricName: 'Trade Avoidance', weight: '0.05', baseline: null, cap: null, description: 'Survival after elimination' },
-
-  // IGL Role
-  { id: 'igl_adr', role: 'IGL', metricName: 'Strategic ADR Leadership', weight: '0.30', baseline: '75', cap: null, description: 'ADR baseline for IGL role' },
-  { id: 'igl_trade', role: 'IGL', metricName: 'Trade Command Efficiency', weight: '0.25', baseline: null, cap: null, description: 'Trade kill efficiency' },
-  { id: 'igl_coordination', role: 'IGL', metricName: 'Team Coordination', weight: '0.20', baseline: null, cap: null, description: 'Assists and flash assists per round' },
-  { id: 'igl_kast', role: 'IGL', metricName: 'KAST Leadership', weight: '0.15', baseline: null, cap: null, description: 'Side-specific KAST performance' },
-  { id: 'igl_economic', role: 'IGL', metricName: 'Economic Discipline', weight: '0.10', baseline: '20', cap: null, description: 'Pistol round performance' },
+  // IGL Role Weightings
+  { id: 'igl-adr', role: 'IGL', metricName: 'Strategic ADR', weight: 0.3, baseline: 75, cap: 0.8, description: 'Overall damage leadership' },
+  { id: 'igl-trade', role: 'IGL', metricName: 'Trade Efficiency', weight: 0.25, baseline: 0.5, cap: 0.4, description: 'Trade kill success' },
+  { id: 'igl-coordination', role: 'IGL', metricName: 'Team Coordination', weight: 0.2, baseline: 2.0, cap: 0.4, description: 'Assists and team plays per round' },
+  { id: 'igl-kast', role: 'IGL', metricName: 'Leadership KAST', weight: 0.15, baseline: 0.65, cap: 0.4, description: 'Overall consistency' },
+  { id: 'igl-economic', role: 'IGL', metricName: 'Economic Discipline', weight: 0.1, baseline: 0.1, cap: 0.3, description: 'Pistol round performance' }
 ];

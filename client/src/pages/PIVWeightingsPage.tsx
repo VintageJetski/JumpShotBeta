@@ -1,270 +1,330 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Settings, Save, RotateCcw, Info } from "lucide-react";
-import { queryClient } from "@/lib/queryClient";
+import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import type { PivWeighting, InsertPivWeighting } from "@shared/pivWeightings";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Settings, RotateCcw, Save, TrendingUp, Target, Shield, User, Lightbulb, Crown } from "lucide-react";
+
+interface PivWeighting {
+  id: string;
+  role: string;
+  metricName: string;
+  weight: number;
+  baseline?: number;
+  cap?: number;
+  description?: string;
+  lastModified?: Date;
+}
+
+const roleIcons = {
+  Support: Lightbulb,
+  AWP: Target,
+  Spacetaker: TrendingUp,
+  Lurker: User,
+  Anchor: Shield,
+  IGL: Crown,
+};
+
+const roleColors = {
+  Support: "bg-blue-500",
+  AWP: "bg-red-500", 
+  Spacetaker: "bg-orange-500",
+  Lurker: "bg-purple-500",
+  Anchor: "bg-green-500",
+  IGL: "bg-yellow-500",
+};
 
 export default function PIVWeightingsPage() {
   const { toast } = useToast();
-  const [editingWeights, setEditingWeights] = useState<Record<string, Partial<PivWeighting>>>({});
-  
+  const [editingWeightings, setEditingWeightings] = useState<Record<string, PivWeighting>>({});
+
   const { data: weightings, isLoading } = useQuery<PivWeighting[]>({
-    queryKey: ['/api/piv-weightings'],
+    queryKey: ["/api/piv-weightings"],
   });
 
   const updateWeightingMutation = useMutation({
-    mutationFn: async (data: { id: string; updates: Partial<PivWeighting> }) => {
-      const response = await fetch(`/api/piv-weightings/${data.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data.updates),
+    mutationFn: async ({ id, updates }: { id: string; updates: Partial<PivWeighting> }) => {
+      return apiRequest(`/api/piv-weightings/${id}`, {
+        method: "PATCH",
+        body: updates,
       });
-      if (!response.ok) throw new Error('Failed to update weighting');
-      return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/piv-weightings'] });
-      setEditingWeights({});
-      toast({ title: "Weightings updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/piv-weightings"] });
+      toast({
+        title: "Success",
+        description: "PIV weighting updated successfully",
+      });
     },
-    onError: (error) => {
-      toast({ 
-        title: "Update failed", 
-        description: error.message, 
-        variant: "destructive" 
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update PIV weighting",
+        variant: "destructive",
       });
     },
   });
 
-  const resetToDefaultsMutation = useMutation({
+  const resetWeightingsMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch('/api/piv-weightings/reset', {
-        method: 'POST',
+      return apiRequest("/api/piv-weightings/reset", {
+        method: "POST",
       });
-      if (!response.ok) throw new Error('Failed to reset weightings');
-      return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/piv-weightings'] });
-      setEditingWeights({});
-      toast({ title: "Reset to default weightings" });
+      queryClient.invalidateQueries({ queryKey: ["/api/piv-weightings"] });
+      setEditingWeightings({});
+      toast({
+        title: "Success",
+        description: "PIV weightings reset to defaults",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to reset PIV weightings",
+        variant: "destructive",
+      });
     },
   });
 
-  const handleWeightChange = (id: string, field: string, value: string) => {
-    setEditingWeights(prev => ({
+  const handleWeightingChange = (id: string, field: keyof PivWeighting, value: string | number) => {
+    setEditingWeightings(prev => ({
       ...prev,
       [id]: {
-        ...prev[id],
-        [field]: value,
+        ...(prev[id] || weightings?.find(w => w.id === id)!),
+        [field]: typeof value === "string" ? parseFloat(value) || 0 : value,
       }
     }));
   };
 
   const saveWeighting = (id: string) => {
-    const updates = editingWeights[id];
-    if (!updates) return;
-    
-    updateWeightingMutation.mutate({ id, updates });
-  };
+    const weighting = editingWeightings[id];
+    if (!weighting) return;
 
-  const groupedWeightings = weightings?.reduce((acc, weighting) => {
-    if (!acc[weighting.role]) acc[weighting.role] = [];
-    acc[weighting.role].push(weighting);
-    return acc;
-  }, {} as Record<string, PivWeighting[]>) || {};
+    updateWeightingMutation.mutate({
+      id,
+      updates: {
+        weight: weighting.weight,
+        baseline: weighting.baseline,
+        cap: weighting.cap,
+      }
+    });
+
+    // Remove from editing state
+    setEditingWeightings(prev => {
+      const newState = { ...prev };
+      delete newState[id];
+      return newState;
+    });
+  };
 
   if (isLoading) {
     return (
       <div className="container mx-auto p-6">
-        <div className="flex items-center gap-2 mb-6">
-          <Settings className="h-6 w-6" />
-          <h1 className="text-3xl font-bold">PIV Weightings Management</h1>
+        <div className="text-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Loading PIV weightings...</p>
         </div>
-        <div className="text-center py-8">Loading weightings...</div>
       </div>
     );
   }
 
+  const groupedWeightings = weightings?.reduce((acc, weighting) => {
+    if (!acc[weighting.role]) {
+      acc[weighting.role] = [];
+    }
+    acc[weighting.role].push(weighting);
+    return acc;
+  }, {} as Record<string, PivWeighting[]>) || {};
+
+  const roles = Object.keys(groupedWeightings);
+
   return (
-    <div className="container mx-auto p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-2">
-          <Settings className="h-6 w-6" />
-          <h1 className="text-3xl font-bold">PIV Weightings Management</h1>
+    <div className="container mx-auto p-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">PIV Weighting Management</h1>
+          <p className="text-muted-foreground">
+            Configure Player Impact Value calculation weights for each role
+          </p>
         </div>
-        <Button 
-          variant="outline" 
-          onClick={() => resetToDefaultsMutation.mutate()}
-          disabled={resetToDefaultsMutation.isPending}
-          className="flex items-center gap-2"
-        >
-          <RotateCcw className="h-4 w-4" />
-          Reset to Defaults
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={() => resetWeightingsMutation.mutate()}
+            disabled={resetWeightingsMutation.isPending}
+          >
+            <RotateCcw className="h-4 w-4 mr-2" />
+            Reset to Defaults
+          </Button>
+        </div>
       </div>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Info className="h-5 w-5" />
-            <CardTitle>PIV Calculation Control</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground mb-4">
-            Manage PIV calculation weights for each role. Changes apply immediately to live calculations.
-            Weights must sum to 1.0 per role. Baselines are event-wide normalization values.
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-            <div>
-              <strong>Weight:</strong> Percentage contribution to final PIV (0.0-1.0)
-            </div>
-            <div>
-              <strong>Baseline:</strong> Event normalization value (e.g., 5000 for utility damage)
-            </div>
-            <div>
-              <strong>Cap:</strong> Maximum allowed value for the metric (prevents inflation)
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Tabs defaultValue="Support" className="w-full">
+      {/* Role Tabs */}
+      <Tabs defaultValue={roles[0]} className="w-full">
         <TabsList className="grid w-full grid-cols-6">
-          {Object.keys(groupedWeightings).map(role => (
-            <TabsTrigger key={role} value={role}>
-              {role}
-            </TabsTrigger>
-          ))}
+          {roles.map((role) => {
+            const Icon = roleIcons[role as keyof typeof roleIcons];
+            return (
+              <TabsTrigger key={role} value={role} className="flex items-center gap-2">
+                <Icon className="h-4 w-4" />
+                {role}
+              </TabsTrigger>
+            );
+          })}
         </TabsList>
 
-        {Object.entries(groupedWeightings).map(([role, roleWeightings]) => (
-          <TabsContent key={role} value={role}>
+        {roles.map((role) => (
+          <TabsContent key={role} value={role} className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  {role} Role Weightings
-                  <Badge variant="secondary">
-                    Total: {roleWeightings.reduce((sum, w) => sum + parseFloat(w.weight), 0).toFixed(3)}
-                  </Badge>
-                </CardTitle>
+                <div className="flex items-center gap-3">
+                  <div className={`p-2 rounded-full ${roleColors[role as keyof typeof roleColors]} text-white`}>
+                    {(() => {
+                      const Icon = roleIcons[role as keyof typeof roleIcons];
+                      return <Icon className="h-5 w-5" />;
+                    })()}
+                  </div>
+                  <div>
+                    <CardTitle>{role} Role Weightings</CardTitle>
+                    <p className="text-sm text-muted-foreground">
+                      Adjust the calculation weights for {role} players
+                    </p>
+                  </div>
+                </div>
               </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Metric</TableHead>
-                      <TableHead>Weight</TableHead>
-                      <TableHead>Baseline</TableHead>
-                      <TableHead>Cap</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {roleWeightings.map((weighting) => {
-                      const isEditing = editingWeights[weighting.id];
-                      return (
-                        <TableRow key={weighting.id}>
-                          <TableCell className="font-medium">
-                            {weighting.metricName}
-                          </TableCell>
-                          <TableCell>
-                            {isEditing ? (
-                              <Input
-                                type="number"
-                                step="0.001"
-                                min="0"
-                                max="1"
-                                value={isEditing.weight || weighting.weight}
-                                onChange={(e) => handleWeightChange(weighting.id, 'weight', e.target.value)}
-                                className="w-20"
-                              />
-                            ) : (
-                              <Badge variant="outline">{weighting.weight}</Badge>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {isEditing ? (
-                              <Input
-                                type="number"
-                                value={isEditing.baseline || weighting.baseline || ''}
-                                onChange={(e) => handleWeightChange(weighting.id, 'baseline', e.target.value)}
-                                className="w-24"
-                                placeholder="Auto"
-                              />
-                            ) : (
-                              weighting.baseline || 'Auto'
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {isEditing ? (
-                              <Input
-                                type="number"
-                                step="0.001"
-                                value={isEditing.cap || weighting.cap || ''}
-                                onChange={(e) => handleWeightChange(weighting.id, 'cap', e.target.value)}
-                                className="w-20"
-                                placeholder="None"
-                              />
-                            ) : (
-                              weighting.cap || 'None'
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm text-muted-foreground">
+              <CardContent className="space-y-6">
+                {groupedWeightings[role]?.map((weighting) => {
+                  const isEditing = editingWeightings[weighting.id];
+                  const currentWeighting = isEditing || weighting;
+
+                  return (
+                    <div key={weighting.id} className="space-y-4 p-4 border rounded-lg">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h4 className="font-semibold">{weighting.metricName}</h4>
+                          <p className="text-sm text-muted-foreground">
                             {weighting.description}
-                          </TableCell>
-                          <TableCell>
-                            {isEditing ? (
-                              <div className="flex gap-2">
-                                <Button 
-                                  size="sm" 
-                                  onClick={() => saveWeighting(weighting.id)}
-                                  disabled={updateWeightingMutation.isPending}
-                                >
-                                  <Save className="h-3 w-3" />
-                                </Button>
-                                <Button 
-                                  size="sm" 
-                                  variant="outline"
-                                  onClick={() => {
-                                    const newEditing = { ...editingWeights };
-                                    delete newEditing[weighting.id];
-                                    setEditingWeights(newEditing);
-                                  }}
-                                >
-                                  Cancel
-                                </Button>
-                              </div>
-                            ) : (
-                              <Button 
-                                size="sm" 
-                                variant="outline"
-                                onClick={() => handleWeightChange(weighting.id, 'weight', weighting.weight)}
-                              >
-                                Edit
-                              </Button>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+                          </p>
+                        </div>
+                        <Badge variant={isEditing ? "destructive" : "secondary"}>
+                          {isEditing ? "Modified" : "Saved"}
+                        </Badge>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor={`weight-${weighting.id}`}>Weight</Label>
+                          <Input
+                            id={`weight-${weighting.id}`}
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            max="1"
+                            value={currentWeighting.weight}
+                            onChange={(e) => handleWeightingChange(weighting.id, 'weight', e.target.value)}
+                          />
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor={`baseline-${weighting.id}`}>Baseline</Label>
+                          <Input
+                            id={`baseline-${weighting.id}`}
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={currentWeighting.baseline || 0}
+                            onChange={(e) => handleWeightingChange(weighting.id, 'baseline', e.target.value)}
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor={`cap-${weighting.id}`}>Cap</Label>
+                          <Input
+                            id={`cap-${weighting.id}`}
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            max="2"
+                            value={currentWeighting.cap || 0}
+                            onChange={(e) => handleWeightingChange(weighting.id, 'cap', e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      {isEditing && (
+                        <div className="flex gap-2 pt-2">
+                          <Button 
+                            size="sm" 
+                            onClick={() => saveWeighting(weighting.id)}
+                            disabled={updateWeightingMutation.isPending}
+                          >
+                            <Save className="h-4 w-4 mr-2" />
+                            Save Changes
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => {
+                              setEditingWeightings(prev => {
+                                const newState = { ...prev };
+                                delete newState[weighting.id];
+                                return newState;
+                              });
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </CardContent>
             </Card>
           </TabsContent>
         ))}
       </Tabs>
+
+      {/* Info Panel */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="h-5 w-5" />
+            Configuration Guide
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <h4 className="font-semibold">Weight</h4>
+              <p className="text-sm text-muted-foreground">
+                How much this metric contributes to the overall PIV score (0.0 to 1.0)
+              </p>
+            </div>
+            <div>
+              <h4 className="font-semibold">Baseline</h4>
+              <p className="text-sm text-muted-foreground">
+                The expected performance level for normalization
+              </p>
+            </div>
+            <div>
+              <h4 className="font-semibold">Cap</h4>
+              <p className="text-sm text-muted-foreground">
+                Maximum contribution this metric can make to the final score
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

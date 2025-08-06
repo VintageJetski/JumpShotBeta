@@ -365,8 +365,10 @@ export class LivePIVCalculator {
     
     // Utility Impact (20%) - calculated per match to fix overweighting
     if (!player.total_util_dmg) missingData.push('utility_damage');
-    const matchesPlayed = 8; // IEM Katowice 2025 had ~8 matches per team on average
-    const utilityPerMatch = player.total_util_dmg / matchesPlayed;
+    // Dynamic match calculation: estimate matches from total rounds played
+    const totalRounds = player.t_rounds_won + player.ct_rounds_won;
+    const estimatedMatches = Math.max(1, Math.round(totalRounds / 30)); // ~30 rounds per match average
+    const utilityPerMatch = player.total_util_dmg / estimatedMatches;
     const utilityImpact = Math.min(0.4, utilityPerMatch / 300); // Per-match baseline 300 damage
     
     // Team Support (20%) - flash assists + trade support
