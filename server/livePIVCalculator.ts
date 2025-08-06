@@ -1,6 +1,9 @@
 import { parse } from 'csv-parse/sync';
 import fs from 'fs';
 import path from 'path';
+import { db } from './db';
+import { pivWeightings, pivFormulaConfig } from '@shared/schema';
+import { eq } from 'drizzle-orm';
 
 // Authentic player data structure from CSV
 export interface AuthenticPlayerData {
@@ -67,9 +70,114 @@ export class LivePIVCalculator {
   private playerData: Map<string, AuthenticPlayerData> = new Map();
   private clutchData: Map<string, ClutchData[]> = new Map();
   private roleAssignments: Map<string, RoleAssignment> = new Map();
+  private pivWeightingsCache: any = null;
+  private formulaConfigCache: any = null;
+  private weightsLastLoaded: number = 0;
 
   constructor() {
     this.loadAuthenticData();
+  }
+
+  /**
+   * Load PIV weightings from database - cache for 5 minutes
+   */
+  private async loadPIVWeightings() {
+    const now = Date.now();
+    if (this.pivWeightingsCache && this.formulaConfigCache && (now - this.weightsLastLoaded < 300000)) {
+      return; // Use cached weights for 5 minutes
+    }
+
+    try {
+      // Load all PIV weightings
+      const weightings = await db.select().from(pivWeightings);
+      
+      // Load formula configuration
+      const formulaConfigs = await db.select().from(pivFormulaConfig);
+      
+      // Group weightings by component and role
+      this.pivWeightingsCache = {
+        RCS: {},
+        BasicScore: {},
+        ICF: {},
+        SC: {},
+        OSM: {}
+      };
+
+      weightings.forEach(w => {
+        if (!this.pivWeightingsCache[w.component]) {
+          this.pivWeightingsCache[w.component] = {};
+        }
+        if (w.role) {
+          if (!this.pivWeightingsCache[w.component][w.role]) {
+            this.pivWeightingsCache[w.component][w.role] = {};
+          }
+          this.pivWeightingsCache[w.component][w.role][w.id] = w;
+        } else {
+          this.pivWeightingsCache[w.component][w.id] = w;
+        }
+      });
+
+      this.formulaConfigCache = formulaConfigs[0] || {
+        rcsWeight: 0.5,
+        basicScoreWeight: 0.5,
+        icfMultiplier: 1.0,
+        scAdditive: 0.0,
+        osmMultiplier: 1.0
+      };
+
+      this.weightsLastLoaded = now;
+      console.log('🔧 Loaded PIV weightings from database');
+    } catch (error) {
+      console.error('Error loading PIV weightings, using defaults:', error);
+      // Fall back to default values if database fails
+      this.formulaConfigCache = {
+        rcsWeight: 0.5,
+        basicScoreWeight: 0.5,
+        icfMultiplier: 1.0,
+        scAdditive: 0.0,
+        osmMultiplier: 1.0
+      };
+    }
+  }
+
+  /**
+   * Get baseline value for a specific metric and role
+   */
+  private getBaseline(component: string, role: string, metricId: string, defaultValue: number): number {
+    if (!this.pivWeightingsCache) return defaultValue;
+    
+    const componentWeights = this.pivWeightingsCache[component];
+    if (!componentWeights) return defaultValue;
+    
+    if (role && componentWeights[role] && componentWeights[role][metricId]) {
+      return componentWeights[role][metricId].baseline || defaultValue;
+    }
+    
+    if (componentWeights[metricId]) {
+      return componentWeights[metricId].baseline || defaultValue;
+    }
+    
+    return defaultValue;
+  }
+
+  /**
+   * Get weight value for a specific metric and role
+   */
+  private getWeight(component: string, role: string, metricId: string, defaultValue: number): number {
+    if (!this.pivWeightingsCache) return defaultValue;
+    
+    const componentWeights = this.pivWeightingsCache[component];
+    if (!componentWeights) return defaultValue;
+    
+    if (role && componentWeights[role] && componentWeights[role][metricId]) {
+      return componentWeights[role][metricId].weight || defaultValue;
+    }
+    
+    if (componentWeights[metricId]) {
+      return componentWeights[metricId].weight || defaultValue;
+    }
+    
+    return defaultValue;
   }
 
   private loadAuthenticData() {
@@ -211,10 +319,11 @@ export class LivePIVCalculator {
   private calculateAWPPIV(player: AuthenticPlayerData, side: 't' | 'ct'): number {
     const missingData: string[] = [];
     
-    // ADR Performance with high baseline for AWP role
+    // ADR Performance with database-driven baseline for AWP role
     const adr = side === 't' ? player.adr_t_side : player.adr_ct_side;
     if (!adr) missingData.push(`${side}_adr`);
-    const adrPerformance = adr / 85; // High baseline for AWP
+    const adrBaseline = this.getBaseline('RCS', 'AWP', 'awp-rcs-pick', 85);
+    const adrPerformance = adr / adrBaseline;
     
     // Opening Pick Success (25%)
     const firstKills = side === 't' ? player.t_first_kills : player.ct_first_kills;
@@ -234,7 +343,13 @@ export class LivePIVCalculator {
       throw new Error(`AWP PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
     }
     
-    const piv = (adrPerformance * 0.40) + (openingSuccess * 0.25) + (multiKillContext * 0.20) + (tradeAvoidance * 0.15);
+    // Use database weights for AWP PIV calculation
+    const adrWeight = this.getWeight('RCS', 'AWP', 'awp-rcs-pick', 0.40);
+    const openingWeight = this.getWeight('RCS', 'AWP', 'awp-rcs-opening', 0.25);
+    const multiWeight = this.getWeight('RCS', 'AWP', 'awp-rcs-multi', 0.20);
+    const tradeWeight = this.getWeight('RCS', 'AWP', 'awp-rcs-survival', 0.15);
+    
+    const piv = (adrPerformance * adrWeight) + (openingSuccess * openingWeight) + (multiKillContext * multiWeight) + (tradeAvoidance * tradeWeight);
     
     console.log(`AWP PIV for ${player.userName} (${side}): ADR=${adrPerformance.toFixed(3)} Opening=${openingSuccess.toFixed(3)} Multi=${multiKillContext.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} = ${piv.toFixed(3)}`);
     
@@ -507,6 +622,8 @@ export class LivePIVCalculator {
     rawStats: AuthenticPlayerData;
     primaryMetric: { name: string; value: number };
   }>> {
+    // Load current PIV weightings and role assignments
+    await this.loadPIVWeightings();
     await this.loadRoleAssignments();
     
     const results = [];
