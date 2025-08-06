@@ -13,10 +13,11 @@ import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
 import fs from "fs";
 import { parse } from 'csv-parse';
-import { managedPlayers, pivWeightings, insertPivWeightingSchema } from '@shared/schema';
+import { managedPlayers, pivWeightings, pivFormulaConfig, insertPivWeightingSchema } from '@shared/schema';
 import { csvMigrator } from './csvMigrator';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
+import { completePivWeightings, pivFormulaWeights } from '@shared/pivWeightings';
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -496,17 +497,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/piv-weightings/reset', async (req: Request, res: Response) => {
     try {
-      // Delete all existing weightings
+      // Delete all existing weightings and formula config
       await db.delete(pivWeightings);
+      await db.delete(pivFormulaConfig);
       
-      // Insert default weightings from shared schema
-      const { defaultPivWeightings } = await import('@shared/pivWeightings');
-      await db.insert(pivWeightings).values(defaultPivWeightings);
+      // Insert complete PIV weightings from shared schema
+      await db.insert(pivWeightings).values(completePivWeightings);
+      
+      // Insert default formula configuration
+      await db.insert(pivFormulaConfig).values([pivFormulaWeights]);
       
       const newWeightings = await db.select().from(pivWeightings);
-      res.json(newWeightings);
+      const newFormula = await db.select().from(pivFormulaConfig);
+      
+      res.json({ weightings: newWeightings, formula: newFormula[0] });
     } catch (error) {
       console.error('Error resetting PIV weightings:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
+  // PIV Formula Configuration API endpoints
+  app.get('/api/piv-formula-config', async (req: Request, res: Response) => {
+    try {
+      const configs = await db.select().from(pivFormulaConfig);
+      
+      // If no config exists, create default
+      if (configs.length === 0) {
+        const defaultConfig = await db.insert(pivFormulaConfig).values([pivFormulaWeights]).returning();
+        return res.json(defaultConfig[0]);
+      }
+      
+      res.json(configs[0]); // Return most recent config
+    } catch (error) {
+      console.error('Error fetching PIV formula config:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
+  app.patch('/api/piv-formula-config', async (req: Request, res: Response) => {
+    try {
+      const updates = req.body;
+      
+      // Get existing config or create if none exists
+      const existingConfigs = await db.select().from(pivFormulaConfig);
+      
+      let result;
+      if (existingConfigs.length === 0) {
+        // Create new config
+        result = await db.insert(pivFormulaConfig).values([{ ...pivFormulaWeights, ...updates }]).returning();
+      } else {
+        // Update existing config
+        result = await db
+          .update(pivFormulaConfig)
+          .set({ ...updates, lastModified: new Date() })
+          .where(eq(pivFormulaConfig.id, existingConfigs[0].id))
+          .returning();
+      }
+      
+      res.json(result[0]);
+    } catch (error) {
+      console.error('Error updating PIV formula config:', error);
       res.status(500).json({ message: 'Internal server error' });
     }
   });

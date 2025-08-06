@@ -13,12 +13,23 @@ import { Settings, RotateCcw, Save, TrendingUp, Target, Shield, User, Lightbulb,
 
 interface PivWeighting {
   id: string;
-  role: string;
+  component: string; // RCS, BasicScore, ICF, SC, OSM
+  role?: string; // Role-specific for RCS, null for global components
   metricName: string;
   weight: number;
   baseline?: number;
   cap?: number;
   description?: string;
+  lastModified?: Date;
+}
+
+interface PivFormulaConfig {
+  id: number;
+  rcsWeight: number;
+  basicScoreWeight: number;
+  icfMultiplier: number;
+  scAdditive: number;
+  osmMultiplier: number;
   lastModified?: Date;
 }
 
@@ -43,9 +54,14 @@ const roleColors = {
 export default function PIVWeightingsPage() {
   const { toast } = useToast();
   const [editingWeightings, setEditingWeightings] = useState<Record<string, PivWeighting>>({});
+  const [editingFormula, setEditingFormula] = useState<PivFormulaConfig | null>(null);
 
   const { data: weightings, isLoading } = useQuery<PivWeighting[]>({
     queryKey: ["/api/piv-weightings"],
+  });
+
+  const { data: formulaConfig, isLoading: formulaLoading } = useQuery<PivFormulaConfig>({
+    queryKey: ["/api/piv-formula-config"],
   });
 
   const updateWeightingMutation = useMutation({
