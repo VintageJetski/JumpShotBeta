@@ -363,9 +363,11 @@ export class LivePIVCalculator {
     // Base fragging performance (40%) - Support must still frag well
     const baseFragging = Math.min(0.8, player.kd / 1.2); // K/D normalized against 1.2 baseline
     
-    // Utility Impact (20%) - heavily capped to prevent inflation
+    // Utility Impact (20%) - calculated per match to fix overweighting
     if (!player.total_util_dmg) missingData.push('utility_damage');
-    const utilityImpact = Math.min(0.4, player.total_util_dmg / 5000); // Very high baseline, strict cap
+    const matchesPlayed = 8; // IEM Katowice 2025 had ~8 matches per team on average
+    const utilityPerMatch = player.total_util_dmg / matchesPlayed;
+    const utilityImpact = Math.min(0.4, utilityPerMatch / 300); // Per-match baseline 300 damage
     
     // Team Support (20%) - flash assists + trade support
     const flashSupport = Math.min(0.3, player.assisted_flashes / 20); // Per tournament baseline

@@ -9,6 +9,7 @@ import PlayerDetailPage from "@/pages/PlayerDetailPage";
 import PlayerDetailPageEnhanced from "@/pages/PlayerDetailPageEnhanced";
 import TeamDetailPage from "@/pages/TeamDetailPage";
 import RoleWeightingsPage from "@/pages/RoleWeightingsPage";
+import PIVWeightingsPage from "@/pages/PIVWeightingsPage";
 import FlamezCalculationPage from "@/pages/FlamezCalculationPage";
 import TIRDocumentationPage from "@/pages/TIRDocumentationPage";
 import DocumentationPage from "@/pages/DocumentationPage";
@@ -39,6 +40,7 @@ function Router() {
         <Route path="/teams-players" component={TeamsPlayersPage} />
         <Route path="/teams" component={TeamsPage} />
         <Route path="/role-weightings" component={RoleWeightingsPage} />
+        <Route path="/piv-weightings" component={PIVWeightingsPage} />
         <Route path="/flamez-calculation" component={FlamezCalculationPage} />
         <Route path="/tir-documentation" component={TIRDocumentationPage} />
         <Route path="/documentation" component={DocumentationPage} />

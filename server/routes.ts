@@ -13,7 +13,7 @@ import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
 import fs from "fs";
 import { parse } from 'csv-parse';
-import { managedPlayers } from '@shared/schema';
+import { managedPlayers, pivWeightings, insertPivWeightingSchema } from '@shared/schema';
 import { csvMigrator } from './csvMigrator';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
@@ -457,6 +457,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(scoutData);
     } catch (error) {
       console.error('Error fetching scout data:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
+  // PIV Weightings API endpoints
+  app.get('/api/piv-weightings', async (req: Request, res: Response) => {
+    try {
+      const weightings = await db.select().from(pivWeightings);
+      res.json(weightings);
+    } catch (error) {
+      console.error('Error fetching PIV weightings:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
+  app.patch('/api/piv-weightings/:id', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      const result = await db
+        .update(pivWeightings)
+        .set({ ...updates, lastModified: new Date() })
+        .where(eq(pivWeightings.id, id))
+        .returning();
+      
+      if (result.length === 0) {
+        return res.status(404).json({ message: 'PIV weighting not found' });
+      }
+      
+      res.json(result[0]);
+    } catch (error) {
+      console.error('Error updating PIV weighting:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
+  app.post('/api/piv-weightings/reset', async (req: Request, res: Response) => {
+    try {
+      // Delete all existing weightings
+      await db.delete(pivWeightings);
+      
+      // Insert default weightings from shared schema
+      const { defaultPivWeightings } = await import('@shared/pivWeightings');
+      await db.insert(pivWeightings).values(defaultPivWeightings);
+      
+      const newWeightings = await db.select().from(pivWeightings);
+      res.json(newWeightings);
+    } catch (error) {
+      console.error('Error resetting PIV weightings:', error);
       res.status(500).json({ message: 'Internal server error' });
     }
   });

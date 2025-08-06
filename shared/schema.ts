@@ -74,6 +74,18 @@ export const playerStats = pgTable("player_stats", {
   isIGL: boolean("is_igl"),
 });
 
+// PIV Weightings Management Table
+export const pivWeightings = pgTable("piv_weightings", {
+  id: text("id").primaryKey(),
+  role: text("role").notNull(),
+  metricName: text("metric_name").notNull(),
+  weight: real("weight").notNull(),
+  baseline: real("baseline"),
+  cap: real("cap"),
+  description: text("description"),
+  lastModified: timestamp("last_modified").defaultNow(),
+});
+
 // Player with calculated PIV metrics
 export interface PlayerWithPIV {
   id: string;
