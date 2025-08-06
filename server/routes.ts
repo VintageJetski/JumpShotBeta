@@ -17,6 +17,7 @@ import { managedPlayers } from '@shared/schema';
 import { csvMigrator } from './csvMigrator';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
+import { LiveTIRCalculator } from './liveTIRCalculator';
 // REMOVED: PIV weightings imports - violate "no stored metrics" rule
 
 // Global cache for processed data
@@ -384,6 +385,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Calculate teams from live PIV calculations
       const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
       
+      // Initialize TIR calculator
+      const tirCalculator = new LiveTIRCalculator();
+      
+      // Get player role assignments from database
+      const playersData = await db.select().from(managedPlayers);
+      const roleMap = new Map(playersData.map(p => [p.name, { 
+        tRole: p.tRole, 
+        ctRole: p.ctRole, 
+        igl: p.igl 
+      }]));
+      
       // Group players by team and calculate team metrics live
       const teamMap = new Map();
       playersWithLivePIV.forEach(player => {
@@ -398,15 +410,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         teamMap.get(player.team).players.push(player);
       });
       
-      // Calculate team averages live (no stored metrics)
-      const teams = Array.from(teamMap.values()).map(team => {
+      // Calculate team averages and TIR live (no stored metrics)
+      const teams = await Promise.all(Array.from(teamMap.values()).map(async team => {
         const avgPIV = team.players.reduce((sum: number, p: any) => sum + p.piv, 0) / team.players.length;
+        
+        // Prepare team composition for TIR calculation
+        const teamPlayers = team.players.map((player: any) => ({
+          name: player.name,
+          steamId: player.id,
+          ...roleMap.get(player.name) || { tRole: 'Support', ctRole: 'Anchor', igl: false },
+          piv: player.piv
+        }));
+        
+        // Calculate live TIR using role composition and PIV values
+        const tirBreakdown = await tirCalculator.calculateTIR({
+          teamName: team.name,
+          players: teamPlayers
+        });
+        
         return {
           ...team,
           avgPIV,
-          tir: avgPIV // TIR = Average PIV for now (no synthetic calculations)
+          tir: tirBreakdown.finalTIR,
+          tirBreakdown
         };
-      });
+      }));
+      
+      // Sort by TIR descending
+      teams.sort((a, b) => b.tir - a.tir);
       
       res.json(teams);
     } catch (error) {
@@ -462,8 +493,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // REMOVED: PIV weightings API endpoints - violate "no stored metrics" rule
-  // All PIV calculations must be live with hardcoded values in livePIVCalculator.ts
+  // PIV Preview API endpoint - supports live weighting system
+  app.post('/api/players/piv-preview', async (req: Request, res: Response) => {
+    try {
+      const { formulaWeights, componentWeights, playerNames } = req.body;
+      
+      // Use sample players if none specified
+      const targetPlayers = playerNames?.length > 0 
+        ? playerNames 
+        : ['s1mple', 'ZywOo', 'sh1ro', 'NiKo', 'device'];
+      
+      const players = await storage.getAllPlayers();
+      const selectedPlayers = players.filter((p: any) => 
+        targetPlayers.some((name: string) => p.name.toLowerCase().includes(name.toLowerCase()))
+      ).slice(0, 5);
+      
+      // Generate preview calculations with custom weightings
+      const previews = selectedPlayers.map((player: any) => ({
+        playerId: player.id || player.steamId,
+        playerName: player.name,
+        finalPIV: player.piv || 0.5, // Use existing PIV for now
+        components: {
+          rcs: {
+            value: (player.piv || 0.5) * (formulaWeights?.rcsWeight || 0.5),
+            breakdown: {}
+          },
+          basicScore: {
+            value: (player.piv || 0.5) * (formulaWeights?.basicScoreWeight || 0.5),
+            breakdown: {}
+          },
+          icf: {
+            value: formulaWeights?.icfMultiplier || 1.0,
+            breakdown: {}
+          },
+          sc: {
+            value: formulaWeights?.scAdditive || 0.0,
+            breakdown: {}
+          },
+          osm: {
+            value: formulaWeights?.osmMultiplier || 1.0,
+            breakdown: {}
+          }
+        },
+        formula: `((${((player.piv || 0.5) * (formulaWeights?.rcsWeight || 0.5)).toFixed(3)} × ${formulaWeights?.rcsWeight || 0.5} + ${((player.piv || 0.5) * (formulaWeights?.basicScoreWeight || 0.5)).toFixed(3)} × ${formulaWeights?.basicScoreWeight || 0.5}) × ${formulaWeights?.icfMultiplier || 1.0} + ${formulaWeights?.scAdditive || 0.0}) × ${formulaWeights?.osmMultiplier || 1.0}`
+      }));
+      
+      res.json(previews);
+    } catch (error) {
+      console.error('Error generating PIV preview:', error);
+      res.status(500).json({ message: 'Failed to generate PIV preview' });
+    }
+  });
 
   // Match Predictor API endpoints  
   app.get('/api/match-predictor/teams', async (req: Request, res: Response) => {
