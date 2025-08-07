@@ -505,7 +505,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const players = await storage.getAllPlayers();
       const selectedPlayers = players.filter((p: any) => 
-        targetPlayers.some((name: string) => p.name.toLowerCase().includes(name.toLowerCase()))
+        p.name && targetPlayers.some((name: string) => p.name.toLowerCase().includes(name.toLowerCase()))
       ).slice(0, 5);
       
       // Generate preview calculations with custom weightings
