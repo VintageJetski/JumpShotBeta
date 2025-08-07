@@ -17,6 +17,8 @@ Preferred communication style: Simple, everyday language.
 - **LIVE WEIGHT SYSTEM**: Changes in PIV Weighting immediately affect all displayed PIV scores throughout the app
 - **REAL DATA FLOW**: Raw CSV → PostgreSQL roles → Live PIV calculator → Display (no synthetic fallbacks)
 - **DYNAMIC WEIGHTING**: Frontend now sends current PIV weights to backend via query parameters for truly live calculations
+- **AUTO-BALANCING WEIGHTS**: Adjusting weights within component groups automatically redistributes remaining weight proportionally
+- **LIVE PIV PREVIEW**: Shows real player names and PIV calculations with current weightings for immediate feedback
 
 ## Technical Requirements & Features
 - **Team Logos**: Fetch from external sources (fallback: manual upload capability)

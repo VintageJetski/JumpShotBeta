@@ -83,15 +83,66 @@ export function usePIVWeightings() {
 
   // Update individual component weight
   const updateComponentWeight = useCallback((componentId: string, updates: Partial<PIVComponent>) => {
-    setState(prev => ({
-      ...prev,
-      componentWeights: {
-        ...prev.componentWeights,
-        [componentId]: { ...prev.componentWeights[componentId], ...updates }
-      },
-      lastModified: new Date().toISOString(),
-      activePreset: null // Clear active preset when manually editing
-    }));
+    setState(prev => {
+      const component = prev.componentWeights[componentId];
+      if (!component) return prev;
+
+      // Auto-balance weights within the same component group when weight is updated
+      if (updates.weight !== undefined) {
+        const sameComponentIds = Object.keys(prev.componentWeights).filter(id => 
+          prev.componentWeights[id].component === component.component
+        );
+        
+        if (sameComponentIds.length > 1) {
+          // Calculate remaining weight to distribute among other components  
+          const newWeight = updates.weight;
+          const remainingWeight = Math.max(0, 1.0 - newWeight);
+          const otherIds = sameComponentIds.filter(id => id !== componentId);
+          const currentOtherTotal = otherIds.reduce((sum, id) => sum + prev.componentWeights[id].weight, 0);
+          
+          // Proportionally redistribute weights among other components
+          const updatedWeights = { ...prev.componentWeights };
+          updatedWeights[componentId] = { ...component, ...updates };
+          
+          if (currentOtherTotal > 0 && remainingWeight >= 0) {
+            otherIds.forEach(id => {
+              const proportion = prev.componentWeights[id].weight / currentOtherTotal;
+              updatedWeights[id] = {
+                ...prev.componentWeights[id],
+                weight: Math.max(0.01, proportion * remainingWeight) // Minimum 0.01 to prevent zeros
+              };
+            });
+          } else if (remainingWeight >= 0) {
+            // If no existing weights, distribute equally
+            const equalWeight = remainingWeight / otherIds.length;
+            otherIds.forEach(id => {
+              updatedWeights[id] = {
+                ...prev.componentWeights[id],
+                weight: Math.max(0.01, equalWeight)
+              };
+            });
+          }
+          
+          return {
+            ...prev,
+            componentWeights: updatedWeights,
+            lastModified: new Date().toISOString(),
+            activePreset: null
+          };
+        }
+      }
+
+      // Regular update for baseline or single-component weights
+      return {
+        ...prev,
+        componentWeights: {
+          ...prev.componentWeights,
+          [componentId]: { ...component, ...updates }
+        },
+        lastModified: new Date().toISOString(),
+        activePreset: null
+      };
+    });
   }, []);
 
   // Apply preset configuration

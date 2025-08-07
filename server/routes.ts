@@ -148,13 +148,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       try {
         if (req.query.weights) {
-          customWeights = JSON.parse(req.query.weights as string);
+          const parsedWeights = JSON.parse(req.query.weights as string);
+          // Ensure all required weights have default values to prevent NaN
+          customWeights = {
+            rcsWeight: parsedWeights.rcsWeight ?? 0.5,
+            basicScoreWeight: parsedWeights.basicScoreWeight ?? 0.5,
+            icfMultiplier: parsedWeights.icfMultiplier ?? 1.0,
+            scAdditive: parsedWeights.scAdditive ?? 0.0,
+            osmMultiplier: parsedWeights.osmMultiplier ?? 1.0
+          };
+          console.log('🎯 Using custom weights:', customWeights);
         }
         if (req.query.components) {
-          componentWeights = JSON.parse(req.query.components as string);
+          componentWeights = JSON.parse(req.query.components as string) as Record<string, PIVComponent>;
+          console.log('🎯 Using custom components:', Object.keys(componentWeights).length, 'components');
         }
       } catch (error) {
         console.warn('Failed to parse PIV weights from query params:', error);
+        // Use defaults to prevent NaN
+        customWeights = {
+          rcsWeight: 0.5,
+          basicScoreWeight: 0.5,
+          icfMultiplier: 1.0,
+          scAdditive: 0.0,
+          osmMultiplier: 1.0
+        };
       }
       
       // Get raw player data

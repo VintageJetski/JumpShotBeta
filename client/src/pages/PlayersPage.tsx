@@ -28,7 +28,11 @@ export default function PlayersPage() {
   
   // Use main /api/players endpoint with dynamic PIV weightings
   const { data: players, isLoading } = useQuery<PlayerWithPIV[]>({
-    queryKey: ["/api/players", { roleFilter, weights: formulaWeights, components: componentWeights }],
+    queryKey: ["/api/players", { 
+      roleFilter, 
+      weights: JSON.stringify(formulaWeights), 
+      components: JSON.stringify(componentWeights)
+    }],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (roleFilter !== "All Roles") {
@@ -43,12 +47,16 @@ export default function PlayersPage() {
         params.append("components", JSON.stringify(componentWeights));
       }
       
+      console.log('🎯 Fetching players with weights:', formulaWeights || 'default');
       const response = await fetch(`/api/players?${params.toString()}`);
       if (!response.ok) {
         throw new Error('Failed to fetch players');
       }
       return response.json();
     },
+    // Disable stale data - always fetch fresh when weights change
+    staleTime: 0,
+    gcTime: 0, // Previously cacheTime in v4
   });
 
   // Generate teams data from players
