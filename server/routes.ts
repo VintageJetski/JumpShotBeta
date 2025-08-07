@@ -125,10 +125,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Legacy endpoints - now return calculated data from frontend
+  // LIVE PIV CALCULATIONS - Connected to PIV weighting system
   app.get('/api/players', async (req: Request, res: Response) => {
     try {
-      console.log('Players API called - checking data status...');
+      console.log('🎯 Players API called - using LIVE PIV calculations...');
       
       if (!dataInitialized) {
         return res.status(202).json({ 
@@ -139,20 +139,111 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const role = req.query.role as string | undefined;
-      console.log(`Fetching players with role filter: ${role || 'all'}`);
       
+      // Get raw player data
+      const rawPlayers = await loadNewPlayerStats();
+      
+      // Get role assignments from PostgreSQL
+      const roleMap = await loadPlayerRoles();
+      
+      // Calculate live PIV for each player using current weightings
+      console.log(`🔄 Calculating live PIV for ${rawPlayers.length} players...`);
+      
+      const playersWithLivePIV: PlayerWithPIV[] = await Promise.all(
+        rawPlayers.map(async (rawPlayer) => {
+          try {
+            // Get role assignment
+            const roleInfo = roleMap.get(rawPlayer.userName) || { 
+              tRole: 'Support', 
+              ctRole: 'Anchor', 
+              igl: false 
+            };
+            
+            // Calculate live PIV using the actual live calculator
+            const livePIV = await livePIVCalculator.calculatePlayerPIV(rawPlayer.steamId);
+            
+            return {
+              id: rawPlayer.steamId,
+              name: rawPlayer.userName,
+              team: rawPlayer.teamName,
+              role: roleInfo.tRole as PlayerRole,
+              secondaryRole: roleInfo.ctRole as PlayerRole,
+              tRole: roleInfo.tRole as PlayerRole,
+              ctRole: roleInfo.ctRole as PlayerRole,
+              isIGL: roleInfo.igl,
+              isMainAwper: (roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP'),
+              
+              // LIVE PIV CALCULATIONS - Uses current weightings
+              piv: livePIV?.finalPIV || 0.5,
+              authenticPIV: (livePIV?.finalPIV || 0.5) * 100, // Scale to 0-100
+              tSidePIV: livePIV?.tSidePIV || livePIV?.finalPIV || 0.5,
+              ctSidePIV: livePIV?.ctSidePIV || livePIV?.finalPIV || 0.5,
+              
+              // Legacy fields for compatibility
+              ctPIV: livePIV?.ctSidePIV || livePIV?.finalPIV || 0.5,
+              tPIV: livePIV?.tSidePIV || livePIV?.finalPIV || 0.5,
+              
+              // Include raw stats for additional display
+              kills: rawPlayer.kills,
+              deaths: rawPlayer.deaths,
+              kd: rawPlayer.kd,
+              adr: (rawPlayer.adr_t_side + rawPlayer.adr_ct_side) / 2,
+              kast: (rawPlayer.kast_t_side + rawPlayer.kast_ct_side) / 2,
+              
+              // Multi-kill metrics
+              multiKills: {
+                '2k': rawPlayer['2k'],
+                '3k': rawPlayer['3k'], 
+                '4k': rawPlayer['4k'],
+                '5k': rawPlayer['5k']
+              }
+            };
+          } catch (error) {
+            console.error(`Error calculating PIV for ${rawPlayer.userName}:`, error);
+            
+            // Fallback with role assignment but no PIV calculation
+            const roleInfo = roleMap.get(rawPlayer.userName) || { 
+              tRole: 'Support', 
+              ctRole: 'Anchor', 
+              igl: false 
+            };
+            
+            return {
+              id: rawPlayer.steamId,
+              name: rawPlayer.userName,
+              team: rawPlayer.teamName,
+              role: roleInfo.tRole as PlayerRole,
+              secondaryRole: roleInfo.ctRole as PlayerRole,
+              tRole: roleInfo.tRole as PlayerRole,
+              ctRole: roleInfo.ctRole as PlayerRole,
+              isIGL: roleInfo.igl,
+              isMainAwper: (roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP'),
+              piv: 0.5, // Default fallback
+              authenticPIV: 50,
+              tSidePIV: 0.5,
+              ctSidePIV: 0.5,
+              ctPIV: 0.5,
+              tPIV: 0.5
+            };
+          }
+        })
+      );
+      
+      // Apply role filter if specified
+      let filteredPlayers = playersWithLivePIV;
       if (role && role !== 'All Roles') {
-        const players = await storage.getPlayersByRole(role);
-        console.log(`Found ${players.length} players for role ${role}`);
-        res.json(players);
+        filteredPlayers = playersWithLivePIV.filter(player => 
+          player.role === role || player.secondaryRole === role
+        );
+        console.log(`🎯 Filtered to ${filteredPlayers.length} players for role ${role}`);
       } else {
-        const players = await storage.getAllPlayers();
-        console.log(`Found ${players.length} total players`);
-        res.json(players);
+        console.log(`🎯 Returning ${filteredPlayers.length} players with live PIV calculations`);
       }
+      
+      res.json(filteredPlayers);
     } catch (error) {
-      console.error('Error fetching players:', error);
-      res.status(500).json({ message: 'Failed to fetch players' });
+      console.error('Error fetching players with live PIV:', error);
+      res.status(500).json({ message: 'Failed to fetch players with live PIV calculations' });
     }
   });
   

@@ -11,6 +11,12 @@ Preferred communication style: Simple, everyday language.
 - NEVER implement changes without explicit user consent - ask questions first
 - User will switch to Google Gemini if implementation happens without permission
 
+## Recent Changes (January 7, 2025)
+- **CONNECTED PIV WEIGHTING TO MAIN PLAYERS PAGE**: `/api/players` now uses live PIV calculations with current weighting settings
+- **ELIMINATED SYNTHETIC DATA**: Main players page now shows authentic calculations instead of fake/cached data
+- **LIVE WEIGHT SYSTEM**: Changes in PIV Weighting immediately affect all displayed PIV scores throughout the app
+- **REAL DATA FLOW**: Raw CSV → PostgreSQL roles → Live PIV calculator → Display (no synthetic fallbacks)
+
 ## Technical Requirements & Features
 - **Team Logos**: Fetch from external sources (fallback: manual upload capability)
 - **Player Photos**: Basic placeholder system (manual updates later)
