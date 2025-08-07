@@ -5,6 +5,7 @@ import { loadNewPlayerStats } from "./newDataParser";
 // Removed synthetic newPlayerAnalytics - using only authentic calculations
 import { calculateTeamImpactRatings } from "./teamAnalytics";
 import { loadPlayerRoles } from "./roleParser";
+import { PIVFormulaWeights, PIVComponentWeight } from '@shared/pivWeightingTypes';
 import { initializeRoundData } from "./roundDataLoader";
 // Using live PIV calculator based on FlamezCalculationPage.tsx documentation
 import { livePIVCalculator } from "./livePIVCalculator";
@@ -140,6 +141,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const role = req.query.role as string | undefined;
       
+      // Extract PIV weightings from query parameters (sent from frontend)
+      let customWeights: PIVFormulaWeights | undefined;
+      let componentWeights: Record<string, PIVComponentWeight> | undefined;
+      
+      try {
+        if (req.query.weights) {
+          customWeights = JSON.parse(req.query.weights as string);
+        }
+        if (req.query.components) {
+          componentWeights = JSON.parse(req.query.components as string);
+        }
+      } catch (error) {
+        console.warn('Failed to parse PIV weights from query params:', error);
+      }
+      
       // Get raw player data
       const rawPlayers = await loadNewPlayerStats();
       
@@ -147,7 +163,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const roleMap = await loadPlayerRoles();
       
       // Calculate live PIV for each player using current weightings
-      console.log(`🔄 Calculating live PIV for ${rawPlayers.length} players...`);
+      const weightInfo = customWeights ? 'custom weights' : 'default weights';
+      console.log(`🔄 Calculating live PIV for ${rawPlayers.length} players using ${weightInfo}...`);
       
       const playersWithLivePIV: PlayerWithPIV[] = await Promise.all(
         rawPlayers.map(async (rawPlayer) => {
@@ -159,9 +176,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               igl: false 
             };
             
-            // Calculate live PIV using the actual live calculator with current weightings
-            // Note: For full PIV weighting integration, we need to pass frontend weights to backend
-            const livePIV = await livePIVCalculator.calculatePlayerPIV(rawPlayer.steamId);
+            // Calculate live PIV using current weightings from frontend
+            const livePIV = await livePIVCalculator.calculatePlayerPIV(
+              rawPlayer.steamId, 
+              customWeights, 
+              componentWeights
+            );
             
             return {
               id: rawPlayer.steamId,

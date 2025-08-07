@@ -15,6 +15,7 @@ import RoleFilterChips from "@/components/players/RoleFilterChips";
 import EnhancedStatsCard from "@/components/stats/EnhancedStatsCard";
 import StatisticalOutliers from "@/components/players/StatisticalOutliers";
 import EnhancedPlayerCard from "@/components/enhanced/EnhancedPlayerCard";
+import { usePIVWeightings } from "@/hooks/usePIVWeightings";
 
 export default function PlayersPage() {
   const [, setLocation] = useLocation();
@@ -22,9 +23,32 @@ export default function PlayersPage() {
   const [roleFilter, setRoleFilter] = useState<string>("All Roles");
   const [viewMode, setViewMode] = useState<"cards" | "table" | "teams">("cards");
   
-  // Use enhanced backend calculations with authentic PIV
+  // Get current PIV weightings from localStorage
+  const { formulaWeights, componentWeights } = usePIVWeightings();
+  
+  // Use main /api/players endpoint with dynamic PIV weightings
   const { data: players, isLoading } = useQuery<PlayerWithPIV[]>({
-    queryKey: ["/api/enhanced/players"],
+    queryKey: ["/api/players", { roleFilter, weights: formulaWeights, components: componentWeights }],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (roleFilter !== "All Roles") {
+        params.append("role", roleFilter);
+      }
+      
+      // Send current PIV weightings to backend
+      if (formulaWeights) {
+        params.append("weights", JSON.stringify(formulaWeights));
+      }
+      if (componentWeights) {
+        params.append("components", JSON.stringify(componentWeights));
+      }
+      
+      const response = await fetch(`/api/players?${params.toString()}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch players');
+      }
+      return response.json();
+    },
   });
 
   // Generate teams data from players
