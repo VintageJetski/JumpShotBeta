@@ -5,7 +5,8 @@ import { loadNewPlayerStats } from "./newDataParser";
 // Removed synthetic newPlayerAnalytics - using only authentic calculations
 import { calculateTeamImpactRatings } from "./teamAnalytics";
 import { loadPlayerRoles } from "./roleParser";
-import { PIVFormulaWeights, PIVComponentWeight } from '@shared/pivWeightingTypes';
+import { PIVFormulaWeights, PIVComponent } from '@shared/pivWeightingTypes';
+import { PlayerRole, PlayerWithPIV } from '@shared/schema';
 import { initializeRoundData } from "./roundDataLoader";
 // Using live PIV calculator based on FlamezCalculationPage.tsx documentation
 import { livePIVCalculator } from "./livePIVCalculator";
@@ -143,7 +144,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Extract PIV weightings from query parameters (sent from frontend)
       let customWeights: PIVFormulaWeights | undefined;
-      let componentWeights: Record<string, PIVComponentWeight> | undefined;
+      let componentWeights: Record<string, PIVComponent> | undefined;
       
       try {
         if (req.query.weights) {
@@ -183,6 +184,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
               componentWeights
             );
             
+            // Generate role-specific primary metric
+            let primaryMetric = { name: 'PIV', value: livePIV?.finalPIV || 0.5 };
+            
+            switch (roleInfo.tRole) {
+              case 'Lurker':
+                const totalMultiKills = (rawPlayer.multiKills?.['2k'] || 0) + (rawPlayer.multiKills?.['3k'] || 0) + (rawPlayer.multiKills?.['4k'] || 0) + (rawPlayer.multiKills?.['5k'] || 0);
+                primaryMetric = {
+                  name: 'Multi-Kill Rate',
+                  value: (totalMultiKills / Math.max(rawPlayer.kills, 1)) * 100
+                };
+                break;
+              case 'AWP':
+                const totalFirstKills = (rawPlayer.tFirstKills || 0) + (rawPlayer.ctFirstKills || 0);
+                primaryMetric = {
+                  name: 'First Kill %',
+                  value: (totalFirstKills / Math.max(rawPlayer.kills, 1)) * 100
+                };
+                break;
+              case 'Support':
+                const totalRounds = (rawPlayer.tRoundsWon || 0) + (rawPlayer.ctRoundsWon || 0);
+                primaryMetric = {
+                  name: 'Utility Dmg/Rnd',
+                  value: (rawPlayer.utilityDamage || 0) / Math.max(totalRounds, 1)
+                };
+                break;
+              case 'IGL':
+                primaryMetric = {
+                  name: 'Trade Ratio',
+                  value: (rawPlayer.tradeKills || 0) / Math.max((rawPlayer.tradeDeaths || 0), 1)
+                };
+                break;
+              case 'Spacetaker':
+                const entryKillRate = (rawPlayer.tFirstKills || 0) / Math.max((rawPlayer.tFirstKills || 0) + (rawPlayer.tFirstDeaths || 0), 1);
+                primaryMetric = {
+                  name: 'Entry Success %',
+                  value: entryKillRate * 100
+                };
+                break;
+              case 'Anchor':
+                primaryMetric = {
+                  name: 'Utility Impact',
+                  value: (rawPlayer.utilityDamage || 0) / 15 // Normalize to reasonable scale
+                };
+                break;
+            }
+
             return {
               id: rawPlayer.steamId,
               name: rawPlayer.userName,
@@ -191,7 +238,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               secondaryRole: roleInfo.ctRole as PlayerRole,
               tRole: roleInfo.tRole as PlayerRole,
               ctRole: roleInfo.ctRole as PlayerRole,
-              isIGL: roleInfo.igl,
+              isIGL: (roleInfo as any).igl || false,
               isMainAwper: (roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP'),
               
               // LIVE PIV CALCULATIONS - Uses current weightings
@@ -208,16 +255,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
               kills: rawPlayer.kills,
               deaths: rawPlayer.deaths,
               kd: rawPlayer.kd,
-              adr: (rawPlayer.adr_t_side + rawPlayer.adr_ct_side) / 2,
-              kast: (rawPlayer.kast_t_side + rawPlayer.kast_ct_side) / 2,
+              adr: (rawPlayer.adr || 0),
+              kast: (rawPlayer.kast || 0),
               
               // Multi-kill metrics
               multiKills: {
-                '2k': rawPlayer['2k'],
-                '3k': rawPlayer['3k'], 
-                '4k': rawPlayer['4k'],
-                '5k': rawPlayer['5k']
-              }
+                '2k': rawPlayer.multiKills?.['2k'] || 0,
+                '3k': rawPlayer.multiKills?.['3k'] || 0, 
+                '4k': rawPlayer.multiKills?.['4k'] || 0,
+                '5k': rawPlayer.multiKills?.['5k'] || 0
+              },
+              
+              // PRIMARY METRIC for PlayerCard compatibility
+              primaryMetric
             };
           } catch (error) {
             console.error(`Error calculating PIV for ${rawPlayer.userName}:`, error);
@@ -229,6 +279,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               igl: false 
             };
             
+            // Default primary metric for fallback cases
+            const primaryMetric = { name: 'PIV', value: 0.5 };
+
             return {
               id: rawPlayer.steamId,
               name: rawPlayer.userName,
@@ -237,14 +290,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
               secondaryRole: roleInfo.ctRole as PlayerRole,
               tRole: roleInfo.tRole as PlayerRole,
               ctRole: roleInfo.ctRole as PlayerRole,
-              isIGL: roleInfo.igl,
+              isIGL: (roleInfo as any).igl || false,
               isMainAwper: (roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP'),
               piv: 0.5, // Default fallback
               authenticPIV: 50,
               tSidePIV: 0.5,
               ctSidePIV: 0.5,
               ctPIV: 0.5,
-              tPIV: 0.5
+              tPIV: 0.5,
+              kills: rawPlayer.kills || 0,
+              deaths: rawPlayer.deaths || 0,
+              kd: rawPlayer.kd || 0,
+              adr: 0,
+              kast: 0,
+              multiKills: { '2k': 0, '3k': 0, '4k': 0, '5k': 0 },
+              primaryMetric
             };
           }
         })
