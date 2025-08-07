@@ -3,13 +3,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { PIVWeightingConfig } from '@/hooks/usePIVWeightings';
+import { WeightingSystemState } from '@/hooks/usePIVWeightings';
 
 interface RoleComponentEditorProps {
   role: string;
   component: 'rcs' | 'basicScore' | 'icf' | 'sc' | 'osm';
-  weightings: PIVWeightingConfig;
-  onUpdate: (updates: Partial<PIVWeightingConfig>) => void;
+  state: WeightingSystemState;
+  onUpdateFormula: (updates: any) => void;
+  onUpdateComponent: (id: string, updates: any) => void;
 }
 
 // Role-specific component configurations
@@ -178,7 +179,7 @@ const roleComponentConfig = {
   }
 } as const;
 
-export function RoleComponentEditor({ role, component, weightings, onUpdate }: RoleComponentEditorProps) {
+export function RoleComponentEditor({ role, component, state, onUpdateFormula, onUpdateComponent }: RoleComponentEditorProps) {
   const config = roleComponentConfig[role as keyof typeof roleComponentConfig]?.[component];
   
   if (!config) {
@@ -193,27 +194,27 @@ export function RoleComponentEditor({ role, component, weightings, onUpdate }: R
     switch (component) {
       case 'rcs':
         return {
-          weight: weightings?.formulaWeights?.rcsWeight || 0.5,
+          weight: state.formulaWeights.rcsWeight,
           baseline: 1.0
         };
       case 'basicScore':
         return {
-          weight: weightings?.formulaWeights?.basicScoreWeight || 0.5,
+          weight: state.formulaWeights.basicScoreWeight,
           baseline: 1.0
         };
       case 'icf':
         return {
-          weight: weightings?.formulaWeights?.icfMultiplier || 1.0,
+          weight: state.formulaWeights.icfMultiplier,
           baseline: 1.0
         };
       case 'sc':
         return {
-          weight: weightings?.formulaWeights?.scAdditive || 0.0,
+          weight: state.formulaWeights.scAdditive,
           baseline: 0.0
         };
       case 'osm':
         return {
-          weight: weightings?.formulaWeights?.osmMultiplier || 1.0,
+          weight: state.formulaWeights.osmMultiplier,
           baseline: 1.0
         };
       default:
@@ -224,38 +225,37 @@ export function RoleComponentEditor({ role, component, weightings, onUpdate }: R
   const handleWeightChange = (value: number[]) => {
     const newValue = value[0];
     
-    const updatedFormula = { ...weightings?.formulaWeights };
     switch (component) {
       case 'rcs':
-        updatedFormula.rcsWeight = newValue;
+        onUpdateFormula({ rcsWeight: newValue });
         break;
       case 'basicScore':
-        updatedFormula.basicScoreWeight = newValue;
+        onUpdateFormula({ basicScoreWeight: newValue });
         break;
       case 'icf':
-        updatedFormula.icfMultiplier = newValue;
+        onUpdateFormula({ icfMultiplier: newValue });
         break;
       case 'sc':
-        updatedFormula.scAdditive = newValue;
+        onUpdateFormula({ scAdditive: newValue });
         break;
       case 'osm':
-        updatedFormula.osmMultiplier = newValue;
+        onUpdateFormula({ osmMultiplier: newValue });
         break;
     }
-    
-    onUpdate({
-      ...weightings,
-      formulaWeights: updatedFormula
-    });
   };
 
   const values = getComponentValues();
   const isMultiplier = component === 'icf' || component === 'osm';
   const isAdditive = component === 'sc';
 
+  // Get role-specific components from state
+  const roleComponents = Object.values(state.componentWeights).filter(comp => 
+    comp.role === role && comp.component === component.toUpperCase()
+  );
+
   return (
     <div className="space-y-6">
-      {/* Weight Control */}
+      {/* Main Formula Weight Control */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <Label className="font-medium">
@@ -293,47 +293,64 @@ export function RoleComponentEditor({ role, component, weightings, onUpdate }: R
         />
       </div>
 
-      {/* Component Details */}
-      <Card className="bg-slate-900/20 border-slate-600">
-        <CardContent className="pt-4">
-          <div className="space-y-4">
-            {/* Metrics */}
-            <div>
-              <h5 className="font-medium text-blue-300 mb-2">Key Metrics for {role}</h5>
-              <div className="flex flex-wrap gap-2">
-                {config.metrics.map((metric, idx) => (
-                  <Badge key={idx} variant="outline" className="text-xs">
-                    {metric}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-
-            {/* Data Sources */}
-            <div>
-              <h5 className="font-medium text-amber-300 mb-2">Data Sources</h5>
-              <div className="space-y-1 text-xs text-muted-foreground">
-                {config.dataSources.map((source, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <Badge variant="secondary" className="text-xs px-2 py-1">
-                      {source.includes('CSV') ? 'CSV' : 'DB'}
-                    </Badge>
-                    <span>{source}</span>
+      {/* Individual Component Controls */}
+      <div className="space-y-4">
+        <h5 className="font-medium text-blue-300">Individual Component Weights</h5>
+        {roleComponents.map(comp => (
+          <Card key={comp.id} className="bg-slate-900/20 border-slate-600">
+            <CardContent className="pt-4">
+              <div className="space-y-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h6 className="font-medium">{comp.metricName}</h6>
+                    <p className="text-sm text-muted-foreground">{comp.description}</p>
                   </div>
-                ))}
+                  <Badge variant="outline" className="text-xs">
+                    {comp.weight.toFixed(3)}
+                  </Badge>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-xs">Weight</Label>
+                    <div className="flex items-center space-x-2">
+                      <Slider
+                        value={[comp.weight]}
+                        onValueChange={([value]) => 
+                          onUpdateComponent(comp.id, { weight: value })
+                        }
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        className="flex-1"
+                      />
+                      <span className="w-12 text-xs">{comp.weight.toFixed(2)}</span>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <Label className="text-xs">Baseline</Label>
+                    <Input
+                      type="number"
+                      value={comp.baseline}
+                      onChange={(e) => 
+                        onUpdateComponent(comp.id, { baseline: parseFloat(e.target.value) || 0 })
+                      }
+                      step={0.1}
+                      className="text-xs h-8"
+                    />
+                  </div>
+                </div>
+                
+                <div className="text-xs text-muted-foreground">
+                  <strong>Data:</strong> {comp.csvDataSource} | 
+                  <strong> Formula:</strong> {comp.calculationFormula}
+                </div>
               </div>
-            </div>
-
-            {/* Formula */}
-            <div>
-              <h5 className="font-medium text-green-300 mb-2">Calculation Formula</h5>
-              <div className="bg-slate-800/50 p-3 rounded text-xs font-mono text-green-200">
-                {config.formula}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

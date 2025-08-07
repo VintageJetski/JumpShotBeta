@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChevronDown, ChevronRight, Target, Crosshair, Eye, Shield, Wrench, User } from 'lucide-react';
 import { usePIVWeightings } from '@/hooks/usePIVWeightings';
+import { RoleComponentEditor } from './RoleComponentEditor';
 
 const roleIcons = {
   AWP: Crosshair,
@@ -54,7 +55,7 @@ const algorithmComponents = [
 ];
 
 export function RoleBasedWeightingSystem() {
-  const { state, updateFormulaWeights, applyPreset } = usePIVWeightings();
+  const { state, updateFormulaWeights, updateComponentWeight, applyPreset } = usePIVWeightings();
   const [expandedRoles, setExpandedRoles] = useState<Record<string, boolean>>({});
   const [expandedComponents, setExpandedComponents] = useState<Record<string, boolean>>({});
 
@@ -103,11 +104,7 @@ export function RoleBasedWeightingSystem() {
               </Button>
             ))}
           </div>
-          <div className="mt-4 text-xs text-muted-foreground">
-            <strong>Data Sources:</strong> Player stats from IEM Katowice 2025 CSV • 
-            Round data from rounds CSV (future: dynamic database detection) • 
-            Clutch situations from clutch CSV
-          </div>
+
         </CardContent>
       </Card>
 
@@ -180,13 +177,13 @@ export function RoleBasedWeightingSystem() {
                               
                               <CollapsibleContent>
                                 <CardContent className="pt-0">
-                                  <div className="text-center text-muted-foreground py-4">
-                                    {component.name} configuration for {role} role
-                                    <br />
-                                    <span className="text-sm">
-                                      Individual component configuration coming soon
-                                    </span>
-                                  </div>
+                                  <RoleComponentEditor
+                                    role={role}
+                                    component={component.key}
+                                    state={state}
+                                    onUpdateFormula={updateFormulaWeights}
+                                    onUpdateComponent={updateComponentWeight}
+                                  />
                                 </CardContent>
                               </CollapsibleContent>
                             </Collapsible>
@@ -202,40 +199,7 @@ export function RoleBasedWeightingSystem() {
         })}
       </div>
 
-      {/* Data Source Information */}
-      <Card className="bg-gradient-to-r from-amber-500/5 to-orange-500/5 border-amber-500/20">
-        <CardHeader>
-          <CardTitle className="text-amber-400">Data Source Configuration</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-            <div>
-              <strong className="text-amber-300">Player Stats:</strong>
-              <p className="text-muted-foreground mt-1">
-                Currently: IEM Katowice 2025 CSV
-                <br />
-                Future: External database integration ready
-              </p>
-            </div>
-            <div>
-              <strong className="text-amber-300">Round Data:</strong>
-              <p className="text-muted-foreground mt-1">
-                Currently: rounds CSV
-                <br />
-                Future: Dynamic database detection
-              </p>
-            </div>
-            <div>
-              <strong className="text-amber-300">Clutch Data:</strong>
-              <p className="text-muted-foreground mt-1">
-                Currently: clutch CSV
-                <br />
-                Future: Real-time clutch analysis
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+
     </div>
   );
 }
