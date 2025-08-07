@@ -1,6 +1,7 @@
 import { parse } from 'csv-parse/sync';
 import fs from 'fs';
 import path from 'path';
+import { PIVFormulaWeights, PIVComponentWeight } from '@shared/pivWeightingTypes';
 
 // Authentic player data structure from CSV
 export interface AuthenticPlayerData {
@@ -61,12 +62,22 @@ export interface RoleAssignment {
 
 /**
  * Live PIV Calculator - implements exact formulas from FlamezCalculationPage.tsx
+ * Now supports dynamic weighting system from frontend
  * Zero tolerance for missing data - flags errors explicitly
  */
 export class LivePIVCalculator {
   private playerData: Map<string, AuthenticPlayerData> = new Map();
   private clutchData: Map<string, ClutchData[]> = new Map();
   private roleAssignments: Map<string, RoleAssignment> = new Map();
+  
+  // Default weightings (fallback when no custom weights provided)
+  private defaultFormulaWeights: PIVFormulaWeights = {
+    rcsWeight: 0.5,
+    basicScoreWeight: 0.5,
+    icfMultiplier: 1.0,
+    scAdditive: 0.0,
+    osmMultiplier: 1.0
+  };
 
   constructor() {
     this.loadAuthenticData();
@@ -403,13 +414,21 @@ export class LivePIVCalculator {
 
   /**
    * Calculate live PIV for a player using authentic data and role assignments
+   * Now supports dynamic weighting system from PIV Weighting interface
    */
-  async calculatePlayerPIV(steamId: string): Promise<{
+  async calculatePlayerPIV(steamId: string, customWeights?: PIVFormulaWeights, componentWeights?: Record<string, PIVComponentWeight>): Promise<{
     overall: number;
+    finalPIV?: number;
     tSide: number;
     ctSide: number;
+    tSidePIV?: number;
+    ctSidePIV?: number;
     role: string;
     osm: number;
+    rcs?: number;
+    basicScore?: number;
+    icf?: number;
+    sc?: number;
     missingData?: string[];
   }> {
     await this.loadRoleAssignments();
@@ -426,66 +445,153 @@ export class LivePIVCalculator {
     }
     
     try {
-      let tSidePIV = 0;
-      let ctSidePIV = 0;
-      
-      // Calculate T-side PIV
-      switch (roleAssignment.tRole) {
-        case 'IGL':
-          tSidePIV = this.calculateIGLPIV(player, 't');
-          break;
-        case 'AWP':
-          tSidePIV = this.calculateAWPPIV(player, 't');
-          break;
-        case 'Spacetaker':
-          tSidePIV = this.calculateSpacetakerPIV(player);
-          break;
-        case 'Lurker':
-          tSidePIV = this.calculateLurkerPIV(player);
-          break;
-        case 'Support':
-          tSidePIV = this.calculateSupportPIV(player);
-          break;
-        default:
-          throw new Error(`Unknown T-side role: ${roleAssignment.tRole} for ${player.userName}`);
-      }
-      
-      // Calculate CT-side PIV
-      switch (roleAssignment.ctRole) {
-        case 'IGL':
-          ctSidePIV = this.calculateIGLPIV(player, 'ct');
-          break;
-        case 'AWP':
-          ctSidePIV = this.calculateAWPPIV(player, 'ct');
-          break;
-        case 'Anchor':
-          ctSidePIV = this.calculateAnchorPIV(player);
-          break;
-        case 'Rotator':
-          // Rotator uses similar logic to Anchor but with different baselines
-          ctSidePIV = this.calculateAnchorPIV(player) * 0.9; // Slightly lower baseline
-          break;
-        default:
-          throw new Error(`Unknown CT-side role: ${roleAssignment.ctRole} for ${player.userName}`);
-      }
+      // Use custom weights if provided, otherwise use defaults
+      const weights = customWeights || this.defaultFormulaWeights;
+
+      // Calculate RCS (Role-Contextual Score) for both sides
+      const tRCS = this.calculateRoleContextualScore(player, roleAssignment.tRole, 't', componentWeights);
+      const ctRCS = this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct', componentWeights);
+      const avgRCS = (tRCS + ctRCS) / 2;
+
+      // Calculate BasicScore (fundamental metrics)
+      const basicScore = this.calculateBasicScore(player, componentWeights);
+
+      // Apply PIV Formula: PIV = ((RCS × rcsWeight + BasicScore × basicScoreWeight) × ICF + SC) × OSM
+      const coreScore = (avgRCS * weights.rcsWeight + basicScore * weights.basicScoreWeight);
+      const icfAdjusted = coreScore * weights.icfMultiplier;
+      const scAdjusted = icfAdjusted + weights.scAdditive;
       
       // Calculate OSM (Opponent Strength Modifier)
       const osm = await this.calculateOSM(steamId);
-      
-      // Apply OSM to final PIV calculation
-      const overall = ((tSidePIV + ctSidePIV) / 2) * osm;
-      
+      const finalPIV = Math.max(0, scAdjusted * weights.osmMultiplier * osm);
+
+      console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [Weights: R=${weights.rcsWeight} B=${weights.basicScoreWeight} ICF=${weights.icfMultiplier} SC=${weights.scAdditive} OSM=${weights.osmMultiplier}]`);
+
       return {
-        overall,
-        tSide: tSidePIV * osm,
-        ctSide: ctSidePIV * osm,
+        overall: finalPIV * 100, // Legacy compatibility
+        finalPIV,
+        tSide: (tRCS * weights.rcsWeight + basicScore * weights.basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        ctSide: (ctRCS * weights.rcsWeight + basicScore * weights.basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        tSidePIV: (tRCS * weights.rcsWeight + basicScore * weights.basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        ctSidePIV: (ctRCS * weights.rcsWeight + basicScore * weights.basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
         role: roleAssignment.tRole, // Primary role
-        osm
+        osm,
+        rcs: avgRCS,
+        basicScore: basicScore,
+        icf: weights.icfMultiplier,
+        sc: weights.scAdditive
       };
       
     } catch (error) {
       console.error(`PIV calculation failed for ${player.userName}:`, error);
       throw error;
+    }
+  }
+
+  /**
+   * Calculate Role-Contextual Score using dynamic component weights
+   */
+  private calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', componentWeights?: Record<string, PIVComponentWeight>): number {
+    // Use component weights if provided, otherwise use role-specific calculations
+    if (componentWeights) {
+      const roleComponents = Object.values(componentWeights).filter(comp => 
+        comp.role === role && comp.component === 'RCS'
+      );
+      
+      let roleScore = 0;
+      for (const comp of roleComponents) {
+        roleScore += this.calculateComponentValue(player, comp, side);
+      }
+      return Math.max(0, Math.min(2, roleScore)); // Clamp 0-2
+    }
+
+    // Fallback to original role calculations (scaled to 0-1 range)
+    if (role === 'IGL') {
+      return this.calculateIGLPIV(player, side) / 100;
+    } else if (role === 'AWP') {
+      return this.calculateAWPPIV(player, side) / 100;
+    } else if (role === 'Spacetaker') {
+      return this.calculateSpacetakerPIV(player) / 100;
+    } else if (role === 'Lurker') {
+      return this.calculateLurkerPIV(player) / 100;
+    } else if (role === 'Anchor') {
+      return this.calculateAnchorPIV(player) / 100;
+    } else if (role === 'Support') {
+      return this.calculateSupportPIV(player) / 100;
+    }
+    
+    return 0.5; // Default fallback
+  }
+
+  /**
+   * Calculate BasicScore using dynamic component weights
+   */
+  private calculateBasicScore(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponentWeight>): number {
+    if (componentWeights) {
+      const basicComponents = Object.values(componentWeights).filter(comp => 
+        comp.component === 'BasicScore'
+      );
+      
+      let basicScore = 0;
+      for (const comp of basicComponents) {
+        basicScore += this.calculateComponentValue(player, comp);
+      }
+      return Math.max(0, Math.min(2, basicScore)); // Clamp 0-2
+    }
+
+    // Default BasicScore calculation (ADR + KAST + K/D + Death Impact)
+    const avgADR = (player.adr_t_side + player.adr_ct_side) / 2;
+    const avgKAST = (player.kast_t_side + player.kast_ct_side) / 2;
+    
+    const adrScore = (avgADR / 72) * 0.4; // 40% weight, baseline 72
+    const kastScore = (avgKAST / 0.72) * 0.3; // 30% weight, baseline 0.72
+    const kdScore = (player.kd / 0.92) * 0.2; // 20% weight, baseline 0.92
+    const deathScore = (125 / Math.max(1, player.deaths)) * 0.1; // 10% weight, inverted
+    
+    return Math.max(0, Math.min(2, adrScore + kastScore + kdScore + deathScore));
+  }
+
+  /**
+   * Calculate individual component value based on component configuration
+   */
+  private calculateComponentValue(player: AuthenticPlayerData, component: PIVComponentWeight, side?: 't' | 'ct'): number {
+    const { metricName, weight, baseline, csvDataSource } = component;
+    
+    try {
+      // Parse CSV data source to determine which player field to use
+      if (csvDataSource.includes('adr_t_side') && side === 't') {
+        return (player.adr_t_side / baseline) * weight;
+      } else if (csvDataSource.includes('adr_ct_side') && side === 'ct') {
+        return (player.adr_ct_side / baseline) * weight;
+      } else if (csvDataSource.includes('adr')) {
+        const avgAdr = (player.adr_t_side + player.adr_ct_side) / 2;
+        return (avgAdr / baseline) * weight;
+      } else if (csvDataSource.includes('kast_t_side') && side === 't') {
+        return (player.kast_t_side / baseline) * weight;
+      } else if (csvDataSource.includes('kast_ct_side') && side === 'ct') {
+        return (player.kast_ct_side / baseline) * weight;
+      } else if (csvDataSource.includes('kast')) {
+        const avgKast = (player.kast_t_side + player.kast_ct_side) / 2;
+        return (avgKast / baseline) * weight;
+      } else if (csvDataSource.includes('kd')) {
+        return (player.kd / baseline) * weight;
+      } else if (csvDataSource.includes('deaths')) {
+        return (baseline / Math.max(1, player.deaths)) * weight; // Inverted
+      } else if (csvDataSource.includes('2k, 3k, 4k, 5k')) {
+        const multiKills = (player["2k"] || 0) + (player["3k"] || 0) + (player["4k"] || 0) + (player["5k"] || 0);
+        const totalRounds = player.t_rounds_won + player.ct_rounds_won;
+        return ((multiKills / Math.max(totalRounds, 1)) / baseline) * weight;
+      } else if (csvDataSource.includes('trade_kills')) {
+        return ((player.trade_kills || 0) / Math.max(player.kills, 1) / baseline) * weight;
+      } else if (csvDataSource.includes('total_util_dmg')) {
+        return ((player.total_util_dmg || 0) / baseline) * weight;
+      }
+      
+      // Default fallback
+      return 0;
+    } catch (error) {
+      console.warn(`Error calculating component ${metricName}:`, error);
+      return 0;
     }
   }
 

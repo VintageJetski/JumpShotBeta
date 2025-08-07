@@ -159,7 +159,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               igl: false 
             };
             
-            // Calculate live PIV using the actual live calculator
+            // Calculate live PIV using the actual live calculator with current weightings
+            // Note: For full PIV weighting integration, we need to pass frontend weights to backend
             const livePIV = await livePIVCalculator.calculatePlayerPIV(rawPlayer.steamId);
             
             return {
