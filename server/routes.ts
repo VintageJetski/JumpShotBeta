@@ -496,52 +496,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // PIV Preview API endpoint - supports live weighting system
   app.post('/api/players/piv-preview', async (req: Request, res: Response) => {
     try {
+      console.log('🎯 PIV Preview requested with weights:', req.body);
+      
       const { formulaWeights, componentWeights, playerNames } = req.body;
       
-      // Use sample players if none specified
-      const targetPlayers = playerNames?.length > 0 
-        ? playerNames 
-        : ['s1mple', 'ZywOo', 'sh1ro', 'NiKo', 'device'];
-      
       const players = await storage.getAllPlayers();
-      const selectedPlayers = players.filter((p: any) => 
-        p.name && targetPlayers.some((name: string) => p.name.toLowerCase().includes(name.toLowerCase()))
-      ).slice(0, 5);
       
-      // Generate preview calculations with custom weightings
-      const previews = selectedPlayers.map((player: any) => ({
-        playerId: player.id || player.steamId,
-        playerName: player.name,
-        finalPIV: player.piv || 0.5, // Use existing PIV for now
-        components: {
-          rcs: {
-            value: (player.piv || 0.5) * (formulaWeights?.rcsWeight || 0.5),
-            breakdown: {}
-          },
-          basicScore: {
-            value: (player.piv || 0.5) * (formulaWeights?.basicScoreWeight || 0.5),
-            breakdown: {}
-          },
-          icf: {
-            value: formulaWeights?.icfMultiplier || 1.0,
-            breakdown: {}
-          },
-          sc: {
-            value: formulaWeights?.scAdditive || 0.0,
-            breakdown: {}
-          },
-          osm: {
-            value: formulaWeights?.osmMultiplier || 1.0,
-            breakdown: {}
+      if (!players || players.length === 0) {
+        console.log('⚠️ No players found in storage');
+        return res.json([]);
+      }
+      
+      // Select 5 random players from our dataset if none specified
+      let selectedPlayers;
+      if (playerNames?.length > 0) {
+        selectedPlayers = players.filter((p: any) => 
+          p.name && playerNames.some((name: string) => 
+            p.name.toLowerCase().includes(name.toLowerCase())
+          )
+        ).slice(0, 5);
+      } else {
+        // Get 5 random players from the dataset
+        const shuffled = [...players].sort(() => 0.5 - Math.random());
+        selectedPlayers = shuffled.slice(0, 5);
+      }
+      
+      console.log(`🎯 Selected ${selectedPlayers.length} players for preview:`, 
+        selectedPlayers.map((p: any) => p.name).join(', '));
+      
+      // Generate actual PIV calculations using live calculator
+      const previews = await Promise.all(
+        selectedPlayers.map(async (player: any) => {
+          try {
+            // Calculate live PIV using the actual live PIV calculator
+            const livePIV = await livePIVCalculator.calculatePlayerPIV(player.id || player.steamId);
+            
+            const baseRCS = livePIV?.rcs || 0.5;
+            const baseBasic = livePIV?.basicScore || 0.5;
+            
+            // Apply formula weights to simulate preview
+            const rcsComponent = baseRCS * (formulaWeights?.rcsWeight || 0.5);
+            const basicComponent = baseBasic * (formulaWeights?.basicScoreWeight || 0.5);
+            const icfMultiplier = formulaWeights?.icfMultiplier || 1.0;
+            const scAdditive = formulaWeights?.scAdditive || 0.0;
+            const osmMultiplier = formulaWeights?.osmMultiplier || 1.0;
+            
+            const finalPIV = ((rcsComponent + basicComponent) * icfMultiplier + scAdditive) * osmMultiplier;
+            
+            return {
+              playerId: player.id || player.steamId,
+              playerName: player.name,
+              finalPIV: Math.max(0, finalPIV), // Ensure non-negative
+              components: {
+                rcs: {
+                  value: rcsComponent,
+                  breakdown: livePIV?.rcsBreakdown || {}
+                },
+                basicScore: {
+                  value: basicComponent,
+                  breakdown: livePIV?.basicBreakdown || {}
+                },
+                icf: {
+                  value: icfMultiplier,
+                  breakdown: {}
+                },
+                sc: {
+                  value: scAdditive,
+                  breakdown: {}
+                },
+                osm: {
+                  value: osmMultiplier,
+                  breakdown: {}
+                }
+              },
+              formula: `((${rcsComponent.toFixed(3)} + ${basicComponent.toFixed(3)}) × ${icfMultiplier} + ${scAdditive}) × ${osmMultiplier} = ${finalPIV.toFixed(3)}`
+            };
+          } catch (error) {
+            console.error(`Error calculating PIV for ${player.name}:`, error);
+            return {
+              playerId: player.id || player.steamId,
+              playerName: player.name,
+              finalPIV: 0.5,
+              components: {
+                rcs: { value: 0.25, breakdown: {} },
+                basicScore: { value: 0.25, breakdown: {} },
+                icf: { value: 1.0, breakdown: {} },
+                sc: { value: 0.0, breakdown: {} },
+                osm: { value: 1.0, breakdown: {} }
+              },
+              formula: 'Error calculating preview'
+            };
           }
-        },
-        formula: `((${((player.piv || 0.5) * (formulaWeights?.rcsWeight || 0.5)).toFixed(3)} × ${formulaWeights?.rcsWeight || 0.5} + ${((player.piv || 0.5) * (formulaWeights?.basicScoreWeight || 0.5)).toFixed(3)} × ${formulaWeights?.basicScoreWeight || 0.5}) × ${formulaWeights?.icfMultiplier || 1.0} + ${formulaWeights?.scAdditive || 0.0}) × ${formulaWeights?.osmMultiplier || 1.0}`
-      }));
+        })
+      );
       
+      console.log(`🎯 Generated ${previews.length} PIV previews`);
       res.json(previews);
     } catch (error) {
       console.error('Error generating PIV preview:', error);
-      res.status(500).json({ message: 'Failed to generate PIV preview' });
+      res.json([]); // Return empty array instead of error
     }
   });
 

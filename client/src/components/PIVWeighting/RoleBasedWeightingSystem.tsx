@@ -122,25 +122,35 @@ function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
           </div>
         </div>
 
-        {/* Data Source */}
+        {/* Data Source & Formula Editing */}
         <div>
-          <div className="text-xs font-bold text-amber-300 mb-1">DATA SOURCE:</div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">{component.csvDataSource}</span>
-            <Select 
-              value={component.csvDataSource || ''} 
-              onValueChange={(value) => onUpdate(component.id, { csvDataSource: value })}
-            >
-              <SelectTrigger className="w-48 text-xs h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="player_stats CSV: adr, kast, kills">player_stats CSV</SelectItem>
-                <SelectItem value="rounds CSV: round_performance">rounds CSV</SelectItem>
-                <SelectItem value="clutch CSV: clutch_data">clutch CSV</SelectItem>
-                <SelectItem value="database: live_metrics">database (future)</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="text-xs font-bold text-amber-300 mb-1">FORMULA EDITING:</div>
+          <div className="space-y-2">
+            <div>
+              <Label className="text-xs">Data Fields</Label>
+              <Input
+                value={component.csvDataSource || ''}
+                onChange={(e) => onUpdate(component.id, { csvDataSource: e.target.value })}
+                placeholder="e.g., kills, deaths, adr, utility_damage"
+                className="text-xs"
+              />
+              <div className="text-xs text-muted-foreground mt-1">
+                Add/remove CSV fields or metrics. Use comma separation for multiple fields.
+              </div>
+            </div>
+            
+            <div>
+              <Label className="text-xs">Calculation Formula</Label>
+              <Input
+                value={component.calculationFormula || ''}
+                onChange={(e) => onUpdate(component.id, { calculationFormula: e.target.value })}
+                placeholder="e.g., (kills / deaths / baseline) × weight"
+                className="text-xs font-mono"
+              />
+              <div className="text-xs text-muted-foreground mt-1">
+                Edit the mathematical formula. Use 'baseline' and 'weight' as variables.
+              </div>
+            </div>
           </div>
         </div>
 
@@ -245,106 +255,7 @@ export function RoleBasedWeightingSystem() {
         </CardContent>
       </Card>
 
-      {/* PIV Formula Overview */}
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calculator className="w-5 h-5" />
-            PIV Formula Breakdown
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-            {Object.entries(PIV_FORMULA_EXPLANATION.components).map(([key, description]) => (
-              <div key={key} className="text-center">
-                <div className={`w-12 h-12 rounded-full ${getComponentTypeColor(key)} mx-auto mb-2 flex items-center justify-center text-white font-bold`}>
-                  {key}
-                </div>
-                <p className="text-sm font-medium">{key}</p>
-                <p className="text-xs text-muted-foreground">{description}</p>
-              </div>
-            ))}
-          </div>
 
-          {/* Formula Weight Controls */}
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-            <div>
-              <Label>RCS Weight</Label>
-              <div className="flex items-center space-x-2">
-                <Slider
-                  value={[state.formulaWeights.rcsWeight]}
-                  onValueChange={([value]) => updateFormulaWeights({ rcsWeight: value })}
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  className="flex-1"
-                />
-                <span className="w-12 text-sm">{state.formulaWeights.rcsWeight.toFixed(2)}</span>
-              </div>
-            </div>
-
-            <div>
-              <Label>BasicScore Weight</Label>
-              <div className="flex items-center space-x-2">
-                <Slider
-                  value={[state.formulaWeights.basicScoreWeight]}
-                  onValueChange={([value]) => updateFormulaWeights({ basicScoreWeight: value })}
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  className="flex-1"
-                />
-                <span className="w-12 text-sm">{state.formulaWeights.basicScoreWeight.toFixed(2)}</span>
-              </div>
-            </div>
-
-            <div>
-              <Label>ICF Multiplier</Label>
-              <div className="flex items-center space-x-2">
-                <Slider
-                  value={[state.formulaWeights.icfMultiplier]}
-                  onValueChange={([value]) => updateFormulaWeights({ icfMultiplier: value })}
-                  min={0.5}
-                  max={2}
-                  step={0.1}
-                  className="flex-1"
-                />
-                <span className="w-12 text-sm">{state.formulaWeights.icfMultiplier.toFixed(1)}</span>
-              </div>
-            </div>
-
-            <div>
-              <Label>SC Additive</Label>
-              <div className="flex items-center space-x-2">
-                <Slider
-                  value={[state.formulaWeights.scAdditive]}
-                  onValueChange={([value]) => updateFormulaWeights({ scAdditive: value })}
-                  min={-0.5}
-                  max={0.5}
-                  step={0.05}
-                  className="flex-1"
-                />
-                <span className="w-12 text-sm">{state.formulaWeights.scAdditive.toFixed(2)}</span>
-              </div>
-            </div>
-
-            <div>
-              <Label>OSM Multiplier</Label>
-              <div className="flex items-center space-x-2">
-                <Slider
-                  value={[state.formulaWeights.osmMultiplier]}
-                  onValueChange={([value]) => updateFormulaWeights({ osmMultiplier: value })}
-                  min={0.5}
-                  max={2}
-                  step={0.1}
-                  className="flex-1"
-                />
-                <span className="w-12 text-sm">{state.formulaWeights.osmMultiplier.toFixed(1)}</span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Role-Based Configuration */}
@@ -385,6 +296,29 @@ export function RoleBasedWeightingSystem() {
                           <div className="w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold text-xs">RCS</div>
                           Role-Contextual Score
                         </h4>
+                        <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded flex items-center gap-4">
+                          <div>
+                            <strong>Formula Weight:</strong> {state.formulaWeights.rcsWeight.toFixed(2)}
+                          </div>
+                          <Slider
+                            value={[state.formulaWeights.rcsWeight]}
+                            onValueChange={([value]) => {
+                              // Auto-balance: adjust BasicScore weight to maintain sum = 1.0
+                              const newBasicWeight = Math.max(0, Math.min(1, 1 - value));
+                              updateFormulaWeights({ 
+                                rcsWeight: value,
+                                basicScoreWeight: newBasicWeight
+                              });
+                            }}
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            className="w-24"
+                          />
+                          <span className="text-amber-200 text-xs">
+                            (Auto-balanced with BasicScore: {(1 - state.formulaWeights.rcsWeight).toFixed(2)})
+                          </span>
+                        </div>
                         {Object.values(state.componentWeights)
                           .filter(comp => comp.role === role && comp.component === 'RCS')
                           .map(component => (
@@ -396,14 +330,37 @@ export function RoleBasedWeightingSystem() {
                           ))}
                       </div>
 
-                      {/* BasicScore Components */}
+                      {/* BasicScore Components - Apply to ALL roles */}
                       <div>
                         <h4 className="font-medium text-green-300 mb-4 flex items-center gap-2">
                           <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white font-bold text-xs">BS</div>
                           Basic Score (Fundamentals)
                         </h4>
+                        <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded flex items-center gap-4">
+                          <div>
+                            <strong>Formula Weight:</strong> {state.formulaWeights.basicScoreWeight.toFixed(2)}
+                          </div>
+                          <Slider
+                            value={[state.formulaWeights.basicScoreWeight]}
+                            onValueChange={([value]) => {
+                              // Auto-balance: adjust RCS weight to maintain sum = 1.0
+                              const newRcsWeight = Math.max(0, Math.min(1, 1 - value));
+                              updateFormulaWeights({ 
+                                basicScoreWeight: value,
+                                rcsWeight: newRcsWeight
+                              });
+                            }}
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            className="w-24"
+                          />
+                          <span className="text-amber-200 text-xs">
+                            (Auto-balanced with RCS: {(1 - state.formulaWeights.basicScoreWeight).toFixed(2)})
+                          </span>
+                        </div>
                         {Object.values(state.componentWeights)
-                          .filter(comp => comp.role === role && comp.component === 'BasicScore')
+                          .filter(comp => comp.component === 'BasicScore')
                           .map(component => (
                             <ComponentEditor 
                               key={component.id} 
@@ -413,14 +370,25 @@ export function RoleBasedWeightingSystem() {
                           ))}
                       </div>
 
-                      {/* ICF Components */}
+                      {/* ICF Components - Apply to ALL roles */}
                       <div>
                         <h4 className="font-medium text-purple-300 mb-4 flex items-center gap-2">
                           <div className="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white font-bold text-xs">ICF</div>
                           Impact Context Factor
                         </h4>
+                        <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded">
+                          <strong>Formula Multiplier:</strong> {state.formulaWeights.icfMultiplier.toFixed(1)} | 
+                          <Slider
+                            value={[state.formulaWeights.icfMultiplier]}
+                            onValueChange={([value]) => updateFormulaWeights({ icfMultiplier: value })}
+                            min={0.5}
+                            max={2.0}
+                            step={0.1}
+                            className="inline-block w-20 mx-2"
+                          />
+                        </div>
                         {Object.values(state.componentWeights)
-                          .filter(comp => comp.role === role && comp.component === 'ICF')
+                          .filter(comp => comp.component === 'ICF')
                           .map(component => (
                             <ComponentEditor 
                               key={component.id} 
@@ -430,14 +398,25 @@ export function RoleBasedWeightingSystem() {
                           ))}
                       </div>
 
-                      {/* SC Components */}
+                      {/* SC Components - Apply to ALL roles */}
                       <div>
                         <h4 className="font-medium text-orange-300 mb-4 flex items-center gap-2">
                           <div className="w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center text-white font-bold text-xs">SC</div>
                           Situational Context
                         </h4>
+                        <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded">
+                          <strong>Formula Additive:</strong> {state.formulaWeights.scAdditive.toFixed(2)} | 
+                          <Slider
+                            value={[state.formulaWeights.scAdditive]}
+                            onValueChange={([value]) => updateFormulaWeights({ scAdditive: value })}
+                            min={-0.5}
+                            max={0.5}
+                            step={0.05}
+                            className="inline-block w-20 mx-2"
+                          />
+                        </div>
                         {Object.values(state.componentWeights)
-                          .filter(comp => comp.role === role && comp.component === 'SC')
+                          .filter(comp => comp.component === 'SC')
                           .map(component => (
                             <ComponentEditor 
                               key={component.id} 
@@ -447,14 +426,25 @@ export function RoleBasedWeightingSystem() {
                           ))}
                       </div>
 
-                      {/* OSM Components */}
+                      {/* OSM Components - Apply to ALL roles */}
                       <div>
                         <h4 className="font-medium text-red-300 mb-4 flex items-center gap-2">
                           <div className="w-6 h-6 rounded-full bg-red-500 flex items-center justify-center text-white font-bold text-xs">OSM</div>
                           Opponent Strength Modifier
                         </h4>
+                        <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded">
+                          <strong>Formula Multiplier:</strong> {state.formulaWeights.osmMultiplier.toFixed(1)} | 
+                          <Slider
+                            value={[state.formulaWeights.osmMultiplier]}
+                            onValueChange={([value]) => updateFormulaWeights({ osmMultiplier: value })}
+                            min={0.5}
+                            max={2.0}
+                            step={0.1}
+                            className="inline-block w-20 mx-2"
+                          />
+                        </div>
                         {Object.values(state.componentWeights)
-                          .filter(comp => comp.role === role && comp.component === 'OSM')
+                          .filter(comp => comp.component === 'OSM')
                           .map(component => (
                             <ComponentEditor 
                               key={component.id} 
