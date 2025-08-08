@@ -57,6 +57,7 @@ export default function PlayersPage() {
     // Disable stale data - always fetch fresh when weights change
     staleTime: 0,
     gcTime: 0, // Previously cacheTime in v4
+    refetchOnWindowFocus: false // Prevent unnecessary refetches
   });
 
   // Generate teams data from players

@@ -13,11 +13,21 @@ export interface PIVComponent {
 }
 
 export interface PIVFormulaWeights {
-  rcsWeight: number;        // RCS contribution (0.5 default)
-  basicScoreWeight: number; // BasicScore contribution (0.5 default) 
+  rcsWeight: number;        // RCS contribution (0.5 default) - DEPRECATED: Use roleSpecificWeights
+  basicScoreWeight: number; // BasicScore contribution (0.5 default) - DEPRECATED: Use roleSpecificWeights  
   icfMultiplier: number;    // Impact Context Factor multiplier (1.0 default)
   scAdditive: number;       // Situational Context additive (0.0 default)
   osmMultiplier: number;    // Opponent Strength Modifier (1.0 default)
+  
+  // NEW: Role-specific RCS vs BasicScore weighting
+  roleSpecificWeights?: {
+    AWP: { rcsWeight: number; basicScoreWeight: number };
+    Spacetaker: { rcsWeight: number; basicScoreWeight: number };
+    Lurker: { rcsWeight: number; basicScoreWeight: number };
+    Support: { rcsWeight: number; basicScoreWeight: number };
+    Anchor: { rcsWeight: number; basicScoreWeight: number };
+    IGL: { rcsWeight: number; basicScoreWeight: number };
+  };
 }
 
 export interface PIVPresetConfig {

@@ -18,11 +18,20 @@ const STORAGE_KEY = 'piv-weighting-system';
 const createInitialState = (): WeightingSystemState => {
   return {
     formulaWeights: {
-      rcsWeight: 0.5,
-      basicScoreWeight: 0.5, 
+      rcsWeight: 0.5, // Legacy - use roleSpecificWeights instead
+      basicScoreWeight: 0.5, // Legacy - use roleSpecificWeights instead
       icfMultiplier: 1.0,
       scAdditive: 0.0,
-      osmMultiplier: 1.0
+      osmMultiplier: 1.0,
+      // Role-specific RCS vs BasicScore weighting
+      roleSpecificWeights: {
+        AWP: { rcsWeight: 0.6, basicScoreWeight: 0.4 },
+        Spacetaker: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
+        Lurker: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
+        Support: { rcsWeight: 0.3, basicScoreWeight: 0.7 },
+        Anchor: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
+        IGL: { rcsWeight: 0.2, basicScoreWeight: 0.8 }
+      }
     },
     componentWeights: ENHANCED_PIV_COMPONENTS.reduce((acc, comp) => {
       acc[comp.id] = comp;

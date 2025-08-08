@@ -11,6 +11,7 @@ import { Target, Crosshair, Eye, Shield, Wrench, User, Calculator } from 'lucide
 import { usePIVWeightings } from '@/hooks/usePIVWeightings';
 import { PIV_FORMULA_EXPLANATION } from '@shared/pivWeightingCalculations';
 import { PIVComponent } from '@shared/pivWeightingTypes';
+import { RoleSpecificWeightingSystem } from './RoleSpecificWeightingSystem';
 
 const roleIcons = {
   AWP: Crosshair,
@@ -256,6 +257,9 @@ export function RoleBasedWeightingSystem() {
       </Card>
 
 
+
+      {/* Role-Specific RCS vs BasicScore Weighting */}
+      <RoleSpecificWeightingSystem />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Role-Based Configuration */}

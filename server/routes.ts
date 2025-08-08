@@ -697,75 +697,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json([]);
       }
       
-      // Select 5 random players from our dataset if none specified
+      // Use authentic player data instead of storage
+      const rawPlayers = await loadNewPlayerStats();
+      const roleMap = await loadPlayerRoles();
+      
+      // Select specific players or sample if none specified
       let selectedPlayers;
       if (playerNames?.length > 0) {
-        selectedPlayers = players.filter((p: any) => 
-          p.name && playerNames.some((name: string) => 
-            p.name.toLowerCase().includes(name.toLowerCase())
+        selectedPlayers = rawPlayers.filter(p => 
+          playerNames.some(name => 
+            p.userName.toLowerCase().includes(name.toLowerCase())
           )
         ).slice(0, 5);
+        console.log(`🎯 Selected ${selectedPlayers.length} specific players:`, selectedPlayers.map(p => p.userName));
       } else {
-        // Get 5 random players from the dataset
-        const shuffled = [...players].sort(() => 0.5 - Math.random());
-        selectedPlayers = shuffled.slice(0, 5);
+        // Select high-profile players for preview
+        const sampleNames = ['ZywOo', 'torzsi', 'donk', 's1mple', 'sh1ro', 'FalleN'];
+        selectedPlayers = rawPlayers.filter(p => sampleNames.includes(p.userName)).slice(0, 3);
+        console.log(`🎯 Selected ${selectedPlayers.length} sample players:`, selectedPlayers.map(p => p.userName));
       }
       
       console.log(`🎯 Selected ${selectedPlayers.length} players for preview:`, 
-        selectedPlayers.map((p: any) => p.name).join(', '));
+        selectedPlayers.map(p => p.userName).join(', '));
       
-      // Generate actual PIV calculations using live calculator
+      // Calculate PIV for each selected player using authentic data
       const previews = await Promise.all(
-        selectedPlayers.map(async (player: any) => {
+        selectedPlayers.map(async (player) => {
           try {
-            // Calculate live PIV using the actual live PIV calculator
-            const livePIV = await livePIVCalculator.calculatePlayerPIV(player.id || player.steamId);
+            const roleInfo = roleMap.get(player.userName) || { tRole: 'Support', ctRole: 'Anchor', igl: false };
             
-            const baseRCS = livePIV?.rcs || 0.5;
-            const baseBasic = livePIV?.basicScore || 0.5;
+            // Convert component weights to the expected format
+            const componentWeightsMap = componentWeights ? 
+              componentWeights.reduce((acc: any, comp: any) => {
+                acc[comp.id] = comp;
+                return acc;
+              }, {}) : undefined;
             
-            // Apply formula weights to simulate preview
-            const rcsComponent = baseRCS * (formulaWeights?.rcsWeight || 0.5);
-            const basicComponent = baseBasic * (formulaWeights?.basicScoreWeight || 0.5);
-            const icfMultiplier = formulaWeights?.icfMultiplier || 1.0;
-            const scAdditive = formulaWeights?.scAdditive || 0.0;
-            const osmMultiplier = formulaWeights?.osmMultiplier || 1.0;
-            
-            const finalPIV = ((rcsComponent + basicComponent) * icfMultiplier + scAdditive) * osmMultiplier;
+            // Calculate live PIV with custom weightings
+            const livePIV = await livePIVCalculator.calculatePlayerPIV(
+              player.steamId,
+              {
+                rcsWeight: formulaWeights?.rcsWeight || 0.5,
+                basicScoreWeight: formulaWeights?.basicScoreWeight || 0.5,
+                icfMultiplier: formulaWeights?.icfMultiplier || 1.0,
+                scAdditive: formulaWeights?.scAdditive || 0.0,
+                osmMultiplier: formulaWeights?.osmMultiplier || 1.0,
+                roleSpecificWeights: formulaWeights?.roleSpecificWeights
+              },
+              componentWeightsMap
+            );
             
             return {
-              playerId: player.id || player.steamId,
-              playerName: player.name,
-              finalPIV: Math.max(0, finalPIV), // Ensure non-negative
+              playerId: player.steamId,
+              playerName: player.userName,
+              team: player.teamName,
+              role: roleInfo.tRole,
+              finalPIV: livePIV?.finalPIV || 0.5,
               components: {
                 rcs: {
-                  value: rcsComponent,
-                  breakdown: livePIV?.rcsBreakdown || {}
+                  value: livePIV?.rcs || 0.5,
+                  breakdown: {}
                 },
                 basicScore: {
-                  value: basicComponent,
-                  breakdown: livePIV?.basicBreakdown || {}
+                  value: livePIV?.basicScore || 0.5,
+                  breakdown: {}
                 },
                 icf: {
-                  value: icfMultiplier,
+                  value: livePIV?.icf || 1.0,
                   breakdown: {}
                 },
                 sc: {
-                  value: scAdditive,
+                  value: livePIV?.sc || 0.0,
                   breakdown: {}
                 },
                 osm: {
-                  value: osmMultiplier,
+                  value: livePIV?.osm || 1.0,
                   breakdown: {}
                 }
               },
-              formula: `((${rcsComponent.toFixed(3)} + ${basicComponent.toFixed(3)}) × ${icfMultiplier} + ${scAdditive}) × ${osmMultiplier} = ${finalPIV.toFixed(3)}`
+              formula: `RCS(${(livePIV?.rcs || 0.5).toFixed(3)}) + Basic(${(livePIV?.basicScore || 0.5).toFixed(3)}) = ${(livePIV?.finalPIV || 0.5).toFixed(3)}`
             };
           } catch (error) {
-            console.error(`Error calculating PIV for ${player.name}:`, error);
+            console.error(`Error calculating PIV for ${player.userName}:`, error);
             return {
-              playerId: player.id || player.steamId,
-              playerName: player.name,
+              playerId: player.steamId,
+              playerName: player.userName,
+              team: player.teamName,
+              role: 'Support',
               finalPIV: 0.5,
               components: {
                 rcs: { value: 0.25, breakdown: {} },

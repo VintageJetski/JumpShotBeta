@@ -72,7 +72,7 @@ export class LivePIVCalculator {
   
   // Default weightings (fallback when no custom weights provided)
   private defaultFormulaWeights: PIVFormulaWeights = {
-    rcsWeight: 0.5,
+    rcsWeight: 0.5, // Legacy - will use roleSpecificWeights when available
     basicScoreWeight: 0.5,
     icfMultiplier: 1.0,
     scAdditive: 0.0,
@@ -456,8 +456,21 @@ export class LivePIVCalculator {
       // Calculate BasicScore (fundamental metrics)
       const basicScore = this.calculateBasicScore(player, componentWeights);
 
+      // Get role-specific weights if available, otherwise use global weights
+      let rcsWeight = weights.rcsWeight;
+      let basicScoreWeight = weights.basicScoreWeight;
+      
+      if (weights.roleSpecificWeights && roleAssignment?.tRole) {
+        const roleWeights = weights.roleSpecificWeights[roleAssignment.tRole as keyof typeof weights.roleSpecificWeights];
+        if (roleWeights) {
+          rcsWeight = roleWeights.rcsWeight;
+          basicScoreWeight = roleWeights.basicScoreWeight;
+          console.log(`🎯 Using role-specific weights for ${roleAssignment.tRole}: RCS=${rcsWeight}, Basic=${basicScoreWeight}`);
+        }
+      }
+
       // Apply PIV Formula: PIV = ((RCS × rcsWeight + BasicScore × basicScoreWeight) × ICF + SC) × OSM
-      const coreScore = (avgRCS * weights.rcsWeight + basicScore * weights.basicScoreWeight);
+      const coreScore = (avgRCS * rcsWeight + basicScore * basicScoreWeight);
       const icfAdjusted = coreScore * weights.icfMultiplier;
       const scAdjusted = icfAdjusted + weights.scAdditive;
       
@@ -465,14 +478,14 @@ export class LivePIVCalculator {
       const osm = await this.calculateOSM(steamId);
       const finalPIV = Math.max(0, scAdjusted * weights.osmMultiplier * osm);
 
-      console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [Weights: R=${weights.rcsWeight} B=${weights.basicScoreWeight} ICF=${weights.icfMultiplier} SC=${weights.scAdditive} OSM=${weights.osmMultiplier}]`);
+      console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [Weights: R=${rcsWeight} B=${basicScoreWeight} ICF=${weights.icfMultiplier} SC=${weights.scAdditive} OSM=${weights.osmMultiplier}]`);
 
       return {
         overall: finalPIV * 100, // Legacy compatibility
         finalPIV,
-        tSide: (tRCS * weights.rcsWeight + basicScore * weights.basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
-        ctSide: (ctRCS * weights.rcsWeight + basicScore * weights.basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
-        tSidePIV: (tRCS * weights.rcsWeight + basicScore * weights.basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        tSide: (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        ctSide: (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        tSidePIV: (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
         ctSidePIV: (ctRCS * weights.rcsWeight + basicScore * weights.basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
         role: roleAssignment.tRole, // Primary role
         osm,
