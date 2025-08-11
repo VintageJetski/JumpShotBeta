@@ -585,10 +585,195 @@ export class LivePIVCalculator {
       return Math.max(0, Math.min(2, roleScore)); // Clamp 0-2
     }
 
-    // Return default score when no PIV Weightings configured
-    console.log(`⚠️ No PIV component weights found for ${role} ${side}-side - using default`);
-    return 0.5;
+    // Fallback: Use authentic PIV Framework RCS calculations when no component weights configured
+    console.log(`⚠️ No PIV component weights found for ${role} ${side}-side - using PIV Framework fallback`);
+    return this.calculatePIVFrameworkRCS(player, role, side);
 
+  }
+
+  /**
+   * Calculate PIV Framework RCS using authentic formulas
+   */
+  private calculatePIVFrameworkRCS(player: AuthenticPlayerData, role: string, side: 't' | 'ct'): number {
+    try {
+      if (role === 'IGL') {
+        return this.calculateIGLRCS(player, side);
+      } else if (role === 'AWP') {
+        return this.calculateAWPRCS(player, side);
+      } else if (role === 'Spacetaker') {
+        return this.calculateSpacetakerRCS(player, side);
+      } else if (role === 'Lurker') {
+        return this.calculateLurkerRCS(player, side);
+      } else if (role === 'Support') {
+        return this.calculateSupportRCS(player, side);
+      } else if (role === 'Anchor') {
+        return this.calculateAnchorRCS(player, side);
+      } else if (role === 'Rotator') {
+        return this.calculateRotatorRCS(player, side);
+      }
+      
+      return 0.5; // Final fallback
+    } catch (error) {
+      console.warn(`Error calculating PIV Framework RCS for ${role} ${side}-side:`, error);
+      return 0.5;
+    }
+  }
+
+  /**
+   * IGL RCS: Side-specific calculations per PIV Framework
+   */
+  private calculateIGLRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    const adr = side === 't' ? player.adr_t_side : player.adr_ct_side;
+    const kast = side === 't' ? player.kast_t_side : player.kast_ct_side;
+    
+    // IGL PIV Framework: ADR/70 30%, KAST 25%, Trade Ratio 25%, Economic Impact 20%
+    const adrScore = (adr / 70) * 0.30;
+    const kastScore = kast * 0.25;
+    const tradeRatio = (player.trade_kills || 0) / Math.max(player.trade_deaths || 1, 1);
+    const tradeScore = Math.min(tradeRatio, 2) * 0.25;
+    const economicScore = ((player.pistol_kills || 0) / Math.max(player.kills || 1, 1)) * 0.20;
+    
+    return Math.max(0, Math.min(2, adrScore + kastScore + tradeScore + economicScore));
+  }
+
+  /**
+   * AWP RCS: Side-specific calculations per PIV Framework
+   */
+  private calculateAWPRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    const adr = side === 't' ? player.adr_t_side : player.adr_ct_side;
+    const firstKills = side === 't' ? player.t_first_kills : player.ct_first_kills;
+    const firstDeaths = side === 't' ? player.t_first_deaths : player.ct_first_deaths;
+    
+    if (side === 't') {
+      // T-Side AWP: ADR/85 30%, Opening Pick 25%, Multi-kill 20%, Trade 15%, Economic 10%
+      const adrScore = (adr / 85) * 0.30;
+      const openingRate = firstKills / Math.max(firstKills + firstDeaths, 1);
+      const openingScore = openingRate * 0.25;
+      const multiKillScore = this.calculateMultiKillScore(player, 'AWP') * 0.20;
+      const tradeScore = ((player.trade_kills || 0) / Math.max(player.kills || 1, 1)) * 0.15;
+      const economicScore = ((player.pistol_kills || 0) / Math.max(player.kills || 1, 1)) * 0.10;
+      
+      return Math.max(0, Math.min(2, adrScore + openingScore + multiKillScore + tradeScore + economicScore));
+    } else {
+      // CT-Side AWP: ADR/75 30%, Entry Denial 25%, Multi-kill Defense 20%, Anti-Trade 15%, KAST 10%
+      const adrScore = (adr / 75) * 0.30;
+      const entryDenialRate = firstKills / Math.max(firstKills + firstDeaths, 1);
+      const entryDenialScore = entryDenialRate * 0.25;
+      const multiKillScore = this.calculateMultiKillScore(player, 'AWP') * 0.20;
+      const antiTradeScore = (1 - ((player.trade_deaths || 0) / Math.max(player.deaths || 1, 1))) * 0.15;
+      const kastScore = player.kast_ct_side * 0.10;
+      
+      return Math.max(0, Math.min(2, adrScore + entryDenialScore + multiKillScore + antiTradeScore + kastScore));
+    }
+  }
+
+  /**
+   * Support/Spacetaker/Lurker/Anchor/Rotator RCS calculations (implement remaining roles)
+   */
+  private calculateSpacetakerRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    // Spacetaker only exists on T-side
+    if (side === 'ct') return 0.5;
+    
+    const adr = player.adr_t_side;
+    const firstKills = player.t_first_kills;
+    const firstDeaths = player.t_first_deaths;
+    
+    // Spacetaker T-Side: ADR/80 35%, Entry Success 30%, Multi-kill 20%, KAST 15%
+    const adrScore = (adr / 80) * 0.35;
+    const entryRate = firstKills / Math.max(firstKills + firstDeaths, 1);
+    const entryScore = entryRate * 0.30;
+    const multiKillScore = this.calculateMultiKillScore(player, 'Spacetaker') * 0.20;
+    const kastScore = player.kast_t_side * 0.15;
+    
+    return Math.max(0, Math.min(2, adrScore + entryScore + multiKillScore + kastScore));
+  }
+
+  private calculateLurkerRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    // Lurker only exists on T-side
+    if (side === 'ct') return 0.5;
+    
+    const adr = player.adr_t_side;
+    
+    // Lurker T-Side: ADR/75 30%, Multi-kill Rate 35%, Trade Efficiency 20%, Economic Impact 15%
+    const adrScore = (adr / 75) * 0.30;
+    const multiKillScore = this.calculateMultiKillScore(player, 'Lurker') * 0.35;
+    const tradeScore = ((player.trade_kills || 0) / Math.max(player.kills || 1, 1)) * 0.20;
+    const economicScore = ((player.pistol_kills || 0) / Math.max(player.kills || 1, 1)) * 0.15;
+    
+    return Math.max(0, Math.min(2, adrScore + multiKillScore + tradeScore + economicScore));
+  }
+
+  private calculateSupportRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    // Support only exists on T-side
+    if (side === 'ct') return 0.5;
+    
+    // Support T-Side: Utility Damage/1800 35%, Flash Assist Efficiency 25%, Trade Support 20%, KAST 15%, Economic 5%
+    const utilScore = ((player.total_util_dmg || 0) / 1800) * 0.35;
+    const flashScore = ((player.assisted_flashes || 0) / Math.max(player.total_util_dmg || 1, 1)) * 0.25;
+    const tradeScore = ((player.trade_kills || 0) / Math.max(player.kills || 1, 1)) * 0.20;
+    const kastScore = player.kast_t_side * 0.15;
+    const economicScore = ((player.pistol_kills || 0) / Math.max(player.kills || 1, 1)) * 0.05;
+    
+    return Math.max(0, Math.min(2, utilScore + flashScore + tradeScore + kastScore + economicScore));
+  }
+
+  private calculateAnchorRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    // Anchor only exists on CT-side
+    if (side === 't') return 0.5;
+    
+    const adr = player.adr_ct_side;
+    
+    // Anchor CT-Side: ADR/75 30%, Site Hold Success 25%, Utility Damage/1500 20%, Multi-kill Defense 15%, KAST 10%
+    const adrScore = (adr / 75) * 0.30;
+    const siteHoldScore = (1 - ((player.ct_first_deaths || 0) / Math.max(player.deaths || 1, 1))) * 0.25;
+    const utilScore = ((player.total_util_dmg || 0) / 1500) * 0.20;
+    const multiKillScore = this.calculateMultiKillScore(player, 'Anchor') * 0.15;
+    const kastScore = player.kast_ct_side * 0.10;
+    
+    return Math.max(0, Math.min(2, adrScore + siteHoldScore + utilScore + multiKillScore + kastScore));
+  }
+
+  private calculateRotatorRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    // Rotator only exists on CT-side
+    if (side === 't') return 0.5;
+    
+    const adr = player.adr_ct_side;
+    
+    // Rotator CT-Side: ADR/75 30%, Entry Denial 25%, KAST 20%, Trade Efficiency 15%, Utility/1200 10%
+    const adrScore = (adr / 75) * 0.30;
+    const entryDenialRate = (player.ct_first_kills || 0) / Math.max((player.ct_first_kills || 0) + (player.ct_first_deaths || 0), 1);
+    const entryDenialScore = entryDenialRate * 0.25;
+    const kastScore = player.kast_ct_side * 0.20;
+    const tradeScore = ((player.trade_kills || 0) / Math.max(player.kills || 1, 1)) * 0.15;
+    const utilScore = ((player.total_util_dmg || 0) / 1200) * 0.10;
+    
+    return Math.max(0, Math.min(2, adrScore + entryDenialScore + kastScore + tradeScore + utilScore));
+  }
+
+  /**
+   * Calculate multi-kill score with role-specific multipliers
+   */
+  private calculateMultiKillScore(player: AuthenticPlayerData, role: string): number {
+    const twoK = player["2k"] || 0;
+    const threeK = player["3k"] || 0;
+    const fourK = player["4k"] || 0;
+    const fiveK = player["5k"] || 0;
+    
+    // Role-specific multipliers per PIV Framework
+    let multipliers = { '2k': 1.6, '3k': 2.0, '4k': 2.4, '5k': 2.8 }; // Default (Spacetaker)
+    
+    if (role === 'Lurker') {
+      multipliers = { '2k': 1.8, '3k': 2.2, '4k': 2.6, '5k': 3.0 };
+    } else if (role === 'AWP') {
+      multipliers = { '2k': 1.4, '3k': 1.8, '4k': 2.2, '5k': 2.6 };
+    } else if (role === 'Anchor') {
+      multipliers = { '2k': 1.5, '3k': 1.9, '4k': 2.3, '5k': 2.7 };
+    }
+    
+    const totalRounds = (player.t_rounds_won || 0) + (player.ct_rounds_won || 0);
+    const multiKillRate = (twoK * multipliers['2k'] + threeK * multipliers['3k'] + fourK * multipliers['4k'] + fiveK * multipliers['5k']) / Math.max(totalRounds, 1);
+    
+    return Math.min(multiKillRate, 1.0); // Cap at 1.0 for RCS component
   }
 
   /**
