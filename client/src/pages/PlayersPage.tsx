@@ -49,6 +49,7 @@ export default function PlayersPage() {
       }
       
       console.log('🎯 Fetching players with weights:', formulaWeights || 'default');
+      console.log('🎯 Component weights being sent:', componentWeights ? Object.keys(componentWeights).length + ' components' : 'none');
       const response = await fetch(`/api/players?${params.toString()}`);
       if (!response.ok) {
         throw new Error('Failed to fetch players');

@@ -572,9 +572,8 @@ export class LivePIVCalculator {
    * Calculate Role-Contextual Score using dynamic component weights
    */
   private calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', componentWeights?: Record<string, PIVComponent>): number {
-    // PRIORITY: Use component weights if provided (this is the PIV Weightings system)
+    // ALWAYS use component weights from PIV Weightings tab as source of truth
     if (componentWeights && Object.keys(componentWeights).length > 0) {
-      console.log(`🎯 Using dynamic components for ${role} ${side}-side RCS`);
       const roleComponents = Object.values(componentWeights).filter(comp => 
         comp.role === role && comp.component === 'RCS'
       );
@@ -586,35 +585,10 @@ export class LivePIVCalculator {
       return Math.max(0, Math.min(2, roleScore)); // Clamp 0-2
     }
 
-    // FALLBACK: Use hardcoded formulas only when no component weights provided
-    console.log(`🎯 Using fallback hardcoded formulas for ${role} ${side}-side RCS`);
-    if (role === 'IGL') {
-      return this.calculateIGLPIV(player, side) / 100;
-    } else if (role === 'AWP') {
-      return this.calculateAWPPIV(player, side) / 100;
-    } 
-    
-    // T-Side only roles
-    else if (side === 't') {
-      if (role === 'Spacetaker') {
-        return this.calculateSpacetakerPIV(player) / 100;
-      } else if (role === 'Lurker') {
-        return this.calculateLurkerPIV(player) / 100;
-      } else if (role === 'Support') {
-        return this.calculateSupportPIV(player) / 100;
-      }
-    } 
-    
-    // CT-Side only roles
-    else if (side === 'ct') {
-      if (role === 'Anchor') {
-        return this.calculateAnchorPIV(player) / 100;
-      } else if (role === 'Rotator') {
-        return this.calculateRotatorPIV(player) / 100;
-      }
-    }
-    
-    return 0.5; // Default fallback for invalid role/side combinations
+    // Return default score when no PIV Weightings configured
+    console.log(`⚠️ No PIV component weights found for ${role} ${side}-side - using default`);
+    return 0.5;
+
   }
 
   /**
