@@ -28,38 +28,44 @@ export default function PlayersPage() {
   const { formulaWeights, componentWeights } = state;
   
   // Use main /api/players endpoint with dynamic PIV weightings
-  const { data: players, isLoading } = useQuery<PlayerWithPIV[]>({
-    queryKey: ["/api/players", { 
-      roleFilter, 
-      weights: JSON.stringify(formulaWeights), 
-      components: JSON.stringify(componentWeights)
-    }],
+  const { data: players, isLoading, error } = useQuery<PlayerWithPIV[]>({
+    queryKey: ["/api/players", { roleFilter, formulaWeights, componentWeights }],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      if (roleFilter !== "All Roles") {
-        params.append("role", roleFilter);
+      console.log('🚀 Starting API fetch...');
+      try {
+        const params = new URLSearchParams();
+        if (roleFilter !== "All Roles") {
+          params.append("role", roleFilter);
+        }
+        if (formulaWeights) {
+          params.append("weights", JSON.stringify(formulaWeights));
+        }
+        if (componentWeights) {
+          params.append("components", JSON.stringify(componentWeights));
+        }
+        
+        const url = `/api/players?${params.toString()}`;
+        console.log('📍 Fetching URL:', url);
+        
+        const response = await fetch(url);
+        console.log('📞 Response status:', response.status, response.ok);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        console.log('📦 Received data:', Array.isArray(data) ? `${data.length} players` : typeof data);
+        return data;
+      } catch (err) {
+        console.error('❌ API fetch error:', err);
+        throw err;
       }
-      
-      // Send current PIV weightings to backend
-      if (formulaWeights) {
-        params.append("weights", JSON.stringify(formulaWeights));
-      }
-      if (componentWeights) {
-        params.append("components", JSON.stringify(componentWeights));
-      }
-      
-      console.log('🎯 Fetching players with weights:', formulaWeights || 'default');
-      console.log('🎯 Component weights being sent:', componentWeights ? Object.keys(componentWeights).length + ' components' : 'none');
-      const response = await fetch(`/api/players?${params.toString()}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch players');
-      }
-      return response.json();
     },
-    // Disable stale data - always fetch fresh when weights change
     staleTime: 0,
-    gcTime: 0, // Previously cacheTime in v4
-    refetchOnWindowFocus: false // Prevent unnecessary refetches
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    retry: 1
   });
 
   // Generate teams data from players
@@ -91,11 +97,25 @@ export default function PlayersPage() {
     );
   };
   
+  // Debug players data whenever it changes
+  useEffect(() => {
+    console.log('📊 Players data update:', { 
+      playersCount: players?.length || 0, 
+      isLoading, 
+      hasError: !!error,
+      samplePlayer: players?.[0]?.name || 'none'
+    });
+  }, [players, isLoading, error]);
+
   // Apply search and role filters with memoization to prevent infinite renders
   const filteredPlayers = useMemo(() => {
-    if (!players || players.length === 0) return [];
+    console.log('🔍 Filtering players:', { playersCount: players?.length, searchQuery, roleFilter });
+    if (!players || players.length === 0) {
+      console.log('⚠️ No players to filter');
+      return [];
+    }
     
-    return players
+    const filtered = players
       .filter(player => {
         // Text search filter
         const matchesSearch = 
@@ -108,6 +128,9 @@ export default function PlayersPage() {
         return matchesSearch && matchesRole;
       })
       .sort((a, b) => (b.authenticPIV || b.piv) - (a.authenticPIV || a.piv));
+    
+    console.log('✅ Filtered players result:', filtered.length, 'players');
+    return filtered;
   }, [players, searchQuery, roleFilter]);
 
   // Extract top players by role with comprehensive role checking
@@ -418,7 +441,7 @@ export default function PlayersPage() {
                 <p className="mt-4 text-blue-300">Loading player data...</p>
               </div>
             </motion.div>
-          ) : filteredPlayers.length === 0 ? (
+          ) : error || filteredPlayers.length === 0 ? (
             <motion.div 
               key="error"
               className="flex items-center justify-center h-64"
@@ -429,6 +452,8 @@ export default function PlayersPage() {
             >
               <div className="text-center text-red-400">
                 <p>Error loading player data. Please try again.</p>
+                {error && <p className="mt-2 text-sm">{error.message}</p>}
+                <p className="mt-2 text-sm">Players: {players?.length || 0}, Filtered: {filteredPlayers.length}</p>
               </div>
             </motion.div>
           ) : (
