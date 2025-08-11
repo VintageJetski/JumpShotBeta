@@ -11,14 +11,21 @@ Preferred communication style: Simple, everyday language.
 - NEVER implement changes without explicit user consent - ask questions first
 - User will switch to Google Gemini if implementation happens without permission
 
-## Recent Changes (January 7, 2025)
+## Recent Changes (August 11, 2025)
+- **MAJOR PIV FORMULA CORRECTION**: Fixed fundamental algorithm structure to match PIV Framework documentation
+  - **Corrected Formula:** `T-Side PIV = T-RCS + (ICF × SC × OSM × BasicScore)`, `CT-Side PIV = CT-RCS + (ICF × SC × OSM × BasicScore)`, `Overall PIV = (T-Side + CT-Side) / 2`
+  - **Removed BaselineScore Hallucination:** Eliminated synthetic component that was never part of the specification
+  - **Implemented Correct ICF Formula:** `ICF = (ADR/100 × 0.35) + (AuthenticKAST × 0.35) + (K/D_Factor × 0.20) + (TradeEfficiency × 0.10)`
+- **FIXED ROLE-SPECIFIC CALCULATIONS**: Now uses exact formulas from PIV Framework documentation
+  - **Spacetaker (T-Side Only):** ADR Combat (35%) + Entry Frag Success (25%) + Trade Generation (20%) + Multi-kill Context (15%) + KAST Foundation (5%)
+  - **Lurker (T-Side Only):** Non-Entry Impact (30%) + KAST Foundation (25%) + Multi-kill Context (20%) + Trade Avoidance (15%) + Flash Victim Elimination (10%)
+  - **Anchor (CT-Side Only):** Utility Damage (35%) + Site Hold Success (35%) + KAST Consistency (20%) + Multi-kill Defense (10%)
+  - **Support (Both Sides):** Utility Damage (35%) + Flash Assists (25%) + Trade Support (20%) + KAST Foundation (20%)
+  - **AWP & IGL:** Maintained existing correct formulas with side-specific calculations
+- **TRUE SIDE-SPECIFIC PIV**: T-Side and CT-Side are now calculated completely separately then combined
 - **CONNECTED PIV WEIGHTING TO MAIN PLAYERS PAGE**: `/api/players` now uses live PIV calculations with current weighting settings
 - **ELIMINATED SYNTHETIC DATA**: Main players page now shows authentic calculations instead of fake/cached data
 - **LIVE WEIGHT SYSTEM**: Changes in PIV Weighting immediately affect all displayed PIV scores throughout the app
-- **REAL DATA FLOW**: Raw CSV → PostgreSQL roles → Live PIV calculator → Display (no synthetic fallbacks)
-- **DYNAMIC WEIGHTING**: Frontend now sends current PIV weights to backend via query parameters for truly live calculations
-- **AUTO-BALANCING WEIGHTS**: Adjusting weights within component groups automatically redistributes remaining weight proportionally
-- **LIVE PIV PREVIEW**: Shows real player names and PIV calculations with current weightings for immediate feedback
 
 ## Technical Requirements & Features
 - **Team Logos**: Fetch from external sources (fallback: manual upload capability)
