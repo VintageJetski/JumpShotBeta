@@ -1,7 +1,7 @@
 import { parse } from 'csv-parse/sync';
 import fs from 'fs';
 import path from 'path';
-import { PIVFormulaWeights, PIVComponentWeight } from '@shared/pivWeightingTypes';
+import { PIVFormulaWeights, PIVComponent } from '@shared/pivWeightingTypes';
 
 // Authentic player data structure from CSV
 export interface AuthenticPlayerData {
@@ -38,6 +38,8 @@ export interface AuthenticPlayerData {
   assisted_flashes: number;
   victim_blind_kills: number;
   pistol_kills: number;
+  flahes_thrown: number; // Note: CSV has typo in column name
+  flahes_thrown: number; // Note: CSV has typo in column name
   
   // Round context
   t_rounds_won: number;
@@ -405,9 +407,9 @@ export class LivePIVCalculator {
     if (!player.total_util_dmg) missingData.push('total_util_dmg');
     const utilityDamageImpact = player.total_util_dmg / 1800;
     
-    // Flash Assist Efficiency (25%): assisted_flashes / flashesThrown 
-    if (!player.flashesThrown || player.flashesThrown === 0) missingData.push('flashesThrown');
-    const flashAssistEfficiency = player.assisted_flashes / Math.max(player.flashesThrown, 1);
+    // Flash Assist Efficiency (25%): assisted_flashes / flahes_thrown
+    if (!player.flahes_thrown || player.flahes_thrown === 0) missingData.push('flahes_thrown');
+    const flashAssistEfficiency = player.assisted_flashes / Math.max(player.flahes_thrown, 1);
     
     // Trade Support Generation (20%): trade_kills / assists
     if (!player.assists) missingData.push('assists');
@@ -569,7 +571,7 @@ export class LivePIVCalculator {
   /**
    * Calculate Role-Contextual Score using dynamic component weights
    */
-  private calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', componentWeights?: Record<string, PIVComponentWeight>): number {
+  private calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', componentWeights?: Record<string, PIVComponent>): number {
     // Use component weights if provided, otherwise use role-specific calculations
     if (componentWeights) {
       const roleComponents = Object.values(componentWeights).filter(comp => 
@@ -616,7 +618,7 @@ export class LivePIVCalculator {
   /**
    * Calculate BasicScore using dynamic component weights
    */
-  private calculateBasicScore(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponentWeight>): number {
+  private calculateBasicScore(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): number {
     if (componentWeights) {
       const basicComponents = Object.values(componentWeights).filter(comp => 
         comp.component === 'BasicScore'
@@ -644,7 +646,7 @@ export class LivePIVCalculator {
   /**
    * Calculate individual component value based on component configuration
    */
-  private calculateComponentValue(player: AuthenticPlayerData, component: PIVComponentWeight, side?: 't' | 'ct'): number {
+  private calculateComponentValue(player: AuthenticPlayerData, component: PIVComponent, side?: 't' | 'ct'): number {
     const { metricName, weight, baseline, csvDataSource } = component;
     
     try {
