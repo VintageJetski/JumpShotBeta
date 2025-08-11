@@ -203,8 +203,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               componentWeights
             );
             
-            // Generate role-specific primary metric
-            let primaryMetric = { name: 'PIV', value: livePIV?.finalPIV || 0.5 };
+            // Debug: Show PIV values for verification
+            if (rawPlayer.userName === 'FalleN') {
+              console.log(`✅ FalleN PIV Values: overall=${livePIV?.overall} finalPIV=${livePIV?.finalPIV} tSide=${livePIV?.tSidePIV} ctSide=${livePIV?.ctSidePIV}`);
+            }
+            
+            // Generate role-specific primary metric - use overall PIV (0-100 range)
+            let primaryMetric = { name: 'PIV', value: livePIV?.overall || 50 };
             
             switch (roleInfo.tRole) {
               case 'Lurker':
@@ -260,15 +265,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
               isIGL: (roleInfo as any).igl || false,
               isMainAwper: (roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP'),
               
-              // LIVE PIV CALCULATIONS - Uses current weightings
-              piv: livePIV?.finalPIV || 0.5,
-              authenticPIV: (livePIV?.finalPIV || 0.5) * 100, // Scale to 0-100
-              tSidePIV: livePIV?.tSidePIV || livePIV?.finalPIV || 0.5,
-              ctSidePIV: livePIV?.ctSidePIV || livePIV?.finalPIV || 0.5,
+              // LIVE PIV CALCULATIONS - Uses current weightings (all values 0-100 range)
+              piv: livePIV?.overall || 50,  // Use OVERALL field (already scaled 0-100)
+              authenticPIV: livePIV?.overall || 50,  // Use OVERALL field  
+              tSidePIV: livePIV?.tSidePIV || 50,     // Already scaled 0-100
+              ctSidePIV: livePIV?.ctSidePIV || 50,   // Already scaled 0-100
               
-              // Legacy fields for compatibility
-              ctPIV: livePIV?.ctSidePIV || livePIV?.finalPIV || 0.5,
-              tPIV: livePIV?.tSidePIV || livePIV?.finalPIV || 0.5,
+              // Legacy fields for compatibility  
+              ctPIV: livePIV?.ctSidePIV || 50,
+              tPIV: livePIV?.tSidePIV || 50,
               
               // Include raw stats for additional display
               kills: rawPlayer.kills,

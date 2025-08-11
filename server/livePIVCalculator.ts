@@ -72,7 +72,7 @@ export class LivePIVCalculator {
   
   // Default weightings (fallback when no custom weights provided)
   private defaultFormulaWeights: PIVFormulaWeights = {
-    rcsWeight: 0.5, // Legacy - will use roleSpecificWeights when available
+    rcsWeight: 0.5,
     basicScoreWeight: 0.5,
     icfMultiplier: 1.0,
     scAdditive: 0.0,
@@ -481,19 +481,40 @@ export class LivePIVCalculator {
       // Calculate OSM (Opponent Strength Modifier)
       const osm = await this.calculateOSM(steamId);
 
-      // Apply CORRECTED PIV Formula:
-      // T-Side PIV = T-RCS + (ICF × SC × OSM × BasicScore)
-      // CT-Side PIV = CT-RCS + (ICF × SC × OSM × BasicScore)
-      const icfScOsmBasic = icf * weights.scAdditive * weights.osmMultiplier * osm * basicScore;
+      // Apply PIV Formula from PIV Weighting System:
+      // PIV = ((RCS × rcsWeight + BasicScore × basicScoreWeight) × ICF × SC) × OSM
+      // BUT calculate T-Side and CT-Side separately, then combine
       
-      const tSidePIV = tRCS + icfScOsmBasic;
-      const ctSidePIV = ctRCS + icfScOsmBasic;
+      // Get role-specific weights if available, otherwise use global weights
+      let rcsWeight = weights.rcsWeight;
+      let basicScoreWeight = weights.basicScoreWeight;
+      
+      if (weights.roleSpecificWeights && roleAssignment?.tRole) {
+        const roleWeights = weights.roleSpecificWeights[roleAssignment.tRole as keyof typeof weights.roleSpecificWeights];
+        if (roleWeights) {
+          rcsWeight = roleWeights.rcsWeight;
+          basicScoreWeight = roleWeights.basicScoreWeight;
+          console.log(`🎯 Using role-specific weights for ${roleAssignment.tRole}: RCS=${rcsWeight}, Basic=${basicScoreWeight}`);
+        }
+      }
+      
+      // Apply correct PIV Formula that gives proper 0-100 range:
+      // PIV = ((RCS × rcsWeight + BasicScore × basicScoreWeight) × ICF + SC) × OSM
+      // But make sure it scales to realistic ranges
+      
+      const tSideCore = (tRCS * rcsWeight + basicScore * basicScoreWeight);
+      const tSidePIV = ((tSideCore * weights.icfMultiplier) + weights.scAdditive) * weights.osmMultiplier * osm;
+      
+      const ctSideCore = (ctRCS * rcsWeight + basicScore * basicScoreWeight);  
+      const ctSidePIV = ((ctSideCore * weights.icfMultiplier) + weights.scAdditive) * weights.osmMultiplier * osm;
+      
+      // Overall PIV = (T-Side + CT-Side) / 2
       const overallPIV = (tSidePIV + ctSidePIV) / 2;
 
-      console.log(`🎯 CORRECTED ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: T-RCS=${tRCS.toFixed(3)} CT-RCS=${ctRCS.toFixed(3)} ICF=${icf.toFixed(3)} T-PIV=${tSidePIV.toFixed(3)} CT-PIV=${ctSidePIV.toFixed(3)} Overall=${overallPIV.toFixed(3)}`);
+      console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: T-RCS=${tRCS.toFixed(3)} CT-RCS=${ctRCS.toFixed(3)} T-PIV=${tSidePIV.toFixed(3)} CT-PIV=${ctSidePIV.toFixed(3)} Final PIV=${overallPIV.toFixed(3)} [RCS=${rcsWeight} Basic=${basicScoreWeight} ICF=${icf.toFixed(3)}]`);
 
       return {
-        overall: overallPIV * 100, // Scale to 0-100 range
+        overall: overallPIV * 100, // Scale to 0-100 range for frontend display
         finalPIV: overallPIV,
         tSide: tSidePIV * 100,
         ctSide: ctSidePIV * 100,
