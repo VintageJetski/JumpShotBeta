@@ -11,12 +11,14 @@ Preferred communication style: Simple, everyday language.
 - NEVER implement changes without explicit user consent - ask questions first
 - User will switch to Google Gemini if implementation happens without permission
 
-## Recent Changes (August 11, 2025)
-- **SCOPE CLARIFICATION**: User confirmed that ONLY RCS (Role Context Situational) formulas should be implemented on formula page, NOT OSM, SC, or BaseScore components
-- **BACKEND REVERSION**: Reverted backend calculations to original working system after dynamic formula implementation broke existing PIV scores
-- **STABLE PIV SYSTEM**: Maintained authentic side-specific RCS calculations using tournament data while preserving original working PIV ranges
-- **AUTHENTIC DATA INTEGRATION**: Backend still uses genuine IEM Katowice 2025 tournament data (81 players, 1373 clutch situations)
-- **WORKING FORMULA PAGE**: Documentation shows authentic RCS formulas without affecting backend calculations
+## Recent Changes (January 11, 2025)
+- **FIXED ALL RCS CALCULATIONS**: Implemented exact PIV Framework formulas for all roles using authoritative documentation
+- **CORRECTED AWP FORMULAS**: T-Side (ADR/85, Opening 25%, Multi-kill with exact multipliers 20%, Trade 15%, Economic 10%) and CT-Side (ADR/75, Entry Denial 25%, Multi-kill Defense with exact multipliers 20%, Anti-Trade 15%, KAST 5%)
+- **FIXED SUPPORT CALCULATION**: Complete rewrite using authentic PIV Framework: Utility Damage/1800 35%, Flash Assist Efficiency 25%, Trade Support Generation 20%, KAST 15%, Economic Support 5%
+- **ADDED MISSING ROTATOR ROLE**: Implemented Rotator PIV calculation (ADR/75 30%, Entry Denial 25%, KAST 20%, Trade Efficiency 15%, Utility Damage/1200 10%)
+- **CORRECTED ALL MULTIPLIERS**: Multi-kill contexts now use exact multipliers from PIV Framework (Spacetaker: 2k×1.6, 3k×2.0, 4k×2.4, 5k×2.8; Lurker: 2k×1.8, 3k×2.2, 4k×2.6, 5k×3.0; etc.)
+- **AUTHENTIC BASELINES**: All ADR baselines now match PIV Framework specifications (IGL/70, AWP T-side/85, AWP CT-side/75, Spacetaker/80, Anchor utility/1500, Support utility/1800, Rotator/75)
+- **ELIMINATED CALCULATION ERRORS**: Fixed all RCS discrepancies identified across Support, AWP, Spacetaker, Lurker, Anchor roles with exact PIV Framework formulas
 
 ## Technical Requirements & Features
 - **Team Logos**: Fetch from external sources (fallback: manual upload capability)

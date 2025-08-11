@@ -27,27 +27,29 @@ export default function PlayersPage() {
   const { state } = usePIVWeightings();
   const { formulaWeights, componentWeights } = state;
   
-  // Use main /api/players endpoint with dynamic PIV weightings via POST to avoid HTTP 431
+  // Use main /api/players endpoint with dynamic PIV weightings
   const { data: players, isLoading } = useQuery<PlayerWithPIV[]>({
     queryKey: ["/api/players", { 
       roleFilter, 
-      weights: formulaWeights, 
-      components: componentWeights
+      weights: JSON.stringify(formulaWeights), 
+      components: JSON.stringify(componentWeights)
     }],
     queryFn: async () => {
+      const params = new URLSearchParams();
+      if (roleFilter !== "All Roles") {
+        params.append("role", roleFilter);
+      }
+      
+      // Send current PIV weightings to backend
+      if (formulaWeights) {
+        params.append("weights", JSON.stringify(formulaWeights));
+      }
+      if (componentWeights) {
+        params.append("components", JSON.stringify(componentWeights));
+      }
+      
       console.log('🎯 Fetching players with weights:', formulaWeights || 'default');
-      
-      // Use POST to avoid "Request Header Fields Too Large" error
-      const response = await fetch('/api/players', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          roleFilter: roleFilter !== "All Roles" ? roleFilter : undefined,
-          formulaWeights: formulaWeights,
-          componentWeights: componentWeights
-        })
-      });
-      
+      const response = await fetch(`/api/players?${params.toString()}`);
       if (!response.ok) {
         throw new Error('Failed to fetch players');
       }

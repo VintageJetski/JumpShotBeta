@@ -1,7 +1,7 @@
 import { parse } from 'csv-parse/sync';
 import fs from 'fs';
 import path from 'path';
-import { PIVFormulaWeights, PIVComponent } from '@shared/pivWeightingTypes';
+import { PIVFormulaWeights, PIVComponentWeight } from '@shared/pivWeightingTypes';
 
 // Authentic player data structure from CSV
 export interface AuthenticPlayerData {
@@ -72,7 +72,7 @@ export class LivePIVCalculator {
   
   // Default weightings (fallback when no custom weights provided)
   private defaultFormulaWeights: PIVFormulaWeights = {
-    rcsWeight: 0.5,
+    rcsWeight: 0.5, // Legacy - will use roleSpecificWeights when available
     basicScoreWeight: 0.5,
     icfMultiplier: 1.0,
     scAdditive: 0.0,
@@ -177,230 +177,136 @@ export class LivePIVCalculator {
   }
 
   /**
-   * NEW DYNAMIC PIV CALCULATION - Uses authentic formulas from shared/pivWeightingCalculations.ts
-   * This replaces all hardcoded role calculations with dynamic formula system
+   * Calculate IGL PIV using exact formula from FlamezCalculationPage.tsx
+   * IGL: Strategic ADR Leadership (30%) + Trade Command Efficiency (25%) + Team Coordination (20%) + KAST Leadership (15%) + Economic Discipline (10%)
    */
-  private calculateDynamicRolePIV(
-    player: AuthenticPlayerData, 
-    role: string, 
-    side: 't' | 'ct',
-    pivComponents: PIVComponent[]
-  ): number {
-    let totalScore = 0;
+  private calculateIGLPIV(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    const missingData: string[] = [];
+    
+    // Strategic ADR Leadership (30%)
+    const adr = side === 't' ? player.adr_t_side : player.adr_ct_side;
+    if (!adr) missingData.push(`${side}_adr`);
+    const adrLeadership = adr / 75; // Role baseline for IGL ADR
+    
+    // Trade Command Efficiency (25%)
+    if (!player.trade_kills || player.trade_kills + player.trade_deaths === 0) missingData.push('trade_data');
+    const tradeEfficiency = player.trade_kills / (player.trade_kills + player.trade_deaths);
+    
+    // Team Coordination (20%) - assists + assisted_flashes per round
+    const rounds = side === 't' ? player.t_rounds_won : player.ct_rounds_won;
+    if (!rounds) missingData.push(`${side}_rounds`);
+    const teamCoordination = (player.assists + player.assisted_flashes) / rounds;
+    
+    // KAST Leadership (15%)
+    const kast = side === 't' ? player.kast_t_side : player.kast_ct_side;
+    if (!kast) missingData.push(`${side}_kast`);
+    
+    // Economic Discipline (10%)
+    const economicDiscipline = player.pistol_kills / 20; // Assume ~20 eco rounds
+    
+    if (missingData.length > 0) {
+      throw new Error(`IGL PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
+    }
+    
+    const piv = (adrLeadership * 0.30) + (tradeEfficiency * 0.25) + (teamCoordination * 0.20) + (kast * 0.15) + (economicDiscipline * 0.10);
+    
+    console.log(`IGL PIV for ${player.userName} (${side}): ADR=${adrLeadership.toFixed(3)} Trade=${tradeEfficiency.toFixed(3)} Coord=${teamCoordination.toFixed(3)} KAST=${kast.toFixed(3)} Eco=${economicDiscipline.toFixed(3)} = ${piv.toFixed(3)}`);
+    
+    return piv * 100; // Scale to 0-100 range
+  }
 
-    // Get role-specific RCS components for this side
-    const roleComponents = pivComponents.filter(comp => 
-      comp.role === role && comp.component === 'RCS'
-    );
-
-    for (const component of roleComponents) {
-      try {
-        const componentValue = this.calculateComponentValue(player, component, side);
-        const weightedValue = componentValue * component.weight;
-        totalScore += weightedValue;
-        
-        console.log(`${role} ${side.toUpperCase()}-RCS ${component.metricName}: ${componentValue.toFixed(3)} × ${component.weight} = ${weightedValue.toFixed(3)}`);
-      } catch (error) {
-        console.warn(`Failed to calculate ${component.metricName} for ${player.userName}: ${error}`);
-        // Continue with other components instead of failing completely
+  /**
+   * Calculate AWP PIV using exact formula from PIV Framework
+   * T-Side: ADR Sniper Performance (30%) + Opening Pick Success (25%) + Multi-kill Context (20%) + Trade Avoidance (15%) + Economic Efficiency (10%)
+   * CT-Side: ADR Impact Baseline (35%) + Entry Denial Rate (25%) + Multi-kill Defense (20%) + Anti-Trade Positioning (15%) + KAST Consistency (5%)
+   */
+  private calculateAWPPIV(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    const missingData: string[] = [];
+    
+    if (side === 't') {
+      // T-Side AWP Metrics from PIV Framework
+      
+      // ADR Sniper Performance (30%): adr_t_side / 85 (high baseline for AWP)
+      if (!player.adr_t_side) missingData.push('adr_t_side');
+      const adrSniperPerformance = player.adr_t_side / 85;
+      
+      // Opening Pick Success (25%): t_first_kills / (t_first_kills + t_first_deaths)
+      if (player.t_first_kills + player.t_first_deaths === 0) missingData.push('t_first_kill_data');
+      const openingPickSuccess = player.t_first_kills / (player.t_first_kills + player.t_first_deaths);
+      
+      // Multi-kill Context (20%): 2k × 1.4 + 3k × 1.8 + 4k × 2.2 + 5k × 2.6
+      const multiKillContext = (player["2k"] * 1.4 + player["3k"] * 1.8 + player["4k"] * 2.2 + player["5k"] * 2.6) / Math.max(player.kills, 1);
+      
+      // Trade Avoidance (15%): 1 - (trade_deaths / deaths)
+      if (!player.deaths) missingData.push('deaths');
+      const tradeAvoidance = 1 - (player.trade_deaths / Math.max(player.deaths, 1));
+      
+      // Economic Efficiency (10%): kast_t_side (position preservation)
+      if (!player.kast_t_side) missingData.push('kast_t_side');
+      
+      if (missingData.length > 0) {
+        throw new Error(`AWP T-Side PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
       }
-    }
-
-    return totalScore;
-  }
-
-  /**
-   * Calculate individual component value using authentic formulas
-   */
-  private calculateComponentValue(
-    player: AuthenticPlayerData, 
-    component: PIVComponent, 
-    side: 't' | 'ct'
-  ): number {
-    // Extract field mapping from component
-    const { calculationFormula, baseline } = component;
-    
-    // Parse the calculation formula and execute with authentic data
-    switch (component.id) {
-      // IGL RCS Components (from authentic documentation)
-      case 'igl-rcs-strategic-adr':
-        return (side === 't' ? player.adr_t_side : player.adr_ct_side) / 72;
       
-      case 'igl-rcs-trade-command':
-        return player.trade_kills / (player.trade_kills + player.trade_deaths);
+      const piv = (adrSniperPerformance * 0.30) + (openingPickSuccess * 0.25) + (multiKillContext * 0.20) + (tradeAvoidance * 0.15) + (player.kast_t_side * 0.10);
       
-      case 'igl-rcs-team-coordination':
-        const rounds = side === 't' ? player.t_rounds_won : player.ct_rounds_won;
-        return (player.assists + player.assisted_flashes) / rounds;
+      console.log(`AWP T-Side PIV for ${player.userName}: ADR=${adrSniperPerformance.toFixed(3)} Opening=${openingPickSuccess.toFixed(3)} Multi=${multiKillContext.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} Econ=${player.kast_t_side.toFixed(3)} = ${piv.toFixed(3)}`);
       
-      case 'igl-rcs-kast-leadership':
-        return side === 't' ? player.kast_t_side : player.kast_ct_side;
+      return piv * 100;
+    } else {
+      // CT-Side AWP Metrics from PIV Framework
       
-      case 'igl-rcs-economic-discipline':
-        return player.pistol_kills / 20; // Estimate eco rounds
-
-      // AWP RCS Components (from authentic documentation)
-      case 'awp-rcs-t-opening':
-        return player.t_first_kills / (player.t_first_kills + player.t_first_deaths);
+      // ADR Impact Baseline (35%): adr_ct_side / 75 (defensive positioning)
+      if (!player.adr_ct_side) missingData.push('adr_ct_side');
+      const adrImpactBaseline = player.adr_ct_side / 75;
       
-      case 'awp-rcs-ct-opening':
-        return player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths);
+      // Entry Denial Rate (25%): ct_first_kills / (ct_first_kills + ct_first_deaths)
+      if (player.ct_first_kills + player.ct_first_deaths === 0) missingData.push('ct_first_kill_data');
+      const entryDenialRate = player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths);
       
-      case 'awp-rcs-adr-performance':
-        return (player.adr_t_side + player.adr_ct_side) / 2;
-
-      // Spacetaker RCS Components (T-side only)
-      case 'spacetaker-rcs-adr-combat':
-        return player.adr_t_side / 80;
+      // Multi-kill Defense (20%): 2k × 1.2 + 3k × 1.6 + 4k × 2.0 + 5k × 2.4
+      const multiKillDefense = (player["2k"] * 1.2 + player["3k"] * 1.6 + player["4k"] * 2.0 + player["5k"] * 2.4) / Math.max(player.kills, 1);
       
-      case 'spacetaker-rcs-entry-success':
-        return player.t_first_kills / (player.t_first_kills + player.t_first_deaths);
+      // Anti-Trade Positioning (15%): 1 - (trade_deaths / deaths)
+      if (!player.deaths) missingData.push('deaths');
+      const antiTradePositioning = 1 - (player.trade_deaths / Math.max(player.deaths, 1));
       
-      case 'spacetaker-rcs-trade-generation':
-        return player.trade_kills / player.kills;
+      // KAST Consistency (5%): kast_ct_side (foundation metric)
+      if (!player.kast_ct_side) missingData.push('kast_ct_side');
       
-      case 'spacetaker-rcs-multi-context':
-        return player["2k"] * 1.6 + player["3k"] * 2.0 + player["4k"] * 2.4 + player["5k"] * 2.8;
-      
-      case 'spacetaker-rcs-kast-foundation':
-        return player.kast_t_side;
-
-      // Lurker RCS Components (T-side only)
-      case 'lurker-rcs-nonentry-impact':
-        return (player.kills - player.t_first_kills) / player.t_rounds_won;
-      
-      case 'lurker-rcs-kast-lurk-foundation':
-        return player.kast_t_side;
-      
-      case 'lurker-rcs-multi-lurk-context':
-        return player["2k"] * 1.8 + player["3k"] * 2.2 + player["4k"] * 2.6 + player["5k"] * 3.0;
-      
-      case 'lurker-rcs-trade-avoidance':
-        return 1 - (player.trade_deaths / player.deaths);
-      
-      case 'lurker-rcs-flash-victim-elimination':
-        return player.victim_blind_kills / player.kills;
-
-      // Anchor RCS Components (CT-side only) 
-      case 'anchor-rcs-utility-effectiveness':
-        return player.total_util_dmg / 1500;
-      
-      case 'anchor-rcs-site-hold-success':
-        return player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths);
-      
-      case 'anchor-rcs-kast-anchor-foundation':
-        return player.kast_ct_side;
-      
-      case 'anchor-rcs-multi-defense':
-        return player["2k"] * 1.2 + player["3k"] * 1.5 + player["4k"] * 1.8 + player["5k"] * 2.1;
-      
-      case 'anchor-rcs-trade-avoidance-ct':
-        return 1 - (player.trade_deaths / player.deaths);
-
-      // Support RCS Components (T-side only)
-      case 'support-rcs-utility-damage-impact':
-        return player.total_util_dmg / 1800;
-      
-      case 'support-rcs-flash-assist-efficiency':
-        return player.assisted_flashes / 40; // Estimate flashes thrown
-      
-      case 'support-rcs-trade-support-generation':
-        return player.trade_kills / player.assists;
-      
-      case 'support-rcs-kast-support-foundation':
-        return player.kast_t_side;
-      
-      case 'support-rcs-economic-support':
-        return player.pistol_kills / 20;
-
-      // Rotator RCS Components (CT-side only)
-      case 'rotator-rcs-adr-performance':
-        return player.adr_ct_side / 75;
-      
-      case 'rotator-rcs-entry-denial-success':
-        return player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths);
-      
-      case 'rotator-rcs-kast-rotation-foundation':
-        return player.kast_ct_side;
-      
-      case 'rotator-rcs-trade-efficiency':
-        return player.trade_kills / (player.trade_kills + player.trade_deaths);
-      
-      case 'rotator-rcs-utility-damage-impact-ct':
-        return player.total_util_dmg / 1200;
-
-      default:
-        console.warn(`Unknown component: ${component.id}`);
-        return 0;
-    }
-  }
-
-  /**
-   * Calculate ICF using CORRECTED authentic formula from documentation
-   * ICF = (ADR/100 × 0.35) + (AuthenticKAST × 0.35) + (K/D_Factor × 0.20) + (TradeEfficiency × 0.10)
-   */
-  private calculateAuthenticICF(player: AuthenticPlayerData): number {
-    const adr = (player.adr_t_side + player.adr_ct_side) / 2;
-    const kast = (player.kast_t_side + player.kast_ct_side) / 2;
-    const kdFactor = player.kd;
-    const tradeEfficiency = player.trade_kills / (player.trade_kills + player.trade_deaths + 0.001);
-    
-    const icf = (adr/100 * 0.35) + (kast * 0.35) + (kdFactor * 0.20) + (tradeEfficiency * 0.10);
-    
-    return icf;
-  }
-
-  /**
-   * Calculate Basic Score using authentic components from shared/pivWeightingCalculations.ts
-   */
-  private async calculateBasicScore(player: AuthenticPlayerData): Promise<number> {
-    // Import authentic components from PIV weighting system
-    const { BASIC_SCORE_COMPONENTS } = await import('@shared/pivWeightingCalculations');
-    
-    let totalScore = 0;
-
-    for (const component of BASIC_SCORE_COMPONENTS) {
-      if (component.component === 'BasicScore') {
-        try {
-          const componentValue = this.calculateComponentValue(player, component);
-          const weightedValue = componentValue * component.weight;
-          totalScore += weightedValue;
-        } catch (error) {
-          console.warn(`Failed to calculate ${component.metricName} for ${player.userName}: ${error}`);
-        }
+      if (missingData.length > 0) {
+        throw new Error(`AWP CT-Side PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
       }
+      
+      const piv = (adrImpactBaseline * 0.35) + (entryDenialRate * 0.25) + (multiKillDefense * 0.20) + (antiTradePositioning * 0.15) + (player.kast_ct_side * 0.05);
+      
+      console.log(`AWP CT-Side PIV for ${player.userName}: ADR=${adrImpactBaseline.toFixed(3)} Denial=${entryDenialRate.toFixed(3)} Multi=${multiKillDefense.toFixed(3)} Anti=${antiTradePositioning.toFixed(3)} KAST=${player.kast_ct_side.toFixed(3)} = ${piv.toFixed(3)}`);
+      
+      return piv * 100;
     }
-
-    return totalScore;
   }
 
   /**
-   * Calculate Spacetaker PIV using CORRECTED formula from PIV Framework (T-Side Only)
-   * T-Side: ADR Combat (35%) + Entry Frag Success (25%) + Trade Generation (20%) + Multi-kill Context (15%) + KAST Foundation (5%)
+   * Calculate Spacetaker PIV using exact formula from PIV Framework
+   * Spacetaker (T-Side Only): ADR Combat Performance (35%) + Entry Frag Success Rate (25%) + Trade Kill Generation (20%) + Multi-kill Context (15%) + KAST Foundation (5%)
    */
-  private calculateSpacetakerPIV(player: AuthenticPlayerData, side: 't' | 'ct'): number {
-    if (side === 'ct') {
-      // Spacetakers are T-Side only roles - return 0 for CT-side
-      return 0;
-    }
-
+  private calculateSpacetakerPIV(player: AuthenticPlayerData): number {
     const missingData: string[] = [];
     
     // ADR Combat Performance (35%): adr_t_side / 80 (high baseline for entry)
     if (!player.adr_t_side) missingData.push('adr_t_side');
-    const adrCombat = player.adr_t_side / 80;
+    const adrCombatPerformance = player.adr_t_side / 80;
     
     // Entry Frag Success Rate (25%): t_first_kills / (t_first_kills + t_first_deaths)
     if (player.t_first_kills + player.t_first_deaths === 0) missingData.push('t_first_kill_data');
-    const entrySuccess = player.t_first_kills / (player.t_first_kills + player.t_first_deaths);
+    const entryFragSuccessRate = player.t_first_kills / (player.t_first_kills + player.t_first_deaths);
     
     // Trade Kill Generation (20%): trade_kills / kills (authentic data)
-    if (!player.kills) missingData.push('kills_data');
-    const tradeGeneration = player.trade_kills / player.kills;
+    if (!player.kills) missingData.push('kills');
+    const tradeKillGeneration = player.trade_kills / Math.max(player.kills, 1);
     
     // Multi-kill Context (15%): 2k × 1.6 + 3k × 2.0 + 4k × 2.4 + 5k × 2.8
-    const multiKillScore = (player["2k"] * 1.6) + (player["3k"] * 2.0) + (player["4k"] * 2.4) + (player["5k"] * 2.8);
-    const multiKillContext = multiKillScore / Math.max(player.t_rounds_won, 1);
+    const multiKillContext = (player["2k"] * 1.6 + player["3k"] * 2.0 + player["4k"] * 2.4 + player["5k"] * 2.8) / Math.max(player.kills, 1);
     
     // KAST Foundation (5%): kast_t_side (baseline consistency)
     if (!player.kast_t_side) missingData.push('kast_t_side');
@@ -409,23 +315,18 @@ export class LivePIVCalculator {
       throw new Error(`Spacetaker PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
     }
     
-    const piv = (adrCombat * 0.35) + (entrySuccess * 0.25) + (tradeGeneration * 0.20) + (multiKillContext * 0.15) + (player.kast_t_side * 0.05);
+    const piv = (adrCombatPerformance * 0.35) + (entryFragSuccessRate * 0.25) + (tradeKillGeneration * 0.20) + (multiKillContext * 0.15) + (player.kast_t_side * 0.05);
     
-    console.log(`Spacetaker PIV for ${player.userName} (T-Side): ADR=${adrCombat.toFixed(3)} Entry=${entrySuccess.toFixed(3)} Trade=${tradeGeneration.toFixed(3)} Multi=${multiKillContext.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} = ${piv.toFixed(3)}`);
+    console.log(`Spacetaker PIV for ${player.userName}: ADR=${adrCombatPerformance.toFixed(3)} Entry=${entryFragSuccessRate.toFixed(3)} Trade=${tradeKillGeneration.toFixed(3)} Multi=${multiKillContext.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} = ${piv.toFixed(3)}`);
     
-    return piv; // Return as 0-1 range for consistency
+    return piv * 100; // Scale to 0-100 range
   }
 
   /**
-   * Calculate Lurker PIV using CORRECTED formula from PIV Framework (T-Side Only)
-   * T-Side: Non-Entry Impact (30%) + KAST Foundation (25%) + Multi-kill Context (20%) + Trade Avoidance (15%) + Flash Victim Elimination (10%)
+   * Calculate Lurker PIV using exact formula from PIV Framework
+   * Lurker (T-Side Only): Non-Entry Impact (30%) + KAST Lurk Foundation (25%) + Multi-kill Lurk Context (20%) + Trade Avoidance (15%) + Flash Victim Elimination (10%)
    */
-  private calculateLurkerPIV(player: AuthenticPlayerData, side: 't' | 'ct'): number {
-    if (side === 'ct') {
-      // Lurkers are T-Side only roles - return 0 for CT-side
-      return 0;
-    }
-
+  private calculateLurkerPIV(player: AuthenticPlayerData): number {
     const missingData: string[] = [];
     
     // Non-Entry Impact (30%): (kills - t_first_kills) / t_rounds_won
@@ -437,95 +338,133 @@ export class LivePIVCalculator {
     if (!player.kast_t_side) missingData.push('kast_t_side');
     
     // Multi-kill Lurk Context (20%): 2k × 1.8 + 3k × 2.2 + 4k × 2.6 + 5k × 3.0
-    const multiKillScore = (player["2k"] * 1.8) + (player["3k"] * 2.2) + (player["4k"] * 2.6) + (player["5k"] * 3.0);
-    const multiKillContext = multiKillScore / Math.max(player.t_rounds_won, 1);
+    const multiKillLurkContext = (player["2k"] * 1.8 + player["3k"] * 2.2 + player["4k"] * 2.6 + player["5k"] * 3.0) / Math.max(player.kills, 1);
     
     // Trade Avoidance (15%): 1 - (trade_deaths / deaths)
-    if (!player.deaths) missingData.push('deaths_data');
-    const tradeAvoidance = 1 - (player.trade_deaths / player.deaths);
+    if (!player.deaths) missingData.push('deaths');
+    const tradeAvoidance = 1 - (player.trade_deaths / Math.max(player.deaths, 1));
     
     // Flash Victim Elimination (10%): victim_blind_kills / kills
-    const flashVictimElim = player.victim_blind_kills / Math.max(player.kills, 1);
+    const flashVictimElimination = player.victim_blind_kills / Math.max(player.kills, 1);
     
     if (missingData.length > 0) {
       throw new Error(`Lurker PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
     }
     
-    const piv = (nonEntryImpact * 0.30) + (player.kast_t_side * 0.25) + (multiKillContext * 0.20) + (tradeAvoidance * 0.15) + (flashVictimElim * 0.10);
+    const piv = (nonEntryImpact * 0.30) + (player.kast_t_side * 0.25) + (multiKillLurkContext * 0.20) + (tradeAvoidance * 0.15) + (flashVictimElimination * 0.10);
     
-    console.log(`Lurker PIV for ${player.userName} (T-Side): NonEntry=${nonEntryImpact.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} Multi=${multiKillContext.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} Flash=${flashVictimElim.toFixed(3)} = ${piv.toFixed(3)}`);
+    console.log(`Lurker PIV for ${player.userName}: NonEntry=${nonEntryImpact.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} Multi=${multiKillLurkContext.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} Flash=${flashVictimElimination.toFixed(3)} = ${piv.toFixed(3)}`);
     
-    return piv; // Return as 0-1 range for consistency
+    return piv * 100; // Scale to 0-100 range
   }
 
   /**
-   * Calculate Anchor PIV using CORRECTED formula from PIV Framework (CT-Side Only)
-   * CT-Side: Utility Damage (35%) + Site Hold Success (35%) + KAST Foundation (20%) + Multi-kill Defense (10%)
+   * Calculate Anchor PIV using exact formula from PIV Framework
+   * Anchor (CT-Side Only): Utility Damage Effectiveness (35%) + Site Hold Success (30%) + KAST Anchor Foundation (20%) + Multi-kill Defense (10%) + Trade Avoidance (5%)
    */
-  private calculateAnchorPIV(player: AuthenticPlayerData, side: 't' | 'ct'): number {
-    if (side === 't') {
-      // Anchors are CT-Side only roles - return 0 for T-side
-      return 0;
-    }
-
+  private calculateAnchorPIV(player: AuthenticPlayerData): number {
     const missingData: string[] = [];
     
-    // Utility Damage Effectiveness (35%): total_util_dmg / 1500 (baseline)
+    // Utility Damage Effectiveness (35%): ct_total_util_dmg / 1500
     if (!player.total_util_dmg) missingData.push('total_util_dmg');
-    const utilityEffectiveness = player.total_util_dmg / 1500;
+    const utilityDamageEffectiveness = player.total_util_dmg / 1500;
     
-    // Site Hold Success (35%): ct_first_kills / (ct_first_kills + ct_first_deaths)
+    // Site Hold Success (30%): ct_first_kills / (ct_first_kills + ct_first_deaths)
     if (player.ct_first_kills + player.ct_first_deaths === 0) missingData.push('ct_first_kill_data');
     const siteHoldSuccess = player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths);
     
-    // KAST Consistency (20%): kast_ct_side (foundation)
+    // KAST Anchor Foundation (20%): kast_ct_side (position holding)
     if (!player.kast_ct_side) missingData.push('kast_ct_side');
     
-    // Multi-kill Defense (10%): 2k × 1.2 + 3k × 1.6 + 4k × 2.0 + 5k × 2.4
-    const multiKillScore = (player["2k"] * 1.2) + (player["3k"] * 1.6) + (player["4k"] * 2.0) + (player["5k"] * 2.4);
-    const multiKillDefense = multiKillScore / Math.max(player.ct_rounds_won, 1);
+    // Multi-kill Defense (10%): 2k × 1.2 + 3k × 1.5 + 4k × 1.8 + 5k × 2.1
+    const multiKillDefense = (player["2k"] * 1.2 + player["3k"] * 1.5 + player["4k"] * 1.8 + player["5k"] * 2.1) / Math.max(player.ct_rounds_won, 1);
+    
+    // Trade Avoidance (5%): 1 - (trade_deaths / deaths)
+    if (!player.deaths) missingData.push('deaths');
+    const tradeAvoidance = 1 - (player.trade_deaths / Math.max(player.deaths, 1));
     
     if (missingData.length > 0) {
       throw new Error(`Anchor PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
     }
     
-    const piv = (utilityEffectiveness * 0.35) + (siteHoldSuccess * 0.35) + (player.kast_ct_side * 0.20) + (multiKillDefense * 0.10);
+    const piv = (utilityDamageEffectiveness * 0.35) + (siteHoldSuccess * 0.30) + (player.kast_ct_side * 0.20) + (multiKillDefense * 0.10) + (tradeAvoidance * 0.05);
     
-    console.log(`Anchor PIV for ${player.userName} (CT-Side): Util=${utilityEffectiveness.toFixed(3)} Hold=${siteHoldSuccess.toFixed(3)} KAST=${player.kast_ct_side.toFixed(3)} Multi=${multiKillDefense.toFixed(3)} = ${piv.toFixed(3)}`);
+    console.log(`Anchor PIV for ${player.userName}: Util=${utilityDamageEffectiveness.toFixed(3)} Hold=${siteHoldSuccess.toFixed(3)} KAST=${player.kast_ct_side.toFixed(3)} Multi=${multiKillDefense.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} = ${piv.toFixed(3)}`);
     
-    return piv; // Return as 0-1 range for consistency
+    return piv * 100; // Scale to 0-100 range
   }
 
   /**
-   * Calculate Support PIV using CORRECTED formula from PIV Framework (Both Sides)
-   * Support: Utility Damage (35%) + Flash Assists (25%) + Trade Support (20%) + KAST Foundation (20%)
+   * Calculate Support PIV using exact formula from PIV Framework  
+   * Support (T-Side Only): Utility Damage Impact (35%) + Flash Assist Efficiency (25%) + Trade Support Generation (20%) + KAST Support Foundation (15%) + Economic Support (5%)
    */
-  private calculateSupportPIV(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+  private calculateSupportPIV(player: AuthenticPlayerData): number {
     const missingData: string[] = [];
     
-    // Utility Damage Effectiveness (35%): total_util_dmg / 1800 (high baseline for support)
+    // Utility Damage Impact (35%): t_total_util_dmg / 1800
     if (!player.total_util_dmg) missingData.push('total_util_dmg');
-    const utilityEffectiveness = player.total_util_dmg / 1800;
+    const utilityDamageImpact = player.total_util_dmg / 1800;
     
-    // Flash Assist Efficiency (25%): assisted_flashes / 30 (per tournament baseline)
-    const flashEfficiency = player.assisted_flashes / 30;
+    // Flash Assist Efficiency (25%): assisted_flashes / flashes_thrown
+    if (!player.flashes_thrown || player.flashes_thrown === 0) missingData.push('flashes_thrown');
+    const flashAssistEfficiency = player.assisted_flashes / Math.max(player.flashes_thrown, 1);
     
-    // Trade Support Efficiency (20%): trade_kills / (kills × 0.6) - support should have high trade ratio
-    const tradeSupportEfficiency = player.trade_kills / Math.max(player.kills * 0.6, 1);
+    // Trade Support Generation (20%): trade_kills / assists
+    if (!player.assists) missingData.push('assists');
+    const tradeSupportGeneration = player.trade_kills / Math.max(player.assists, 1);
     
-    // KAST Foundation (20%): side-specific KAST
-    const kast = side === 't' ? player.kast_t_side : player.kast_ct_side;
-    if (!kast) missingData.push(`kast_${side}_side`);
+    // KAST Support Foundation (15%): kast_t_side (team utility)
+    if (!player.kast_t_side) missingData.push('kast_t_side');
+    
+    // Economic Support (5%): pistol_kills / eco_rounds
+    const economicSupport = player.pistol_kills / 20; // Assume ~20 eco rounds
     
     if (missingData.length > 0) {
       throw new Error(`Support PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
     }
     
-    const piv = (utilityEffectiveness * 0.35) + (flashEfficiency * 0.25) + (tradeSupportEfficiency * 0.20) + (kast * 0.20);
+    const piv = (utilityDamageImpact * 0.35) + (flashAssistEfficiency * 0.25) + (tradeSupportGeneration * 0.20) + (player.kast_t_side * 0.15) + (economicSupport * 0.05);
     
-    console.log(`Support PIV for ${player.userName} (${side.toUpperCase()}-Side): Util=${utilityEffectiveness.toFixed(3)} Flash=${flashEfficiency.toFixed(3)} Trade=${tradeSupportEfficiency.toFixed(3)} KAST=${kast.toFixed(3)} = ${piv.toFixed(3)}`);
+    console.log(`Support PIV for ${player.userName}: Util=${utilityDamageImpact.toFixed(3)} Flash=${flashAssistEfficiency.toFixed(3)} Trade=${tradeSupportGeneration.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} Econ=${economicSupport.toFixed(3)} = ${piv.toFixed(3)}`);
     
-    return piv; // Return as 0-1 range for consistency
+    return piv * 100; // Scale to 0-100 range
+  }
+
+  /**
+   * Calculate Rotator PIV using exact formula from PIV Framework
+   * Rotator (CT-Side Only): ADR Rotator Performance (30%) + Entry Denial Success (25%) + KAST Rotation Foundation (20%) + Trade Efficiency (15%) + Utility Damage Impact (10%)
+   */
+  private calculateRotatorPIV(player: AuthenticPlayerData): number {
+    const missingData: string[] = [];
+    
+    // ADR Rotator Performance (30%): adr_ct_side / 75 (flexible positioning)
+    if (!player.adr_ct_side) missingData.push('adr_ct_side');
+    const adrRotatorPerformance = player.adr_ct_side / 75;
+    
+    // Entry Denial Success (25%): ct_first_kills / (ct_first_kills + ct_first_deaths)
+    if (player.ct_first_kills + player.ct_first_deaths === 0) missingData.push('ct_first_kill_data');
+    const entryDenialSuccess = player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths);
+    
+    // KAST Rotation Foundation (20%): kast_ct_side (consistency)
+    if (!player.kast_ct_side) missingData.push('kast_ct_side');
+    
+    // Trade Efficiency (15%): trade_kills / (trade_kills + trade_deaths)
+    if (player.trade_kills + player.trade_deaths === 0) missingData.push('trade_data');
+    const tradeEfficiency = player.trade_kills / (player.trade_kills + player.trade_deaths);
+    
+    // Utility Damage Impact (10%): ct_total_util_dmg / 1200
+    if (!player.total_util_dmg) missingData.push('total_util_dmg');
+    const utilityDamageImpact = player.total_util_dmg / 1200;
+    
+    if (missingData.length > 0) {
+      throw new Error(`Rotator PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
+    }
+    
+    const piv = (adrRotatorPerformance * 0.30) + (entryDenialSuccess * 0.25) + (player.kast_ct_side * 0.20) + (tradeEfficiency * 0.15) + (utilityDamageImpact * 0.10);
+    
+    console.log(`Rotator PIV for ${player.userName}: ADR=${adrRotatorPerformance.toFixed(3)} Denial=${entryDenialSuccess.toFixed(3)} KAST=${player.kast_ct_side.toFixed(3)} Trade=${tradeEfficiency.toFixed(3)} Util=${utilityDamageImpact.toFixed(3)} = ${piv.toFixed(3)}`);
+    
+    return piv * 100; // Scale to 0-100 range
   }
 
   /**
@@ -539,26 +478,10 @@ export class LivePIVCalculator {
   }
 
   /**
-   * Calculate ICF (Individual Consistency Factor) using exact formula
-   * ICF = (ADR/100 × 0.35) + (AuthenticKAST × 0.35) + (K/D_Factor × 0.20) + (TradeEfficiency × 0.10)
+   * Calculate live PIV for a player using authentic data and role assignments
+   * Now supports dynamic weighting system from PIV Weighting interface
    */
-  private calculateICF(player: AuthenticPlayerData): number {
-    const avgADR = (player.adr_t_side + player.adr_ct_side) / 2;
-    const avgKAST = (player.kast_t_side + player.kast_ct_side) / 2;
-    const kdFactor = Math.min(1.5, player.kd); // Cap at 1.5 to prevent inflation
-    const tradeEfficiency = player.trade_kills / (player.trade_kills + player.trade_deaths);
-    
-    const icf = (avgADR / 100 * 0.35) + (avgKAST * 0.35) + (kdFactor * 0.20) + (tradeEfficiency * 0.10);
-    return icf;
-  }
-
-  /**
-   * Calculate live PIV for a player using corrected formula structure
-   * T-Side PIV = T-RCS + (ICF × SC × OSM × BasicScore)
-   * CT-Side PIV = CT-RCS + (ICF × SC × OSM × BasicScore)  
-   * Overall PIV = (T-Side + CT-Side) / 2
-   */
-  async calculatePlayerPIV(steamId: string, customWeights?: PIVFormulaWeights, componentWeights?: Record<string, PIVComponent>): Promise<{
+  async calculatePlayerPIV(steamId: string, customWeights?: PIVFormulaWeights, componentWeights?: Record<string, PIVComponentWeight>): Promise<{
     overall: number;
     finalPIV?: number;
     tSide: number;
@@ -590,23 +513,14 @@ export class LivePIVCalculator {
       // Use custom weights if provided, otherwise use defaults
       const weights = customWeights || this.defaultFormulaWeights;
 
-      // Calculate RCS (Role-Contextual Score) for both sides separately using PIV weighting system
-      const tRCS = await this.calculateRoleContextualScore(player, roleAssignment.tRole, 't');
-      const ctRCS = await this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct');
+      // Calculate RCS (Role-Contextual Score) for both sides
+      const tRCS = this.calculateRoleContextualScore(player, roleAssignment.tRole, 't', componentWeights);
+      const ctRCS = this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct', componentWeights);
+      const avgRCS = (tRCS + ctRCS) / 2;
 
-      // Calculate BasicScore (fundamental metrics) using PIV weighting system
-      const basicScore = await this.calculateBasicScore(player);
+      // Calculate BasicScore (fundamental metrics)
+      const basicScore = this.calculateBasicScore(player, componentWeights);
 
-      // Calculate ICF using CORRECTED authentic formula
-      const icf = this.calculateAuthenticICF(player);
-
-      // Calculate OSM (Opponent Strength Modifier)
-      const osm = await this.calculateOSM(steamId);
-
-      // Apply PIV Formula from PIV Weighting System:
-      // PIV = ((RCS × rcsWeight + BasicScore × basicScoreWeight) × ICF × SC) × OSM
-      // BUT calculate T-Side and CT-Side separately, then combine
-      
       // Get role-specific weights if available, otherwise use global weights
       let rcsWeight = weights.rcsWeight;
       let basicScoreWeight = weights.basicScoreWeight;
@@ -619,34 +533,30 @@ export class LivePIVCalculator {
           console.log(`🎯 Using role-specific weights for ${roleAssignment.tRole}: RCS=${rcsWeight}, Basic=${basicScoreWeight}`);
         }
       }
-      
-      // Apply correct PIV Formula that gives proper 0-100 range:
-      // PIV = ((RCS × rcsWeight + BasicScore × basicScoreWeight) × ICF + SC) × OSM
-      // But make sure it scales to realistic ranges
-      
-      const tSideCore = (tRCS * rcsWeight + basicScore * basicScoreWeight);
-      const tSidePIV = ((tSideCore * weights.icfMultiplier) + weights.scAdditive) * weights.osmMultiplier * osm;
-      
-      const ctSideCore = (ctRCS * rcsWeight + basicScore * basicScoreWeight);  
-      const ctSidePIV = ((ctSideCore * weights.icfMultiplier) + weights.scAdditive) * weights.osmMultiplier * osm;
-      
-      // Overall PIV = (T-Side + CT-Side) / 2
-      const overallPIV = (tSidePIV + ctSidePIV) / 2;
 
-      console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: T-RCS=${tRCS.toFixed(3)} CT-RCS=${ctRCS.toFixed(3)} T-PIV=${tSidePIV.toFixed(3)} CT-PIV=${ctSidePIV.toFixed(3)} Final PIV=${overallPIV.toFixed(3)} [RCS=${rcsWeight} Basic=${basicScoreWeight} ICF=${icf.toFixed(3)}]`);
+      // Apply PIV Formula: PIV = ((RCS × rcsWeight + BasicScore × basicScoreWeight) × ICF + SC) × OSM
+      const coreScore = (avgRCS * rcsWeight + basicScore * basicScoreWeight);
+      const icfAdjusted = coreScore * weights.icfMultiplier;
+      const scAdjusted = icfAdjusted + weights.scAdditive;
+      
+      // Calculate OSM (Opponent Strength Modifier)
+      const osm = await this.calculateOSM(steamId);
+      const finalPIV = Math.max(0, scAdjusted * weights.osmMultiplier * osm);
+
+      console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [Weights: R=${rcsWeight} B=${basicScoreWeight} ICF=${weights.icfMultiplier} SC=${weights.scAdditive} OSM=${weights.osmMultiplier}]`);
 
       return {
-        overall: overallPIV * 100, // Scale to 0-100 range for frontend display
-        finalPIV: overallPIV,
-        tSide: tSidePIV * 100,
-        ctSide: ctSidePIV * 100,
-        tSidePIV: tSidePIV * 100,
-        ctSidePIV: ctSidePIV * 100,
-        role: `${roleAssignment.tRole}/${roleAssignment.ctRole}`,
+        overall: finalPIV * 100, // Legacy compatibility
+        finalPIV,
+        tSide: (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        ctSide: (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        tSidePIV: (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        ctSidePIV: (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        role: roleAssignment.tRole, // Primary role
         osm,
-        rcs: (tRCS + ctRCS) / 2, // Average for compatibility
+        rcs: avgRCS,
         basicScore: basicScore,
-        icf: icf,
+        icf: weights.icfMultiplier,
         sc: weights.scAdditive
       };
       
@@ -657,98 +567,56 @@ export class LivePIVCalculator {
   }
 
   /**
-   * Calculate Role-Contextual Score using NEW DYNAMIC AUTHENTIC FORMULA SYSTEM
-   * This now uses the authentic formulas from shared/pivWeightingCalculations.ts instead of hardcoded calculations
+   * Calculate Role-Contextual Score using dynamic component weights
    */
-  private async calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct'): Promise<number> {
-    // Import authentic components from PIV weighting system
-    const { ENHANCED_PIV_COMPONENTS } = await import('@shared/pivWeightingCalculations');
-    
-    // Use dynamic calculation system from /piv-weighting
-    return this.calculateDynamicRolePIV(player, role, side, ENHANCED_PIV_COMPONENTS);
-  }
+  private calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', componentWeights?: Record<string, PIVComponentWeight>): number {
+    // Use component weights if provided, otherwise use role-specific calculations
+    if (componentWeights) {
+      const roleComponents = Object.values(componentWeights).filter(comp => 
+        comp.role === role && comp.component === 'RCS'
+      );
+      
+      let roleScore = 0;
+      for (const comp of roleComponents) {
+        roleScore += this.calculateComponentValue(player, comp, side);
+      }
+      return Math.max(0, Math.min(2, roleScore)); // Clamp 0-2
+    }
 
-  private calculateIGLRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
-    const adr = side === 't' ? player.adr_t_side : player.adr_ct_side;
-    const kast = side === 't' ? player.kast_t_side : player.kast_ct_side;
-    const tradeEff = player.trade_kills / (player.trade_kills + player.trade_deaths + 0.001);
-    const assists = player.assists;
-    const rounds = side === 't' ? player.t_rounds_won : player.ct_rounds_won;
+    // Fallback to original role calculations (scaled to 0-1 range)
+    if (role === 'IGL') {
+      return this.calculateIGLPIV(player, side) / 100;
+    } else if (role === 'AWP') {
+      return this.calculateAWPPIV(player, side) / 100;
+    } 
     
-    return ((adr/72 * 0.30) + (tradeEff * 0.25) + (assists/rounds * 0.20) + (kast * 0.15) + (player.pistol_kills/20 * 0.10)) / 2;
-  }
-
-  private calculateAWPRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
-    const adr = side === 't' ? player.adr_t_side : player.adr_ct_side;
-    const firstKills = side === 't' ? player.t_first_kills : player.ct_first_kills;
-    const firstDeaths = side === 't' ? player.t_first_deaths : player.ct_first_deaths;
-    const openingSuccess = firstKills / (firstKills + firstDeaths + 0.001);
-    const multiKills = player["2k"] + player["3k"] + player["4k"] + player["5k"];
-    const tradeAvoidance = 1 - (player.trade_deaths / (player.deaths + 0.001));
+    // T-Side only roles
+    else if (side === 't') {
+      if (role === 'Spacetaker') {
+        return this.calculateSpacetakerPIV(player) / 100;
+      } else if (role === 'Lurker') {
+        return this.calculateLurkerPIV(player) / 100;
+      } else if (role === 'Support') {
+        return this.calculateSupportPIV(player) / 100;
+      }
+    } 
     
-    return ((adr/85 * 0.40) + (openingSuccess * 0.25) + (multiKills/player.kills * 0.20) + (tradeAvoidance * 0.15)) / 2;
-  }
-
-  private calculateSpacetakerRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
-    if (side === 'ct') return 0.5; // Spacetaker is T-side only
+    // CT-Side only roles
+    else if (side === 'ct') {
+      if (role === 'Anchor') {
+        return this.calculateAnchorPIV(player) / 100;
+      } else if (role === 'Rotator') {
+        return this.calculateRotatorPIV(player) / 100;
+      }
+    }
     
-    const adr = player.adr_t_side;
-    const entrySuccess = player.t_first_kills / (player.t_first_kills + player.t_first_deaths + 0.001);
-    const tradeGen = player.trade_kills / (player.kills + 0.001);
-    const multiContext = (player["2k"] * 1.6 + player["3k"] * 2.0 + player["4k"] * 2.4 + player["5k"] * 2.8) / 100;
-    const kast = player.kast_t_side;
-    
-    return ((adr/80 * 0.35) + (entrySuccess * 0.25) + (tradeGen * 0.20) + (multiContext * 0.15) + (kast * 0.05)) / 2;
-  }
-
-  private calculateLurkerRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
-    if (side === 'ct') return 0.5; // Lurker is T-side only
-    
-    const nonEntryImpact = (player.kills - player.t_first_kills) / (player.t_rounds_won + 0.001);
-    const kast = player.kast_t_side;
-    const multiContext = (player["2k"] * 1.8 + player["3k"] * 2.2 + player["4k"] * 2.6 + player["5k"] * 3.0) / 100;
-    const tradeAvoidance = 1 - (player.trade_deaths / (player.deaths + 0.001));
-    const flashVictims = player.victim_blind_kills / (player.kills + 0.001);
-    
-    return ((nonEntryImpact * 0.30) + (kast * 0.25) + (multiContext * 0.20) + (tradeAvoidance * 0.15) + (flashVictims * 0.10)) / 2;
-  }
-
-  private calculateAnchorRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
-    if (side === 't') return 0.5; // Anchor is CT-side only
-    
-    const utilityEff = player.total_util_dmg / 1500;
-    const siteHold = player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths + 0.001);
-    const kast = player.kast_ct_side;
-    const multiDefense = (player["2k"] * 1.2 + player["3k"] * 1.5 + player["4k"] * 1.8 + player["5k"] * 2.1) / 100;
-    
-    return ((utilityEff * 0.35) + (siteHold * 0.35) + (kast * 0.20) + (multiDefense * 0.10)) / 2;
-  }
-
-  private calculateSupportRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
-    const utilityDmg = player.total_util_dmg / (side === 't' ? 1800 : 1200);
-    const flashAssists = player.assisted_flashes / 40;
-    const tradeSupport = player.trade_kills / (player.assists + 0.001);
-    const kast = side === 't' ? player.kast_t_side : player.kast_ct_side;
-    
-    return ((utilityDmg * 0.35) + (flashAssists * 0.25) + (tradeSupport * 0.20) + (kast * 0.20)) / 2;
-  }
-
-  private calculateRotatorRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
-    if (side === 't') return 0.5; // Rotator is CT-side only
-    
-    const adr = player.adr_ct_side;
-    const entryDenial = player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths + 0.001);
-    const kast = player.kast_ct_side;
-    const tradeEff = player.trade_kills / (player.trade_kills + player.trade_deaths + 0.001);
-    const utilityDmg = player.total_util_dmg / 1200;
-    
-    return ((adr/75 * 0.30) + (entryDenial * 0.25) + (kast * 0.20) + (tradeEff * 0.15) + (utilityDmg * 0.10)) / 2;
+    return 0.5; // Default fallback for invalid role/side combinations
   }
 
   /**
    * Calculate BasicScore using dynamic component weights
    */
-  private calculateBasicScore(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): number {
+  private calculateBasicScore(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponentWeight>): number {
     if (componentWeights) {
       const basicComponents = Object.values(componentWeights).filter(comp => 
         comp.component === 'BasicScore'
@@ -776,10 +644,8 @@ export class LivePIVCalculator {
   /**
    * Calculate individual component value based on component configuration
    */
-  private calculateComponentValue(player: AuthenticPlayerData, component: PIVComponent, side?: 't' | 'ct'): number {
+  private calculateComponentValue(player: AuthenticPlayerData, component: PIVComponentWeight, side?: 't' | 'ct'): number {
     const { metricName, weight, baseline, csvDataSource } = component;
-    
-    if (!csvDataSource) return 0;
     
     try {
       // Parse CSV data source to determine which player field to use

@@ -127,7 +127,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // LIVE PIV CALCULATIONS - Connected to PIV weighting system (GET for backwards compatibility)
+  // LIVE PIV CALCULATIONS - Connected to PIV weighting system
   app.get('/api/players', async (req: Request, res: Response) => {
     try {
       console.log('🎯 Players API called - using LIVE PIV calculations...');
@@ -203,13 +203,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               componentWeights
             );
             
-            // Debug: Show PIV values for verification
-            if (rawPlayer.userName === 'FalleN') {
-              console.log(`✅ FalleN PIV Values: overall=${livePIV?.overall} finalPIV=${livePIV?.finalPIV} tSide=${livePIV?.tSidePIV} ctSide=${livePIV?.ctSidePIV}`);
-            }
-            
-            // Generate role-specific primary metric - use overall PIV (0-100 range)
-            let primaryMetric = { name: 'PIV', value: livePIV?.overall || 50 };
+            // Generate role-specific primary metric
+            let primaryMetric = { name: 'PIV', value: livePIV?.finalPIV || 0.5 };
             
             switch (roleInfo.tRole) {
               case 'Lurker':
@@ -265,15 +260,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
               isIGL: (roleInfo as any).igl || false,
               isMainAwper: (roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP'),
               
-              // LIVE PIV CALCULATIONS - Uses current weightings (all values 0-100 range)
-              piv: livePIV?.overall || 50,  // Use OVERALL field (already scaled 0-100)
-              authenticPIV: livePIV?.overall || 50,  // Use OVERALL field  
-              tSidePIV: livePIV?.tSidePIV || 50,     // Already scaled 0-100
-              ctSidePIV: livePIV?.ctSidePIV || 50,   // Already scaled 0-100
+              // LIVE PIV CALCULATIONS - Uses current weightings
+              piv: livePIV?.finalPIV || 0.5,
+              authenticPIV: (livePIV?.finalPIV || 0.5) * 100, // Scale to 0-100
+              tSidePIV: livePIV?.tSidePIV || livePIV?.finalPIV || 0.5,
+              ctSidePIV: livePIV?.ctSidePIV || livePIV?.finalPIV || 0.5,
               
-              // Legacy fields for compatibility  
-              ctPIV: livePIV?.ctSidePIV || 50,
-              tPIV: livePIV?.tSidePIV || 50,
+              // Legacy fields for compatibility
+              ctPIV: livePIV?.ctSidePIV || livePIV?.finalPIV || 0.5,
+              tPIV: livePIV?.tSidePIV || livePIV?.finalPIV || 0.5,
               
               // Include raw stats for additional display
               kills: rawPlayer.kills,
@@ -349,123 +344,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching players with live PIV:', error);
       res.status(500).json({ message: 'Failed to fetch players with live PIV calculations' });
-    }
-  });
-
-  // LIVE PIV CALCULATIONS - POST endpoint to handle large weighting data without HTTP 431
-  app.post('/api/players', async (req: Request, res: Response) => {
-    try {
-      console.log('🎯 Players API called via POST - using LIVE PIV calculations...');
-      
-      if (!dataInitialized) {
-        return res.status(202).json({ 
-          message: 'Data still loading, please try again shortly',
-          dataInitialized: dataInitialized,
-          dataInitializing: dataInitializing 
-        });
-      }
-      
-      const { roleFilter, formulaWeights, componentWeights } = req.body;
-      
-      // Extract PIV weightings from request body
-      let customWeights: PIVFormulaWeights | undefined;
-      
-      if (formulaWeights) {
-        // Ensure all required weights have default values to prevent NaN
-        customWeights = {
-          rcsWeight: formulaWeights.rcsWeight ?? 0.5,
-          basicScoreWeight: formulaWeights.basicScoreWeight ?? 0.5,
-          icfMultiplier: formulaWeights.icfMultiplier ?? 1.0,
-          scAdditive: formulaWeights.scAdditive ?? 0.0,
-          osmMultiplier: formulaWeights.osmMultiplier ?? 1.0,
-          roleSpecificWeights: formulaWeights.roleSpecificWeights // Include role-specific weights
-        };
-        console.log('🎯 Using custom weights from POST body:', customWeights);
-      }
-      
-      // Get raw player data and calculate live PIV (same as GET route)
-      const rawPlayers = await loadNewPlayerStats();
-      const roleMap = await loadPlayerRoles();
-      
-      // Calculate live PIV for each player using current weightings
-      const weightInfo = customWeights ? 'custom weights from POST' : 'default weights';
-      console.log(`🔄 Calculating live PIV for ${rawPlayers.length} players using ${weightInfo}...`);
-      
-      const playersWithLivePIV: any[] = await Promise.all(
-        rawPlayers.map(async (rawPlayer) => {
-          try {
-            // Get role assignment
-            const roleInfo = roleMap.get(rawPlayer.userName) || { 
-              tRole: 'Support', 
-              ctRole: 'Anchor', 
-              igl: false 
-            };
-            
-            // Calculate live PIV using current weightings from frontend
-            const livePIV = await livePIVCalculator.calculatePlayerPIV(
-              rawPlayer.steamId, 
-              customWeights, 
-              componentWeights
-            );
-            
-            return {
-              id: rawPlayer.steamId,
-              name: rawPlayer.userName,
-              team: rawPlayer.teamName,
-              role: roleInfo.tRole as PlayerRole,
-              secondaryRole: roleInfo.ctRole as PlayerRole,
-              tRole: roleInfo.tRole as PlayerRole,
-              ctRole: roleInfo.ctRole as PlayerRole,
-              isIGL: (roleInfo as any).igl || false,
-              isMainAwper: (roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP'),
-              
-              // LIVE PIV CALCULATIONS
-              piv: livePIV?.overall || 50,
-              authenticPIV: livePIV?.overall || 50,
-              tSidePIV: livePIV?.tSidePIV || 50,
-              ctSidePIV: livePIV?.ctSidePIV || 50,
-              ctPIV: livePIV?.ctSidePIV || 50,
-              tPIV: livePIV?.tSidePIV || 50,
-              
-              // Basic stats
-              kills: rawPlayer.kills,
-              deaths: rawPlayer.deaths,
-              kd: rawPlayer.kd,
-              adr: rawPlayer.adr_t_side + rawPlayer.adr_ct_side / 2 || 0,
-              kast: (rawPlayer.kast_t_side + rawPlayer.kast_ct_side) / 2 || 0,
-              
-              multiKills: {
-                '2k': rawPlayer["2k"] || 0,
-                '3k': rawPlayer["3k"] || 0, 
-                '4k': rawPlayer["4k"] || 0,
-                '5k': rawPlayer["5k"] || 0
-              },
-              
-              primaryMetric: { name: 'PIV', value: livePIV?.overall || 50 }
-            };
-          } catch (error) {
-            console.error(`Error calculating PIV for ${rawPlayer.userName}:`, error);
-            return null;
-          }
-        })
-      );
-      
-      // Filter out null values
-      const validPlayers = playersWithLivePIV.filter(player => player !== null);
-      
-      // Apply role filter if provided
-      const filteredPlayers = roleFilter ? 
-        validPlayers.filter((player: any) => 
-          player.role === roleFilter || 
-          player.ctRole === roleFilter || 
-          player.tRole === roleFilter
-        ) : validPlayers;
-      
-      console.log(`🎯 Returning ${filteredPlayers.length} players with live PIV calculations`);
-      res.json(filteredPlayers);
-    } catch (error) {
-      console.error('Error in POST /api/players:', error);
-      res.status(500).json({ message: 'Internal server error' });
     }
   });
   
