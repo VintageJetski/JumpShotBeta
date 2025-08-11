@@ -4,59 +4,126 @@ import { PIVComponent, CSV_DATA_SOURCES } from './pivWeightingTypes';
 
 // AUTHENTIC RCS (Role Context Situational) components from /flamez-calculation documentation
 export const ENHANCED_PIV_COMPONENTS: PIVComponent[] = [
-  // IGL Role - Both Sides (from authentic documentation)
+  // IGL Role - T-SIDE RCS Components (from authentic documentation)
   {
-    id: 'igl-rcs-strategic-adr',
+    id: 'igl-rcs-t-strategic-adr',
     role: 'IGL',
     component: 'RCS',
-    metricName: 'Strategic ADR Leadership',
+    side: 't',
+    metricName: 'T-Side Strategic ADR Leadership',
     weight: 0.30,
-    baseline: 72, // tournament_avg
+    baseline: 72,
     description: 'Strategic ADR leadership on T-side',
     csvDataSource: 'adr_t_side',
-    calculationFormula: 'adr_t_side / tournament_avg'
+    calculationFormula: 'adr_t_side / 72'
   },
   {
-    id: 'igl-rcs-trade-command',
+    id: 'igl-rcs-t-trade-command',
     role: 'IGL',
     component: 'RCS',
-    metricName: 'Trade Command Efficiency',
+    side: 't',
+    metricName: 'T-Side Trade Command Efficiency',
     weight: 0.25,
     baseline: 0.5,
-    description: 'Trade kill command efficiency',
+    description: 'T-side trade kill command efficiency',
     csvDataSource: 'trade_kills, trade_deaths',
     calculationFormula: 'trade_kills / (trade_kills + trade_deaths)'
   },
   {
-    id: 'igl-rcs-team-coordination',
+    id: 'igl-rcs-t-team-coordination',
     role: 'IGL',
     component: 'RCS',
-    metricName: 'Team Coordination',
+    side: 't',
+    metricName: 'T-Side Team Coordination',
     weight: 0.20,
     baseline: 2.5,
-    description: 'Team coordination through assists and flashes',
+    description: 'T-side team coordination through assists and flashes',
     csvDataSource: 'assists, assisted_flashes, t_rounds_won',
     calculationFormula: '(assists + assisted_flashes) / t_rounds_won'
   },
   {
-    id: 'igl-rcs-kast-leadership',
+    id: 'igl-rcs-t-kast-leadership',
     role: 'IGL',
     component: 'RCS',
-    metricName: 'KAST Leadership',
+    side: 't',
+    metricName: 'T-Side KAST Leadership',
     weight: 0.15,
     baseline: 0.72,
-    description: 'KAST leadership baseline',
+    description: 'T-side KAST leadership baseline',
     csvDataSource: 'kast_t_side',
-    calculationFormula: 'kast_t_side as baseline'
+    calculationFormula: 'kast_t_side'
   },
   {
-    id: 'igl-rcs-economic-discipline',
+    id: 'igl-rcs-t-economic-discipline',
     role: 'IGL',
     component: 'RCS',
-    metricName: 'Economic Discipline',
+    side: 't',
+    metricName: 'T-Side Economic Discipline',
     weight: 0.10,
     baseline: 0.3,
-    description: 'Economic discipline in pistol rounds',
+    description: 'T-side economic discipline in pistol rounds',
+    csvDataSource: 'pistol_kills, eco_rounds',
+    calculationFormula: 'pistol_kills / eco_rounds'
+  },
+
+  // IGL Role - CT-SIDE RCS Components (from authentic documentation)
+  {
+    id: 'igl-rcs-ct-strategic-adr',
+    role: 'IGL',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side Strategic ADR Leadership',
+    weight: 0.30,
+    baseline: 72,
+    description: 'Strategic ADR leadership on CT-side',
+    csvDataSource: 'adr_ct_side',
+    calculationFormula: 'adr_ct_side / 72'
+  },
+  {
+    id: 'igl-rcs-ct-trade-command',
+    role: 'IGL',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side Trade Command Efficiency',
+    weight: 0.25,
+    baseline: 0.5,
+    description: 'CT-side trade kill command efficiency',
+    csvDataSource: 'trade_kills, trade_deaths',
+    calculationFormula: 'trade_kills / (trade_kills + trade_deaths)'
+  },
+  {
+    id: 'igl-rcs-ct-team-coordination',
+    role: 'IGL',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side Team Coordination',
+    weight: 0.20,
+    baseline: 2.5,
+    description: 'CT-side team coordination through assists and flashes',
+    csvDataSource: 'assists, assisted_flashes, ct_rounds_won',
+    calculationFormula: '(assists + assisted_flashes) / ct_rounds_won'
+  },
+  {
+    id: 'igl-rcs-ct-kast-leadership',
+    role: 'IGL',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side KAST Leadership',
+    weight: 0.15,
+    baseline: 0.72,
+    description: 'CT-side KAST leadership baseline',
+    csvDataSource: 'kast_ct_side',
+    calculationFormula: 'kast_ct_side'
+  },
+  {
+    id: 'igl-rcs-ct-economic-discipline',
+    role: 'IGL',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side Economic Discipline',
+    weight: 0.10,
+    baseline: 0.3,
+    description: 'CT-side economic discipline in pistol rounds',
     csvDataSource: 'pistol_kills, eco_rounds',
     calculationFormula: 'pistol_kills / eco_rounds'
   },
@@ -161,23 +228,25 @@ export const ENHANCED_PIV_COMPONENTS: PIVComponent[] = [
     calculationFormula: 'kast_ct_side / 0.75'
   },
 
-  // Spacetaker Role - T-SIDE ONLY (from authentic documentation)
+  // Spacetaker Role - T-SIDE RCS Components (from authentic documentation)
   {
-    id: 'spacetaker-rcs-adr-combat',
+    id: 'spacetaker-rcs-t-adr-combat',
     role: 'Spacetaker',
     component: 'RCS',
-    metricName: 'ADR Combat Performance',
+    side: 't',
+    metricName: 'T-Side ADR Combat Performance',
     weight: 0.35,
-    baseline: 80, // high baseline for entry
+    baseline: 80,
     description: 'T-side ADR combat performance',
     csvDataSource: 'adr_t_side',
     calculationFormula: 'adr_t_side / 80'
   },
   {
-    id: 'spacetaker-rcs-entry-success',
+    id: 'spacetaker-rcs-t-entry-success',
     role: 'Spacetaker',
     component: 'RCS',
-    metricName: 'Entry Frag Success Rate',
+    side: 't',
+    metricName: 'T-Side Entry Frag Success Rate',
     weight: 0.25,
     baseline: 0.5,
     description: 'T-side entry frag success rate',
@@ -185,37 +254,102 @@ export const ENHANCED_PIV_COMPONENTS: PIVComponent[] = [
     calculationFormula: 't_first_kills / (t_first_kills + t_first_deaths)'
   },
   {
-    id: 'spacetaker-rcs-trade-generation',
+    id: 'spacetaker-rcs-t-trade-generation',
     role: 'Spacetaker',
     component: 'RCS',
-    metricName: 'Trade Kill Generation',
+    side: 't',
+    metricName: 'T-Side Trade Kill Generation',
     weight: 0.20,
     baseline: 0.3,
-    description: 'Trade kills per total kills ratio',
+    description: 'T-side trade kills per total kills ratio',
     csvDataSource: 'trade_kills, kills',
     calculationFormula: 'trade_kills / kills'
   },
   {
-    id: 'spacetaker-rcs-multi-context',
+    id: 'spacetaker-rcs-t-multi-context',
     role: 'Spacetaker',
     component: 'RCS',
-    metricName: 'Multi-kill Context',
+    side: 't',
+    metricName: 'T-Side Multi-kill Context',
     weight: 0.15,
     baseline: 1.0,
-    description: 'Weighted multi-kill context for entry role',
+    description: 'Weighted multi-kill context for T-side entry role',
     csvDataSource: '2k, 3k, 4k, 5k',
     calculationFormula: '2k × 1.6 + 3k × 2.0 + 4k × 2.4 + 5k × 2.8'
   },
   {
-    id: 'spacetaker-rcs-kast-foundation',
+    id: 'spacetaker-rcs-t-kast-foundation',
     role: 'Spacetaker',
     component: 'RCS',
-    metricName: 'KAST Foundation',
+    side: 't',
+    metricName: 'T-Side KAST Foundation',
     weight: 0.05,
     baseline: 0.72,
     description: 'T-side KAST baseline consistency',
     csvDataSource: 'kast_t_side',
     calculationFormula: 'kast_t_side'
+  },
+
+  // Spacetaker Role - CT-SIDE RCS Components (from authentic documentation)
+  {
+    id: 'spacetaker-rcs-ct-adr-combat',
+    role: 'Spacetaker',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side ADR Combat Performance',
+    weight: 0.35,
+    baseline: 80,
+    description: 'CT-side aggressive ADR combat performance',
+    csvDataSource: 'adr_ct_side',
+    calculationFormula: 'adr_ct_side / 80'
+  },
+  {
+    id: 'spacetaker-rcs-ct-entry-denial',
+    role: 'Spacetaker',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side Entry Denial Success Rate',
+    weight: 0.25,
+    baseline: 0.55,
+    description: 'CT-side entry denial success rate',
+    csvDataSource: 'ct_first_kills, ct_first_deaths',
+    calculationFormula: 'ct_first_kills / (ct_first_kills + ct_first_deaths)'
+  },
+  {
+    id: 'spacetaker-rcs-ct-trade-generation',
+    role: 'Spacetaker',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side Trade Kill Generation',
+    weight: 0.20,
+    baseline: 0.3,
+    description: 'CT-side trade kills per total kills ratio',
+    csvDataSource: 'trade_kills, kills',
+    calculationFormula: 'trade_kills / kills'
+  },
+  {
+    id: 'spacetaker-rcs-ct-multi-context',
+    role: 'Spacetaker',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side Multi-kill Context',
+    weight: 0.15,
+    baseline: 1.0,
+    description: 'Weighted multi-kill context for CT-side aggressive role',
+    csvDataSource: '2k, 3k, 4k, 5k',
+    calculationFormula: '2k × 1.4 + 3k × 1.8 + 4k × 2.2 + 5k × 2.6'
+  },
+  {
+    id: 'spacetaker-rcs-ct-kast-foundation',
+    role: 'Spacetaker',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side KAST Foundation',
+    weight: 0.05,
+    baseline: 0.72,
+    description: 'CT-side KAST baseline consistency',
+    csvDataSource: 'kast_ct_side',
+    calculationFormula: 'kast_ct_side'
   },
 
   // Lurker Role - T-SIDE ONLY (from authentic documentation)
