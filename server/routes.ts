@@ -203,6 +203,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               customWeights, 
               componentWeights
             );
+            console.log(`🔍 PIV result for ${rawPlayer.userName}:`, {
+              finalPIV: livePIV.finalPIV,
+              tSide: livePIV.tSide,
+              ctSide: livePIV.ctSide,
+              tSidePIV: livePIV.tSidePIV,
+              ctSidePIV: livePIV.ctSidePIV
+            });
             
             // Generate role-specific primary metric
             let primaryMetric = { name: 'PIV', value: livePIV?.finalPIV || 0.5 };
@@ -264,8 +271,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               // LIVE PIV CALCULATIONS - Uses current weightings
               piv: livePIV?.finalPIV || 0.5,
               authenticPIV: (livePIV?.finalPIV || 0.5) * 100, // Scale to 0-100
-              tSidePIV: livePIV?.tSidePIV || livePIV?.finalPIV || 0.5,
-              ctSidePIV: livePIV?.ctSidePIV || livePIV?.finalPIV || 0.5,
+              
+              // Side-specific calculations - Fixed to use proper values from PIV calculator
+              tSide: livePIV?.tSide || 0.5,
+              ctSide: livePIV?.ctSide || 0.5,
+              tSidePIV: (livePIV?.tSidePIV || 0.5) * 100,
+              ctSidePIV: (livePIV?.ctSidePIV || 0.5) * 100,
               
               // Legacy fields for compatibility
               ctPIV: livePIV?.ctSidePIV || livePIV?.finalPIV || 0.5,
