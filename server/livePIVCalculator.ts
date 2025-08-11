@@ -483,7 +483,7 @@ export class LivePIVCalculator {
    * Calculate live PIV for a player using authentic data and role assignments
    * Now supports dynamic weighting system from PIV Weighting interface
    */
-  async calculatePlayerPIV(steamId: string, customWeights?: PIVFormulaWeights, componentWeights?: Record<string, PIVComponentWeight>): Promise<{
+  async calculatePlayerPIV(steamId: string, customWeights?: PIVFormulaWeights, componentWeights?: Record<string, PIVComponent>): Promise<{
     overall: number;
     finalPIV?: number;
     tSide: number;
