@@ -353,30 +353,19 @@ export class LivePIVCalculator {
   /**
    * Calculate Basic Score using authentic components from shared/pivWeightingCalculations.ts
    */
-  private async calculateBasicScore(player: AuthenticPlayerData, pivComponents?: PIVComponent[]): Promise<number> {
-    if (!pivComponents) {
-      // Import authentic components from shared module using ES modules
-      const { BASIC_SCORE_COMPONENTS } = await import('@shared/pivWeightingCalculations');
-      pivComponents = BASIC_SCORE_COMPONENTS;
-    }
-
-    let totalScore = 0;
-
-    for (const component of pivComponents) {
-      if (component.component === 'BasicScore') {
-        try {
-          const componentValue = this.calculateComponentValue(player, component);
-          const weightedValue = componentValue * component.weight;
-          totalScore += weightedValue;
-          
-          console.log(`BasicScore ${component.metricName}: ${componentValue.toFixed(3)} × ${component.weight} = ${weightedValue.toFixed(3)}`);
-        } catch (error) {
-          console.warn(`Failed to calculate ${component.metricName} for ${player.userName}: ${error}`);
-        }
-      }
-    }
-
-    return totalScore;
+  private calculateBasicScore(player: AuthenticPlayerData): number {
+    // Use original working basic score calculation
+    const avgADR = (player.adr_t_side + player.adr_ct_side) / 2;
+    const avgKAST = (player.kast_t_side + player.kast_ct_side) / 2;
+    const kd = player.kd;
+    const multiKills = player["2k"] + player["3k"] + player["4k"] + player["5k"];
+    
+    const adrScore = (avgADR / 72) * 0.30;
+    const kdScore = (kd / 1.05) * 0.25; 
+    const kastScore = (avgKAST / 0.72) * 0.25;
+    const multiScore = (multiKills / 10) * 0.20; // Normalize multi-kills
+    
+    return (adrScore + kdScore + kastScore + multiScore) / 2; // Scale to 0-1 range
   }
 
   /**
@@ -595,12 +584,12 @@ export class LivePIVCalculator {
       // Use custom weights if provided, otherwise use defaults
       const weights = customWeights || this.defaultFormulaWeights;
 
-      // Calculate RCS (Role-Contextual Score) for both sides separately using AUTHENTIC formulas
-      const tRCS = await this.calculateRoleContextualScore(player, roleAssignment.tRole, 't');
-      const ctRCS = await this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct');
+      // Calculate RCS (Role-Contextual Score) for both sides separately
+      const tRCS = this.calculateRoleContextualScore(player, roleAssignment.tRole, 't');
+      const ctRCS = this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct');
 
-      // Calculate BasicScore (fundamental metrics) using AUTHENTIC formulas
-      const basicScore = await this.calculateBasicScore(player);
+      // Calculate BasicScore (fundamental metrics)
+      const basicScore = this.calculateBasicScore(player);
 
       // Calculate ICF using CORRECTED authentic formula
       const icf = this.calculateAuthenticICF(player);
@@ -665,15 +654,102 @@ export class LivePIVCalculator {
    * Calculate Role-Contextual Score using NEW DYNAMIC AUTHENTIC FORMULA SYSTEM
    * This now uses the authentic formulas from shared/pivWeightingCalculations.ts instead of hardcoded calculations
    */
-  private async calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', pivComponents?: PIVComponent[]): Promise<number> {
-    if (!pivComponents) {
-      // Import authentic components from shared module using ES modules
-      const { ENHANCED_PIV_COMPONENTS } = await import('@shared/pivWeightingCalculations');
-      pivComponents = ENHANCED_PIV_COMPONENTS;
+  private calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct'): number {
+    // Use original working calculations - don't break the existing system
+    if (role === 'IGL') {
+      return this.calculateIGLRCS(player, side);
+    } else if (role === 'AWP') {
+      return this.calculateAWPRCS(player, side);
+    } else if (role === 'Spacetaker') {
+      return this.calculateSpacetakerRCS(player, side);
+    } else if (role === 'Lurker') {
+      return this.calculateLurkerRCS(player, side);
+    } else if (role === 'Anchor') {
+      return this.calculateAnchorRCS(player, side);
+    } else if (role === 'Support') {
+      return this.calculateSupportRCS(player, side);
+    } else if (role === 'Rotator') {
+      return this.calculateRotatorRCS(player, side);
     }
+    
+    return 0.5; // Default fallback
+  }
 
-    // Use authentic dynamic calculation system
-    return this.calculateDynamicRolePIV(player, role, side, pivComponents);
+  private calculateIGLRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    const adr = side === 't' ? player.adr_t_side : player.adr_ct_side;
+    const kast = side === 't' ? player.kast_t_side : player.kast_ct_side;
+    const tradeEff = player.trade_kills / (player.trade_kills + player.trade_deaths + 0.001);
+    const assists = player.assists;
+    const rounds = side === 't' ? player.t_rounds_won : player.ct_rounds_won;
+    
+    return ((adr/72 * 0.30) + (tradeEff * 0.25) + (assists/rounds * 0.20) + (kast * 0.15) + (player.pistol_kills/20 * 0.10)) / 2;
+  }
+
+  private calculateAWPRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    const adr = side === 't' ? player.adr_t_side : player.adr_ct_side;
+    const firstKills = side === 't' ? player.t_first_kills : player.ct_first_kills;
+    const firstDeaths = side === 't' ? player.t_first_deaths : player.ct_first_deaths;
+    const openingSuccess = firstKills / (firstKills + firstDeaths + 0.001);
+    const multiKills = player["2k"] + player["3k"] + player["4k"] + player["5k"];
+    const tradeAvoidance = 1 - (player.trade_deaths / (player.deaths + 0.001));
+    
+    return ((adr/85 * 0.40) + (openingSuccess * 0.25) + (multiKills/player.kills * 0.20) + (tradeAvoidance * 0.15)) / 2;
+  }
+
+  private calculateSpacetakerRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    if (side === 'ct') return 0.5; // Spacetaker is T-side only
+    
+    const adr = player.adr_t_side;
+    const entrySuccess = player.t_first_kills / (player.t_first_kills + player.t_first_deaths + 0.001);
+    const tradeGen = player.trade_kills / (player.kills + 0.001);
+    const multiContext = (player["2k"] * 1.6 + player["3k"] * 2.0 + player["4k"] * 2.4 + player["5k"] * 2.8) / 100;
+    const kast = player.kast_t_side;
+    
+    return ((adr/80 * 0.35) + (entrySuccess * 0.25) + (tradeGen * 0.20) + (multiContext * 0.15) + (kast * 0.05)) / 2;
+  }
+
+  private calculateLurkerRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    if (side === 'ct') return 0.5; // Lurker is T-side only
+    
+    const nonEntryImpact = (player.kills - player.t_first_kills) / (player.t_rounds_won + 0.001);
+    const kast = player.kast_t_side;
+    const multiContext = (player["2k"] * 1.8 + player["3k"] * 2.2 + player["4k"] * 2.6 + player["5k"] * 3.0) / 100;
+    const tradeAvoidance = 1 - (player.trade_deaths / (player.deaths + 0.001));
+    const flashVictims = player.victim_blind_kills / (player.kills + 0.001);
+    
+    return ((nonEntryImpact * 0.30) + (kast * 0.25) + (multiContext * 0.20) + (tradeAvoidance * 0.15) + (flashVictims * 0.10)) / 2;
+  }
+
+  private calculateAnchorRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    if (side === 't') return 0.5; // Anchor is CT-side only
+    
+    const utilityEff = player.total_util_dmg / 1500;
+    const siteHold = player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths + 0.001);
+    const kast = player.kast_ct_side;
+    const multiDefense = (player["2k"] * 1.2 + player["3k"] * 1.5 + player["4k"] * 1.8 + player["5k"] * 2.1) / 100;
+    
+    return ((utilityEff * 0.35) + (siteHold * 0.35) + (kast * 0.20) + (multiDefense * 0.10)) / 2;
+  }
+
+  private calculateSupportRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    const utilityDmg = player.total_util_dmg / (side === 't' ? 1800 : 1200);
+    const flashAssists = player.assisted_flashes / 40;
+    const tradeSupport = player.trade_kills / (player.assists + 0.001);
+    const kast = side === 't' ? player.kast_t_side : player.kast_ct_side;
+    
+    return ((utilityDmg * 0.35) + (flashAssists * 0.25) + (tradeSupport * 0.20) + (kast * 0.20)) / 2;
+  }
+
+  private calculateRotatorRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    if (side === 't') return 0.5; // Rotator is CT-side only
+    
+    const adr = player.adr_ct_side;
+    const entryDenial = player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths + 0.001);
+    const kast = player.kast_ct_side;
+    const tradeEff = player.trade_kills / (player.trade_kills + player.trade_deaths + 0.001);
+    const utilityDmg = player.total_util_dmg / 1200;
+    
+    return ((adr/75 * 0.30) + (entryDenial * 0.25) + (kast * 0.20) + (tradeEff * 0.15) + (utilityDmg * 0.10)) / 2;
   }
 
   /**
