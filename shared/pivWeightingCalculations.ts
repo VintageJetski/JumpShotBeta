@@ -5,234 +5,517 @@ import { PIVComponent, CSV_DATA_SOURCES } from './pivWeightingTypes';
 // Enhanced PIV components with calculation formulas and CSV data sources
 export const ENHANCED_PIV_COMPONENTS: PIVComponent[] = [
   // ROLE CONTEXT SITUATIONAL (RCS) COMPONENTS
-  // Support Role
+  // Support Role (T-Side Only)
   {
     id: 'support-rcs-utility',
     role: 'Support',
     component: 'RCS',
-    metricName: 'Utility Effectiveness',
+    metricName: 'Utility Damage Impact',
     weight: 0.35,
-    baseline: 300,
-    description: 'Utility damage per match effectiveness',
-    csvDataSource: 'total_util_dmg',
-    calculationFormula: '(total_util_dmg / baseline) × weight'
-  },
-  {
-    id: 'support-rcs-trade',
-    role: 'Support', 
-    component: 'RCS',
-    metricName: 'Trade Support',
-    weight: 0.25,
-    baseline: 0.3,
-    description: 'Trade kills per total kills ratio',
-    csvDataSource: 'trade_kills, kills',
-    calculationFormula: '(trade_kills / kills / baseline) × weight'
+    baseline: 1800,
+    description: 'T-side utility damage effectiveness',
+    csvDataSource: 't_total_util_dmg',
+    calculationFormula: '(t_total_util_dmg / 1800) × 0.35'
   },
   {
     id: 'support-rcs-flash',
     role: 'Support',
     component: 'RCS', 
-    metricName: 'Flash Assists',
+    metricName: 'Flash Assist Efficiency',
     weight: 0.25,
-    baseline: 2.5,
-    description: 'Flash assists effectiveness per match',
-    csvDataSource: 'assisted_flashes',
-    calculationFormula: '(assisted_flashes / baseline) × weight'
+    baseline: 1.0,
+    description: 'Flash assists per flashes thrown ratio',
+    csvDataSource: 'assisted_flashes, flashes_thrown',
+    calculationFormula: '(assisted_flashes / flashes_thrown) × 0.25'
+  },
+  {
+    id: 'support-rcs-trade',
+    role: 'Support', 
+    component: 'RCS',
+    metricName: 'Trade Support Generation',
+    weight: 0.20,
+    baseline: 1.0,
+    description: 'Trade kills per assists ratio',
+    csvDataSource: 'trade_kills, assists',
+    calculationFormula: '(trade_kills / assists) × 0.20'
+  },
+  {
+    id: 'support-rcs-kast',
+    role: 'Support',
+    component: 'RCS',
+    metricName: 'KAST Support Foundation',
+    weight: 0.15,
+    baseline: 1.0,
+    description: 'T-side KAST baseline consistency',
+    csvDataSource: 'kast_t_side',
+    calculationFormula: 'kast_t_side × 0.15'
   },
   {
     id: 'support-rcs-econ',
     role: 'Support',
     component: 'RCS',
-    metricName: 'Economic Impact', 
-    weight: 0.15,
-    baseline: 1.5,
-    description: 'Pistol kills per match impact',
-    csvDataSource: 'pistol_kills',
-    calculationFormula: '(pistol_kills / baseline) × weight'
+    metricName: 'Economic Support', 
+    weight: 0.05,
+    baseline: 1.0,
+    description: 'Pistol kills per eco rounds',
+    csvDataSource: 'pistol_kills, eco_rounds',
+    calculationFormula: '(pistol_kills / eco_rounds) × 0.05'
   },
 
-  // AWP Role
+  // AWP Role T-Side
   {
-    id: 'awp-rcs-opening',
+    id: 'awp-t-rcs-adr',
     role: 'AWP',
     component: 'RCS',
-    metricName: 'Opening Duel Success',
-    weight: 0.4,
-    baseline: 0.55,
-    description: 'First kill vs first death success ratio',
-    csvDataSource: 't_first_kills, ct_first_kills, t_first_deaths, ct_first_deaths',
-    calculationFormula: '((t_first_kills + ct_first_kills) / max(1, t_first_deaths + ct_first_deaths) / baseline) × weight'
-  },
-  {
-    id: 'awp-rcs-adr',
-    role: 'AWP',
-    component: 'RCS',
-    metricName: 'AWP ADR Performance',
-    weight: 0.3,
+    metricName: 'T-Side AWP ADR Performance',
+    weight: 0.30,
     baseline: 85,
-    description: 'Average damage per round for AWP role',
-    csvDataSource: 'adr_t_side, adr_ct_side',
-    calculationFormula: '((adr_t_side + adr_ct_side) / 2 / baseline) × weight'
+    description: 'T-side damage output for AWP role',
+    csvDataSource: 'adr_t_side',
+    calculationFormula: '(adr_t_side / 85) × 0.30'
   },
   {
-    id: 'awp-rcs-survival',
+    id: 'awp-t-rcs-opening',
     role: 'AWP',
     component: 'RCS',
-    metricName: 'Survival Rate',
-    weight: 0.2,
-    baseline: 0.65,
-    description: 'Non-traded death percentage',
-    csvDataSource: 'trade_deaths, deaths',
-    calculationFormula: '((deaths - trade_deaths) / max(1, deaths) / baseline) × weight'
+    metricName: 'T-Side Opening Pick Success',
+    weight: 0.25,
+    baseline: 1.0,
+    description: 'T-side first kill vs first death ratio',
+    csvDataSource: 't_first_kills, t_first_deaths',
+    calculationFormula: '(t_first_kills / (t_first_kills + t_first_deaths)) × 0.25'
   },
   {
-    id: 'awp-rcs-multi',
+    id: 'awp-t-rcs-multi',
     role: 'AWP',
     component: 'RCS',
-    metricName: 'Multi-frag Potential',
-    weight: 0.1,
-    baseline: 0.15,
-    description: 'Multi-kill rounds effectiveness',
+    metricName: 'T-Side Multi-kill Impact',
+    weight: 0.20,
+    baseline: 1.0,
+    description: 'T-side multi-kill context with specific multipliers',
     csvDataSource: '2k, 3k, 4k, 5k',
-    calculationFormula: '((2k + 3k + 4k + 5k) / total_rounds / baseline) × weight'
+    calculationFormula: '(2k × 1.4 + 3k × 1.8 + 4k × 2.2 + 5k × 2.6) × 0.20'
+  },
+  {
+    id: 'awp-t-rcs-trade',
+    role: 'AWP',
+    component: 'RCS',
+    metricName: 'T-Side Trade Avoidance',
+    weight: 0.15,
+    baseline: 1.0,
+    description: 'T-side non-traded death percentage',
+    csvDataSource: 'trade_deaths, deaths',
+    calculationFormula: '(1 - (trade_deaths / deaths)) × 0.15'
+  },
+  {
+    id: 'awp-t-rcs-kast',
+    role: 'AWP',
+    component: 'RCS',
+    metricName: 'T-Side Economic Efficiency',
+    weight: 0.10,
+    baseline: 1.0,
+    description: 'T-side KAST for position preservation',
+    csvDataSource: 'kast_t_side',
+    calculationFormula: 'kast_t_side × 0.10'
   },
 
-  // Spacetaker Role
+  // AWP Role CT-Side
   {
-    id: 'spacetaker-rcs-entry',
-    role: 'Spacetaker',
+    id: 'awp-ct-rcs-adr',
+    role: 'AWP',
     component: 'RCS',
-    metricName: 'Entry Success',
-    weight: 0.4,
-    baseline: 0.45,
-    description: 'T-side opening kill effectiveness',
-    csvDataSource: 't_first_kills, t_first_deaths',
-    calculationFormula: '(t_first_kills / max(1, t_first_deaths) / baseline) × weight'
+    metricName: 'CT-Side AWP ADR Performance',
+    weight: 0.35,
+    baseline: 75,
+    description: 'CT-side defensive positioning ADR',
+    csvDataSource: 'adr_ct_side',
+    calculationFormula: '(adr_ct_side / 75) × 0.35'
   },
+  {
+    id: 'awp-ct-rcs-entry-denial',
+    role: 'AWP',
+    component: 'RCS',
+    metricName: 'CT-Side Entry Denial Rate',
+    weight: 0.25,
+    baseline: 1.0,
+    description: 'CT-side first kill vs first death ratio',
+    csvDataSource: 'ct_first_kills, ct_first_deaths',
+    calculationFormula: '(ct_first_kills / (ct_first_kills + ct_first_deaths)) × 0.25'
+  },
+  {
+    id: 'awp-ct-rcs-multi-defense',
+    role: 'AWP',
+    component: 'RCS',
+    metricName: 'CT-Side Multi-kill Defense',
+    weight: 0.20,
+    baseline: 1.0,
+    description: 'CT-side defensive multi-kill context',
+    csvDataSource: '2k, 3k, 4k, 5k',
+    calculationFormula: '(2k × 1.2 + 3k × 1.6 + 4k × 2.0 + 5k × 2.4) × 0.20'
+  },
+  {
+    id: 'awp-ct-rcs-anti-trade',
+    role: 'AWP',
+    component: 'RCS',
+    metricName: 'CT-Side Anti-Trade Positioning',
+    weight: 0.15,
+    baseline: 1.0,
+    description: 'CT-side non-traded death percentage',
+    csvDataSource: 'trade_deaths, deaths',
+    calculationFormula: '(1 - (trade_deaths / deaths)) × 0.15'
+  },
+  {
+    id: 'awp-ct-rcs-kast',
+    role: 'AWP',
+    component: 'RCS',
+    metricName: 'CT-Side KAST Consistency',
+    weight: 0.05,
+    baseline: 1.0,
+    description: 'CT-side KAST foundation metric',
+    csvDataSource: 'kast_ct_side',
+    calculationFormula: 'kast_ct_side × 0.05'
+  },
+
+  // Spacetaker Role (T-Side Only)
   {
     id: 'spacetaker-rcs-adr',
     role: 'Spacetaker',
     component: 'RCS',
-    metricName: 'Spacetaker ADR',
-    weight: 0.25,
-    baseline: 75,
-    description: 'T-side damage output effectiveness',
+    metricName: 'ADR Combat Performance',
+    weight: 0.35,
+    baseline: 80,
+    description: 'T-side damage output for entry role',
     csvDataSource: 'adr_t_side',
-    calculationFormula: '(adr_t_side / baseline) × weight'
+    calculationFormula: '(adr_t_side / 80) × 0.35'
+  },
+  {
+    id: 'spacetaker-rcs-entry',
+    role: 'Spacetaker',
+    component: 'RCS',
+    metricName: 'Entry Frag Success Rate',
+    weight: 0.25,
+    baseline: 1.0,
+    description: 'T-side opening kill success ratio',
+    csvDataSource: 't_first_kills, t_first_deaths',
+    calculationFormula: '(t_first_kills / (t_first_kills + t_first_deaths)) × 0.25'
   },
   {
     id: 'spacetaker-rcs-trade',
     role: 'Spacetaker',
     component: 'RCS',
-    metricName: 'Trade Follow-up',
-    weight: 0.2,
-    baseline: 0.6,
-    description: 'Trade kills generated per death',
-    csvDataSource: 'trade_kills, deaths',
-    calculationFormula: '(trade_kills / max(1, deaths) / baseline) × weight'
+    metricName: 'Trade Kill Generation',
+    weight: 0.20,
+    baseline: 1.0,
+    description: 'Trade kills per total kills ratio',
+    csvDataSource: 'trade_kills, kills',
+    calculationFormula: '(trade_kills / kills) × 0.20'
   },
   {
     id: 'spacetaker-rcs-multi',
     role: 'Spacetaker',
     component: 'RCS',
-    metricName: 'Multi-kill Conversion',
+    metricName: 'Multi-kill Context',
     weight: 0.15,
-    baseline: 0.2,
-    description: 'Multi-kill conversion rate',
+    baseline: 1.0,
+    description: 'Multi-kill with specific multipliers',
     csvDataSource: '2k, 3k, 4k, 5k',
-    calculationFormula: '((2k * 2 + 3k * 3 + 4k * 4 + 5k * 5) / kills / baseline) × weight'
+    calculationFormula: '(2k × 1.6 + 3k × 2.0 + 4k × 2.4 + 5k × 2.8) × 0.15'
+  },
+  {
+    id: 'spacetaker-rcs-kast',
+    role: 'Spacetaker',
+    component: 'RCS',
+    metricName: 'KAST Foundation',
+    weight: 0.05,
+    baseline: 1.0,
+    description: 'T-side KAST baseline consistency',
+    csvDataSource: 'kast_t_side',
+    calculationFormula: 'kast_t_side × 0.05'
   },
 
-  // Lurker Role
+  // Lurker Role (T-Side Only)
   {
     id: 'lurker-rcs-nonentry',
     role: 'Lurker', 
     component: 'RCS',
-    metricName: 'Non-Entry Kills',
-    weight: 0.35,
-    baseline: 1.2,
-    description: 'Kills outside of opening duels per round',
-    csvDataSource: 'kills, t_first_kills, ct_first_kills',
-    calculationFormula: '((kills - t_first_kills - ct_first_kills) / total_rounds / baseline) × weight'
+    metricName: 'Non-Entry Impact',
+    weight: 0.30,
+    baseline: 1.0,
+    description: 'Non-entry kills per T rounds',
+    csvDataSource: 'kills, t_first_kills, t_rounds_won',
+    calculationFormula: '((kills - t_first_kills) / t_rounds_won) × 0.30'
   },
   {
     id: 'lurker-rcs-kast',
     role: 'Lurker',
     component: 'RCS', 
-    metricName: 'KAST Consistency',
+    metricName: 'KAST Lurk Foundation',
     weight: 0.25,
-    baseline: 0.7,
-    description: 'Overall KAST performance',
-    csvDataSource: 'kast_t_side, kast_ct_side',
-    calculationFormula: '((kast_t_side + kast_ct_side) / 2 / baseline) × weight'
+    baseline: 1.0,
+    description: 'T-side KAST baseline metric',
+    csvDataSource: 'kast_t_side',
+    calculationFormula: 'kast_t_side × 0.25'
   },
   {
     id: 'lurker-rcs-multi',
     role: 'Lurker',
     component: 'RCS',
-    metricName: 'Clutch Multi-kills',
-    weight: 0.25,
-    baseline: 0.2,
-    description: 'Multi-kill situations effectiveness',
+    metricName: 'Multi-kill Lurk Context',
+    weight: 0.20,
+    baseline: 1.0,
+    description: 'Multi-kill with highest weighting multipliers',
     csvDataSource: '2k, 3k, 4k, 5k',
-    calculationFormula: '((2k + 3k + 4k + 5k) / total_rounds / baseline) × weight'
+    calculationFormula: '(2k × 1.8 + 3k × 2.2 + 4k × 2.6 + 5k × 3.0) × 0.20'
   },
   {
-    id: 'lurker-rcs-survival',
+    id: 'lurker-rcs-trade-avoid',
     role: 'Lurker',
     component: 'RCS',
-    metricName: 'Trade Death Avoidance',
+    metricName: 'Trade Avoidance',
     weight: 0.15,
-    baseline: 0.6,
+    baseline: 1.0,
     description: 'Non-traded death percentage',
     csvDataSource: 'trade_deaths, deaths',
-    calculationFormula: '((deaths - trade_deaths) / max(1, deaths) / baseline) × weight'
+    calculationFormula: '(1 - (trade_deaths / deaths)) × 0.15'
+  },
+  {
+    id: 'lurker-rcs-flash-victim',
+    role: 'Lurker',
+    component: 'RCS',
+    metricName: 'Flash Victim Elimination',
+    weight: 0.10,
+    baseline: 1.0,
+    description: 'Victim blind kills per total kills',
+    csvDataSource: 'victim_blind_kills, kills',
+    calculationFormula: '(victim_blind_kills / kills) × 0.10'
   },
 
-  // Anchor Role
+  // Anchor Role (CT-Side Only)
   {
     id: 'anchor-rcs-utility',
     role: 'Anchor',
     component: 'RCS',
-    metricName: 'Defensive Utility',
-    weight: 0.3,
-    baseline: 200,
-    description: 'Utility damage for site defense',
-    csvDataSource: 'total_util_dmg',
-    calculationFormula: '(total_util_dmg / baseline) × weight'
+    metricName: 'Utility Damage Effectiveness',
+    weight: 0.35,
+    baseline: 1500,
+    description: 'CT-side utility damage for site defense',
+    csvDataSource: 'ct_total_util_dmg',
+    calculationFormula: '(ct_total_util_dmg / 1500) × 0.35'
   },
   {
     id: 'anchor-rcs-hold',
     role: 'Anchor',
     component: 'RCS',
-    metricName: 'Site Defense Success',
-    weight: 0.35,
-    baseline: 0.5,
-    description: 'CT-side opening duel success',
+    metricName: 'Site Hold Success',
+    weight: 0.30,
+    baseline: 1.0,
+    description: 'CT-side opening kill success ratio',
     csvDataSource: 'ct_first_kills, ct_first_deaths',
-    calculationFormula: '(ct_first_kills / max(1, ct_first_deaths) / baseline) × weight'
+    calculationFormula: '(ct_first_kills / (ct_first_kills + ct_first_deaths)) × 0.30'
   },
   {
     id: 'anchor-rcs-kast',
     role: 'Anchor',
     component: 'RCS',
-    metricName: 'KAST Foundation',
-    weight: 0.2,
-    baseline: 0.65,
-    description: 'CT-side KAST consistency',
+    metricName: 'KAST Anchor Foundation',
+    weight: 0.20,
+    baseline: 1.0,
+    description: 'CT-side KAST for position holding',
     csvDataSource: 'kast_ct_side',
-    calculationFormula: '(kast_ct_side / baseline) × weight'
+    calculationFormula: 'kast_ct_side × 0.20'
   },
   {
     id: 'anchor-rcs-multi',
     role: 'Anchor',
     component: 'RCS',
     metricName: 'Multi-kill Defense',
-    weight: 0.15,
-    baseline: 0.15,
-    description: 'Defensive multi-kill rounds',
+    weight: 0.10,
+    baseline: 1.0,
+    description: 'Defensive multi-kill with specific multipliers',
     csvDataSource: '2k, 3k, 4k, 5k',
-    calculationFormula: '((2k + 3k + 4k + 5k) / total_rounds / baseline) × weight'
+    calculationFormula: '(2k × 1.2 + 3k × 1.5 + 4k × 1.8 + 5k × 2.1) × 0.10'
+  },
+  {
+    id: 'anchor-rcs-trade-avoid',
+    role: 'Anchor',
+    component: 'RCS',
+    metricName: 'Trade Avoidance',
+    weight: 0.05,
+    baseline: 1.0,
+    description: 'Non-traded death percentage',
+    csvDataSource: 'trade_deaths, deaths',
+    calculationFormula: '(1 - (trade_deaths / deaths)) × 0.05'
+  },
+
+  // Rotator Role (CT-Side Only) 
+  {
+    id: 'rotator-rcs-adr',
+    role: 'Rotator',
+    component: 'RCS',
+    metricName: 'ADR Rotator Performance',
+    weight: 0.30,
+    baseline: 75,
+    description: 'CT-side damage output for flexible positioning',
+    csvDataSource: 'adr_ct_side',
+    calculationFormula: '(adr_ct_side / 75) × 0.30'
+  },
+  {
+    id: 'rotator-rcs-entry-denial',
+    role: 'Rotator',
+    component: 'RCS',
+    metricName: 'Entry Denial Success',
+    weight: 0.25,
+    baseline: 1.0,
+    description: 'CT-side opening kill success ratio',
+    csvDataSource: 'ct_first_kills, ct_first_deaths',
+    calculationFormula: '(ct_first_kills / (ct_first_kills + ct_first_deaths)) × 0.25'
+  },
+  {
+    id: 'rotator-rcs-kast',
+    role: 'Rotator',
+    component: 'RCS',
+    metricName: 'KAST Rotation Foundation',
+    weight: 0.20,
+    baseline: 1.0,
+    description: 'CT-side KAST for rotation consistency',
+    csvDataSource: 'kast_ct_side',
+    calculationFormula: 'kast_ct_side × 0.20'
+  },
+  {
+    id: 'rotator-rcs-trade',
+    role: 'Rotator',
+    component: 'RCS',
+    metricName: 'Trade Efficiency',
+    weight: 0.15,
+    baseline: 1.0,
+    description: 'Trade kill success ratio',
+    csvDataSource: 'trade_kills, trade_deaths',
+    calculationFormula: '(trade_kills / (trade_kills + trade_deaths)) × 0.15'
+  },
+  {
+    id: 'rotator-rcs-utility',
+    role: 'Rotator',
+    component: 'RCS',
+    metricName: 'Utility Damage Impact',
+    weight: 0.10,
+    baseline: 1200,
+    description: 'CT-side utility damage effectiveness',
+    csvDataSource: 'ct_total_util_dmg',
+    calculationFormula: '(ct_total_util_dmg / 1200) × 0.10'
+  },
+
+  // IGL Role T-Side
+  {
+    id: 'igl-t-rcs-adr',
+    role: 'IGL',
+    component: 'RCS',
+    metricName: 'Strategic ADR Leadership',
+    weight: 0.30,
+    baseline: 70,
+    description: 'T-side damage output leadership',
+    csvDataSource: 'adr_t_side',
+    calculationFormula: '(adr_t_side / 70) × 0.30'
+  },
+  {
+    id: 'igl-t-rcs-trade',
+    role: 'IGL',
+    component: 'RCS',
+    metricName: 'Trade Command Efficiency',
+    weight: 0.25,
+    baseline: 1.0,
+    description: 'Trade kill success ratio',
+    csvDataSource: 'trade_kills, trade_deaths',
+    calculationFormula: '(trade_kills / (trade_kills + trade_deaths)) × 0.25'
+  },
+  {
+    id: 'igl-t-rcs-coordination',
+    role: 'IGL',
+    component: 'RCS',
+    metricName: 'Team Coordination',
+    weight: 0.20,
+    baseline: 1.0,
+    description: 'Assists and flash assists per T rounds won',
+    csvDataSource: 'assists, assisted_flashes, t_rounds_won',
+    calculationFormula: '((assists + assisted_flashes) / t_rounds_won) × 0.20'
+  },
+  {
+    id: 'igl-t-rcs-kast',
+    role: 'IGL',
+    component: 'RCS',
+    metricName: 'KAST Leadership',
+    weight: 0.15,
+    baseline: 1.0,
+    description: 'T-side KAST as baseline',
+    csvDataSource: 'kast_t_side',
+    calculationFormula: 'kast_t_side × 0.15'
+  },
+  {
+    id: 'igl-t-rcs-econ',
+    role: 'IGL',
+    component: 'RCS',
+    metricName: 'Economic Discipline',
+    weight: 0.10,
+    baseline: 1.0,
+    description: 'Pistol kills per eco rounds',
+    csvDataSource: 'pistol_kills, eco_rounds',
+    calculationFormula: '(pistol_kills / eco_rounds) × 0.10'
+  },
+
+  // IGL Role CT-Side
+  {
+    id: 'igl-ct-rcs-adr',
+    role: 'IGL',
+    component: 'RCS',
+    metricName: 'Defensive ADR',
+    weight: 0.35,
+    baseline: 70,
+    description: 'CT-side damage output leadership',
+    csvDataSource: 'adr_ct_side',
+    calculationFormula: '(adr_ct_side / 70) × 0.35'
+  },
+  {
+    id: 'igl-ct-rcs-anti-trade',
+    role: 'IGL',
+    component: 'RCS',
+    metricName: 'Anti-Trade Positioning',
+    weight: 0.25,
+    baseline: 1.0,
+    description: 'Non-traded death percentage',
+    csvDataSource: 'trade_deaths, deaths',
+    calculationFormula: '(1 - (trade_deaths / deaths)) × 0.25'
+  },
+  {
+    id: 'igl-ct-rcs-info',
+    role: 'IGL',
+    component: 'RCS',
+    metricName: 'Information Gathering',
+    weight: 0.20,
+    baseline: 1.0,
+    description: 'Assists per CT rounds won',
+    csvDataSource: 'assists, ct_rounds_won',
+    calculationFormula: '(assists / ct_rounds_won) × 0.20'
+  },
+  {
+    id: 'igl-ct-rcs-kast',
+    role: 'IGL',
+    component: 'RCS',
+    metricName: 'KAST Consistency',
+    weight: 0.15,
+    baseline: 1.0,
+    description: 'CT-side KAST foundation',
+    csvDataSource: 'kast_ct_side',
+    calculationFormula: 'kast_ct_side × 0.15'
+  },
+  {
+    id: 'igl-ct-rcs-multi',
+    role: 'IGL',
+    component: 'RCS',
+    metricName: 'Multi-kill Defense',
+    weight: 0.05,
+    baseline: 1.0,
+    description: 'Multi-kill defense rounds per CT rounds won',
+    csvDataSource: '2k, 3k, 4k, 5k, ct_rounds_won',
+    calculationFormula: '((2k + 3k + 4k + 5k) / ct_rounds_won) × 0.05'
   },
 
   // BASIC SCORE COMPONENTS
