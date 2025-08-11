@@ -405,9 +405,9 @@ export class LivePIVCalculator {
     if (!player.total_util_dmg) missingData.push('total_util_dmg');
     const utilityDamageImpact = player.total_util_dmg / 1800;
     
-    // Flash Assist Efficiency (25%): assisted_flashes / flashes_thrown
-    if (!player.flashes_thrown || player.flashes_thrown === 0) missingData.push('flashes_thrown');
-    const flashAssistEfficiency = player.assisted_flashes / Math.max(player.flashes_thrown, 1);
+    // Flash Assist Efficiency (25%): assisted_flashes / flashesThrown 
+    if (!player.flashesThrown || player.flashesThrown === 0) missingData.push('flashesThrown');
+    const flashAssistEfficiency = player.assisted_flashes / Math.max(player.flashesThrown, 1);
     
     // Trade Support Generation (20%): trade_kills / assists
     if (!player.assists) missingData.push('assists');
