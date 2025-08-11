@@ -24,7 +24,8 @@ export default function PlayersPage() {
   const [viewMode, setViewMode] = useState<"cards" | "table" | "teams">("cards");
   
   // Get current PIV weightings from localStorage
-  const { formulaWeights, componentWeights } = usePIVWeightings();
+  const { state } = usePIVWeightings();
+  const { formulaWeights, componentWeights } = state;
   
   // Use main /api/players endpoint with dynamic PIV weightings
   const { data: players, isLoading } = useQuery<PlayerWithPIV[]>({

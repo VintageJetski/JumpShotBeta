@@ -155,9 +155,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             basicScoreWeight: parsedWeights.basicScoreWeight ?? 0.5,
             icfMultiplier: parsedWeights.icfMultiplier ?? 1.0,
             scAdditive: parsedWeights.scAdditive ?? 0.0,
-            osmMultiplier: parsedWeights.osmMultiplier ?? 1.0
+            osmMultiplier: parsedWeights.osmMultiplier ?? 1.0,
+            roleSpecificWeights: parsedWeights.roleSpecificWeights // CRITICAL: Include role-specific weights
           };
-          console.log('🎯 Using custom weights:', customWeights);
+          console.log('🎯 Using custom weights with role-specific settings:', customWeights);
         }
         if (req.query.components) {
           componentWeights = JSON.parse(req.query.components as string) as Record<string, PIVComponent>;
