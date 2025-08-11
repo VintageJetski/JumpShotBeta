@@ -61,11 +61,12 @@ export const ENHANCED_PIV_COMPONENTS: PIVComponent[] = [
     calculationFormula: 'pistol_kills / eco_rounds'
   },
 
-  // AWP Role - Both Sides (from authentic documentation)
+  // AWP Role - T-SIDE COMPONENTS (from authentic documentation)
   {
-    id: 'awp-rcs-t-opening',
+    id: 'awp-rcs-t-opening-success',
     role: 'AWP',
     component: 'RCS',
+    side: 't',
     metricName: 'T-Side Opening Success',
     weight: 0.35,
     baseline: 0.55,
@@ -74,9 +75,48 @@ export const ENHANCED_PIV_COMPONENTS: PIVComponent[] = [
     calculationFormula: 't_first_kills / (t_first_kills + t_first_deaths)'
   },
   {
-    id: 'awp-rcs-ct-opening',
+    id: 'awp-rcs-t-adr-performance',
     role: 'AWP',
     component: 'RCS',
+    side: 't',
+    metricName: 'T-Side AWP ADR Performance',
+    weight: 0.30,
+    baseline: 85,
+    description: 'T-side average damage per round for AWP role',
+    csvDataSource: 'adr_t_side',
+    calculationFormula: 'adr_t_side / 85'
+  },
+  {
+    id: 'awp-rcs-t-multi-kill-impact',
+    role: 'AWP',
+    component: 'RCS',
+    side: 't',
+    metricName: 'T-Side Multi-kill Impact',
+    weight: 0.20,
+    baseline: 1.0,
+    description: 'Weighted multi-kill impact for T-side AWP',
+    csvDataSource: '2k, 3k, 4k, 5k',
+    calculationFormula: '2k × 2.0 + 3k × 2.5 + 4k × 3.0 + 5k × 3.5'
+  },
+  {
+    id: 'awp-rcs-t-trade-avoidance',
+    role: 'AWP',
+    component: 'RCS',
+    side: 't',
+    metricName: 'T-Side Trade Avoidance',
+    weight: 0.15,
+    baseline: 0.7,
+    description: 'T-side trade death avoidance percentage',
+    csvDataSource: 'trade_deaths, deaths',
+    calculationFormula: '1 - (trade_deaths / deaths)'
+  },
+
+  // AWP Role - CT-SIDE COMPONENTS (from authentic documentation)
+  {
+    id: 'awp-rcs-ct-opening-success',
+    role: 'AWP',
+    component: 'RCS',
+    side: 'ct',
     metricName: 'CT-Side Opening Success',
     weight: 0.35,
     baseline: 0.60,
@@ -85,15 +125,40 @@ export const ENHANCED_PIV_COMPONENTS: PIVComponent[] = [
     calculationFormula: 'ct_first_kills / (ct_first_kills + ct_first_deaths)'
   },
   {
-    id: 'awp-rcs-adr-performance',
+    id: 'awp-rcs-ct-adr-performance',
     role: 'AWP',
     component: 'RCS',
-    metricName: 'AWP ADR Performance',
+    side: 'ct',
+    metricName: 'CT-Side AWP ADR Performance',
     weight: 0.30,
     baseline: 85,
-    description: 'Average damage per round for AWP role',
-    csvDataSource: 'adr_t_side, adr_ct_side',
-    calculationFormula: '(adr_t_side + adr_ct_side) / 2'
+    description: 'CT-side average damage per round for AWP role',
+    csvDataSource: 'adr_ct_side',
+    calculationFormula: 'adr_ct_side / 85'
+  },
+  {
+    id: 'awp-rcs-ct-multi-kill-defense',
+    role: 'AWP',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side Multi-kill Defense',
+    weight: 0.20,
+    baseline: 1.0,
+    description: 'Weighted multi-kill defense impact for CT-side AWP',
+    csvDataSource: '2k, 3k, 4k, 5k',
+    calculationFormula: '2k × 1.8 + 3k × 2.2 + 4k × 2.6 + 5k × 3.0'
+  },
+  {
+    id: 'awp-rcs-ct-position-hold',
+    role: 'AWP',
+    component: 'RCS',
+    side: 'ct',
+    metricName: 'CT-Side Position Hold',
+    weight: 0.15,
+    baseline: 0.75,
+    description: 'CT-side position holding effectiveness',
+    csvDataSource: 'kast_ct_side',
+    calculationFormula: 'kast_ct_side / 0.75'
   },
 
   // Spacetaker Role - T-SIDE ONLY (from authentic documentation)

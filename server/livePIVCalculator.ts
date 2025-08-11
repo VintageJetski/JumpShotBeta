@@ -353,19 +353,25 @@ export class LivePIVCalculator {
   /**
    * Calculate Basic Score using authentic components from shared/pivWeightingCalculations.ts
    */
-  private calculateBasicScore(player: AuthenticPlayerData): number {
-    // Use original working basic score calculation
-    const avgADR = (player.adr_t_side + player.adr_ct_side) / 2;
-    const avgKAST = (player.kast_t_side + player.kast_ct_side) / 2;
-    const kd = player.kd;
-    const multiKills = player["2k"] + player["3k"] + player["4k"] + player["5k"];
+  private async calculateBasicScore(player: AuthenticPlayerData): Promise<number> {
+    // Import authentic components from PIV weighting system
+    const { BASIC_SCORE_COMPONENTS } = await import('@shared/pivWeightingCalculations');
     
-    const adrScore = (avgADR / 72) * 0.30;
-    const kdScore = (kd / 1.05) * 0.25; 
-    const kastScore = (avgKAST / 0.72) * 0.25;
-    const multiScore = (multiKills / 10) * 0.20; // Normalize multi-kills
-    
-    return (adrScore + kdScore + kastScore + multiScore) / 2; // Scale to 0-1 range
+    let totalScore = 0;
+
+    for (const component of BASIC_SCORE_COMPONENTS) {
+      if (component.component === 'BasicScore') {
+        try {
+          const componentValue = this.calculateComponentValue(player, component);
+          const weightedValue = componentValue * component.weight;
+          totalScore += weightedValue;
+        } catch (error) {
+          console.warn(`Failed to calculate ${component.metricName} for ${player.userName}: ${error}`);
+        }
+      }
+    }
+
+    return totalScore;
   }
 
   /**
@@ -584,12 +590,12 @@ export class LivePIVCalculator {
       // Use custom weights if provided, otherwise use defaults
       const weights = customWeights || this.defaultFormulaWeights;
 
-      // Calculate RCS (Role-Contextual Score) for both sides separately
-      const tRCS = this.calculateRoleContextualScore(player, roleAssignment.tRole, 't');
-      const ctRCS = this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct');
+      // Calculate RCS (Role-Contextual Score) for both sides separately using PIV weighting system
+      const tRCS = await this.calculateRoleContextualScore(player, roleAssignment.tRole, 't');
+      const ctRCS = await this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct');
 
-      // Calculate BasicScore (fundamental metrics)
-      const basicScore = this.calculateBasicScore(player);
+      // Calculate BasicScore (fundamental metrics) using PIV weighting system
+      const basicScore = await this.calculateBasicScore(player);
 
       // Calculate ICF using CORRECTED authentic formula
       const icf = this.calculateAuthenticICF(player);
@@ -654,25 +660,12 @@ export class LivePIVCalculator {
    * Calculate Role-Contextual Score using NEW DYNAMIC AUTHENTIC FORMULA SYSTEM
    * This now uses the authentic formulas from shared/pivWeightingCalculations.ts instead of hardcoded calculations
    */
-  private calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct'): number {
-    // Use original working calculations - don't break the existing system
-    if (role === 'IGL') {
-      return this.calculateIGLRCS(player, side);
-    } else if (role === 'AWP') {
-      return this.calculateAWPRCS(player, side);
-    } else if (role === 'Spacetaker') {
-      return this.calculateSpacetakerRCS(player, side);
-    } else if (role === 'Lurker') {
-      return this.calculateLurkerRCS(player, side);
-    } else if (role === 'Anchor') {
-      return this.calculateAnchorRCS(player, side);
-    } else if (role === 'Support') {
-      return this.calculateSupportRCS(player, side);
-    } else if (role === 'Rotator') {
-      return this.calculateRotatorRCS(player, side);
-    }
+  private async calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct'): Promise<number> {
+    // Import authentic components from PIV weighting system
+    const { ENHANCED_PIV_COMPONENTS } = await import('@shared/pivWeightingCalculations');
     
-    return 0.5; // Default fallback
+    // Use dynamic calculation system from /piv-weighting
+    return this.calculateDynamicRolePIV(player, role, side, ENHANCED_PIV_COMPONENTS);
   }
 
   private calculateIGLRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
