@@ -216,253 +216,188 @@ export class LivePIVCalculator {
   }
 
   /**
-   * Calculate AWP PIV using exact formula from PIV Framework
-   * T-Side: ADR Sniper Performance (30%) + Opening Pick Success (25%) + Multi-kill Context (20%) + Trade Avoidance (15%) + Economic Efficiency (10%)
-   * CT-Side: ADR Impact Baseline (35%) + Entry Denial Rate (25%) + Multi-kill Defense (20%) + Anti-Trade Positioning (15%) + KAST Consistency (5%)
+   * Calculate AWP PIV using exact formula from FlamezCalculationPage.tsx
+   * AWP: ADR Performance (/85 baseline) + Opening Pick Success (25%) + Multi-kill Context (20%) + Trade Avoidance (15%)
    */
   private calculateAWPPIV(player: AuthenticPlayerData, side: 't' | 'ct'): number {
     const missingData: string[] = [];
     
-    if (side === 't') {
-      // T-Side AWP Metrics from PIV Framework
-      
-      // ADR Sniper Performance (30%): adr_t_side / 85 (high baseline for AWP)
-      if (!player.adr_t_side) missingData.push('adr_t_side');
-      const adrSniperPerformance = player.adr_t_side / 85;
-      
-      // Opening Pick Success (25%): t_first_kills / (t_first_kills + t_first_deaths)
-      if (player.t_first_kills + player.t_first_deaths === 0) missingData.push('t_first_kill_data');
-      const openingPickSuccess = player.t_first_kills / (player.t_first_kills + player.t_first_deaths);
-      
-      // Multi-kill Context (20%): 2k × 1.4 + 3k × 1.8 + 4k × 2.2 + 5k × 2.6
-      const multiKillContext = (player["2k"] * 1.4 + player["3k"] * 1.8 + player["4k"] * 2.2 + player["5k"] * 2.6) / Math.max(player.kills, 1);
-      
-      // Trade Avoidance (15%): 1 - (trade_deaths / deaths)
-      if (!player.deaths) missingData.push('deaths');
-      const tradeAvoidance = 1 - (player.trade_deaths / Math.max(player.deaths, 1));
-      
-      // Economic Efficiency (10%): kast_t_side (position preservation)
-      if (!player.kast_t_side) missingData.push('kast_t_side');
-      
-      if (missingData.length > 0) {
-        throw new Error(`AWP T-Side PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
-      }
-      
-      const piv = (adrSniperPerformance * 0.30) + (openingPickSuccess * 0.25) + (multiKillContext * 0.20) + (tradeAvoidance * 0.15) + (player.kast_t_side * 0.10);
-      
-      console.log(`AWP T-Side PIV for ${player.userName}: ADR=${adrSniperPerformance.toFixed(3)} Opening=${openingPickSuccess.toFixed(3)} Multi=${multiKillContext.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} Econ=${player.kast_t_side.toFixed(3)} = ${piv.toFixed(3)}`);
-      
-      return piv * 100;
-    } else {
-      // CT-Side AWP Metrics from PIV Framework
-      
-      // ADR Impact Baseline (35%): adr_ct_side / 75 (defensive positioning)
-      if (!player.adr_ct_side) missingData.push('adr_ct_side');
-      const adrImpactBaseline = player.adr_ct_side / 75;
-      
-      // Entry Denial Rate (25%): ct_first_kills / (ct_first_kills + ct_first_deaths)
-      if (player.ct_first_kills + player.ct_first_deaths === 0) missingData.push('ct_first_kill_data');
-      const entryDenialRate = player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths);
-      
-      // Multi-kill Defense (20%): 2k × 1.2 + 3k × 1.6 + 4k × 2.0 + 5k × 2.4
-      const multiKillDefense = (player["2k"] * 1.2 + player["3k"] * 1.6 + player["4k"] * 2.0 + player["5k"] * 2.4) / Math.max(player.kills, 1);
-      
-      // Anti-Trade Positioning (15%): 1 - (trade_deaths / deaths)
-      if (!player.deaths) missingData.push('deaths');
-      const antiTradePositioning = 1 - (player.trade_deaths / Math.max(player.deaths, 1));
-      
-      // KAST Consistency (5%): kast_ct_side (foundation metric)
-      if (!player.kast_ct_side) missingData.push('kast_ct_side');
-      
-      if (missingData.length > 0) {
-        throw new Error(`AWP CT-Side PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
-      }
-      
-      const piv = (adrImpactBaseline * 0.35) + (entryDenialRate * 0.25) + (multiKillDefense * 0.20) + (antiTradePositioning * 0.15) + (player.kast_ct_side * 0.05);
-      
-      console.log(`AWP CT-Side PIV for ${player.userName}: ADR=${adrImpactBaseline.toFixed(3)} Denial=${entryDenialRate.toFixed(3)} Multi=${multiKillDefense.toFixed(3)} Anti=${antiTradePositioning.toFixed(3)} KAST=${player.kast_ct_side.toFixed(3)} = ${piv.toFixed(3)}`);
-      
-      return piv * 100;
+    // ADR Performance with hardcoded baseline for AWP role
+    const adr = side === 't' ? player.adr_t_side : player.adr_ct_side;
+    if (!adr) missingData.push(`${side}_adr`);
+    const adrPerformance = adr / 85; // High baseline for AWP
+    
+    // Opening Pick Success (25%)
+    const firstKills = side === 't' ? player.t_first_kills : player.ct_first_kills;
+    const firstDeaths = side === 't' ? player.t_first_deaths : player.ct_first_deaths;
+    if (firstKills + firstDeaths === 0) missingData.push('first_kill_data');
+    const openingSuccess = firstKills / (firstKills + firstDeaths);
+    
+    // Multi-kill Context (20%) - normalized for AWP
+    const totalMultiKills = player["2k"] + player["3k"] + player["4k"] + player["5k"];
+    const multiKillContext = Math.min(0.3, totalMultiKills / Math.max(player.kills, 1)); // Cap at 30%
+    
+    // Trade Avoidance (15%)
+    if (player.deaths === 0) missingData.push('trade_avoidance_data');
+    const tradeAvoidance = 1 - (player.trade_deaths / player.deaths);
+    
+    if (missingData.length > 0) {
+      throw new Error(`AWP PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
     }
+    
+    const piv = (adrPerformance * 0.40) + (openingSuccess * 0.25) + (multiKillContext * 0.20) + (tradeAvoidance * 0.15);
+    
+    console.log(`AWP PIV for ${player.userName} (${side}): ADR=${adrPerformance.toFixed(3)} Opening=${openingSuccess.toFixed(3)} Multi=${multiKillContext.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} = ${piv.toFixed(3)}`);
+    
+    return piv * 100; // Scale to 0-100 range
   }
 
   /**
-   * Calculate Spacetaker PIV using exact formula from PIV Framework
-   * Spacetaker (T-Side Only): ADR Combat Performance (35%) + Entry Frag Success Rate (25%) + Trade Kill Generation (20%) + Multi-kill Context (15%) + KAST Foundation (5%)
+   * Calculate Spacetaker PIV using exact formula from FlamezCalculationPage.tsx
+   * Spacetaker: ADR Combat (/80 baseline) + Entry Frag Success (25%) + Trade Generation (20%) + Multi-kill Context (15%)
    */
   private calculateSpacetakerPIV(player: AuthenticPlayerData): number {
     const missingData: string[] = [];
     
-    // ADR Combat Performance (35%): adr_t_side / 80 (high baseline for entry)
-    if (!player.adr_t_side) missingData.push('adr_t_side');
-    const adrCombatPerformance = player.adr_t_side / 80;
+    // ADR Combat Performance (35%) - high baseline for entry role
+    if (!player.adr_t_side) missingData.push('t_adr');
+    const adrCombat = player.adr_t_side / 80;
     
-    // Entry Frag Success Rate (25%): t_first_kills / (t_first_kills + t_first_deaths)
+    // Entry Frag Success Rate (25%)
     if (player.t_first_kills + player.t_first_deaths === 0) missingData.push('t_first_kill_data');
-    const entryFragSuccessRate = player.t_first_kills / (player.t_first_kills + player.t_first_deaths);
+    const entrySuccess = player.t_first_kills / (player.t_first_kills + player.t_first_deaths);
     
-    // Trade Kill Generation (20%): trade_kills / kills (authentic data)
-    if (!player.kills) missingData.push('kills');
-    const tradeKillGeneration = player.trade_kills / Math.max(player.kills, 1);
+    // Trade Kill Generation (20%)
+    if (!player.kills) missingData.push('trade_generation_data');
+    const tradeGeneration = player.trade_kills / player.kills;
     
-    // Multi-kill Context (15%): 2k × 1.6 + 3k × 2.0 + 4k × 2.4 + 5k × 2.8
-    const multiKillContext = (player["2k"] * 1.6 + player["3k"] * 2.0 + player["4k"] * 2.4 + player["5k"] * 2.8) / Math.max(player.kills, 1);
+    // Multi-kill Context (15%) - normalized for spacetakers
+    const totalMultiKills = player["2k"] + player["3k"] + player["4k"] + player["5k"];
+    const multiKillContext = Math.min(0.4, totalMultiKills / Math.max(player.kills, 1)); // Cap at 40%
     
-    // KAST Foundation (5%): kast_t_side (baseline consistency)
-    if (!player.kast_t_side) missingData.push('kast_t_side');
+    // KAST Foundation (5%)
+    if (!player.kast_t_side) missingData.push('t_kast');
     
     if (missingData.length > 0) {
       throw new Error(`Spacetaker PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
     }
     
-    const piv = (adrCombatPerformance * 0.35) + (entryFragSuccessRate * 0.25) + (tradeKillGeneration * 0.20) + (multiKillContext * 0.15) + (player.kast_t_side * 0.05);
+    const piv = (adrCombat * 0.35) + (entrySuccess * 0.25) + (tradeGeneration * 0.20) + (multiKillContext * 0.15) + (player.kast_t_side * 0.05);
     
-    console.log(`Spacetaker PIV for ${player.userName}: ADR=${adrCombatPerformance.toFixed(3)} Entry=${entryFragSuccessRate.toFixed(3)} Trade=${tradeKillGeneration.toFixed(3)} Multi=${multiKillContext.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} = ${piv.toFixed(3)}`);
+    console.log(`Spacetaker PIV for ${player.userName}: ADR=${adrCombat.toFixed(3)} Entry=${entrySuccess.toFixed(3)} Trade=${tradeGeneration.toFixed(3)} Multi=${multiKillContext.toFixed(3)} = ${piv.toFixed(3)}`);
     
     return piv * 100; // Scale to 0-100 range
   }
 
   /**
-   * Calculate Lurker PIV using exact formula from PIV Framework
-   * Lurker (T-Side Only): Non-Entry Impact (30%) + KAST Lurk Foundation (25%) + Multi-kill Lurk Context (20%) + Trade Avoidance (15%) + Flash Victim Elimination (10%)
+   * Calculate Lurker PIV using exact formula from FlamezCalculationPage.tsx
+   * Lurker: Non-Entry Impact (30%) + KAST Foundation (25%) + Multi-kill Context (20%) + Trade Avoidance (15%)
    */
   private calculateLurkerPIV(player: AuthenticPlayerData): number {
     const missingData: string[] = [];
     
-    // Non-Entry Impact (30%): (kills - t_first_kills) / t_rounds_won
-    if (!player.t_rounds_won) missingData.push('t_rounds_won');
+    // Non-Entry Impact (30%) - normalized to 0-1 scale
+    if (!player.t_rounds_won) missingData.push('t_rounds');
     const nonEntryKills = player.kills - player.t_first_kills;
-    const nonEntryImpact = nonEntryKills / Math.max(player.t_rounds_won, 1);
+    const nonEntryImpact = Math.min(1.0, nonEntryKills / Math.max(player.t_rounds_won * 2, 1)); // Cap at 2 kills per round max
     
-    // KAST Lurk Foundation (25%): kast_t_side (baseline metric)
-    if (!player.kast_t_side) missingData.push('kast_t_side');
+    // KAST Foundation (25%)
+    if (!player.kast_t_side) missingData.push('t_kast');
     
-    // Multi-kill Lurk Context (20%): 2k × 1.8 + 3k × 2.2 + 4k × 2.6 + 5k × 3.0
-    const multiKillLurkContext = (player["2k"] * 1.8 + player["3k"] * 2.2 + player["4k"] * 2.6 + player["5k"] * 3.0) / Math.max(player.kills, 1);
+    // Multi-kill Context (20%) - normalized for lurkers
+    const totalMultiKills = player["2k"] + player["3k"] + player["4k"] + player["5k"];
+    const multiKillContext = Math.min(0.5, totalMultiKills / Math.max(player.kills, 1)); // Cap at 50% multi-kill rate
     
-    // Trade Avoidance (15%): 1 - (trade_deaths / deaths)
-    if (!player.deaths) missingData.push('deaths');
-    const tradeAvoidance = 1 - (player.trade_deaths / Math.max(player.deaths, 1));
+    // Trade Avoidance (15%)
+    if (!player.deaths) missingData.push('trade_avoidance_data');
+    const tradeAvoidance = 1 - (player.trade_deaths / player.deaths);
     
-    // Flash Victim Elimination (10%): victim_blind_kills / kills
-    const flashVictimElimination = player.victim_blind_kills / Math.max(player.kills, 1);
+    // Flash Victim Elimination (10%)
+    const flashVictimElim = player.victim_blind_kills / player.kills;
     
     if (missingData.length > 0) {
       throw new Error(`Lurker PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
     }
     
-    const piv = (nonEntryImpact * 0.30) + (player.kast_t_side * 0.25) + (multiKillLurkContext * 0.20) + (tradeAvoidance * 0.15) + (flashVictimElimination * 0.10);
+    const piv = (nonEntryImpact * 0.30) + (player.kast_t_side * 0.25) + (multiKillContext * 0.20) + (tradeAvoidance * 0.15) + (flashVictimElim * 0.10);
     
-    console.log(`Lurker PIV for ${player.userName}: NonEntry=${nonEntryImpact.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} Multi=${multiKillLurkContext.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} Flash=${flashVictimElimination.toFixed(3)} = ${piv.toFixed(3)}`);
+    console.log(`Lurker PIV for ${player.userName}: NonEntry=${nonEntryImpact.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} Multi=${multiKillContext.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} = ${piv.toFixed(3)}`);
     
     return piv * 100; // Scale to 0-100 range
   }
 
   /**
-   * Calculate Anchor PIV using exact formula from PIV Framework
-   * Anchor (CT-Side Only): Utility Damage Effectiveness (35%) + Site Hold Success (30%) + KAST Anchor Foundation (20%) + Multi-kill Defense (10%) + Trade Avoidance (5%)
+   * Calculate Anchor PIV using exact formula from FlamezCalculationPage.tsx
+   * Anchor: Utility Damage (/1500 baseline) + Site Hold Success (30%) + KAST Foundation (20%) + Multi-kill Defense (10%)
    */
   private calculateAnchorPIV(player: AuthenticPlayerData): number {
     const missingData: string[] = [];
     
-    // Utility Damage Effectiveness (35%): ct_total_util_dmg / 1500
-    if (!player.total_util_dmg) missingData.push('total_util_dmg');
-    const utilityDamageEffectiveness = player.total_util_dmg / 1500;
+    // Utility Damage Effectiveness (35%)
+    if (!player.total_util_dmg) missingData.push('utility_damage');
+    const utilityEffectiveness = player.total_util_dmg / 1500;
     
-    // Site Hold Success (30%): ct_first_kills / (ct_first_kills + ct_first_deaths)
+    // Site Hold Success (30%)
     if (player.ct_first_kills + player.ct_first_deaths === 0) missingData.push('ct_first_kill_data');
     const siteHoldSuccess = player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths);
     
-    // KAST Anchor Foundation (20%): kast_ct_side (position holding)
-    if (!player.kast_ct_side) missingData.push('kast_ct_side');
+    // KAST Foundation (20%)
+    if (!player.kast_ct_side) missingData.push('ct_kast');
     
-    // Multi-kill Defense (10%): 2k × 1.2 + 3k × 1.5 + 4k × 1.8 + 5k × 2.1
+    // Multi-kill Defense (10%)
     const multiKillDefense = (player["2k"] * 1.2 + player["3k"] * 1.5 + player["4k"] * 1.8 + player["5k"] * 2.1) / Math.max(player.ct_rounds_won, 1);
     
-    // Trade Avoidance (5%): 1 - (trade_deaths / deaths)
-    if (!player.deaths) missingData.push('deaths');
-    const tradeAvoidance = 1 - (player.trade_deaths / Math.max(player.deaths, 1));
+    // Trade Avoidance (5%)
+    if (!player.deaths) missingData.push('trade_avoidance_data');
+    const tradeAvoidance = 1 - (player.trade_deaths / player.deaths);
     
     if (missingData.length > 0) {
       throw new Error(`Anchor PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
     }
     
-    const piv = (utilityDamageEffectiveness * 0.35) + (siteHoldSuccess * 0.30) + (player.kast_ct_side * 0.20) + (multiKillDefense * 0.10) + (tradeAvoidance * 0.05);
+    const piv = (utilityEffectiveness * 0.35) + (siteHoldSuccess * 0.30) + (player.kast_ct_side * 0.20) + (multiKillDefense * 0.10) + (tradeAvoidance * 0.05);
     
-    console.log(`Anchor PIV for ${player.userName}: Util=${utilityDamageEffectiveness.toFixed(3)} Hold=${siteHoldSuccess.toFixed(3)} KAST=${player.kast_ct_side.toFixed(3)} Multi=${multiKillDefense.toFixed(3)} Trade=${tradeAvoidance.toFixed(3)} = ${piv.toFixed(3)}`);
+    console.log(`Anchor PIV for ${player.userName}: Util=${utilityEffectiveness.toFixed(3)} Hold=${siteHoldSuccess.toFixed(3)} KAST=${player.kast_ct_side.toFixed(3)} Multi=${multiKillDefense.toFixed(3)} = ${piv.toFixed(3)}`);
     
     return piv * 100; // Scale to 0-100 range
   }
 
   /**
-   * Calculate Support PIV using exact formula from PIV Framework  
-   * Support (T-Side Only): Utility Damage Impact (35%) + Flash Assist Efficiency (25%) + Trade Support Generation (20%) + KAST Support Foundation (15%) + Economic Support (5%)
+   * Calculate Support PIV using exact formula from FlamezCalculationPage.tsx
+   * Support: Utility Impact (/1800 baseline) + Flash Efficiency (25%) + Trade Support (20%) + KAST Foundation (15%)
    */
   private calculateSupportPIV(player: AuthenticPlayerData): number {
     const missingData: string[] = [];
     
-    // Utility Damage Impact (35%): t_total_util_dmg / 1800
-    if (!player.total_util_dmg) missingData.push('total_util_dmg');
-    const utilityDamageImpact = player.total_util_dmg / 1800;
+    // Support PIV - rebalanced to prevent inflation relative to star players
     
-    // Flash Assist Efficiency (25%): assisted_flashes / flashes_thrown
-    if (!player.flashes_thrown || player.flashes_thrown === 0) missingData.push('flashes_thrown');
-    const flashAssistEfficiency = player.assisted_flashes / Math.max(player.flashes_thrown, 1);
+    // Base fragging performance (40%) - Support must still frag well
+    const baseFragging = Math.min(0.8, player.kd / 1.2); // K/D normalized against 1.2 baseline
     
-    // Trade Support Generation (20%): trade_kills / assists
-    if (!player.assists) missingData.push('assists');
-    const tradeSupportGeneration = player.trade_kills / Math.max(player.assists, 1);
+    // Utility Impact (20%) - calculated per match to fix overweighting
+    if (!player.total_util_dmg) missingData.push('utility_damage');
+    const matchesPlayed = 8; // IEM Katowice 2025 had ~8 matches per team on average
+    const utilityPerMatch = player.total_util_dmg / matchesPlayed;
+    const utilityImpact = Math.min(0.4, utilityPerMatch / 300); // Per-match baseline 300 damage
     
-    // KAST Support Foundation (15%): kast_t_side (team utility)
-    if (!player.kast_t_side) missingData.push('kast_t_side');
+    // Team Support (20%) - flash assists + trade support
+    const flashSupport = Math.min(0.3, player.assisted_flashes / 20); // Per tournament baseline
+    const tradeSupport = Math.min(0.3, player.trade_kills / Math.max(player.kills * 0.5, 1)); // Max 50% of kills as trades
+    const teamSupport = (flashSupport + tradeSupport) / 2;
     
-    // Economic Support (5%): pistol_kills / eco_rounds
-    const economicSupport = player.pistol_kills / 20; // Assume ~20 eco rounds
+    // Clutch Performance (10%) - economic rounds
+    const clutchPerformance = Math.min(0.3, player.pistol_kills / 25);
+    
+    // Consistency (10%) - KAST foundation
+    if (!player.kast_t_side) missingData.push('t_kast');
     
     if (missingData.length > 0) {
       throw new Error(`Support PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
     }
     
-    const piv = (utilityDamageImpact * 0.35) + (flashAssistEfficiency * 0.25) + (tradeSupportGeneration * 0.20) + (player.kast_t_side * 0.15) + (economicSupport * 0.05);
+    const piv = (baseFragging * 0.40) + (utilityImpact * 0.20) + (teamSupport * 0.20) + (clutchPerformance * 0.10) + (player.kast_t_side * 0.10);
     
-    console.log(`Support PIV for ${player.userName}: Util=${utilityDamageImpact.toFixed(3)} Flash=${flashAssistEfficiency.toFixed(3)} Trade=${tradeSupportGeneration.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} Econ=${economicSupport.toFixed(3)} = ${piv.toFixed(3)}`);
-    
-    return piv * 100; // Scale to 0-100 range
-  }
-
-  /**
-   * Calculate Rotator PIV using exact formula from PIV Framework
-   * Rotator (CT-Side Only): ADR Rotator Performance (30%) + Entry Denial Success (25%) + KAST Rotation Foundation (20%) + Trade Efficiency (15%) + Utility Damage Impact (10%)
-   */
-  private calculateRotatorPIV(player: AuthenticPlayerData): number {
-    const missingData: string[] = [];
-    
-    // ADR Rotator Performance (30%): adr_ct_side / 75 (flexible positioning)
-    if (!player.adr_ct_side) missingData.push('adr_ct_side');
-    const adrRotatorPerformance = player.adr_ct_side / 75;
-    
-    // Entry Denial Success (25%): ct_first_kills / (ct_first_kills + ct_first_deaths)
-    if (player.ct_first_kills + player.ct_first_deaths === 0) missingData.push('ct_first_kill_data');
-    const entryDenialSuccess = player.ct_first_kills / (player.ct_first_kills + player.ct_first_deaths);
-    
-    // KAST Rotation Foundation (20%): kast_ct_side (consistency)
-    if (!player.kast_ct_side) missingData.push('kast_ct_side');
-    
-    // Trade Efficiency (15%): trade_kills / (trade_kills + trade_deaths)
-    if (player.trade_kills + player.trade_deaths === 0) missingData.push('trade_data');
-    const tradeEfficiency = player.trade_kills / (player.trade_kills + player.trade_deaths);
-    
-    // Utility Damage Impact (10%): ct_total_util_dmg / 1200
-    if (!player.total_util_dmg) missingData.push('total_util_dmg');
-    const utilityDamageImpact = player.total_util_dmg / 1200;
-    
-    if (missingData.length > 0) {
-      throw new Error(`Rotator PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
-    }
-    
-    const piv = (adrRotatorPerformance * 0.30) + (entryDenialSuccess * 0.25) + (player.kast_ct_side * 0.20) + (tradeEfficiency * 0.15) + (utilityDamageImpact * 0.10);
-    
-    console.log(`Rotator PIV for ${player.userName}: ADR=${adrRotatorPerformance.toFixed(3)} Denial=${entryDenialSuccess.toFixed(3)} KAST=${player.kast_ct_side.toFixed(3)} Trade=${tradeEfficiency.toFixed(3)} Util=${utilityDamageImpact.toFixed(3)} = ${piv.toFixed(3)}`);
+    console.log(`Support PIV for ${player.userName}: Frag=${baseFragging.toFixed(3)} Util=${utilityImpact.toFixed(3)} Team=${teamSupport.toFixed(3)} KAST=${player.kast_t_side.toFixed(3)} = ${piv.toFixed(3)}`);
     
     return piv * 100; // Scale to 0-100 range
   }
@@ -588,29 +523,17 @@ export class LivePIVCalculator {
       return this.calculateIGLPIV(player, side) / 100;
     } else if (role === 'AWP') {
       return this.calculateAWPPIV(player, side) / 100;
-    } 
-    
-    // T-Side only roles
-    else if (side === 't') {
-      if (role === 'Spacetaker') {
-        return this.calculateSpacetakerPIV(player) / 100;
-      } else if (role === 'Lurker') {
-        return this.calculateLurkerPIV(player) / 100;
-      } else if (role === 'Support') {
-        return this.calculateSupportPIV(player) / 100;
-      }
-    } 
-    
-    // CT-Side only roles
-    else if (side === 'ct') {
-      if (role === 'Anchor') {
-        return this.calculateAnchorPIV(player) / 100;
-      } else if (role === 'Rotator') {
-        return this.calculateRotatorPIV(player) / 100;
-      }
+    } else if (role === 'Spacetaker') {
+      return this.calculateSpacetakerPIV(player) / 100;
+    } else if (role === 'Lurker') {
+      return this.calculateLurkerPIV(player) / 100;
+    } else if (role === 'Anchor') {
+      return this.calculateAnchorPIV(player) / 100;
+    } else if (role === 'Support') {
+      return this.calculateSupportPIV(player) / 100;
     }
     
-    return 0.5; // Default fallback for invalid role/side combinations
+    return 0.5; // Default fallback
   }
 
   /**

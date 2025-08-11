@@ -11,14 +11,14 @@ Preferred communication style: Simple, everyday language.
 - NEVER implement changes without explicit user consent - ask questions first
 - User will switch to Google Gemini if implementation happens without permission
 
-## Recent Changes (January 11, 2025)
-- **FIXED ALL RCS CALCULATIONS**: Implemented exact PIV Framework formulas for all roles using authoritative documentation
-- **CORRECTED AWP FORMULAS**: T-Side (ADR/85, Opening 25%, Multi-kill with exact multipliers 20%, Trade 15%, Economic 10%) and CT-Side (ADR/75, Entry Denial 25%, Multi-kill Defense with exact multipliers 20%, Anti-Trade 15%, KAST 5%)
-- **FIXED SUPPORT CALCULATION**: Complete rewrite using authentic PIV Framework: Utility Damage/1800 35%, Flash Assist Efficiency 25%, Trade Support Generation 20%, KAST 15%, Economic Support 5%
-- **ADDED MISSING ROTATOR ROLE**: Implemented Rotator PIV calculation (ADR/75 30%, Entry Denial 25%, KAST 20%, Trade Efficiency 15%, Utility Damage/1200 10%)
-- **CORRECTED ALL MULTIPLIERS**: Multi-kill contexts now use exact multipliers from PIV Framework (Spacetaker: 2k×1.6, 3k×2.0, 4k×2.4, 5k×2.8; Lurker: 2k×1.8, 3k×2.2, 4k×2.6, 5k×3.0; etc.)
-- **AUTHENTIC BASELINES**: All ADR baselines now match PIV Framework specifications (IGL/70, AWP T-side/85, AWP CT-side/75, Spacetaker/80, Anchor utility/1500, Support utility/1800, Rotator/75)
-- **ELIMINATED CALCULATION ERRORS**: Fixed all RCS discrepancies identified across Support, AWP, Spacetaker, Lurker, Anchor roles with exact PIV Framework formulas
+## Recent Changes (January 7, 2025)
+- **CONNECTED PIV WEIGHTING TO MAIN PLAYERS PAGE**: `/api/players` now uses live PIV calculations with current weighting settings
+- **ELIMINATED SYNTHETIC DATA**: Main players page now shows authentic calculations instead of fake/cached data
+- **LIVE WEIGHT SYSTEM**: Changes in PIV Weighting immediately affect all displayed PIV scores throughout the app
+- **REAL DATA FLOW**: Raw CSV → PostgreSQL roles → Live PIV calculator → Display (no synthetic fallbacks)
+- **DYNAMIC WEIGHTING**: Frontend now sends current PIV weights to backend via query parameters for truly live calculations
+- **AUTO-BALANCING WEIGHTS**: Adjusting weights within component groups automatically redistributes remaining weight proportionally
+- **LIVE PIV PREVIEW**: Shows real player names and PIV calculations with current weightings for immediate feedback
 
 ## Technical Requirements & Features
 - **Team Logos**: Fetch from external sources (fallback: manual upload capability)
