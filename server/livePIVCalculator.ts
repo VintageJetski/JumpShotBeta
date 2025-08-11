@@ -588,19 +588,29 @@ export class LivePIVCalculator {
       return this.calculateIGLPIV(player, side) / 100;
     } else if (role === 'AWP') {
       return this.calculateAWPPIV(player, side) / 100;
-    } else if (role === 'Spacetaker') {
-      return this.calculateSpacetakerPIV(player) / 100;
-    } else if (role === 'Lurker') {
-      return this.calculateLurkerPIV(player) / 100;
-    } else if (role === 'Anchor') {
-      return this.calculateAnchorPIV(player) / 100;
-    } else if (role === 'Support') {
-      return this.calculateSupportPIV(player) / 100;
-    } else if (role === 'Rotator') {
-      return this.calculateRotatorPIV(player) / 100;
+    } 
+    
+    // T-Side only roles
+    else if (side === 't') {
+      if (role === 'Spacetaker') {
+        return this.calculateSpacetakerPIV(player) / 100;
+      } else if (role === 'Lurker') {
+        return this.calculateLurkerPIV(player) / 100;
+      } else if (role === 'Support') {
+        return this.calculateSupportPIV(player) / 100;
+      }
+    } 
+    
+    // CT-Side only roles
+    else if (side === 'ct') {
+      if (role === 'Anchor') {
+        return this.calculateAnchorPIV(player) / 100;
+      } else if (role === 'Rotator') {
+        return this.calculateRotatorPIV(player) / 100;
+      }
     }
     
-    return 0.5; // Default fallback
+    return 0.5; // Default fallback for invalid role/side combinations
   }
 
   /**
