@@ -486,7 +486,7 @@ export class LivePIVCalculator {
         tSide: (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
         ctSide: (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
         tSidePIV: (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
-        ctSidePIV: (ctRCS * weights.rcsWeight + basicScore * weights.basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        ctSidePIV: (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
         role: roleAssignment.tRole, // Primary role
         osm,
         rcs: avgRCS,
