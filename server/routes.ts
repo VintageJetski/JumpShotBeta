@@ -162,7 +162,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         if (req.query.components) {
           componentWeights = JSON.parse(req.query.components as string) as Record<string, PIVComponent>;
-          console.log('🎯 Using custom components:', Object.keys(componentWeights).length, 'components');
+          console.log('🎯 Using custom components:', Object.keys(componentWeights || {}).length, 'components');
+          console.log('🎯 Component details:', JSON.stringify(componentWeights, null, 2));
         }
       } catch (error) {
         console.warn('Failed to parse PIV weights from query params:', error);

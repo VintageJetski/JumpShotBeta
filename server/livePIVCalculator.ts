@@ -572,8 +572,9 @@ export class LivePIVCalculator {
    * Calculate Role-Contextual Score using dynamic component weights
    */
   private calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', componentWeights?: Record<string, PIVComponent>): number {
-    // Use component weights if provided, otherwise use role-specific calculations
-    if (componentWeights) {
+    // PRIORITY: Use component weights if provided (this is the PIV Weightings system)
+    if (componentWeights && Object.keys(componentWeights).length > 0) {
+      console.log(`🎯 Using dynamic components for ${role} ${side}-side RCS`);
       const roleComponents = Object.values(componentWeights).filter(comp => 
         comp.role === role && comp.component === 'RCS'
       );
@@ -585,7 +586,8 @@ export class LivePIVCalculator {
       return Math.max(0, Math.min(2, roleScore)); // Clamp 0-2
     }
 
-    // Fallback to original role calculations (scaled to 0-1 range)
+    // FALLBACK: Use hardcoded formulas only when no component weights provided
+    console.log(`🎯 Using fallback hardcoded formulas for ${role} ${side}-side RCS`);
     if (role === 'IGL') {
       return this.calculateIGLPIV(player, side) / 100;
     } else if (role === 'AWP') {
