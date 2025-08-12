@@ -179,6 +179,20 @@ export default function TeamDetailPage() {
           </div>
         </div>
         
+        {/* Team Players Table - Moved to top */}
+        <div className="mt-8">
+          <h3 className="text-lg font-medium mb-4">Team Players</h3>
+          <Card className="bg-background-light rounded-lg border border-gray-700 overflow-hidden">
+            <DataTable
+              columns={columns}
+              data={team.players.sort((a, b) => b.piv - a.piv)}
+              pageSize={10}
+              defaultSortField="piv"
+              defaultSortDir="desc"
+            />
+          </Card>
+        </div>
+        
         {/* Team Performance Metrics */}
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
@@ -256,30 +270,102 @@ export default function TeamDetailPage() {
           </div>
           
           <div>
-            <h3 className="text-lg font-medium mb-4">Key Team Features</h3>
+            <h3 className="text-lg font-medium mb-4">Team Tactical Insights</h3>
             <Card className="bg-gray-800 border-gray-700">
               <CardContent className="py-6">
                 <div className="space-y-4">
-                  <div className="text-sm text-gray-400 mb-3">Authentic Team Composition Analysis:</div>
-                  <div className="grid grid-cols-2 gap-4">
-                    {team.players.some(p => p.role === PlayerRole.IGL) && (
-                      <div className="flex items-center text-sm bg-gray-700 rounded-lg px-4 py-2 text-purple-400">
-                        <ShieldCheck className="h-4 w-4 mr-2" /> In-Game Leader Present
-                      </div>
-                    )}
-                    {team.players.some(p => p.role === PlayerRole.AWP) && (
-                      <div className="flex items-center text-sm bg-gray-700 rounded-lg px-4 py-2 text-amber-400">
-                        <Star className="h-4 w-4 mr-2" /> Primary AWPer
-                      </div>
-                    )}
-                    {team.avgPIV && team.avgPIV > 0.7 && (
-                      <div className="flex items-center text-sm bg-gray-700 rounded-lg px-4 py-2 text-green-400">
-                        <Users className="h-4 w-4 mr-2" /> Elite Performance Level
-                      </div>
-                    )}
-                    <div className="flex items-center text-sm bg-gray-700 rounded-lg px-4 py-2 text-blue-400">
-                      <Activity className="h-4 w-4 mr-2" /> TIR Score: {Math.round(team.tir)}
-                    </div>
+                  <div className="text-sm text-gray-400 mb-3">TIR-Based Team Analysis:</div>
+                  <div className="grid grid-cols-1 gap-3">
+                    {(() => {
+                      const topPerformer = team.players.reduce((max, p) => p.piv > max.piv ? p : max);
+                      const weakestLink = team.players.reduce((min, p) => p.piv < min.piv ? p : min);
+                      const pivSpread = topPerformer.piv - weakestLink.piv;
+                      const hasIGL = team.players.some(p => p.isIGL);
+                      const hasAWP = team.players.some(p => p.role === PlayerRole.AWP);
+                      const avgTSidePIV = team.players.filter(p => p.tSidePIV).reduce((sum, p) => sum + (p.tSidePIV || 0), 0) / team.players.filter(p => p.tSidePIV).length;
+                      const avgCTSidePIV = team.players.filter(p => p.ctSidePIV).reduce((sum, p) => sum + (p.ctSidePIV || 0), 0) / team.players.filter(p => p.ctSidePIV).length;
+                      
+                      const insights = [];
+                      
+                      // Performance consistency analysis
+                      if (pivSpread < 0.15) {
+                        insights.push({ 
+                          icon: "🎯", 
+                          text: "Highly Consistent Performance", 
+                          color: "text-green-400",
+                          desc: `Low PIV variance (${pivSpread.toFixed(2)}) indicates balanced team strength`
+                        });
+                      } else if (pivSpread > 0.3) {
+                        insights.push({ 
+                          icon: "⚖️", 
+                          text: "Star-Carry Dynamic", 
+                          color: "text-amber-400",
+                          desc: `High PIV spread (${pivSpread.toFixed(2)}) shows reliance on top performer`
+                        });
+                      }
+                      
+                      // Side preference analysis
+                      if (avgTSidePIV > avgCTSidePIV + 0.05) {
+                        insights.push({ 
+                          icon: "🔥", 
+                          text: "T-Side Specialists", 
+                          color: "text-red-400",
+                          desc: `Stronger on attack (${avgTSidePIV.toFixed(2)} vs ${avgCTSidePIV.toFixed(2)})`
+                        });
+                      } else if (avgCTSidePIV > avgTSidePIV + 0.05) {
+                        insights.push({ 
+                          icon: "🛡️", 
+                          text: "Defensive Powerhouse", 
+                          color: "text-blue-400",
+                          desc: `Stronger on defense (${avgCTSidePIV.toFixed(2)} vs ${avgTSidePIV.toFixed(2)})`
+                        });
+                      } else {
+                        insights.push({ 
+                          icon: "⚖️", 
+                          text: "Balanced Side Performance", 
+                          color: "text-purple-400",
+                          desc: `Even T/CT performance (${avgTSidePIV.toFixed(2)} vs ${avgCTSidePIV.toFixed(2)})`
+                        });
+                      }
+                      
+                      // Leadership analysis
+                      if (hasIGL) {
+                        const iglPlayer = team.players.find(p => p.isIGL);
+                        if (iglPlayer && iglPlayer.piv > team.avgPIV) {
+                          insights.push({ 
+                            icon: "👑", 
+                            text: "Elite IGL Leadership", 
+                            color: "text-purple-400",
+                            desc: `${iglPlayer.name} excels at both calling and fragging`
+                          });
+                        } else if (iglPlayer) {
+                          insights.push({ 
+                            icon: "🎖️", 
+                            text: "Tactical IGL Focus", 
+                            color: "text-blue-400",
+                            desc: `${iglPlayer.name} prioritizes team strategy over individual stats`
+                          });
+                        }
+                      }
+                      
+                      // Key player highlight
+                      insights.push({ 
+                        icon: "⭐", 
+                        text: "Team Anchor", 
+                        color: "text-green-400",
+                        desc: `${topPerformer.name} leading with ${Math.round(topPerformer.piv * 100)} PIV`
+                      });
+                      
+                      return insights.slice(0, 4).map((insight, idx) => (
+                        <div key={idx} className={`flex flex-col bg-gray-700 rounded-lg px-4 py-3 ${insight.color}`}>
+                          <div className="flex items-center text-sm font-medium">
+                            <span className="text-base mr-2">{insight.icon}</span>
+                            {insight.text}
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">{insight.desc}</div>
+                        </div>
+                      ));
+                    })()}
                   </div>
                 </div>
               </CardContent>
@@ -301,20 +387,6 @@ export default function TeamDetailPage() {
             Round-Based Performance Metrics
           </h3>
           <RoundMetricsCard metrics={roundMetrics} isLoading={isLoadingRoundMetrics} />
-        </div>
-        
-        {/* Team Players Table */}
-        <div className="mt-8">
-          <h3 className="text-lg font-medium mb-4">Team Players</h3>
-          <Card className="bg-background-light rounded-lg border border-gray-700 overflow-hidden">
-            <DataTable
-              columns={columns}
-              data={team.players.sort((a, b) => b.piv - a.piv)}
-              pageSize={10}
-              defaultSortField="piv"
-              defaultSortDir="desc"
-            />
-          </Card>
         </div>
       </Card>
     </div>
