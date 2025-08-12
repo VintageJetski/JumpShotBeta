@@ -105,29 +105,24 @@ export default function TeamDetailPage() {
       }
     },
     {
-      header: "K/D",
-      accessorKey: "kd",
+      header: "T-Side Role",
+      accessorKey: "tRole",
       cell: ({ row }: any) => {
-        const kd = row.original.kd;
-        const formattedKD = kd.toFixed(2); // Format to 2 decimal places
-        const textColor = kd >= 1.0 ? "text-green-400" : "text-yellow-400";
-        
         return (
-          <div className={`text-sm font-medium ${textColor}`}>{formattedKD}</div>
+          <RoleBadge 
+            role={row.original.tRole || "Support"}
+          />
         );
       }
     },
     {
-      header: "Primary Metric",
-      accessorKey: "primaryMetric",
+      header: "CT-Side Role",
+      accessorKey: "ctRole",
       cell: ({ row }: any) => {
-        const { name, value } = row.original.primaryMetric;
-        
         return (
-          <div className="flex items-center">
-            <span className="text-sm text-gray-400 mr-2">{name}:</span>
-            <span className="text-sm font-medium">{value.toFixed(2)}</span>
-          </div>
+          <RoleBadge 
+            role={row.original.ctRole || "Anchor"}
+          />
         );
       }
     },

@@ -82,20 +82,22 @@ const RoundMetricsCard: React.FC<RoundMetricsCardProps> = ({ metrics, isLoading 
   }
 
   // Transform map performance data with better formatted names
-  const formattedMapPerformance: FormattedMapData[] = Object.entries(metrics.mapPerformance).map(([map, stats]) => {
-    // If the map is p1, p2, p3, format as "Pick 1", "Pick 2", "Pick 3"
-    const formattedName = map.startsWith('p') && !isNaN(parseInt(map.substring(1))) 
-      ? `Pick ${map.substring(1)}` 
-      : map.charAt(0).toUpperCase() + map.slice(1); // Capitalize regular map names
-    
-    // Cast the stats to the appropriate type
-    const typedStats = stats as MapStats;
-    
-    return {
-      name: formattedName,
-      stats: typedStats
-    };
-  });
+  const formattedMapPerformance: FormattedMapData[] = metrics.mapPerformance 
+    ? Object.entries(metrics.mapPerformance).map(([map, stats]) => {
+        // If the map is p1, p2, p3, format as "Pick 1", "Pick 2", "Pick 3"
+        const formattedName = map.startsWith('p') && !isNaN(parseInt(map.substring(1))) 
+          ? `Pick ${map.substring(1)}` 
+          : map.charAt(0).toUpperCase() + map.slice(1); // Capitalize regular map names
+        
+        // Cast the stats to the appropriate type
+        const typedStats = stats as MapStats;
+        
+        return {
+          name: formattedName,
+          stats: typedStats
+        };
+      })
+    : []; // Empty array if no map performance data
 
   return (
     <Card className="w-full shadow-md">
@@ -116,25 +118,25 @@ const RoundMetricsCard: React.FC<RoundMetricsCardProps> = ({ metrics, isLoading 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               <MetricBox 
                 title="Full Buy Win Rate" 
-                value={metrics.fullBuyWinRate} 
+                value={metrics.fullBuyWinRate || 0} 
                 icon={<DollarSign className="text-white w-5 h-5" />}
                 color="bg-blue-500"
               />
               <MetricBox 
                 title="Force Buy Win Rate" 
-                value={metrics.forceRoundWinRate} 
+                value={metrics.forceRoundWinRate || 0} 
                 icon={<DollarSign className="text-white w-5 h-5" />}
                 color="bg-purple-500"
               />
               <MetricBox 
                 title="Eco Win Rate" 
-                value={metrics.ecoRoundWinRate} 
+                value={metrics.ecoRoundWinRate || 0} 
                 icon={<DollarSign className="text-white w-5 h-5" />}
                 color="bg-green-500"
               />
               <MetricBox 
                 title="Economic Recovery" 
-                value={metrics.economicRecoveryIndex} 
+                value={metrics.economicRecoveryIndex || 0} 
                 icon={<DollarSign className="text-white w-5 h-5" />}
                 color="bg-amber-500"
               />
@@ -145,31 +147,31 @@ const RoundMetricsCard: React.FC<RoundMetricsCardProps> = ({ metrics, isLoading 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               <MetricBox 
                 title="Bomb Plant Rate" 
-                value={metrics.bombPlantRate} 
+                value={metrics.bombPlantRate || 0} 
                 icon={<Target className="text-white w-5 h-5" />}
                 color="bg-red-500"
               />
               <MetricBox 
                 title="Post-Plant Win Rate" 
-                value={metrics.postPlantWinRate} 
+                value={metrics.postPlantWinRate || 0} 
                 icon={<Target className="text-white w-5 h-5" />}
                 color="bg-amber-500"
               />
               <MetricBox 
                 title="Retake Success Rate" 
-                value={metrics.retakeSuccessRate} 
+                value={metrics.retakeSuccessRate || 0} 
                 icon={<Target className="text-white w-5 h-5" />}
                 color="bg-green-500"
               />
               <MetricBox 
                 title="A Site Preference" 
-                value={metrics.aPreference} 
+                value={metrics.aPreference || 0} 
                 icon={<Target className="text-white w-5 h-5" />}
                 color="bg-blue-500"
               />
               <MetricBox 
                 title="B Site Preference" 
-                value={metrics.bPreference} 
+                value={metrics.bPreference || 0} 
                 icon={<Target className="text-white w-5 h-5" />}
                 color="bg-purple-500"
               />
@@ -180,25 +182,25 @@ const RoundMetricsCard: React.FC<RoundMetricsCardProps> = ({ metrics, isLoading 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <MetricBox 
                 title="Pistol Win Rate" 
-                value={metrics.pistolRoundWinRate} 
+                value={metrics.pistolRoundWinRate || 0} 
                 icon={<Zap className="text-white w-5 h-5" />}
                 color="bg-yellow-500"
               />
               <MetricBox 
                 title="Follow-Up Win Rate" 
-                value={metrics.followUpRoundWinRate} 
+                value={metrics.followUpRoundWinRate || 0} 
                 icon={<Zap className="text-white w-5 h-5" />}
                 color="bg-green-500"
               />
               <MetricBox 
                 title="Comeback Factor" 
-                value={metrics.comebackFactor} 
+                value={metrics.comebackFactor || 0} 
                 icon={<Zap className="text-white w-5 h-5" />}
                 color="bg-blue-500"
               />
               <MetricBox 
                 title="Closing Factor" 
-                value={metrics.closingFactor} 
+                value={metrics.closingFactor || 0} 
                 icon={<Zap className="text-white w-5 h-5" />}
                 color="bg-purple-500"
               />
