@@ -132,7 +132,7 @@ export default function Sidebar() {
   };
 
   // Group paths for checking active status
-  const analyticsRoutes = ['/players', '/teams', '/player-comparisons', '/advanced-analytics'];
+  const analyticsRoutes = ['/players', '/teams', '/piv-weightings', '/tir-weightings', '/player-comparisons', '/advanced-analytics'];
   const visualizationRoutes = ['/statistical-analysis', '/data-visualization', '/match-infographic', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights'];
 
   return (
@@ -221,6 +221,14 @@ export default function Sidebar() {
                 icon={<BarChart2 />} 
                 label="PIV Weighting System" 
                 isActive={isActive("/piv-weightings")}
+                indent
+              />
+              
+              <MenuItem 
+                href="/tir-weightings" 
+                icon={<Network />} 
+                label="TIR Weighting System" 
+                isActive={isActive("/tir-weightings")}
                 indent
               />
               

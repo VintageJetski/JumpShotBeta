@@ -212,7 +212,7 @@ export default function TIRDocumentationPage() {
               <CardContent>
                 <div className="bg-black/30 p-4 rounded-lg font-mono text-sm">
                   <div className="text-center text-lg mb-4 text-purple-300">
-                    TIR = (Σ PIV × Synergy Multiplier × Role Balance × Economic Efficiency × Map Control)
+                    TIR = (Σ PIV × Synergy Multiplier × Role Balance × Economic Efficiency)
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div>
@@ -227,7 +227,6 @@ export default function TIRDocumentationPage() {
                       <p>Synergy: 0.8 - 1.3 (poor to exceptional)</p>
                       <p>Role Balance: 0.85 - 1.15 (unbalanced to optimal)</p>
                       <p>Economic: 0.75 - 1.25 (poor to excellent)</p>
-                      <p className="text-purple-300">Map Control: 0.7 - 1.3 (weak to dominant)</p>
                     </div>
                   </div>
                 </div>
@@ -393,29 +392,7 @@ export default function TIRDocumentationPage() {
                 </CardContent>
               </Card>
 
-              <Card className="glassmorphism">
-                <CardHeader>
-                  <CardTitle className="text-orange-400">Map Control Synergy</CardTitle>
-                  <CardDescription>Territory control and rotation efficiency</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="text-xs space-y-2">
-                    <div className="font-bold text-orange-300">Control Metrics:</div>
-                    <div className="pl-2 space-y-1">
-                      <div>• Site Control: ct_rounds_won / defensive_rounds</div>
-                      <div>• Map Presence: first_kills across all areas</div>
-                      <div>• Rotation Speed: assists between team members</div>
-                      <div>• Information Gathering: team_assists / team_rounds</div>
-                    </div>
-                    <div className="font-bold text-orange-300">Team Coordination:</div>
-                    <div className="pl-2 text-orange-200/80 space-y-1">
-                      <div>✓ Cross-site support through assists</div>
-                      <div>✓ Rotational trade efficiency</div>
-                      <div>✓ Multi-site presence analysis</div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+
 
               <Card className="glassmorphism">
                 <CardHeader>
@@ -853,10 +830,7 @@ export default function TIRDocumentationPage() {
                         <span>Economic Efficiency:</span>
                         <span>{sampleTeamData.economicEfficiency}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>Map Control:</span>
-                        <span>{sampleTeamData.mapControlIndex}</span>
-                      </div>
+
                       <div className="border-t pt-2 text-purple-400 flex justify-between font-bold">
                         <span>Final TIR:</span>
                         <span>{sampleTeamData.finalTIR}</span>

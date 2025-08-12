@@ -19,7 +19,21 @@ import { managedPlayers } from '@shared/schema';
 import { csvMigrator } from './csvMigrator';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
-import { LiveTIRCalculator } from './liveTIRCalculator';
+// TIR Weighting System imports
+import { 
+  getCurrentTIRWeightings, 
+  updateTIRWeightings, 
+  resetTIRWeightingsToDefault,
+  validateTIRComponentWeights,
+  type TIRComponentWeights 
+} from '../shared/tirWeightings.js';
+import { 
+  calculateLiveTeamTIR,
+  calculateMultipleTeamTIRs,
+  transformToTIRTeamData,
+  clearTIRCache,
+  validateTIRTeamData
+} from './liveTIRCalculator.js';
 // REMOVED: PIV weightings imports - violate "no stored metrics" rule
 
 // Global cache for processed data
@@ -89,6 +103,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
       dataInitialized: dataInitialized,
       dataInitializing: dataInitializing 
     });
+  });
+
+  // TIR Weighting System API Routes
+  app.get('/api/tir-weightings', async (req: Request, res: Response) => {
+    try {
+      const currentWeightings = getCurrentTIRWeightings();
+      console.log('📊 GET /api/tir-weightings: Returning current TIR weightings');
+      res.json(currentWeightings);
+    } catch (error) {
+      console.error('Error fetching TIR weightings:', error);
+      res.status(500).json({ message: 'Failed to fetch TIR weightings' });
+    }
+  });
+
+  app.put('/api/tir-weightings', async (req: Request, res: Response) => {
+    try {
+      const newWeightings = req.body as TIRComponentWeights;
+      const validatedWeightings = validateTIRComponentWeights(newWeightings);
+      
+      updateTIRWeightings(validatedWeightings);
+      clearTIRCache(); // Clear cache when weightings change
+      
+      console.log('🎯 PUT /api/tir-weightings: Updated TIR weightings and cleared cache');
+      res.json({ success: true, weightings: validatedWeightings });
+    } catch (error) {
+      console.error('Error updating TIR weightings:', error);
+      res.status(400).json({ message: 'Invalid TIR weightings data' });
+    }
+  });
+
+  app.post('/api/tir-weightings/reset', async (req: Request, res: Response) => {
+    try {
+      resetTIRWeightingsToDefault();
+      clearTIRCache(); // Clear cache when resetting
+      
+      const defaultWeightings = getCurrentTIRWeightings();
+      console.log('🔄 POST /api/tir-weightings/reset: Reset to defaults and cleared cache');
+      res.json(defaultWeightings);
+    } catch (error) {
+      console.error('Error resetting TIR weightings:', error);
+      res.status(500).json({ message: 'Failed to reset TIR weightings' });
+    }
   });
   
   // Raw data API routes - no calculations

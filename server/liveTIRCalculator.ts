@@ -1,200 +1,194 @@
-// Live TIR Calculator - Team Impact Rating with PIV integration
-// Implements team synergy calculations using live PIV values and role compositions
+/**
+ * Live TIR Calculator - Real-time Team Impact Rating Processing
+ * 
+ * Handles live TIR calculations using current weightings and authentic tournament data.
+ * Processes team-level calculations with PIV data ingestion and dynamic weight application.
+ */
 
-import { LivePIVCalculator } from './livePIVCalculator';
+import { calculateTeamTIR, type TIRTeamData, type TIRPlayerData, type TIRCalculationResult } from '../shared/tirWeightingCalculations.js';
+import { getCurrentTIRWeightings } from '../shared/tirWeightings.js';
 
-export interface TeamComposition {
-  teamName: string;
-  players: {
-    name: string;
-    steamId: string;
-    tRole: string;
-    ctRole: string;
-    igl: boolean;
-    piv: number;
-  }[];
+// Team data cache for performance
+const teamTIRCache = new Map<string, TIRCalculationResult>();
+let cacheTimestamp = 0;
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+/**
+ * Calculate TIR for a single team using current weightings
+ */
+export function calculateLiveTeamTIR(teamData: TIRTeamData): TIRCalculationResult {
+  const cacheKey = `${teamData.name}_${JSON.stringify(getCurrentTIRWeightings())}`;
+  const now = Date.now();
+  
+  // Check cache validity
+  if (teamTIRCache.has(cacheKey) && (now - cacheTimestamp) < CACHE_DURATION) {
+    const cached = teamTIRCache.get(cacheKey)!;
+    console.log(`📊 Using cached TIR for ${teamData.name}: ${cached.finalTIRScaled.toFixed(1)}`);
+    return cached;
+  }
+  
+  // Calculate fresh TIR
+  const result = calculateTeamTIR(teamData);
+  
+  // Update cache
+  teamTIRCache.set(cacheKey, result);
+  cacheTimestamp = now;
+  
+  return result;
 }
 
-export interface TIRBreakdown {
-  teamName: string;
-  finalTIR: number;
-  components: {
-    averagePIV: number;
-    roleBalance: number;
-    synergyBonus: number;
-    leadershipFactor: number;
-  };
-  composition: {
-    tSide: Record<string, number>;
-    ctSide: Record<string, number>;
-    hasIGL: boolean;
-    totalPlayers: number;
+/**
+ * Calculate TIR for multiple teams
+ */
+export function calculateMultipleTeamTIRs(teams: TIRTeamData[]): TIRCalculationResult[] {
+  console.log(`🎯 Calculating TIR for ${teams.length} teams with current weightings`);
+  
+  const results = teams.map(team => {
+    try {
+      return calculateLiveTeamTIR(team);
+    } catch (error) {
+      console.error(`❌ TIR calculation failed for team ${team.name}:`, error);
+      return null;
+    }
+  }).filter((result): result is TIRCalculationResult => result !== null);
+  
+  console.log(`✅ Successfully calculated TIR for ${results.length}/${teams.length} teams`);
+  return results;
+}
+
+/**
+ * Transform raw player/team data into TIR calculation format
+ */
+export function transformToTIRTeamData(
+  teamName: string,
+  rawPlayers: any[],
+  roundData: any[]
+): TIRTeamData {
+  // Transform player data
+  const players: TIRPlayerData[] = rawPlayers.map(player => ({
+    id: player.steamId || player.id,
+    name: player.name,
+    finalPIV: player.finalPIV || 0,
+    role: player.role || 'Support',
+    trade_kills: player.trade_kills || 0,
+    trade_deaths: player.trade_deaths || 0,
+    assisted_flashes: player.assisted_flashes || 0,
+    total_flashes: player.total_flashes || 0,
+  }));
+  
+  // Calculate economic performance from round data
+  const economicData = calculateTeamEconomicPerformance(teamName, roundData);
+  
+  return {
+    name: teamName,
+    players,
+    ...economicData
   };
 }
 
-export class LiveTIRCalculator {
-  private pivCalculator: LivePIVCalculator;
-
-  constructor() {
-    this.pivCalculator = new LivePIVCalculator();
-  }
-
-  // Calculate TIR using live PIV values and current weightings
-  async calculateTIR(teamComposition: TeamComposition): Promise<TIRBreakdown> {
-    const { teamName, players } = teamComposition;
-
-    // 1. Get live PIV values for all players
-    const playersWithPIV = players.map(player => ({
-      ...player,
-      piv: player.piv || 0.5 // Fallback if PIV not available
-    }));
-
-    // 2. Calculate average team PIV
-    const averagePIV = playersWithPIV.reduce((sum, p) => sum + p.piv, 0) / playersWithPIV.length;
-
-    // 3. Analyze role composition balance
-    const tSideRoles = this.analyzeRoleDistribution(playersWithPIV, 'tRole');
-    const ctSideRoles = this.analyzeRoleDistribution(playersWithPIV, 'ctRole');
+/**
+ * Calculate team economic performance from round data
+ */
+function calculateTeamEconomicPerformance(teamName: string, roundData: any[]): {
+  pistol_wins: number;
+  pistol_total: number;
+  full_buy_wins: number;
+  full_buy_total: number;
+  total_rounds: number;
+} {
+  let pistol_wins = 0;
+  let pistol_total = 0;
+  let full_buy_wins = 0;
+  let full_buy_total = 0;
+  
+  // Process round data to extract economic performance
+  roundData.forEach(round => {
+    const isPistolRound = round.roundNum === 1 || round.roundNum === 13;
+    const isFullBuyRound = round.CT_buy_type === 'Full' || round.T_buy_type === 'Full';
+    const teamWon = round.winner === teamName;
     
-    // 4. Calculate role balance score (0-1)
-    const roleBalance = this.calculateRoleBalance(tSideRoles, ctSideRoles);
-
-    // 5. Calculate team synergy bonus based on role complementarity
-    const synergyBonus = this.calculateSynergyBonus(playersWithPIV, tSideRoles, ctSideRoles);
-
-    // 6. Leadership factor (IGL presence and quality)
-    const leadershipFactor = this.calculateLeadershipFactor(playersWithPIV);
-
-    // 7. Final TIR calculation
-    // TIR = (AvgPIV × 0.5 + RoleBalance × 0.3 + SynergyBonus × 0.15 + Leadership × 0.05) × 2
-    const finalTIR = (
-      averagePIV * 0.5 + 
-      roleBalance * 0.3 + 
-      synergyBonus * 0.15 + 
-      leadershipFactor * 0.05
-    ) * 2; // Scale to ~0-2 range
-
-    return {
-      teamName,
-      finalTIR,
-      components: {
-        averagePIV,
-        roleBalance,
-        synergyBonus,
-        leadershipFactor
-      },
-      composition: {
-        tSide: tSideRoles,
-        ctSide: ctSideRoles,
-        hasIGL: playersWithPIV.some(p => p.igl),
-        totalPlayers: playersWithPIV.length
-      }
-    };
-  }
-
-  private analyzeRoleDistribution(players: any[], roleType: 'tRole' | 'ctRole'): Record<string, number> {
-    const roles: Record<string, number> = {};
-    
-    players.forEach(player => {
-      const role = player[roleType] || 'Support';
-      roles[role] = (roles[role] || 0) + 1;
-    });
-
-    return roles;
-  }
-
-  private calculateRoleBalance(tSideRoles: Record<string, number>, ctSideRoles: Record<string, number>): number {
-    // Ideal role distribution weights
-    const idealDistribution = {
-      'AWP': 1,
-      'Spacetaker': 2,
-      'Lurker': 1,
-      'Anchor': 2,
-      'Support': 1
-    };
-
-    let tSideBalance = this.compareToIdeal(tSideRoles, idealDistribution);
-    let ctSideBalance = this.compareToIdeal(ctSideRoles, idealDistribution);
-
-    // Average the balance scores
-    return (tSideBalance + ctSideBalance) / 2;
-  }
-
-  private compareToIdeal(actual: Record<string, number>, ideal: Record<string, number>): number {
-    let totalDeviation = 0;
-    let totalIdeal = 0;
-
-    // Calculate deviation from ideal distribution
-    Object.keys(ideal).forEach(role => {
-      const actualCount = actual[role] || 0;
-      const idealCount = ideal[role];
-      totalDeviation += Math.abs(actualCount - idealCount);
-      totalIdeal += idealCount;
-    });
-
-    // Return balance score (1 = perfect, 0 = maximum deviation)
-    return Math.max(0, 1 - (totalDeviation / totalIdeal));
-  }
-
-  private calculateSynergyBonus(players: any[], tRoles: Record<string, number>, ctRoles: Record<string, number>): number {
-    let synergyScore = 0;
-
-    // Synergy bonuses for complementary roles
-    const synergyMatrix = {
-      'AWP-Spacetaker': 0.15,      // AWP + Entry fraggers
-      'Anchor-Support': 0.12,      // Site holders + Utility support  
-      'Lurker-IGL': 0.10,          // Information gathering + Calling
-      'Support-AWP': 0.08,         // Utility setup for AWP
-      'Spacetaker-Support': 0.06   // Entry + Trade support
-    };
-
-    // Check for beneficial role combinations
-    if ((tRoles['AWP'] || 0) > 0 && (tRoles['Spacetaker'] || 0) > 0) {
-      synergyScore += synergyMatrix['AWP-Spacetaker'];
+    if (isPistolRound) {
+      pistol_total++;
+      if (teamWon) pistol_wins++;
     }
     
-    if ((ctRoles['Anchor'] || 0) > 0 && (ctRoles['Support'] || 0) > 0) {
-      synergyScore += synergyMatrix['Anchor-Support'];
+    if (isFullBuyRound) {
+      full_buy_total++;
+      if (teamWon) full_buy_wins++;
     }
+  });
+  
+  return {
+    pistol_wins,
+    pistol_total,
+    full_buy_wins,
+    full_buy_total,
+    total_rounds: roundData.length
+  };
+}
 
-    const hasIGL = players.some(p => p.igl);
-    if (hasIGL && (tRoles['Lurker'] || ctRoles['Lurker'] || 0) > 0) {
-      synergyScore += synergyMatrix['Lurker-IGL'];
-    }
+/**
+ * Clear TIR cache (used when weightings change)
+ */
+export function clearTIRCache(): void {
+  teamTIRCache.clear();
+  cacheTimestamp = 0;
+  console.log('🧹 TIR calculation cache cleared');
+}
 
-    // Penalty for role conflicts (too many of same role)
-    const maxRoleCount = Math.max(...Object.values(tRoles), ...Object.values(ctRoles));
-    if (maxRoleCount > 2) {
-      synergyScore -= 0.1 * (maxRoleCount - 2); // Penalty for role stacking
-    }
+/**
+ * Get cached TIR count for debugging
+ */
+export function getTIRCacheStats(): { cachedTeams: number; cacheAge: number } {
+  return {
+    cachedTeams: teamTIRCache.size,
+    cacheAge: Date.now() - cacheTimestamp
+  };
+}
 
-    return Math.max(0, Math.min(1, synergyScore));
+/**
+ * Validate TIR team data before calculation
+ */
+export function validateTIRTeamData(teamData: TIRTeamData): boolean {
+  if (!teamData.name || teamData.name.trim() === '') {
+    console.warn('⚠️ Invalid team data: missing team name');
+    return false;
   }
-
-  private calculateLeadershipFactor(players: any[]): number {
-    const igls = players.filter(p => p.igl);
-    
-    if (igls.length === 0) {
-      return 0.3; // No IGL penalty
-    } else if (igls.length === 1) {
-      // Single IGL bonus based on their PIV
-      const iglPIV = igls[0].piv || 0.5;
-      return 0.7 + (iglPIV * 0.3); // Base leadership + PIV bonus
-    } else {
-      return 0.4; // Multiple IGL penalty (role conflict)
-    }
+  
+  if (!teamData.players || teamData.players.length === 0) {
+    console.warn(`⚠️ Invalid team data: ${teamData.name} has no players`);
+    return false;
   }
-
-  // Calculate TIR for multiple teams
-  async calculateMultipleTeams(teams: TeamComposition[]): Promise<TIRBreakdown[]> {
-    const results = [];
-    
-    for (const team of teams) {
-      const tirBreakdown = await this.calculateTIR(team);
-      results.push(tirBreakdown);
-    }
-
-    // Sort by TIR descending
-    return results.sort((a, b) => b.finalTIR - a.finalTIR);
+  
+  if (teamData.players.length > 5) {
+    console.warn(`⚠️ Invalid team data: ${teamData.name} has ${teamData.players.length} players (expected ≤5)`);
+    return false;
   }
+  
+  // Check for required player fields
+  const invalidPlayers = teamData.players.filter(player => 
+    !player.id || !player.name || typeof player.finalPIV !== 'number'
+  );
+  
+  if (invalidPlayers.length > 0) {
+    console.warn(`⚠️ Invalid player data in team ${teamData.name}:`, invalidPlayers.map(p => p.name));
+    return false;
+  }
+  
+  return true;
+}
+
+/**
+ * Get TIR calculation debug info
+ */
+export function getTIRDebugInfo(teamName: string): any {
+  const weights = getCurrentTIRWeightings();
+  const cacheStats = getTIRCacheStats();
+  
+  return {
+    teamName,
+    currentWeightings: weights,
+    cacheStats,
+    timestamp: new Date().toISOString()
+  };
 }
