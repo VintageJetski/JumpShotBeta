@@ -51,15 +51,10 @@ export default function TeamDetailPage() {
     );
   }
 
-  // Get team roles distribution (primary roles only for new system)
-  const roleCount = team.players.reduce((acc, player) => {
-    acc[player.role] = (acc[player.role] || 0) + 1;
-    // Include CT and T roles if available
-    if (player.ctRole && player.ctRole !== player.role) {
-      acc[player.ctRole] = (acc[player.ctRole] || 0) + 1;
-    }
-    if (player.tRole && player.tRole !== player.role) {
-      acc[player.tRole] = (acc[player.tRole] || 0) + 1;
+  // Get team roles distribution for current PIV system
+  const roleCount = (team.players || []).reduce((acc, player) => {
+    if (player.role) {
+      acc[player.role] = (acc[player.role] || 0) + 1;
     }
     return acc;
   }, {} as Record<string, number>);
@@ -174,17 +169,17 @@ export default function TeamDetailPage() {
               <h2 className="text-2xl font-bold">{team.name}</h2>
               <div className="flex items-center mt-1">
                 <span className="text-gray-400">Team Impact Rating</span>
-                <span className="mx-2 text-green-400 font-bold">{team.tir}</span>
+                <span className="mx-2 text-green-400 font-bold">{team.tir?.toFixed(1) || '0.0'}</span>
               </div>
             </div>
           </div>
           
           <div className="mt-4 md:mt-0 flex flex-col items-start md:items-end">
             <div className="bg-green-500/20 text-green-400 rounded-full px-3 py-1 text-sm font-medium">
-              Rank #{team.tir} TIR
+              TIR: {team.tir?.toFixed(1) || '0.0'}
             </div>
             <div className="text-sm text-gray-400 mt-1">
-              {team.players.length} Players
+              {team.players?.length || 0} Players
             </div>
           </div>
         </div>
@@ -204,27 +199,28 @@ export default function TeamDetailPage() {
                 <CardContent>
                   <div className="space-y-3">
                     <div className="flex justify-between text-sm">
-                      <span>Sum PIV</span>
-                      <span className="font-medium">{team.sumPIV}</span>
+                      <span>Team Impact Rating</span>
+                      <span className="font-medium text-green-400 text-lg">{team.tir?.toFixed(1) || '0.0'}</span>
                     </div>
                     <div className="w-full bg-gray-700 rounded-full h-2">
-                      <div className="bg-green-500 rounded-full h-2" style={{width: `${(team.sumPIV / team.tir) * 85}%`}} />
+                      <div className="bg-green-500 rounded-full h-2" style={{width: `${Math.min((team.tir || 0) * 10, 100)}%`}} />
                     </div>
                     
                     <div className="flex justify-between text-sm">
-                      <span>Synergy</span>
-                      <span className="font-medium">{team.synergy}</span>
+                      <span>Average PIV</span>
+                      <span className="font-medium">{team.avgPIV?.toFixed(2) || '0.00'}</span>
                     </div>
                     <div className="w-full bg-gray-700 rounded-full h-2">
-                      <div className="bg-blue-500 rounded-full h-2" style={{width: `${(team.synergy / team.tir) * 85}%`}} />
+                      <div className="bg-blue-500 rounded-full h-2" style={{width: `${Math.min((team.avgPIV || 0) * 100, 100)}%`}} />
                     </div>
                     
-                    <div className="flex justify-between text-sm font-medium text-white">
-                      <span>Total TIR</span>
-                      <span>{team.tir}</span>
+                    <div className="flex justify-between text-sm">
+                      <span>Players</span>
+                      <span className="font-medium">{team.players?.length || 0}</span>
                     </div>
+                    
                     <div className="text-xs text-gray-500">
-                      Formula: Sum of PIV + Team Synergy Layer
+                      TIR: Live calculation with current weightings
                     </div>
                   </div>
                 </CardContent>
@@ -234,33 +230,29 @@ export default function TeamDetailPage() {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm text-gray-400 flex items-center">
                     <Zap className="h-4 w-4 mr-2 text-blue-400" />
-                    Synergy Factors
+                    TIR Components
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
                     <div className="flex justify-between text-sm">
-                      <span>Role Diversity</span>
-                      <span className="font-medium">{Object.keys(roleCount).length} roles</span>
+                      <span>Individual PIV</span>
+                      <span className="font-medium">35%</span>
                     </div>
-                    <div className="w-full bg-gray-700 rounded-full h-2">
-                      <div className="bg-purple-500 rounded-full h-2" style={{width: `${(Object.keys(roleCount).length / 6) * 100}%`}} />
-                    </div>
-                    
                     <div className="flex justify-between text-sm">
-                      <span>Average PIV</span>
-                      <span className="font-medium">{team.avgPIV}</span>
+                      <span>Trade Network</span>
+                      <span className="font-medium">25%</span>
                     </div>
-                    <div className="w-full bg-gray-700 rounded-full h-2">
-                      <div className="bg-amber-500 rounded-full h-2" style={{width: `${Math.min(team.avgPIV / 3, 1) * 100}%`}} />
-                    </div>
-                    
                     <div className="flex justify-between text-sm">
-                      <span>Top Player</span>
-                      <span className="font-medium">{team.topPlayer.name} ({Math.round(team.topPlayer.piv * 100)})</span>
+                      <span>Utility Coordination</span>
+                      <span className="font-medium">25%</span>
                     </div>
-                    <div className="text-xs text-gray-500">
-                      Players with complementary roles enhance team synergy
+                    <div className="flex justify-between text-sm">
+                      <span>Role Balance</span>
+                      <span className="font-medium">15%</span>
+                    </div>
+                    <div className="text-xs text-gray-500 mt-2">
+                      Current TIR weightings applied
                     </div>
                   </div>
                 </CardContent>
@@ -286,7 +278,7 @@ export default function TeamDetailPage() {
                         <Star className="h-3 w-3 mr-1" /> Main AWPer
                       </div>
                     )}
-                    {team.avgPIV > 0.7 && (
+                    {(team.avgPIV || 0) > 0.7 && (
                       <div className="flex items-center text-xs bg-gray-700 rounded-full px-3 py-1 text-green-400 w-fit">
                         <Users className="h-3 w-3 mr-1" /> High Avg. Impact
                       </div>

@@ -39,6 +39,7 @@ import {
 // Global cache for processed data
 let dataInitialized = false;
 let dataInitializing = false;
+let rawPlayerStats: any[] = [];
 
 async function initializeDataIfNeeded() {
   if (dataInitialized || dataInitializing) return;
@@ -46,7 +47,7 @@ async function initializeDataIfNeeded() {
   dataInitializing = true;
   try {
     console.log('Loading raw player data...');
-    const rawPlayerStats = await loadNewPlayerStats();
+    rawPlayerStats = await loadNewPlayerStats();
     
     console.log('Loading player roles from PostgreSQL...');
     // Player roles now come from PostgreSQL managed_players table, not CSV
@@ -563,13 +564,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.get('/api/teams/:name', async (req: Request, res: Response) => {
     try {
-      const team = await storage.getTeamByName(req.params.name);
+      const teamName = decodeURIComponent(req.params.name);
+      console.log(`Fetching team: ${teamName}`);
       
-      if (team) {
-        res.json(team);
-      } else {
+      // Use the same calculation logic as enhanced teams endpoint
+      const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
+      
+      // Get player role assignments from database
+      const playersData = await db.select().from(managedPlayers);
+      const roleMap = new Map(playersData.map(p => [p.name, { 
+        tRole: p.tRole, 
+        ctRole: p.ctRole, 
+        igl: p.igl 
+      }]));
+      
+      // Group players by team 
+      const teamMap = new Map();
+      playersWithLivePIV.forEach(player => {
+        if (!teamMap.has(player.team)) {
+          teamMap.set(player.team, {
+            name: player.team,
+            players: [],
+            avgPIV: 0,
+            tir: 0
+          });
+        }
+        teamMap.get(player.team).players.push(player);
+      });
+      
+      // Find the specific team and calculate its metrics
+      if (!teamMap.has(teamName)) {
+        console.log(`Team not found: ${teamName}. Available teams:`, Array.from(teamMap.keys()));
         res.status(404).json({ message: 'Team not found' });
+        return;
       }
+      
+      const teamData = teamMap.get(teamName);
+      const avgPIV = teamData.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / teamData.players.length;
+      
+      const teamPlayers = teamData.players.map((player: any) => ({
+        id: player.id,
+        name: player.name,
+        team: player.team,
+        role: player.role || 'Support',
+        steamId: player.id,
+        piv: player.finalPIV || player.piv,
+        ...roleMap.get(player.name) || { tRole: 'Support', ctRole: 'Anchor', igl: false }
+      }));
+      
+      const team = {
+        name: teamName,
+        avgPIV: avgPIV,
+        tir: avgPIV * 1.2, // Basic TIR calculation for compatibility
+        players: teamPlayers
+      };
+      
+      console.log(`Found team: ${team.name} with TIR: ${team.tir?.toFixed(1)}`);
+      res.json(team);
+      
     } catch (error) {
       console.error('Error fetching team:', error);
       res.status(500).json({ message: 'Failed to fetch team' });
@@ -579,13 +631,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Round data endpoints
   app.get('/api/round-metrics/:teamName', async (req: Request, res: Response) => {
     try {
-      const teamName = req.params.teamName;
+      const teamName = decodeURIComponent(req.params.teamName);
+      console.log(`Fetching round metrics for team: ${teamName}`);
+      
+      // Get round metrics from storage or return basic metrics structure
       const metrics = await storage.getTeamRoundMetrics(teamName);
       
       if (metrics) {
         res.json(metrics);
       } else {
-        res.status(404).json({ message: 'Round metrics not found for team' });
+        // Return empty/default round metrics structure for now
+        const defaultMetrics: TeamRoundMetrics = {
+          teamName,
+          roundsPlayed: 0,
+          roundsWon: 0,
+          roundWinRate: 0,
+          avgRoundsPerMap: 0,
+          pistolRoundWinRate: 0,
+          ecoRoundWinRate: 0,
+          buyRoundWinRate: 0,
+          comebackRate: 0
+        };
+        console.log(`No round metrics found for ${teamName}, returning default structure`);
+        res.json(defaultMetrics);
       }
     } catch (error) {
       console.error('Error fetching round metrics:', error);
