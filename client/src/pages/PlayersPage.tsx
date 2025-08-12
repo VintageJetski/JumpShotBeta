@@ -27,23 +27,18 @@ export default function PlayersPage() {
   const { state } = usePIVWeightings();
   const { formulaWeights, componentWeights } = state;
   
-  // Use main /api/players endpoint with dynamic PIV weightings
+  // Use /api/players with minimal parameters to avoid header size limits
   const { data: players, isLoading, error } = useQuery<PlayerWithPIV[]>({
-    queryKey: ["/api/players", { roleFilter, formulaWeights, componentWeights }],
+    queryKey: ["/api/players", { roleFilter }], // Remove heavy weight data from cache key
     queryFn: async () => {
-      console.log('🚀 Starting API fetch...');
+      console.log('🚀 Starting GET API fetch with default weights...');
       try {
         const params = new URLSearchParams();
         if (roleFilter !== "All Roles") {
           params.append("role", roleFilter);
         }
-        if (formulaWeights) {
-          params.append("weights", JSON.stringify(formulaWeights));
-        }
-        if (componentWeights) {
-          params.append("components", JSON.stringify(componentWeights));
-        }
         
+        // Use only basic parameters to avoid header size issues
         const url = `/api/players?${params.toString()}`;
         console.log('📍 Fetching URL:', url);
         
