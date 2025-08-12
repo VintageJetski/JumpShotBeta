@@ -1,0 +1,58 @@
+📋 COMPREHENSIVE FIX PLAN
+PHASE 1: Data Structure Alignment
+Update PlayerScoutData Interface
+
+Add side-specific PIV fields (tSidePIV, ctSidePIV)
+Include dynamic metrics structure from current PlayerWithPIV
+Add null-safety for all scout calculations
+Fix TeamWithTIR Compatibility
+
+Add id field generation for teams based on name hash
+Update all team references to use consistent identifier system
+Ensure team player arrays match current data structure
+PHASE 2: Scout Calculator Modernization
+Integrate Dynamic PIV System
+
+Replace hardcoded PIV scoring with live PIV calculator calls
+Connect to current PIV weighting API endpoints
+Use authentic tournament data instead of synthetic fallbacks
+Enhanced Role Analysis
+
+Update role compatibility matrix for side-specific roles
+Integrate with current role assignment system (IGL detection, etc.)
+Add TIR-based team synergy calculations
+PHASE 3: Chemistry Calculation Overhaul
+Replace Team Chemistry Logic
+
+Use TIR synergy coefficients instead of simple role matching
+Integrate with authentic role distribution effectiveness
+Connect to real tournament performance data
+Authentication Integration
+
+Replace synthetic team strengths with real match statistics
+Use authentic map preference data from tournament results
+Connect player consistency metrics to ICF calculations
+PHASE 4: UI/UX Synchronization
+Update Search and Filter Systems
+
+Sync player search with current data pipeline
+Update role filters for side-specific role assignments
+Add PIV weight-aware sorting options
+Error Handling and Null Safety
+
+Add comprehensive null checks for all scout calculations
+Implement graceful degradation for missing data
+Add loading states for dynamic calculations
+🔧 SPECIFIC TECHNICAL FIXES REQUIRED
+Immediate Null Safety
+Add null checks in calculateTeamChemistry before accessing scoutMetrics
+Fix MatchPredictorPage .toFixed() errors with proper null handling
+Add default values for missing team IDs
+Data Flow Integration
+Replace static role matrix with TIR-based calculations
+Connect Scout to /api/players endpoint with PIV weights
+Use team APIs for authentic strength analysis
+Performance Optimization
+Cache scout calculations to avoid recalculating on every interaction
+Implement incremental updates when PIV weights change
+Add loading indicators for complex team chemistry calculations
