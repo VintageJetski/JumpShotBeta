@@ -289,7 +289,6 @@ export default function TeamDetailPage() {
         
         {/* Player Impact Value Comparison */}
         <div className="mt-8">
-          <h3 className="text-lg font-medium mb-4">Player Impact Value Comparison</h3>
           <Card className="bg-gray-800 border-gray-700 p-4">
             <TeamPIVBarChart players={team.players} />
           </Card>

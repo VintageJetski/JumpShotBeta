@@ -102,7 +102,6 @@ const RoundMetricsCard: React.FC<RoundMetricsCardProps> = ({ metrics, isLoading 
   return (
     <Card className="w-full shadow-md">
       <CardHeader>
-        <CardTitle>Round-Based Metrics</CardTitle>
         <CardDescription>Tactical and strategic performance</CardDescription>
       </CardHeader>
       <CardContent>
