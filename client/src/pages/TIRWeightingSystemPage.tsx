@@ -73,11 +73,7 @@ export default function TIRWeightingSystemPage() {
   // Update weightings mutation
   const updateWeightingsMutation = useMutation({
     mutationFn: async (weightings: TIRWeightings) => {
-      return apiRequest('/api/tir-weightings', {
-        method: 'PUT',
-        body: JSON.stringify(weightings),
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return apiRequest('PUT', '/api/tir-weightings', weightings);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/teams'] });
@@ -101,10 +97,11 @@ export default function TIRWeightingSystemPage() {
   // Reset to defaults mutation
   const resetMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest('/api/tir-weightings/reset', { method: 'POST' });
+      const response = await apiRequest('POST', '/api/tir-weightings/reset');
+      return await response.json();
     },
     onSuccess: (data) => {
-      setLocalWeightings(data);
+      setLocalWeightings(data as TIRWeightings);
       setHasChanges(false);
       queryClient.invalidateQueries({ queryKey: ['/api/teams'] });
       queryClient.invalidateQueries({ queryKey: ['/api/enhanced/teams'] });
