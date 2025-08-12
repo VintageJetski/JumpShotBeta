@@ -118,25 +118,25 @@ const RoundMetricsCard: React.FC<RoundMetricsCardProps> = ({ metrics, isLoading 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               <MetricBox 
                 title="Full Buy Win Rate" 
-                value={metrics.fullBuyWinRate || 0} 
+                value={metrics.fullBuyWinRate} 
                 icon={<DollarSign className="text-white w-5 h-5" />}
                 color="bg-blue-500"
               />
               <MetricBox 
                 title="Force Buy Win Rate" 
-                value={metrics.forceRoundWinRate || 0} 
+                value={metrics.forceRoundWinRate} 
                 icon={<DollarSign className="text-white w-5 h-5" />}
                 color="bg-purple-500"
               />
               <MetricBox 
                 title="Eco Win Rate" 
-                value={metrics.ecoRoundWinRate || 0} 
+                value={metrics.ecoRoundWinRate} 
                 icon={<DollarSign className="text-white w-5 h-5" />}
                 color="bg-green-500"
               />
               <MetricBox 
                 title="Economic Recovery" 
-                value={metrics.economicRecoveryIndex || 0} 
+                value={metrics.economicRecoveryIndex} 
                 icon={<DollarSign className="text-white w-5 h-5" />}
                 color="bg-amber-500"
               />
@@ -147,31 +147,31 @@ const RoundMetricsCard: React.FC<RoundMetricsCardProps> = ({ metrics, isLoading 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               <MetricBox 
                 title="Bomb Plant Rate" 
-                value={metrics.bombPlantRate || 0} 
+                value={metrics.bombPlantRate} 
                 icon={<Target className="text-white w-5 h-5" />}
                 color="bg-red-500"
               />
               <MetricBox 
                 title="Post-Plant Win Rate" 
-                value={metrics.postPlantWinRate || 0} 
+                value={metrics.postPlantWinRate} 
                 icon={<Target className="text-white w-5 h-5" />}
                 color="bg-amber-500"
               />
               <MetricBox 
                 title="Retake Success Rate" 
-                value={metrics.retakeSuccessRate || 0} 
+                value={metrics.retakeSuccessRate} 
                 icon={<Target className="text-white w-5 h-5" />}
                 color="bg-green-500"
               />
               <MetricBox 
                 title="A Site Preference" 
-                value={metrics.aPreference || 0} 
+                value={metrics.aPreference} 
                 icon={<Target className="text-white w-5 h-5" />}
                 color="bg-blue-500"
               />
               <MetricBox 
                 title="B Site Preference" 
-                value={metrics.bPreference || 0} 
+                value={metrics.bPreference} 
                 icon={<Target className="text-white w-5 h-5" />}
                 color="bg-purple-500"
               />
@@ -182,25 +182,25 @@ const RoundMetricsCard: React.FC<RoundMetricsCardProps> = ({ metrics, isLoading 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <MetricBox 
                 title="Pistol Win Rate" 
-                value={metrics.pistolRoundWinRate || 0} 
+                value={metrics.pistolRoundWinRate} 
                 icon={<Zap className="text-white w-5 h-5" />}
                 color="bg-yellow-500"
               />
               <MetricBox 
                 title="Follow-Up Win Rate" 
-                value={metrics.followUpRoundWinRate || 0} 
+                value={metrics.followUpRoundWinRate} 
                 icon={<Zap className="text-white w-5 h-5" />}
                 color="bg-green-500"
               />
               <MetricBox 
                 title="Comeback Factor" 
-                value={metrics.comebackFactor || 0} 
+                value={metrics.comebackFactor} 
                 icon={<Zap className="text-white w-5 h-5" />}
                 color="bg-blue-500"
               />
               <MetricBox 
                 title="Closing Factor" 
-                value={metrics.closingFactor || 0} 
+                value={metrics.closingFactor} 
                 icon={<Zap className="text-white w-5 h-5" />}
                 color="bg-purple-500"
               />

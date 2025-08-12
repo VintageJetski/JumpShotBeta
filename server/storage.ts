@@ -19,6 +19,8 @@ export interface IStorage {
   // Round data methods
   getTeamRoundMetrics(teamName: string): Promise<TeamRoundMetrics | undefined>;
   setTeamRoundMetrics(metrics: TeamRoundMetrics): Promise<void>;
+  getProcessedRoundMetrics(): Promise<Map<string, TeamRoundMetrics>>;
+  setProcessedRoundMetrics(metricsMap: Map<string, TeamRoundMetrics>): Promise<void>;
   
   // Storage update methods
   setPlayers(players: PlayerWithPIV[]): Promise<void>;
@@ -43,6 +45,7 @@ export class MemoryStorage implements IStorage {
   private playersCache: Map<string, PlayerWithPIV>;
   private teamsCache: Map<string, TeamWithTIR>;
   private roundMetricsCache: Map<string, TeamRoundMetrics>;
+  private processedRoundMetricsCache: Map<string, TeamRoundMetrics>;
   private xyzDataCache: XYZPlayerData[];
   private positionalMetricsCache: PositionalMetrics[];
 
@@ -50,6 +53,7 @@ export class MemoryStorage implements IStorage {
     this.playersCache = new Map();
     this.teamsCache = new Map();
     this.roundMetricsCache = new Map();
+    this.processedRoundMetricsCache = new Map();
     this.xyzDataCache = [];
     this.positionalMetricsCache = [];
   }
@@ -94,7 +98,15 @@ export class MemoryStorage implements IStorage {
   }
 
   async setTeamRoundMetrics(metrics: TeamRoundMetrics): Promise<void> {
-    this.roundMetricsCache.set(metrics.team, metrics);
+    this.roundMetricsCache.set(metrics.name, metrics);
+  }
+
+  async getProcessedRoundMetrics(): Promise<Map<string, TeamRoundMetrics>> {
+    return this.processedRoundMetricsCache;
+  }
+
+  async setProcessedRoundMetrics(metricsMap: Map<string, TeamRoundMetrics>): Promise<void> {
+    this.processedRoundMetricsCache = metricsMap;
   }
 
   // XYZ Positional Data methods implementation

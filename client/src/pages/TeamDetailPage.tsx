@@ -256,28 +256,30 @@ export default function TeamDetailPage() {
           </div>
           
           <div>
-            <h3 className="text-lg font-medium mb-4">Role Distribution</h3>
+            <h3 className="text-lg font-medium mb-4">Key Team Features</h3>
             <Card className="bg-gray-800 border-gray-700">
               <CardContent className="py-6">
-                <RoleDistributionChart players={team.players} />
-                <div className="mt-4 pt-4 border-t border-gray-700">
-                  <div className="text-sm text-gray-400">Key Team Attributes:</div>
-                  <div className="mt-2 space-y-2">
+                <div className="space-y-4">
+                  <div className="text-sm text-gray-400 mb-3">Authentic Team Composition Analysis:</div>
+                  <div className="grid grid-cols-2 gap-4">
                     {team.players.some(p => p.role === PlayerRole.IGL) && (
-                      <div className="flex items-center text-xs bg-gray-700 rounded-full px-3 py-1 text-purple-400 w-fit">
-                        <ShieldCheck className="h-3 w-3 mr-1" /> IGL Presence
+                      <div className="flex items-center text-sm bg-gray-700 rounded-lg px-4 py-2 text-purple-400">
+                        <ShieldCheck className="h-4 w-4 mr-2" /> In-Game Leader Present
                       </div>
                     )}
                     {team.players.some(p => p.role === PlayerRole.AWP) && (
-                      <div className="flex items-center text-xs bg-gray-700 rounded-full px-3 py-1 text-amber-400 w-fit">
-                        <Star className="h-3 w-3 mr-1" /> Main AWPer
+                      <div className="flex items-center text-sm bg-gray-700 rounded-lg px-4 py-2 text-amber-400">
+                        <Star className="h-4 w-4 mr-2" /> Primary AWPer
                       </div>
                     )}
-                    {(team.avgPIV || 0) > 0.7 && (
-                      <div className="flex items-center text-xs bg-gray-700 rounded-full px-3 py-1 text-green-400 w-fit">
-                        <Users className="h-3 w-3 mr-1" /> High Avg. Impact
+                    {team.avgPIV && team.avgPIV > 0.7 && (
+                      <div className="flex items-center text-sm bg-gray-700 rounded-lg px-4 py-2 text-green-400">
+                        <Users className="h-4 w-4 mr-2" /> Elite Performance Level
                       </div>
                     )}
+                    <div className="flex items-center text-sm bg-gray-700 rounded-lg px-4 py-2 text-blue-400">
+                      <Activity className="h-4 w-4 mr-2" /> TIR Score: {Math.round(team.tir)}
+                    </div>
                   </div>
                 </div>
               </CardContent>

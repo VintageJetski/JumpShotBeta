@@ -634,26 +634,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teamName = decodeURIComponent(req.params.teamName);
       console.log(`Fetching round metrics for team: ${teamName}`);
       
-      // Get round metrics from storage or return basic metrics structure
-      const metrics = await storage.getTeamRoundMetrics(teamName);
+      if (!dataInitialized) {
+        return res.status(202).json({ 
+          message: 'Round data still loading, please try again shortly',
+          dataInitialized: dataInitialized
+        });
+      }
+      
+      // Get processed round metrics from loaded round data
+      const processedRoundMetrics = await storage.getProcessedRoundMetrics();
+      const metrics = processedRoundMetrics.get(teamName);
       
       if (metrics) {
+        console.log(`Found processed round metrics for ${teamName}:`, {
+          roundsPlayed: metrics.roundsPlayed,
+          pistolRoundWinRate: metrics.pistolRoundWinRate,
+          ecoRoundWinRate: metrics.ecoRoundWinRate
+        });
         res.json(metrics);
       } else {
-        // Return empty/default round metrics structure for now
-        const defaultMetrics: TeamRoundMetrics = {
-          teamName,
-          roundsPlayed: 0,
-          roundsWon: 0,
-          roundWinRate: 0,
-          avgRoundsPerMap: 0,
-          pistolRoundWinRate: 0,
-          ecoRoundWinRate: 0,
-          buyRoundWinRate: 0,
-          comebackRate: 0
-        };
-        console.log(`No round metrics found for ${teamName}, returning default structure`);
-        res.json(defaultMetrics);
+        console.log(`No processed round metrics found for team: ${teamName}`);
+        console.log(`Available teams in processed data:`, Array.from(processedRoundMetrics.keys()));
+        res.status(404).json({ 
+          message: `No round data available for team ${teamName}. This team may not have participated in matches or the data is still processing.`,
+          availableTeams: Array.from(processedRoundMetrics.keys())
+        });
       }
     } catch (error) {
       console.error('Error fetching round metrics:', error);

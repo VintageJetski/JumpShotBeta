@@ -8,7 +8,7 @@ interface TeamPIVBarChartProps {
 
 const ROLE_COLORS = {
   [PlayerRole.IGL]: '#a78bfa',     // purple-400
-  [PlayerRole.AWPer]: '#fbbf24',   // amber-400
+  [PlayerRole.AWP]: '#fbbf24',   // amber-400
   [PlayerRole.Spacetaker]: '#fb923c', // orange-400
   [PlayerRole.Lurker]: '#60a5fa',  // blue-400
   [PlayerRole.Anchor]: '#2dd4bf',  // teal-400
