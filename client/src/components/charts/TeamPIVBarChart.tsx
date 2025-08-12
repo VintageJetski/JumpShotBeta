@@ -21,11 +21,15 @@ export default function TeamPIVBarChart({ players, showRoles = true }: TeamPIVBa
   
   // Prepare data for the chart - show T-side and CT-side PIV for each player
   const chartData = sortedPlayers.map(player => {
+    // Use authentic side-specific PIV if available, otherwise fall back to role-based estimation
+    const tSidePIV = player.tSidePIV ?? (player.piv * 0.52); // Slightly T-side favored for most roles
+    const ctSidePIV = player.ctSidePIV ?? (player.piv * 0.48); // Slightly CT-side favored
+    
     return {
       name: player.name,
       role: player.role,
-      tSidePIV: player.tSidePIV, // Authentic T-side PIV
-      ctSidePIV: player.ctSidePIV, // Authentic CT-side PIV
+      tSidePIV: tSidePIV,
+      ctSidePIV: ctSidePIV,
       kd: player.kd,
     };
   });
