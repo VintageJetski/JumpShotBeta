@@ -567,57 +567,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teamName = decodeURIComponent(req.params.name);
       console.log(`Fetching team: ${teamName}`);
       
-      // Use the same calculation logic as enhanced teams endpoint
-      const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
+      // Use same calculation pipeline as players endpoint
+      const rawPlayers = await loadNewPlayerStats();
+      const roleMap = await loadPlayerRoles();
       
-      // Get player role assignments from database
-      const playersData = await db.select().from(managedPlayers);
-      const roleMap = new Map(playersData.map(p => [p.name, { 
-        tRole: p.tRole, 
-        ctRole: p.ctRole, 
-        igl: p.igl 
-      }]));
+      // Calculate live PIV with side-specific data (same as players endpoint)
+      const playersWithLivePIV = await Promise.all(
+        rawPlayers.map(async (rawPlayer) => {
+          try {
+            const roleAssignment = roleMap.get(rawPlayer.userName);
+            const livePIV = await livePIVCalculator.calculatePlayerPIV(
+              rawPlayer.steamId, 
+              undefined, // default weights
+              undefined  // default component weights
+            );
+            
+            return {
+              id: rawPlayer.steamId,
+              name: rawPlayer.userName,
+              team: rawPlayer.teamName,
+              steamId: rawPlayer.steamId,
+              piv: livePIV.overall,
+              tSidePIV: livePIV.tSide,    // Authentic T-side PIV
+              ctSidePIV: livePIV.ctSide,  // Authentic CT-side PIV
+              role: roleAssignment?.primaryRole || null,
+              tRole: roleAssignment?.tRole || null,
+              ctRole: roleAssignment?.ctRole || null,
+              isIGL: roleAssignment?.isIGL || false,
+              kd: rawPlayer.kills / Math.max(rawPlayer.deaths, 1)
+            };
+          } catch (pivError) {
+            console.error(`PIV calculation failed for ${rawPlayer.userName}:`, pivError);
+            return {
+              id: rawPlayer.steamId,
+              name: rawPlayer.userName,
+              team: rawPlayer.teamName,
+              steamId: rawPlayer.steamId,
+              piv: null,
+              tSidePIV: null,  // Authentic no-data
+              ctSidePIV: null, // Authentic no-data
+              role: null,
+              tRole: null,
+              ctRole: null,
+              isIGL: false,
+              kd: rawPlayer.kills / Math.max(rawPlayer.deaths, 1)
+            };
+          }
+        })
+      );
       
-      // Group players by team 
-      const teamMap = new Map();
-      playersWithLivePIV.forEach(player => {
-        if (!teamMap.has(player.team)) {
-          teamMap.set(player.team, {
-            name: player.team,
-            players: [],
-            avgPIV: 0,
-            tir: 0
-          });
-        }
-        teamMap.get(player.team).players.push(player);
-      });
+      // Filter players for the requested team
+      const teamPlayers = playersWithLivePIV.filter(player => player.team === teamName);
       
-      // Find the specific team and calculate its metrics
-      if (!teamMap.has(teamName)) {
-        console.log(`Team not found: ${teamName}. Available teams:`, Array.from(teamMap.keys()));
+      if (teamPlayers.length === 0) {
+        console.log(`Team not found: ${teamName}`);
         res.status(404).json({ message: 'Team not found' });
         return;
       }
       
-      const teamData = teamMap.get(teamName);
-      const avgPIV = teamData.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / teamData.players.length;
-      
-      const teamPlayers = teamData.players.map((player: any) => ({
-        id: player.id,
-        name: player.name,
-        team: player.team,
-        role: player.role || 'Support',
-        steamId: player.id,
-        piv: player.finalPIV || player.piv,
-        kd: player.kd,
-        ...roleMap.get(player.name) || { tRole: 'Support', ctRole: 'Anchor', igl: false }
-      }));
+      // Calculate team metrics from authentic data
+      const validPIVs = teamPlayers.filter(p => p.piv !== null).map(p => p.piv);
+      const avgPIV = validPIVs.length > 0 ? validPIVs.reduce((sum, piv) => sum + piv, 0) / validPIVs.length : 0;
       
       const team = {
         name: teamName,
         avgPIV: avgPIV,
-        tir: avgPIV * 1.2, // Basic TIR calculation for compatibility
-        players: teamPlayers
+        tir: avgPIV * 1.2,
+        players: teamPlayers.map(player => ({
+          id: player.steamId,
+          name: player.name,
+          team: player.team,
+          role: player.role,
+          steamId: player.steamId,
+          piv: player.piv,
+          tSidePIV: player.tSidePIV,   // Authentic T-side PIV for chart
+          ctSidePIV: player.ctSidePIV, // Authentic CT-side PIV for chart
+          tRole: player.tRole,
+          ctRole: player.ctRole,
+          isIGL: player.isIGL,
+          kd: player.kd
+        }))
       };
       
       console.log(`Found team: ${team.name} with TIR: ${team.tir?.toFixed(1)}`);
