@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { PlayerWithPIV, PlayerRole } from '@shared/types';
+import { PlayerRole } from '@shared/types';
+import { PlayerWithCurrentData } from '@/lib/scoutCalculator';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import RoleBadge from '@/components/ui/role-badge';
 import { BadgeInfo, Search, SlidersHorizontal, ArrowLeft, ArrowUpRight, ChevronRight } from 'lucide-react';
@@ -31,13 +32,13 @@ export default function SearchPlayersPage() {
   const [showOnlyAvailable, setShowOnlyAvailable] = useState(false);
   const [mustBeIGL, setMustBeIGL] = useState(false);
   
-  // Fetch players data
-  const { data: players = [], isLoading, error } = useQuery<PlayerWithPIV[]>({
+  // Fetch players data using current API
+  const { data: players = [], isLoading, error } = useQuery<PlayerWithCurrentData[]>({
     queryKey: ['/api/players'],
   });
   
   // Filter players based on search criteria and advanced filters
-  const filteredPlayers = (players || []).filter((player: PlayerWithPIV) => {
+  const filteredPlayers = (players || []).filter((player: PlayerWithCurrentData) => {
     // Basic search
     const matchesSearch = searchQuery === '' || 
       player.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -49,7 +50,7 @@ export default function SearchPlayersPage() {
       player.tRole === roleFilter || 
       player.ctRole === roleFilter;
       
-    // Advanced filters
+    // Advanced filters using authentic data
     const meetsPIV = player.piv >= minPIV;
     const meetsKD = player.kd >= minKD;
     const meetsIGLRequirement = !mustBeIGL || player.isIGL;

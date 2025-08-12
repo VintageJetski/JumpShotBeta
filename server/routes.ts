@@ -969,6 +969,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Scout System - Efficient team fit analysis endpoint
+  app.get('/api/scout/team-fit', async (req: Request, res: Response) => {
+    try {
+      const { teamName } = req.query;
+      
+      if (!teamName || typeof teamName !== 'string') {
+        return res.status(400).json({
+          success: false,
+          error: 'Team name is required as query parameter'
+        });
+      }
+
+      console.log(`🔍 Calculating scout metrics for team: ${teamName}`);
+      
+      // Get all players and teams data using existing live calculations
+      const allPlayers = await storage.getPlayers();
+      const enhancedTeams = await storage.getEnhancedTeams();
+      
+      // Find the target team
+      const targetTeam = enhancedTeams.find(t => t.name === teamName);
+      if (!targetTeam) {
+        return res.status(404).json({
+          success: false,
+          error: `Team "${teamName}" not found`
+        });
+      }
+
+      // Return both team data and all players for frontend scout calculation
+      // This approach reuses existing APIs efficiently
+      res.json({
+        success: true,
+        teamName,
+        targetTeam: {
+          name: targetTeam.name,
+          tir: targetTeam.tir,
+          players: targetTeam.players,
+          synergyFactor: targetTeam.synergyFactor || 1.0,
+          averagePIV: targetTeam.avgPIV
+        },
+        allPlayers: allPlayers
+      });
+      
+      console.log(`✅ Scout data prepared for team: ${teamName} with ${allPlayers.length} players`);
+      
+    } catch (error: any) {
+      console.error('❌ Error preparing scout data:', error);
+      res.status(500).json({
+        success: false,
+        error: error.message || 'Failed to prepare scout data'
+      });
+    }
+  });
+
   // PIV Preview API endpoint - supports live weighting system
   app.post('/api/players/piv-preview', async (req: Request, res: Response) => {
     try {

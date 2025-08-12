@@ -1,4 +1,33 @@
-import { PlayerRole, PlayerWithPIV, TeamWithTIR } from "@shared/types";
+import { PlayerRole } from "@shared/types";
+
+// Updated interface to match current live data structure
+export interface PlayerWithCurrentData {
+  id: string;
+  name: string;
+  team: string;
+  role: PlayerRole;
+  tRole: PlayerRole;
+  ctRole: PlayerRole;
+  isIGL: boolean;
+  piv: number;
+  tPIV: number;
+  ctPIV: number;
+  kd: number;
+  primaryMetric: {
+    name: string;
+    value: number;
+  };
+  rawStats?: any;
+  metrics?: any;
+}
+
+export interface TeamWithCurrentData {
+  name: string;
+  tir: number;
+  players: PlayerWithCurrentData[];
+  synergyFactor: number;
+  averagePIV?: number;
+}
 
 /**
  * Interface for player scout data with metrics relevant to team chemistry
@@ -102,9 +131,9 @@ const roleComplementMatrix: RoleComplement = {
  * @returns PlayerScoutData with calculated metrics
  */
 export function calculatePlayerScoutData(
-  player: PlayerWithPIV, 
-  team: TeamWithTIR | null,
-  allPlayers: PlayerWithPIV[]
+  player: PlayerWithCurrentData, 
+  team: TeamWithCurrentData | null,
+  allPlayers: PlayerWithCurrentData[]
 ): PlayerScoutData {
   // Set default metrics for a new player
   const defaultScoutMetrics = {
@@ -149,12 +178,12 @@ export function calculatePlayerScoutData(
 /**
  * Calculate how well the player's role fits with the team's needs
  */
-function calculateRoleScore(player: PlayerWithPIV, team: TeamWithTIR): number {
+function calculateRoleScore(player: PlayerWithCurrentData, team: TeamWithCurrentData): number {
   // Get existing team roles
   const teamRoles = team.players.map(p => p.role);
   
-  // Base score based on player's PIV relative to average PIV
-  const baseScore = Math.min(100, Math.max(30, player.piv * 30));
+  // Base score using authentic PIV data (scale from 0-2 PIV range to 30-100 score)
+  const baseScore = Math.min(100, Math.max(30, (player.piv * 35) + 30));
   
   // Check if team already has player's role
   const hasRole = teamRoles.includes(player.role);
@@ -200,13 +229,16 @@ function calculateRoleScore(player: PlayerWithPIV, team: TeamWithTIR): number {
  * Calculate synergy between player and existing team members
  */
 function calculateTeamSynergy(
-  player: PlayerWithPIV, 
-  team: TeamWithTIR,
-  allPlayers: PlayerWithPIV[]
+  player: PlayerWithCurrentData, 
+  team: TeamWithCurrentData,
+  allPlayers: PlayerWithCurrentData[]
 ): number {
-  // If player is already on the team, high synergy by default
+  // If player is already on the team, use team TIR and player PIV for synergy
   if (player.team === team.name) {
-    return Math.min(100, 75 + (player.piv * 8));
+    // Higher TIR teams have better internal synergy
+    const tirBonus = Math.min(25, team.tir / 4);
+    const pivBonus = Math.min(25, player.piv * 12.5);
+    return Math.min(100, 50 + tirBonus + pivBonus);
   }
   
   // Calculate role compatibility with existing players
@@ -225,15 +257,18 @@ function calculateTeamSynergy(
     ? totalCompatibility / compatibilityCount 
     : 60; // Default for empty team
   
-  // Factor in player's relative PIV compared to team average
-  const teamAvgPIV = team.players.reduce((sum, p) => sum + p.piv, 0) / team.players.length;
-  const pivRatio = player.piv / teamAvgPIV;
+  // Factor in player's relative PIV compared to team average using authentic data
+  const teamAvgPIV = team.averagePIV || (team.players.reduce((sum, p) => sum + p.piv, 0) / team.players.length);
+  const pivRatio = teamAvgPIV > 0 ? player.piv / teamAvgPIV : 1;
   
   // Calculate PIV modifier - bonus for higher PIV than team average
   const pivModifier = Math.min(1.3, Math.max(0.7, pivRatio));
   
-  // Calculate final synergy score
-  const synergyScore = Math.min(100, avgCompatibility * pivModifier);
+  // Add TIR-based team synergy factor
+  const tirSynergyBonus = Math.min(10, team.synergyFactor * 10);
+  
+  // Calculate final synergy score with TIR integration
+  const synergyScore = Math.min(100, (avgCompatibility * pivModifier) + tirSynergyBonus);
   
   return synergyScore;
 }
@@ -254,8 +289,8 @@ function getRoleCompatibility(role1: PlayerRole, role2: PlayerRole): number {
 /**
  * Calculate consistency score based on player metrics
  */
-function calculateConsistency(player: PlayerWithPIV): number {
-  // Use the ICF (Individual Consistency Factor) if available
+function calculateConsistency(player: PlayerWithCurrentData): number {
+  // Use the ICF (Individual Consistency Factor) if available from current metrics
   if (player.metrics && player.metrics.icf) {
     // Check if it's an object with value property (ICFMetric)
     if (typeof player.metrics.icf === 'object' && 'value' in player.metrics.icf) {
@@ -268,32 +303,40 @@ function calculateConsistency(player: PlayerWithPIV): number {
     }
   }
   
-  // Calculate from K/D ratio as fallback
-  if (player.kd) {
-    // Base score derived from K/D ratio
-    const kdScore = Math.min(100, Math.max(0, (player.kd - 0.7) * 50));
-    return kdScore;
-  }
+  // Use authentic PIV side consistency - lower variance between T/CT sides indicates consistency
+  const sideDifference = Math.abs(player.tPIV - player.ctPIV);
+  const consistencyFromSides = Math.max(0, 100 - (sideDifference * 50));
   
-  // Default consistency if metrics missing
-  return 50;
+  // Factor in K/D ratio for performance consistency
+  const kdConsistency = player.kd ? Math.min(100, Math.max(0, (player.kd - 0.7) * 50)) : 50;
+  
+  // Combine metrics (70% side consistency, 30% K/D consistency)
+  return Math.round((consistencyFromSides * 0.7) + (kdConsistency * 0.3));
 }
 
 /**
  * Calculate performance score based on player stats relative to all players
  */
-function calculatePerformance(player: PlayerWithPIV, allPlayers: PlayerWithPIV[]): number {
-  // Start with PIV as the base metric
-  const pivScore = Math.min(100, Math.max(0, player.piv * 30));
+function calculatePerformance(player: PlayerWithCurrentData, allPlayers: PlayerWithCurrentData[]): number {
+  // Use authentic PIV score as primary performance metric (scale 0-2 PIV to 0-100)
+  const pivScore = Math.min(100, Math.max(0, player.piv * 50));
+  
+  // Calculate relative PIV ranking among all players
+  const sortedByPIV = allPlayers.map(p => p.piv).sort((a, b) => b - a);
+  const pivRank = sortedByPIV.indexOf(player.piv);
+  const pivPercentile = ((allPlayers.length - pivRank) / allPlayers.length) * 100;
   
   // Add bonus for high K/D relative to other players
   const maxKD = Math.max(...allPlayers.map(p => p.kd || 0));
   const kdRelativeScore = maxKD > 0 ? (player.kd / maxKD) * 100 : 50;
   
-  // Calculate combined score
-  const combinedScore = (pivScore * 0.7) + (kdRelativeScore * 0.3);
+  // Primary metric contribution (specific to role/performance type)
+  const primaryMetricScore = Math.min(100, Math.max(0, player.primaryMetric.value * 100));
   
-  return Math.min(100, Math.max(0, combinedScore));
+  // Calculate combined score: 50% PIV, 25% PIV percentile, 15% K/D, 10% primary metric
+  const combinedScore = (pivScore * 0.5) + (pivPercentile * 0.25) + (kdRelativeScore * 0.15) + (primaryMetricScore * 0.1);
+  
+  return Math.min(100, Math.max(0, Math.round(combinedScore)));
 }
 
 /**

@@ -34,11 +34,16 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Search, Users, Trash2, RefreshCw, PlusCircle, UserSearch } from "lucide-react";
 import RoleBadge from "@/components/ui/role-badge";
-import { PlayerRole, PlayerWithPIV, TeamWithTIR } from "@shared/types";
-import { calculatePlayerScoutData, PlayerScoutData } from "@/lib/scoutCalculator";
+import { PlayerRole } from "@shared/types";
+import { 
+  calculatePlayerScoutData, 
+  PlayerScoutData, 
+  PlayerWithCurrentData, 
+  TeamWithCurrentData 
+} from "@/lib/scoutCalculator";
 
 // Define player with scout data interface
-interface PlayerWithScout extends PlayerWithPIV, PlayerScoutData {}
+interface PlayerWithScout extends PlayerWithCurrentData, PlayerScoutData {}
 
 // Define a position interface for the squad builder
 interface Position {
@@ -53,7 +58,7 @@ interface TeamChemistrySimulatorProps {
 }
 
 export default function TeamChemistrySimulator({ selectedPlayerId = null }: TeamChemistrySimulatorProps) {
-  const [selectedTeam, setSelectedTeam] = useState<TeamWithTIR | null>(null);
+  const [selectedTeam, setSelectedTeam] = useState<TeamWithCurrentData | null>(null);
   const [positions, setPositions] = useState<Position[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<PlayerRole | "ANY">("ANY");
@@ -65,23 +70,44 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
   
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Fetch teams data
-  const { data: teams, isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
+  // Fetch teams data using existing API
+  const { data: teams, isLoading: isLoadingTeams, refetch: refetchTeams } = useQuery<TeamWithCurrentData[]>({
     queryKey: ['/api/teams'],
   });
 
-  // Fetch players data
-  const { data: players, isLoading: isLoadingPlayers } = useQuery<PlayerWithPIV[]>({
+  // Fetch players data using existing API  
+  const { data: players, isLoading: isLoadingPlayers, refetch: refetchPlayers } = useQuery<PlayerWithCurrentData[]>({
     queryKey: ['/api/players'],
   });
+  
+  // Manual refresh function for scout data
+  const handleRefreshData = async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([refetchTeams(), refetchPlayers()]);
+      toast({
+        title: "Data Refreshed",
+        description: "Scout data has been updated with latest calculations",
+      });
+    } catch (error) {
+      toast({
+        title: "Refresh Failed", 
+        description: "Failed to refresh scout data",
+        variant: "destructive"
+      });
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
-  // Calculate scout metrics for all players
+  // Calculate scout metrics for all players using current data structure
   const playersWithScoutMetrics = useMemo(() => {
     if (!players || !selectedTeam) return [];
     
     return players.map((player) => {
-      // Use the scout calculator service
+      // Use the updated scout calculator with authentic data
       const scoutData = calculatePlayerScoutData(player, selectedTeam, players);
       
       // Return player with calculated scout data
@@ -359,8 +385,10 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
           // Adjust based on roles
           if (complementaryRoles) chemistry += 25;
           
-          // Adjust based on synergy
-          chemistry += (player1.scoutMetrics.synergy + player2.scoutMetrics.synergy) / 4;
+          // Adjust based on synergy - with null safety for authentic data
+          const synergy1 = player1.scoutMetrics?.synergy || 50;
+          const synergy2 = player2.scoutMetrics?.synergy || 50;
+          chemistry += (synergy1 + synergy2) / 4;
           
           // Ensure in range 0-100
           chemistry = Math.min(100, Math.max(0, chemistry));
@@ -582,6 +610,15 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
         </div>
         
         <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={handleRefreshData}
+            disabled={isRefreshing}
+            size="sm"
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+            {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
+          </Button>
           <Button variant="outline" onClick={() => setSelectedTeam(null)}>
             Change Team
           </Button>
