@@ -567,64 +567,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teamName = decodeURIComponent(req.params.name);
       console.log(`Fetching team: ${teamName}`);
       
-      // Get all raw players
-      const rawPlayers = await storage.getRawPlayers();
+      // Use the same calculation logic as enhanced teams endpoint
+      const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
       
       // Get player role assignments from database
       const playersData = await db.select().from(managedPlayers);
       const roleMap = new Map(playersData.map(p => [p.name, { 
-        role: p.role,
         tRole: p.tRole, 
         ctRole: p.ctRole, 
         igl: p.igl 
       }]));
-      
-      // Calculate live PIV for all players with side-specific values
-      const playersWithLivePIV: PlayerWithPIV[] = await Promise.all(
-        rawPlayers.map(async (rawPlayer) => {
-          try {
-            // Get the role assignment for this player
-            const roleAssignment = roleMap.get(rawPlayer.name);
-            
-            // Calculate live PIV with current weightings
-            const livePIV = await livePIVCalculator.calculatePlayerPIV(
-              rawPlayer.steamId, 
-              {}, // default weights
-              {} // default component weights
-            );
-            
-            return {
-              ...rawPlayer,
-              piv: livePIV.totalPIV,
-              authenticPIV: livePIV.totalPIV,
-              tSidePIV: livePIV.tSide, // T-side PIV for chart
-              ctSidePIV: livePIV.ctSide, // CT-side PIV for chart
-              rcsScore: livePIV.rcsScore,
-              basicScore: livePIV.basicScore,
-              role: roleAssignment?.role || null,
-              tRole: roleAssignment?.tRole || null,
-              ctRole: roleAssignment?.ctRole || null,
-              isIGL: roleAssignment?.igl || false
-            };
-          } catch (pivError) {
-            console.error(`PIV calculation failed for ${rawPlayer.name}:`, pivError);
-            // Return authentic "no data" instead of fallbacks
-            return {
-              ...rawPlayer,
-              piv: 0,
-              authenticPIV: 0,
-              tSidePIV: null, // No fallback - authentic no data
-              ctSidePIV: null, // No fallback - authentic no data
-              rcsScore: 0,
-              basicScore: 0,
-              role: null,
-              tRole: null,
-              ctRole: null,
-              isIGL: false
-            };
-          }
-        })
-      );
       
       // Group players by team 
       const teamMap = new Map();
@@ -648,22 +600,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const teamData = teamMap.get(teamName);
-      const avgPIV = teamData.players.reduce((sum: number, p: any) => sum + p.piv, 0) / teamData.players.length;
+      const avgPIV = teamData.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / teamData.players.length;
       
-      // Use the calculated side-specific PIV values from the live calculations
       const teamPlayers = teamData.players.map((player: any) => ({
         id: player.id,
         name: player.name,
         team: player.team,
-        role: player.role,
-        steamId: player.steamId,
-        piv: player.piv,
-        tSidePIV: player.tSidePIV, // T-side authentic PIV for chart
-        ctSidePIV: player.ctSidePIV, // CT-side authentic PIV for chart
-        tRole: player.tRole,
-        ctRole: player.ctRole,
-        isIGL: player.isIGL,
-        kd: player.kd || (player.kills / Math.max(player.deaths, 1)) // Calculate K/D ratio
+        role: player.role || 'Support',
+        steamId: player.id,
+        piv: player.finalPIV || player.piv,
+        kd: player.kd,
+        ...roleMap.get(player.name) || { tRole: 'Support', ctRole: 'Anchor', igl: false }
       }));
       
       const team = {
