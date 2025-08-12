@@ -22,15 +22,15 @@ export default function TeamsPage() {
     .filter(team => 
       team.name.toLowerCase().includes(searchQuery.toLowerCase())
     )
-    .sort((a, b) => (b.tirScale100 || b.tir) - (a.tirScale100 || a.tir)) : [];
+    .sort((a, b) => (b.tir || 0) - (a.tir || 0)) : [];
 
   // Get top teams for cards
   const topTeams = {
     highest: filteredTeams[0] || null,
     bestSynergy: filteredTeams.length > 0 ? 
-      [...filteredTeams].sort((a, b) => b.synergy - a.synergy)[0] : null,
+      [...filteredTeams].sort((a, b) => (b.tir || 0) - (a.tir || 0))[0] : null,
     highestAvg: filteredTeams.length > 0 ? 
-      [...filteredTeams].sort((a, b) => b.avgPIV - a.avgPIV)[0] : null,
+      [...filteredTeams].sort((a, b) => (b.avgPIV || 0) - (a.avgPIV || 0))[0] : null,
   };
 
   // Table columns definition
@@ -56,50 +56,49 @@ export default function TeamsPage() {
     },
     {
       header: "TIR",
-      accessorKey: "tirScale100", 
+      accessorKey: "tir", 
       cell: ({ row }: any) => (
         <div className="font-medium text-white">
-          {Math.round(row.original.tirScale100 || row.original.tir)}/100
+          {(row.original.tir || 0).toFixed(1)}
           <div className="text-xs text-gray-400">
-            {row.original.tirScale100 ? 'Authentic TIR' : 'Legacy TIR'}
+            Team Impact Rating
           </div>
         </div>
       )
     },
     {
-      header: "Sum PIV",
-      accessorKey: "sumPIV",
+      header: "Players",
+      accessorKey: "players",
       cell: ({ row }: any) => (
-        <div className="text-sm">{row.original.sumPIV}</div>
-      )
-    },
-    {
-      header: "Synergy Layer",
-      accessorKey: "synergy",
-      cell: ({ row }: any) => (
-        <div className="text-sm">{row.original.synergy}</div>
+        <div className="text-sm">{row.original.players?.length || 0}</div>
       )
     },
     {
       header: "Avg PIV",
       accessorKey: "avgPIV",
       cell: ({ row }: any) => (
-        <div className="text-sm">{row.original.avgPIV}</div>
+        <div className="text-sm">{(row.original.avgPIV || 0).toFixed(2)}</div>
       )
     },
     {
       header: "Top Player",
       accessorKey: "topPlayer",
       cell: ({ row }: any) => {
-        const { topPlayer } = row.original;
+        const players = row.original.players || [];
+        const topPlayer = players.length > 0 ? 
+          players.reduce((top: any, player: any) => 
+            (player.piv || 0) > (top.piv || 0) ? player : top
+          ) : null;
         
-        return (
+        return topPlayer ? (
           <div className="flex items-center">
             <span className="text-sm font-medium">{topPlayer.name}</span>
             <span className="ml-2 text-xs rounded-full bg-green-500/20 text-green-400 px-2">
-              {topPlayer.piv}
+              {(topPlayer.piv || 0).toFixed(2)}
             </span>
           </div>
+        ) : (
+          <div className="text-sm text-gray-400">N/A</div>
         );
       }
     },
@@ -147,19 +146,19 @@ export default function TeamsPage() {
           <StatsCard
             title="Highest TIR"
             value={topTeams.highest.name}
-            metric={`${topTeams.highest.tir} TIR`}
+            metric={`${topTeams.highest.tir?.toFixed(1) || '0.0'} TIR`}
             metricColor="text-green-400"
             bgColor="bg-green-500/10"
             icon={<BarChart3 className="h-6 w-6 text-green-500" />}
             subtext={
               <div className="mt-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-400">Total PIV:</span>
-                  <span className="font-medium">{Math.round(topTeams.highest.sumPIV * 100)}</span>
+                  <span className="text-gray-400">Avg PIV:</span>
+                  <span className="font-medium">{topTeams.highest.avgPIV?.toFixed(2) || '0.00'}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm mt-1">
-                  <span className="text-gray-400">Synergy Layer:</span>
-                  <span className="font-medium">{topTeams.highest.synergy.toFixed(2)}</span>
+                  <span className="text-gray-400">Players:</span>
+                  <span className="font-medium">{topTeams.highest.players?.length || 0}</span>
                 </div>
               </div>
             }
@@ -168,21 +167,21 @@ export default function TeamsPage() {
         
         {topTeams.bestSynergy && (
           <StatsCard
-            title="Best Synergy"
+            title="Highest TIR"
             value={topTeams.bestSynergy.name}
-            metric={`${topTeams.bestSynergy.synergy.toFixed(2)} TSL`}
+            metric={`${topTeams.bestSynergy.tir?.toFixed(1) || '0.0'} TIR`}
             metricColor="text-blue-400"
             bgColor="bg-blue-500/10"
             icon={<Zap className="h-6 w-6 text-blue-500" />}
             subtext={
               <div className="mt-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-400">Chain-Kill Conv.:</span>
-                  <span className="font-medium">High</span>
+                  <span className="text-gray-400">Avg PIV:</span>
+                  <span className="font-medium">{topTeams.bestSynergy.avgPIV?.toFixed(2) || '0.00'}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm mt-1">
-                  <span className="text-gray-400">TIR:</span>
-                  <span className="font-medium">{topTeams.bestSynergy.tir}</span>
+                  <span className="text-gray-400">Players:</span>
+                  <span className="font-medium">{topTeams.bestSynergy.players?.length || 0}</span>
                 </div>
               </div>
             }
@@ -193,7 +192,7 @@ export default function TeamsPage() {
           <StatsCard
             title="Highest Avg PIV"
             value={topTeams.highestAvg.name}
-            metric={`${Math.round(topTeams.highestAvg.avgPIV * 100)} Avg PIV`}
+            metric={`${topTeams.highestAvg.avgPIV?.toFixed(2) || '0.00'} Avg PIV`}
             metricColor="text-amber-400"
             bgColor="bg-amber-500/10"
             icon={<Users className="h-6 w-6 text-amber-500" />}

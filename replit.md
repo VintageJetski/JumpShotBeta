@@ -11,7 +11,16 @@ Preferred communication style: Simple, everyday language.
 - NEVER implement changes without explicit user consent - ask questions first
 - User will switch to Google Gemini if implementation happens without permission
 
-## Recent Changes (January 11, 2025)
+## Recent Changes (January 12, 2025)
+- **COMPLETED TIR WEIGHTING SYSTEM**: Full implementation with dynamic frontend interface mirroring PIV Weightings architecture
+- **FIXED TIR SYSTEM ERRORS**: Resolved API request parameter issues, corrected mutation response handling, simplified teams endpoint
+- **ADDED TIR NAVIGATION**: TIR Weighting System accessible via sidebar navigation under Analytics section
+- **REMOVED MAP CONTROL SYNERGY**: Eliminated from TIR documentation and calculations as requested
+- **FIXED TEAMS PAGE COMPATIBILITY**: Updated Teams page to work with simplified TIR data structure, resolved undefined property errors
+- **TIR LIVE EDITING**: Apply Changes button now functions properly for real-time TIR weight modifications
+- **BACKEND ARCHITECTURE**: Implemented tirWeightings.ts, tirWeightingCalculations.ts, liveTIRCalculator.ts with proper export structure
+
+## Previous Changes (January 11, 2025)
 - **FIXED ALL RCS CALCULATIONS**: Implemented exact PIV Framework formulas for all roles using authoritative documentation
 - **CORRECTED AWP FORMULAS**: T-Side (ADR/85, Opening 25%, Multi-kill with exact multipliers 20%, Trade 15%, Economic 10%) and CT-Side (ADR/75, Entry Denial 25%, Multi-kill Defense with exact multipliers 20%, Anti-Trade 15%, KAST 5%)
 - **FIXED SUPPORT CALCULATION**: Complete rewrite using authentic PIV Framework: Utility Damage/1800 35%, Flash Assist Efficiency 25%, Trade Support Generation 20%, KAST 15%, Economic Support 5%
