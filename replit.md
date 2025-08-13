@@ -12,6 +12,11 @@ Preferred communication style: Simple, everyday language.
 - User will switch to Google Gemini if implementation happens without permission
 
 ## Recent Changes (August 12, 2025)
+- **SCOUT SYSTEM OVERHAUL COMPLETE**: Fixed Scout calculator to use live PIV data instead of hardcoded values, eliminated all .toFixed() null pointer errors
+- **ENHANCED SCOUT DATA INTEGRATION**: Connected TeamChemistrySimulator to current /api/players and /api/teams APIs with manual refresh capability
+- **FIXED MATCH PREDICTOR COMPATIBILITY**: Resolved team.id undefined errors by using team.name as identifier, added null safety checks for TIR values
+- **AUTHENTICATED SCOUT CALCULATIONS**: Updated role compatibility matrix with TIR synergy integration using authentic tournament data
+- **OPTIMIZED SCOUT PERFORMANCE**: Created efficient /api/scout/team-fit endpoint and enhanced consistency calculations using T-side/CT-side PIV variance
 - **ELIMINATED ALL FALLBACK VALUES**: Removed all (|| 0) fallbacks from RoundMetricsCard and TeamDetailPage components per no-fallbacks policy
 - **AUTHENTIC ROUND METRICS PROCESSING**: Fixed round metrics API to process authentic CSV data instead of returning default zeros
 - **UPDATED STORAGE ARCHITECTURE**: Added processedRoundMetrics cache system with proper interface methods for authentic data handling

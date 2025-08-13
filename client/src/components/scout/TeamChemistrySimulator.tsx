@@ -572,12 +572,12 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
             >
               <CardHeader>
                 <CardTitle>{team.name}</CardTitle>
-                <CardDescription>TIR: {team.tir.toFixed(2)}</CardDescription>
+                <CardDescription>TIR: {team.tir ? team.tir.toFixed(2) : 'N/A'}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap gap-2">
                   {team.players.slice(0, 5).map((player) => (
-                    <Badge key={player.id} variant="outline">
+                    <Badge key={player.id || player.name} variant="outline">
                       {player.name}
                     </Badge>
                   ))}
