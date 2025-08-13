@@ -53,43 +53,10 @@ interface Position {
   player: PlayerWithScout | null;
 }
 
-// Authentic TIR-based FIT calculation using available data
-const calculateAuthenticFitScore = (player: PlayerWithScout, team: TeamWithCurrentData): number => {
-  // Check if we have the required authentic data
-  if (!player.tPIV || !player.ctPIV || !player.piv || !team) {
-    return 0; // No score without authentic data
-  }
-  
-  // Team style detection using available team data
-  const teamPlayers = team.players.filter(p => p.tPIV && p.ctPIV);
-  if (teamPlayers.length === 0) {
-    // Use player's own performance as base when team data is unavailable
-    return Math.round(Math.min(100, Math.max(20, player.piv * 50 + 30)));
-  }
-  
-  const teamAvgTSide = teamPlayers.reduce((sum, p) => sum + p.tPIV, 0) / teamPlayers.length;
-  const teamAvgCTSide = teamPlayers.reduce((sum, p) => sum + p.ctPIV, 0) / teamPlayers.length;
-  const teamTIR = team.tir || 0.5; // Use 0.5 as neutral when TIR is missing
-  
-  // Player style compatibility analysis
-  const playerSideBalance = Math.abs(player.tPIV - player.ctPIV);
-  const isVersatile = playerSideBalance < 0.15;
-  
-  // Base score from PIV performance (scale 0-2 PIV range to 30-100)
-  const baseScore = Math.min(100, Math.max(30, player.piv * 50 + 25));
-  
-  // Team gap analysis bonus
-  let gapBonus = 0;
-  if (player.tPIV > teamAvgTSide * 1.1) gapBonus += 10;
-  if (player.ctPIV > teamAvgCTSide * 1.1) gapBonus += 10;
-  
-  // TIR synergy factor
-  const tirBonus = teamTIR > 0.7 ? 8 : teamTIR < 0.3 ? -5 : 0;
-  
-  // Versatility bonus for balanced teams
-  const versatilityBonus = isVersatile ? 5 : 0;
-  
-  return Math.min(100, Math.max(20, Math.round(baseScore + gapBonus + tirBonus + versatilityBonus)));
+// Use existing scout metrics for FIT calculation
+const calculateAuthenticFitScore = (player: PlayerWithScout): number => {
+  // Use the existing scout metrics roleScore which already contains TIR-based calculations
+  return Math.round(player.scoutMetrics?.roleScore || 0);
 };
 
 interface TeamChemistrySimulatorProps {
@@ -221,15 +188,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
               p.id === teamPlayer.steamId
             );
             if (playerWithScout) {
-              // Ensure we use the player data with correct PIV values from playersWithScoutMetrics
-              newPositions[index].player = {
-                ...playerWithScout,
-                // Preserve the authentic side-specific PIV data from main API
-                tPIV: playerWithScout.tPIV,
-                ctPIV: playerWithScout.ctPIV,
-                tRole: playerWithScout.tRole || teamPlayer.tRole,
-                ctRole: playerWithScout.ctRole || teamPlayer.ctRole
-              };
+              newPositions[index].player = playerWithScout;
               // Use the player's actual role assignments from the database
               if (teamPlayer.tRole && teamPlayer.ctRole) {
                 // Determine best role match for the position
@@ -756,11 +715,11 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                           <div className="grid grid-cols-2 gap-3 mb-3">
                                             <div className="flex flex-col items-center p-2 bg-amber-900/80 rounded-lg">
                                               <span className="text-amber-200 text-xs font-medium mb-1">{position.player.tRole}</span>
-                                              <span className="font-bold text-sm text-white">{(position.player.tPIV || 0).toFixed(2)}</span>
+                                              <span className="font-bold text-sm text-white">{position.player.tPIV ? position.player.tPIV.toFixed(2) : '0.00'}</span>
                                             </div>
                                             <div className="flex flex-col items-center p-2 bg-blue-900/80 rounded-lg">
                                               <span className="text-blue-200 text-xs font-medium mb-1">{position.player.ctRole}</span>
-                                              <span className="font-bold text-sm text-white">{(position.player.ctPIV || 0).toFixed(2)}</span>
+                                              <span className="font-bold text-sm text-white">{position.player.ctPIV ? position.player.ctPIV.toFixed(2) : '0.00'}</span>
                                             </div>
                                           </div>
                                           
@@ -769,7 +728,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                             <div className="flex items-center gap-1">
                                               <span className="text-[10px] text-foreground font-medium">FIT</span>
                                               <span className="text-lg font-bold text-foreground">
-                                                {calculateAuthenticFitScore(position.player, selectedTeam)}
+                                                {calculateAuthenticFitScore(position.player)}
                                               </span>
                                             </div>
                                           </div>
