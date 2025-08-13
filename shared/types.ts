@@ -104,7 +104,7 @@ export interface PlayerWithPIV {
 }
 
 export interface TeamWithTIR {
-  id?: string;
+  id: string;  // Always required - generated from name hash for consistency
   name: string;
   tir: number;
   players: PlayerWithPIV[];

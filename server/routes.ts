@@ -904,8 +904,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Simple TIR calculation (basic team PIV average)
         const basicTIR = avgPIV * 1.2; // Basic multiplier
         
+        // Generate consistent ID from team name hash
+        const teamId = Buffer.from(team.name).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 16);
+        
         return {
           ...team,
+          id: teamId,  // Always include ID for consistency
           players: teamPlayers,
           avgPIV,
           tir: basicTIR

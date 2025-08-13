@@ -50,19 +50,19 @@ export interface PlayerScoutData {
     performance: number;
   };
   
-  // Side-specific PIV values for detailed analysis
-  tSidePIV?: number | null;
-  ctSidePIV?: number | null;
+  // Side-specific PIV values from enhanced API
+  tSidePIV?: number;
+  ctSidePIV?: number;
   
-  // Dynamic metrics structure matching PlayerWithPIV
+  // Dynamic metrics structure matching enhanced API response
   dynamicMetrics?: {
-    clutchRating?: number | null;
-    multiKillFactor?: number | null;
-    economicImpact?: number | null;
-    utilityUsage?: number | null;
-    consistencyIndex?: number | null;
-    momentumFactor?: number | null;
-  } | null;
+    clutchRating?: number;
+    multiKillFactor?: number;
+    economicImpact?: number;
+    utilityUsage?: number;
+    consistencyIndex?: number;
+    momentumFactor?: number;
+  };
 }
 
 /**
@@ -185,6 +185,19 @@ export function calculatePlayerScoutData(
       synergy,
       consistency,
       performance
+    },
+    // Include side-specific PIV data from enhanced API
+    tSidePIV: player.tSidePIV || player.tPIV,
+    ctSidePIV: player.ctSidePIV || player.ctPIV,
+    
+    // Include dynamic metrics from enhanced API if available
+    dynamicMetrics: {
+      clutchRating: player.metrics?.clutchRating,
+      multiKillFactor: player.metrics?.multiKillFactor,
+      economicImpact: player.metrics?.economicImpact,
+      utilityUsage: player.metrics?.utilityUsage,
+      consistencyIndex: player.metrics?.consistencyIndex,
+      momentumFactor: player.metrics?.momentumFactor
     }
   };
 }
