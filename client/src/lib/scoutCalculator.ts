@@ -49,6 +49,20 @@ export interface PlayerScoutData {
     // Score from 0-100 for this player's statistical performance
     performance: number;
   };
+  
+  // Side-specific PIV values for detailed analysis
+  tSidePIV?: number | null;
+  ctSidePIV?: number | null;
+  
+  // Dynamic metrics structure matching PlayerWithPIV
+  dynamicMetrics?: {
+    clutchRating?: number | null;
+    multiKillFactor?: number | null;
+    economicImpact?: number | null;
+    utilityUsage?: number | null;
+    consistencyIndex?: number | null;
+    momentumFactor?: number | null;
+  } | null;
 }
 
 /**
