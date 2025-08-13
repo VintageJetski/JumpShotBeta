@@ -988,8 +988,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🔍 Calculating scout metrics for team: ${teamName}`);
       
       // Get all players and teams data using existing live calculations
-      const allPlayers = await storage.getPlayers();
-      const enhancedTeams = await storage.getEnhancedTeams();
+      const allPlayers = await livePIVCalculator.getAllPlayersWithPIV();
+      // Generate teams data using the same logic as enhanced teams endpoint
+      const playersData = await db.select().from(managedPlayers);
+      const roleMap = new Map(playersData.map(p => [p.name, { 
+        tRole: p.tRole, 
+        ctRole: p.ctRole, 
+        igl: p.igl 
+      }]));
+      
+      // Group players by team
+      const teamMap = new Map();
+      allPlayers.forEach(player => {
+        if (!teamMap.has(player.team)) {
+          teamMap.set(player.team, {
+            name: player.team,
+            players: [],
+            avgPIV: 0,
+            tir: 0
+          });
+        }
+        teamMap.get(player.team).players.push(player);
+      });
+      
+      // Calculate enhanced teams data
+      const enhancedTeams = Array.from(teamMap.values()).map(team => {
+        const avgPIV = team.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / team.players.length;
+        
+        const teamPlayers = team.players.map((player: any) => ({
+          name: player.name,
+          steamId: player.id,
+          ...roleMap.get(player.name) || { tRole: 'Support', ctRole: 'Anchor', igl: false },
+          piv: player.finalPIV || player.piv
+        }));
+        
+        const basicTIR = avgPIV * 1.2;
+        const teamId = Buffer.from(team.name).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 16);
+        
+        return {
+          ...team,
+          id: teamId,
+          players: teamPlayers,
+          avgPIV,
+          tir: basicTIR,
+          synergyFactor: 1.0 // Default synergy factor
+        };
+      });
       
       // Find the target team
       const targetTeam = enhancedTeams.find(t => t.name === teamName);
