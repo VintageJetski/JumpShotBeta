@@ -172,14 +172,28 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       newPositions.push({ id: "pos-4", name: "Support", role: PlayerRole.Support, player: null });
       newPositions.push({ id: "pos-5", name: "Lurker", role: PlayerRole.Lurker, player: null });
       
-      // Try to populate with current team players
+      // Try to populate with current team players using steamId and name matching
       if (selectedTeam.players && playersWithScoutMetrics.length > 0) {
         selectedTeam.players.forEach((teamPlayer, index) => {
           if (index < newPositions.length) {
-            const playerWithScout = playersWithScoutMetrics.find(p => p.id === teamPlayer.id);
+            // Match by name (most reliable) or steamId via id field
+            const playerWithScout = playersWithScoutMetrics.find(p => 
+              p.name === teamPlayer.name ||
+              p.id === teamPlayer.steamId
+            );
             if (playerWithScout) {
               newPositions[index].player = playerWithScout;
-              newPositions[index].role = playerWithScout.role;
+              // Use the player's actual role assignments from the database
+              if (teamPlayer.tRole && teamPlayer.ctRole) {
+                // Determine best role match for the position
+                const positionRole = newPositions[index].role;
+                if (teamPlayer.tRole === positionRole || teamPlayer.ctRole === positionRole) {
+                  newPositions[index].role = positionRole;
+                } else {
+                  // Use T-side role as primary
+                  newPositions[index].role = teamPlayer.tRole as PlayerRole;
+                }
+              }
             }
           }
         });
@@ -622,7 +636,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
           <Button variant="outline" onClick={() => setSelectedTeam(null)}>
             Change Team
           </Button>
-          <Button variant="outline" onClick={() => setLocation('/scout/search-players')}>
+          <Button variant="outline" onClick={() => setLocation('/players')}>
             <UserSearch className="h-4 w-4 mr-2" />
             Find Players
           </Button>
