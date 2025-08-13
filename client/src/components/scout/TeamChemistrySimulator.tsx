@@ -53,6 +53,41 @@ interface Position {
   player: PlayerWithScout | null;
 }
 
+// Authentic TIR-based FIT calculation without fallbacks
+const calculateAuthenticFitScore = (player: PlayerWithScout, team: TeamWithCurrentData): number => {
+  // Only calculate if we have authentic data
+  if (!player.tPIV || !player.ctPIV || !team) {
+    return 0; // No score without authentic data
+  }
+  
+  // Team style detection based on TIR data
+  const teamAvgTSide = team.players.reduce((sum, p) => sum + (p.tPIV || 0), 0) / team.players.length;
+  const teamAvgCTSide = team.players.reduce((sum, p) => sum + (p.ctPIV || 0), 0) / team.players.length;
+  const teamTIR = team.tir || 0;
+  
+  // Player style compatibility 
+  const playerSideBalance = Math.abs(player.tPIV - player.ctPIV);
+  const isVersatile = playerSideBalance < 0.15;
+  const isTSideSpecialist = player.tPIV > player.ctPIV + 0.2;
+  const isCTSideSpecialist = player.ctPIV > player.tPIV + 0.2;
+  
+  // Base score from PIV performance (30-100 range)
+  const baseScore = Math.min(100, Math.max(30, player.piv * 35 + 30));
+  
+  // Team gap analysis bonus
+  let gapBonus = 0;
+  if (player.tPIV > teamAvgTSide * 1.1) gapBonus += 15;
+  if (player.ctPIV > teamAvgCTSide * 1.1) gapBonus += 15;
+  
+  // TIR synergy factor
+  const tirBonus = teamTIR > 0.7 ? 10 : teamTIR < 0.3 ? -5 : 0;
+  
+  // Versatility bonus for balanced teams
+  const versatilityBonus = isVersatile ? 5 : 0;
+  
+  return Math.min(100, Math.max(20, Math.round(baseScore + gapBonus + tirBonus + versatilityBonus)));
+};
+
 interface TeamChemistrySimulatorProps {
   selectedPlayerId?: string | null;
 }
@@ -672,8 +707,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                             {...provided.droppableProps}
                           >
                             <CardHeader className="p-3">
-                              <CardTitle className="text-sm flex justify-between items-center">
-                                <span>{position.name}</span>
+                              <CardTitle className="text-sm flex justify-end items-center">
                                 {position.player && (
                                   <div className="bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded">
                                     {position.player.piv.toFixed(2)}
@@ -708,22 +742,22 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                         <>
                                           {/* Side-specific roles and PIV values */}
                                           <div className="grid grid-cols-2 gap-3 mb-3">
-                                            <div className="flex flex-col items-center p-2 bg-amber-50 dark:bg-amber-950/20 rounded-lg">
-                                              <span className="text-amber-600 text-xs font-medium mb-1">{position.player.tRole}</span>
-                                              <span className="font-bold text-sm">{(position.player.tPIV || position.player.tSidePIV || 0).toFixed(2)}</span>
+                                            <div className="flex flex-col items-center p-2 bg-amber-900/80 rounded-lg">
+                                              <span className="text-amber-200 text-xs font-medium mb-1">{position.player.tRole}</span>
+                                              <span className="font-bold text-sm text-white">{position.player.tPIV ? position.player.tPIV.toFixed(2) : '0.00'}</span>
                                             </div>
-                                            <div className="flex flex-col items-center p-2 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
-                                              <span className="text-blue-600 text-xs font-medium mb-1">{position.player.ctRole}</span>
-                                              <span className="font-bold text-sm">{(position.player.ctPIV || position.player.ctSidePIV || 0).toFixed(2)}</span>
+                                            <div className="flex flex-col items-center p-2 bg-blue-900/80 rounded-lg">
+                                              <span className="text-blue-200 text-xs font-medium mb-1">{position.player.ctRole}</span>
+                                              <span className="font-bold text-sm text-white">{position.player.ctPIV ? position.player.ctPIV.toFixed(2) : '0.00'}</span>
                                             </div>
                                           </div>
                                           
-                                          {/* Dynamic FIT score based on TIR compatibility */}
+                                          {/* Dynamic FIT score based on authentic TIR data */}
                                           <div className="w-16 h-10 mx-auto rounded bg-gradient-to-br from-primary/20 to-primary/40 border-2 border-primary flex items-center justify-center mb-2">
                                             <div className="flex items-center gap-1">
                                               <span className="text-[10px] text-foreground font-medium">FIT</span>
                                               <span className="text-lg font-bold text-foreground">
-                                                {Math.round(position.player.scoutMetrics?.roleScore || 75)}
+                                                {calculateAuthenticFitScore(position.player, selectedTeam)}
                                               </span>
                                             </div>
                                           </div>
