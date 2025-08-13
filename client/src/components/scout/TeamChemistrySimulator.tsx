@@ -72,14 +72,14 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
   const [, setLocation] = useLocation();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Fetch teams data using existing API
+  // Fetch teams data using enhanced API with authentic TIR calculations
   const { data: teams, isLoading: isLoadingTeams, refetch: refetchTeams } = useQuery<TeamWithCurrentData[]>({
-    queryKey: ['/api/teams'],
+    queryKey: ['/api/enhanced/teams'],
   });
 
-  // Fetch players data using existing API  
+  // Fetch players data using enhanced API with authentic PIV calculations
   const { data: players, isLoading: isLoadingPlayers, refetch: refetchPlayers } = useQuery<PlayerWithCurrentData[]>({
-    queryKey: ['/api/players'],
+    queryKey: ['/api/enhanced/players'],
   });
   
   // Manual refresh function for scout data
