@@ -667,14 +667,18 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                       <Droppable droppableId={`position-${position.id}`}>
                         {(provided) => (
                           <Card 
-                            className="h-full border-dashed"
+                            className="h-full border-dashed bg-slate-800/50"
                             ref={provided.innerRef} 
                             {...provided.droppableProps}
                           >
                             <CardHeader className="p-3">
                               <CardTitle className="text-sm flex justify-between items-center">
-                                <RoleBadge role={position.role} /> 
                                 <span>{position.name}</span>
+                                {position.player && (
+                                  <div className="bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded">
+                                    {position.player.piv.toFixed(2)}
+                                  </div>
+                                )}
                               </CardTitle>
                             </CardHeader>
                             <CardContent className="p-3 flex flex-col items-center relative">
@@ -690,10 +694,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                       {...provided.dragHandleProps}
                                       className="w-full text-center relative"
                                     >
-                                      {/* Overall PIV in top right corner */}
-                                      <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded-full">
-                                        {position.player.piv.toFixed(2)}
-                                      </div>
+
                                       
                                       {/* Player name and team */}
                                       <div className="text-lg font-bold truncate mb-1">
@@ -705,21 +706,21 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                       
                                       {position.player && (
                                         <>
-                                          {/* Side-specific PIV values */}
+                                          {/* Side-specific roles and PIV values */}
                                           <div className="grid grid-cols-2 gap-3 mb-3">
                                             <div className="flex flex-col items-center p-2 bg-amber-50 dark:bg-amber-950/20 rounded-lg">
-                                              <span className="text-amber-600 text-xs font-medium mb-1">T-Side</span>
+                                              <span className="text-amber-600 text-xs font-medium mb-1">{position.player.tRole}</span>
                                               <span className="font-bold text-sm">{(position.player.tPIV || position.player.tSidePIV || 0).toFixed(2)}</span>
                                             </div>
                                             <div className="flex flex-col items-center p-2 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
-                                              <span className="text-blue-600 text-xs font-medium mb-1">CT-Side</span>
+                                              <span className="text-blue-600 text-xs font-medium mb-1">{position.player.ctRole}</span>
                                               <span className="font-bold text-sm">{(position.player.ctPIV || position.player.ctSidePIV || 0).toFixed(2)}</span>
                                             </div>
                                           </div>
                                           
                                           {/* Dynamic FIT score based on TIR compatibility */}
-                                          <div className="w-14 h-14 mx-auto rounded-full bg-gradient-to-br from-primary/20 to-primary/40 border-2 border-primary flex items-center justify-center mb-2">
-                                            <div className="flex flex-col items-center">
+                                          <div className="w-16 h-10 mx-auto rounded bg-gradient-to-br from-primary/20 to-primary/40 border-2 border-primary flex items-center justify-center mb-2">
+                                            <div className="flex items-center gap-1">
                                               <span className="text-[10px] text-foreground font-medium">FIT</span>
                                               <span className="text-lg font-bold text-foreground">
                                                 {Math.round(position.player.scoutMetrics?.roleScore || 75)}
