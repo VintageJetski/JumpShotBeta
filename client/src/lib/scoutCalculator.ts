@@ -557,6 +557,82 @@ function calculateSideSpecificSynergy(player: PlayerWithCurrentData, team: TeamW
 }
 
 /**
+ * Calculate advanced TIR-based FIT score for dynamic team compatibility
+ */
+function calculateTIRBasedFit(player: PlayerWithCurrentData, team: TeamWithCurrentData): number {
+  // Step 1: Detect team style from TIR data
+  const teamStyle = detectTeamStyle(team);
+  
+  // Step 2: Analyze player style compatibility
+  const playerStyleScore = analyzePlayerStyleCompatibility(player, teamStyle);
+  
+  // Step 3: Calculate role network synergy using TIR methodology
+  const roleNetworkScore = calculateRoleNetworkSynergy(player, team);
+  
+  // Step 4: Strategic gap analysis using PIV distribution
+  const gapFillingScore = calculateStrategicGapFill(player, team);
+  
+  // Step 5: Anti-synergy detection (role redundancy penalties)
+  const antiSynergyPenalty = detectAntiSynergyPatterns(player, team);
+  
+  // Step 6: Side-specific performance integration
+  const sideSpecificBonus = calculateSideSpecificSynergy(player, team);
+  
+  // Combine all factors with TIR-based weightings
+  const rawScore = (
+    (playerStyleScore * 0.30) +
+    (roleNetworkScore * 0.25) +
+    (gapFillingScore * 0.20) +
+    (sideSpecificBonus * 0.15) +
+    (player.piv * 35 * 0.10) // PIV baseline
+  );
+  
+  // Apply anti-synergy penalty
+  const penalizedScore = rawScore * (1 - antiSynergyPenalty);
+  
+  // Ensure score is in 20-100 range for meaningful differentiation
+  return Math.min(100, Math.max(20, Math.round(penalizedScore)));
+}
+
+/**
+ * Analyze player style compatibility with team strategic approach
+ */
+function analyzePlayerStyleCompatibility(player: PlayerWithCurrentData, teamStyle: string): number {
+  const baseScore = 70;
+  
+  // Calculate aggression indicator from role and PIV distribution
+  const isAggressiveRole = [PlayerRole.Spacetaker, PlayerRole.Lurker].includes(player.role);
+  const hasAggressivePIV = (player.tPIV || 0) > (player.ctPIV || 0);
+  
+  // Calculate structured indicator
+  const isStructuredRole = [PlayerRole.IGL, PlayerRole.Support, PlayerRole.Anchor].includes(player.role);
+  const hasBalancedPIV = Math.abs((player.tPIV || 0) - (player.ctPIV || 0)) < 0.15;
+  
+  // Style compatibility scoring
+  switch (teamStyle) {
+    case 'aggression':
+      if (isAggressiveRole || hasAggressivePIV) return baseScore + 25;
+      if (isStructuredRole && !hasAggressivePIV) return baseScore - 10;
+      break;
+    case 'structured':
+      if (isStructuredRole || hasBalancedPIV) return baseScore + 25;
+      if (isAggressiveRole && !hasBalancedPIV) return baseScore - 10;
+      break;
+    case 'adaptive':
+      if (hasBalancedPIV) return baseScore + 20;
+      break;
+  }
+  
+  return baseScore;
+}
+
+
+
+
+
+
+
+/**
  * Get role compatibility score between two roles
  */
 function getRoleCompatibility(role1: PlayerRole, role2: PlayerRole): number {

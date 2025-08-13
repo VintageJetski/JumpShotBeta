@@ -677,7 +677,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                 <span>{position.name}</span>
                               </CardTitle>
                             </CardHeader>
-                            <CardContent className="p-3 flex flex-col items-center">
+                            <CardContent className="p-3 flex flex-col items-center relative">
                               {position.player ? (
                                 <Draggable 
                                   draggableId={position.player.id} 
@@ -688,71 +688,71 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                       ref={provided.innerRef}
                                       {...provided.draggableProps}
                                       {...provided.dragHandleProps}
-                                      className="w-full text-center"
+                                      className="w-full text-center relative"
                                     >
-                                      <div className="text-lg font-bold truncate">
+                                      {/* Overall PIV in top right corner */}
+                                      <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded-full">
+                                        {position.player.piv.toFixed(2)}
+                                      </div>
+                                      
+                                      {/* Player name and team */}
+                                      <div className="text-lg font-bold truncate mb-1">
                                         {position.player?.name || ''}
                                       </div>
-                                      <div className="mb-1 text-xs text-muted-foreground">
+                                      <div className="text-xs text-muted-foreground mb-3">
                                         {position.player?.team || ''}
                                       </div>
                                       
                                       {position.player && (
                                         <>
-                                          <div className="flex items-center justify-between mb-1">
-                                            <div className="flex items-center gap-1">
-                                              <span className="text-amber-500 text-xs">T:</span> 
-                                              <RoleBadge role={position.player.tRole} size="xs" />
+                                          {/* Side-specific PIV values */}
+                                          <div className="grid grid-cols-2 gap-3 mb-3">
+                                            <div className="flex flex-col items-center p-2 bg-amber-50 dark:bg-amber-950/20 rounded-lg">
+                                              <span className="text-amber-600 text-xs font-medium mb-1">T-Side</span>
+                                              <span className="font-bold text-sm">{(position.player.tPIV || position.player.tSidePIV || 0).toFixed(2)}</span>
                                             </div>
-                                            <div className="flex items-center gap-1">
-                                              <span className="text-blue-500 text-xs">CT:</span> 
-                                              <RoleBadge role={position.player.ctRole} size="xs" />
-                                            </div>
-                                          </div>
-                                          
-                                          <div className="grid grid-cols-2 gap-2 mb-2 text-xs">
-                                            <div className="flex flex-col items-center">
-                                              <span className="text-muted-foreground mb-1">PIV</span>
-                                              <span className="font-bold">{position.player.piv.toFixed(2)}</span>
-                                            </div>
-                                            <div className="flex flex-col items-center">
-                                              <span className="text-muted-foreground mb-1">K/D</span>
-                                              <span className="font-bold">{position.player.kd.toFixed(2)}</span>
+                                            <div className="flex flex-col items-center p-2 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
+                                              <span className="text-blue-600 text-xs font-medium mb-1">CT-Side</span>
+                                              <span className="font-bold text-sm">{(position.player.ctPIV || position.player.ctSidePIV || 0).toFixed(2)}</span>
                                             </div>
                                           </div>
                                           
-                                          <div className="w-12 h-12 mx-auto rounded-full bg-primary/25 border-2 border-primary flex items-center justify-center mb-1">
+                                          {/* Dynamic FIT score based on TIR compatibility */}
+                                          <div className="w-14 h-14 mx-auto rounded-full bg-gradient-to-br from-primary/20 to-primary/40 border-2 border-primary flex items-center justify-center mb-2">
                                             <div className="flex flex-col items-center">
-                                              <span className="text-[9px] text-foreground">FIT</span>
+                                              <span className="text-[10px] text-foreground font-medium">FIT</span>
                                               <span className="text-lg font-bold text-foreground">
-                                                {Math.round(position.player.scoutMetrics.roleScore)}
+                                                {Math.round(position.player.scoutMetrics?.roleScore || 75)}
                                               </span>
                                             </div>
                                           </div>
                                           
+                                          {/* IGL badge */}
                                           {position.player.isIGL && (
-                                            <div className="flex justify-center">
-                                              <Badge className="mb-1 bg-purple-600 text-xs">IGL</Badge>
+                                            <div className="flex justify-center mb-2">
+                                              <Badge className="bg-purple-600 text-xs">IGL</Badge>
                                             </div>
                                           )}
                                         </>
                                       )}
+                                      
+                                      {/* Action buttons */}
                                       <div className="flex gap-1 justify-center mt-2">
                                         <Button 
                                           variant="destructive" 
                                           size="sm" 
-                                          className="h-8 px-2"
+                                          className="h-7 px-2 text-xs"
                                           onClick={() => removePlayer(position.id)}
                                         >
-                                          <Trash2 className="h-4 w-4" />
+                                          <Trash2 className="h-3 w-3" />
                                         </Button>
                                         <Button 
                                           variant="outline" 
                                           size="sm" 
-                                          className="h-8 px-2"
+                                          className="h-7 px-2 text-xs"
                                           onClick={() => findReplacements(position.id)}
                                         >
-                                          Find Replacement
+                                          Replace
                                         </Button>
                                       </div>
                                     </div>
