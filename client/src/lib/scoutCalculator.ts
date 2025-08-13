@@ -253,51 +253,307 @@ function calculateRoleScore(player: PlayerWithCurrentData, team: TeamWithCurrent
 }
 
 /**
- * Calculate synergy between player and existing team members
+ * Calculate advanced TIR-based team synergy using authentic team style compatibility analysis
  */
 function calculateTeamSynergy(
   player: PlayerWithCurrentData, 
   team: TeamWithCurrentData,
   allPlayers: PlayerWithCurrentData[]
 ): number {
-  // If player is already on the team, use team TIR and player PIV for synergy
+  // If player is already on the team, use sophisticated TIR analysis
   if (player.team === team.name) {
-    // Higher TIR teams have better internal synergy
-    const tirBonus = Math.min(25, team.tir / 4);
-    const pivBonus = Math.min(25, player.piv * 12.5);
-    return Math.min(100, 50 + tirBonus + pivBonus);
+    return calculateInternalTeamSynergy(player, team);
   }
   
-  // Calculate role compatibility with existing players
-  let totalCompatibility = 0;
-  let compatibilityCount = 0;
+  // For external players, calculate team style compatibility
+  return calculateExternalPlayerFit(player, team, allPlayers);
+}
+
+/**
+ * Calculate synergy for players already on the team using TIR components
+ */
+function calculateInternalTeamSynergy(player: PlayerWithCurrentData, team: TeamWithCurrentData): number {
+  // Base synergy from team TIR (reflects existing team chemistry)
+  const tirSynergyBase = Math.min(40, team.tir * 2);
   
-  for (const teamPlayer of team.players) {
-    const compatibility = getRoleCompatibility(player.role, teamPlayer.role);
-    
-    totalCompatibility += compatibility;
-    compatibilityCount++;
+  // Player's contribution to team synergy (PIV-based)
+  const playerContribution = Math.min(30, (player.piv * 15) + 15);
+  
+  // Team chemistry bonus (higher for teams with balanced TIR)
+  const chemistryBonus = team.synergyFactor ? Math.min(20, team.synergyFactor * 20) : 15;
+  
+  // Side-specific synergy analysis
+  const sideBalance = calculateSideSpecificSynergy(player, team);
+  
+  return Math.min(100, tirSynergyBase + playerContribution + chemistryBonus + sideBalance);
+}
+
+/**
+ * Calculate team fit for external players using TIR-based style compatibility
+ */
+function calculateExternalPlayerFit(
+  player: PlayerWithCurrentData, 
+  team: TeamWithCurrentData, 
+  allPlayers: PlayerWithCurrentData[]
+): number {
+  // Step 1: Team Style Detection using TIR components
+  const teamStyle = detectTeamStyle(team);
+  
+  // Step 2: Player Style Analysis
+  const playerStyle = analyzePlayerStyle(player, allPlayers);
+  
+  // Step 3: Style Compatibility Scoring
+  const styleCompatibility = calculateStyleCompatibility(playerStyle, teamStyle);
+  
+  // Step 4: Role Network Analysis (advanced role synergy)
+  const roleNetworkScore = calculateRoleNetworkSynergy(player, team);
+  
+  // Step 5: Strategic Gap Analysis
+  const gapFillScore = calculateStrategicGapFill(player, team);
+  
+  // Step 6: Anti-synergy penalty detection
+  const antiSynergyPenalty = detectAntiSynergyPatterns(player, team);
+  
+  // Weighted combination using TIR-inspired formula
+  const baseScore = (styleCompatibility * 0.3) + (roleNetworkScore * 0.25) + (gapFillScore * 0.25);
+  const modifiedScore = baseScore * (1 - antiSynergyPenalty);
+  
+  return Math.min(100, Math.max(0, modifiedScore + 20)); // 20-100 range
+}
+
+/**
+ * Detect team's playing style using TIR methodology
+ */
+function detectTeamStyle(team: TeamWithCurrentData): 'aggression' | 'structured' | 'adaptive' {
+  const players = team.players;
+  if (players.length === 0) return 'adaptive';
+  
+  // Analyze team composition for style indicators
+  const entryPlayers = players.filter(p => p.role === PlayerRole.Spacetaker).length;
+  const supportPlayers = players.filter(p => p.role === PlayerRole.Support).length;
+  const lurkers = players.filter(p => p.role === PlayerRole.Lurker).length;
+  
+  // Aggression-Heavy: Multiple entry players, fewer support players
+  if (entryPlayers >= 2 && supportPlayers <= 1) {
+    return 'aggression';
   }
   
-  // Average compatibility score (0-100)
-  const avgCompatibility = compatibilityCount > 0 
-    ? totalCompatibility / compatibilityCount 
-    : 60; // Default for empty team
+  // Structured Control: Balanced roles with strong utility focus  
+  if (supportPlayers >= 2 && entryPlayers <= 1) {
+    return 'structured';
+  }
   
-  // Factor in player's relative PIV compared to team average using authentic data
-  const teamAvgPIV = team.averagePIV || (team.players.reduce((sum, p) => sum + p.piv, 0) / team.players.length);
-  const pivRatio = teamAvgPIV > 0 ? player.piv / teamAvgPIV : 1;
+  // Adaptive Hybrid: Balanced approach
+  return 'adaptive';
+}
+
+/**
+ * Analyze individual player's style tendencies
+ */
+function analyzePlayerStyle(player: PlayerWithCurrentData, allPlayers: PlayerWithCurrentData[]): {
+  aggression: number;
+  structure: number;
+  adaptability: number;
+} {
+  // Base style from role assignment
+  let aggression = 0, structure = 0, adaptability = 50;
   
-  // Calculate PIV modifier - bonus for higher PIV than team average
-  const pivModifier = Math.min(1.3, Math.max(0.7, pivRatio));
+  switch (player.role) {
+    case PlayerRole.Spacetaker:
+      aggression = 80; structure = 20; adaptability = 60;
+      break;
+    case PlayerRole.Lurker:  
+      aggression = 70; structure = 30; adaptability = 80;
+      break;
+    case PlayerRole.AWP:
+      aggression = 60; structure = 40; adaptability = 70;
+      break;
+    case PlayerRole.Support:
+      aggression = 20; structure = 80; adaptability = 60;
+      break;
+    case PlayerRole.Anchor:
+      aggression = 30; structure = 70; adaptability = 50;
+      break;
+    case PlayerRole.IGL:
+      aggression = 40; structure = 60; adaptability = 90;
+      break;
+    default:
+      aggression = 50; structure = 50; adaptability = 60;
+  }
   
-  // Add TIR-based team synergy factor
-  const tirSynergyBonus = Math.min(10, team.synergyFactor * 10);
+  // Modify based on PIV performance (high PIV suggests adaptability)
+  if (player.piv > 1.2) {
+    adaptability += 20;
+    aggression += 10;
+  } else if (player.piv < 0.8) {
+    structure += 10;
+    adaptability -= 10;
+  }
   
-  // Calculate final synergy score with TIR integration
-  const synergyScore = Math.min(100, (avgCompatibility * pivModifier) + tirSynergyBonus);
+  return { aggression, structure, adaptability };
+}
+
+/**
+ * Calculate style compatibility score
+ */
+function calculateStyleCompatibility(
+  playerStyle: { aggression: number; structure: number; adaptability: number },
+  teamStyle: 'aggression' | 'structured' | 'adaptive'
+): number {
+  switch (teamStyle) {
+    case 'aggression':
+      return (playerStyle.aggression * 0.6) + (playerStyle.adaptability * 0.4);
+    case 'structured':
+      return (playerStyle.structure * 0.6) + (playerStyle.adaptability * 0.4);
+    case 'adaptive':
+      return (playerStyle.adaptability * 0.5) + 
+             (Math.max(playerStyle.aggression, playerStyle.structure) * 0.5);
+    default:
+      return 50;
+  }
+}
+
+/**
+ * Calculate role network synergy using TIR role balance principles
+ */
+function calculateRoleNetworkSynergy(player: PlayerWithCurrentData, team: TeamWithCurrentData): number {
+  const teamRoles = team.players.map(p => p.role);
+  
+  // Calculate role balance using TIR methodology
+  const roleDistribution = {
+    [PlayerRole.IGL]: teamRoles.filter(r => r === PlayerRole.IGL).length,
+    [PlayerRole.AWP]: teamRoles.filter(r => r === PlayerRole.AWP).length,
+    [PlayerRole.Spacetaker]: teamRoles.filter(r => r === PlayerRole.Spacetaker).length,
+    [PlayerRole.Support]: teamRoles.filter(r => r === PlayerRole.Support).length,
+    [PlayerRole.Lurker]: teamRoles.filter(r => r === PlayerRole.Lurker).length,
+    [PlayerRole.Anchor]: teamRoles.filter(r => r === PlayerRole.Anchor).length,
+    [PlayerRole.Rotator]: teamRoles.filter(r => r === PlayerRole.Rotator).length,
+  };
+  
+  // Optimal distribution: 1 IGL, 1 AWP, 1-2 Spacetaker, 1-2 Support, 0-1 Lurker, 1 Anchor
+  const currentCount = roleDistribution[player.role] || 0;
+  
+  let synergyScore = 50; // Base score
+  
+  switch (player.role) {
+    case PlayerRole.IGL:
+      synergyScore = currentCount === 0 ? 90 : 20; // Exactly one IGL needed
+      break;
+    case PlayerRole.AWP:
+      synergyScore = currentCount === 0 ? 85 : 25; // Exactly one AWP needed
+      break;
+    case PlayerRole.Spacetaker:
+      synergyScore = currentCount < 2 ? 75 : 30; // 1-2 entry players
+      break;
+    case PlayerRole.Support:
+      synergyScore = currentCount < 2 ? 70 : 35; // 1-2 support players
+      break;
+    case PlayerRole.Anchor:
+      synergyScore = currentCount === 0 ? 80 : 40; // Usually one anchor
+      break;
+    case PlayerRole.Lurker:
+      synergyScore = currentCount === 0 ? 60 : 35; // Optional role
+      break;
+    case PlayerRole.Rotator:
+      synergyScore = currentCount < 1 ? 65 : 45; // Flexible role
+      break;
+  }
   
   return synergyScore;
+}
+
+/**
+ * Calculate strategic gap filling potential
+ */
+function calculateStrategicGapFill(player: PlayerWithCurrentData, team: TeamWithCurrentData): number {
+  if (team.players.length === 0) return 60;
+  
+  // Analyze team's current PIV distribution
+  const teamAvgPIV = team.averagePIV || team.players.reduce((sum, p) => sum + p.piv, 0) / team.players.length;
+  const playerPIV = player.piv;
+  
+  // PIV gap analysis
+  let pivGapScore = 50;
+  if (playerPIV > teamAvgPIV * 1.2) {
+    pivGapScore = 80; // Player significantly above team average
+  } else if (playerPIV < teamAvgPIV * 0.8) {
+    pivGapScore = 30; // Player below team average
+  }
+  
+  // Side-specific gap analysis using tSidePIV and ctSidePIV if available
+  let sideGapBonus = 0;
+  if (player.tPIV && player.ctPIV) {
+    const teamTSideAvg = team.players.reduce((sum, p) => sum + (p.tPIV || p.piv), 0) / team.players.length;
+    const teamCTSideAvg = team.players.reduce((sum, p) => sum + (p.ctPIV || p.piv), 0) / team.players.length;
+    
+    // Bonus for filling T-side or CT-side gaps
+    if (player.tPIV > teamTSideAvg * 1.15) sideGapBonus += 10;
+    if (player.ctPIV > teamCTSideAvg * 1.15) sideGapBonus += 10;
+  }
+  
+  return Math.min(100, pivGapScore + sideGapBonus);
+}
+
+/**
+ * Detect anti-synergy patterns that could hurt team chemistry
+ */
+function detectAntiSynergyPatterns(player: PlayerWithCurrentData, team: TeamWithCurrentData): number {
+  let penalty = 0;
+  
+  // Role redundancy penalty (TIR anti-synergy principle)
+  const roleCount = team.players.filter(p => p.role === player.role).length;
+  if (roleCount >= 2 && (player.role === PlayerRole.IGL || player.role === PlayerRole.AWP)) {
+    penalty += 0.4; // Heavy penalty for duplicate core roles
+  } else if (roleCount >= 3) {
+    penalty += 0.3; // Penalty for excessive role duplication
+  }
+  
+  // Performance clash detection (multiple star players can clash)
+  const highPerformers = team.players.filter(p => p.piv > 1.3).length;
+  if (player.piv > 1.3 && highPerformers >= 2) {
+    penalty += 0.1; // Minor penalty for potential ego clashes
+  }
+  
+  // Style mismatch penalty
+  const teamStyle = detectTeamStyle(team);
+  const playerStyleMismatch = calculateStyleMismatchPenalty(player, teamStyle);
+  penalty += playerStyleMismatch;
+  
+  return Math.min(0.5, penalty); // Cap penalty at 50%
+}
+
+/**
+ * Calculate style mismatch penalty
+ */
+function calculateStyleMismatchPenalty(player: PlayerWithCurrentData, teamStyle: 'aggression' | 'structured' | 'adaptive'): number {
+  // Extreme mismatches get penalized
+  if (teamStyle === 'aggression' && player.role === PlayerRole.Support) {
+    return 0.15; // Support player in aggro team
+  }
+  if (teamStyle === 'structured' && player.role === PlayerRole.Lurker) {
+    return 0.10; // Lurker in structured team
+  }
+  
+  return 0; // No penalty for most combinations
+}
+
+/**
+ * Calculate side-specific synergy balance
+ */
+function calculateSideSpecificSynergy(player: PlayerWithCurrentData, team: TeamWithCurrentData): number {
+  if (!player.tPIV || !player.ctPIV) return 5; // Default bonus
+  
+  // Analyze player's side balance
+  const sideBalance = Math.abs(player.tPIV - player.ctPIV);
+  
+  // Well-rounded players get bonus (small side difference)
+  if (sideBalance < 0.2) {
+    return 15; // Versatile player bonus
+  } else if (sideBalance > 0.5) {
+    return 5; // Side-specific specialist (neutral)
+  }
+  
+  return 10; // Moderate balance
 }
 
 /**
