@@ -295,57 +295,15 @@ export function RoleBasedWeightingSystem() {
                             (Auto-balanced with BasicScore: {(1 - state.formulaWeights.rcsWeight).toFixed(2)})
                           </span>
                         </div>
-                        {/* Side-specific labels for AWP and IGL */}
-                        {(role === 'AWP' || role === 'IGL') ? (
-                          <div>
-                            {/* T-side Components */}
-                            <div className="mb-4">
-                              <h5 className="text-sm font-semibold text-orange-400 mb-2 flex items-center gap-2">
-                                <span className="px-2 py-1 bg-orange-500/20 rounded text-xs">T-SIDE</span>
-                                Terrorist Side Formulas
-                              </h5>
-                              {Object.values(state.componentWeights)
-                                .filter(comp => comp.role === role && comp.component === 'RCS' && 
-                                  comp.metricName.includes('T-Side'))
-                                .map(component => (
-                                  <ComponentEditor 
-                                    key={component.id} 
-                                    component={component} 
-                                    onUpdate={updateComponentWeight}
-                                  />
-                                ))}
-                            </div>
-                            
-                            {/* CT-side Components */}
-                            <div className="mb-4">
-                              <h5 className="text-sm font-semibold text-blue-400 mb-2 flex items-center gap-2">
-                                <span className="px-2 py-1 bg-blue-500/20 rounded text-xs">CT-SIDE</span>
-                                Counter-Terrorist Side Formulas
-                              </h5>
-                              {Object.values(state.componentWeights)
-                                .filter(comp => comp.role === role && comp.component === 'RCS' && 
-                                  comp.metricName.includes('CT-Side'))
-                                .map(component => (
-                                  <ComponentEditor 
-                                    key={component.id} 
-                                    component={component} 
-                                    onUpdate={updateComponentWeight}
-                                  />
-                                ))}
-                            </div>
-                          </div>
-                        ) : (
-                          // Regular roles (non-side-specific)
-                          Object.values(state.componentWeights)
-                            .filter(comp => comp.role === role && comp.component === 'RCS')
-                            .map(component => (
-                              <ComponentEditor 
-                                key={component.id} 
-                                component={component} 
-                                onUpdate={updateComponentWeight}
-                              />
-                            ))
-                        )}
+                        {Object.values(state.componentWeights)
+                          .filter(comp => comp.role === role && comp.component === 'RCS')
+                          .map(component => (
+                            <ComponentEditor 
+                              key={component.id} 
+                              component={component} 
+                              onUpdate={updateComponentWeight}
+                            />
+                          ))}
                       </div>
 
                       {/* BasicScore Components - Apply to ALL roles */}
