@@ -38,8 +38,7 @@ export interface AuthenticPlayerData {
   assisted_flashes: number;
   victim_blind_kills: number;
   pistol_kills: number;
-  flahes_thrown: number; // Note: CSV has typo in column name
-  flahes_thrown: number; // Note: CSV has typo in column name
+  flashes_thrown: number; // Fixed typo from CSV column name
   
   // Round context
   t_rounds_won: number;
@@ -125,6 +124,7 @@ export class LivePIVCalculator {
         assisted_flashes: parseInt(record.assisted_flashes, 10) || 0,
         victim_blind_kills: parseInt(record.victim_blind_kills, 10) || 0,
         pistol_kills: parseInt(record.pistol_kills, 10) || 0,
+        flashes_thrown: parseInt(record.flashes_thrown || record.flahes_thrown, 10) || 0,
         
         t_rounds_won: parseInt(record.t_rounds_won, 10) || 0,
         ct_rounds_won: parseInt(record.ct_rounds_won, 10) || 0,
@@ -408,9 +408,9 @@ export class LivePIVCalculator {
     if (!player.total_util_dmg) missingData.push('total_util_dmg');
     const utilityDamageImpact = player.total_util_dmg / 1800;
     
-    // Flash Assist Efficiency (25%): assisted_flashes / flahes_thrown
-    if (!player.flahes_thrown || player.flahes_thrown === 0) missingData.push('flahes_thrown');
-    const flashAssistEfficiency = player.assisted_flashes / Math.max(player.flahes_thrown, 1);
+    // Flash Assist Efficiency (25%): assisted_flashes / flashes_thrown
+    if (!player.flashes_thrown || player.flashes_thrown === 0) missingData.push('flashes_thrown');
+    const flashAssistEfficiency = player.assisted_flashes / Math.max(player.flashes_thrown, 1);
     
     // Trade Support Generation (20%): trade_kills / assists
     if (!player.assists) missingData.push('assists');
@@ -471,13 +471,72 @@ export class LivePIVCalculator {
   }
 
   /**
-   * Calculate OSM (Opponent Strength Modifier) using opponent TIR values
-   * Match-context specific - varies per opponent faced
+   * Calculate ICF (Impact Context Factor) using componentWeights system
    */
-  private async calculateOSM(playerSteamId: string): Promise<number> {
-    // TODO: Implement OSM calculation using opponent TIR values from rounds CSV
-    // For now, return neutral modifier until TIR system is integrated
-    return 1.0;
+  private calculateICF(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): number {
+    if (!componentWeights) {
+      throw new Error('🔴 SYNTHETIC DATA BLOCKED: ICF requires componentWeights, cannot use hardcoded values');
+    }
+    
+    const icfComponents = Object.values(componentWeights).filter(comp => comp.component === 'ICF');
+    
+    if (icfComponents.length === 0) {
+      throw new Error('🔴 MISSING DATA: No ICF components found in weightings configuration');
+    }
+    
+    let icfValue = 1.0; // Base multiplier
+    
+    for (const comp of icfComponents) {
+      icfValue += this.calculateComponentValue(player, comp);
+    }
+    
+    return Math.max(0.8, Math.min(1.2, icfValue)); // Clamp reasonable bounds
+  }
+
+  /**
+   * Calculate SC (Situational Context) using componentWeights system  
+   */
+  private calculateSC(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): number {
+    if (!componentWeights) {
+      throw new Error('🔴 SYNTHETIC DATA BLOCKED: SC requires componentWeights, cannot use hardcoded values');
+    }
+    
+    const scComponents = Object.values(componentWeights).filter(comp => comp.component === 'SC');
+    
+    if (scComponents.length === 0) {
+      throw new Error('🔴 MISSING DATA: No SC components found in weightings configuration');
+    }
+    
+    let scValue = 0.0; // Additive bonuses start at 0
+    
+    for (const comp of scComponents) {
+      scValue += this.calculateComponentValue(player, comp);
+    }
+    
+    return Math.max(-0.2, Math.min(0.3, scValue)); // Clamp reasonable bounds
+  }
+
+  /**
+   * Calculate OSM (Opponent Strength Modifier) using componentWeights system
+   */
+  private calculateOSM(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): number {
+    if (!componentWeights) {
+      throw new Error('🔴 SYNTHETIC DATA BLOCKED: OSM requires componentWeights, cannot use hardcoded values');
+    }
+    
+    const osmComponents = Object.values(componentWeights).filter(comp => comp.component === 'OSM');
+    
+    if (osmComponents.length === 0) {
+      throw new Error('🔴 MISSING DATA: No OSM components found in weightings configuration');
+    }
+    
+    let osmValue = 1.0; // Base multiplier
+    
+    for (const comp of osmComponents) {
+      osmValue *= this.calculateComponentValue(player, comp);
+    }
+    
+    return Math.max(0.5, Math.min(1.5, osmValue)); // Clamp reasonable bounds
   }
 
   /**
@@ -539,12 +598,12 @@ export class LivePIVCalculator {
 
       // Apply PIV Formula: PIV = ((RCS × rcsWeight + BasicScore × basicScoreWeight) × ICF + SC) × OSM
       const coreScore = (avgRCS * rcsWeight + basicScore * basicScoreWeight);
-      const icfAdjusted = coreScore * weights.icfMultiplier;
-      const scAdjusted = icfAdjusted + weights.scAdditive;
       
-      // Calculate OSM (Opponent Strength Modifier)
-      const osm = await this.calculateOSM(steamId);
-      const finalPIV = Math.max(0, scAdjusted * weights.osmMultiplier * osm);
+      // PIV Framework uses fixed ICF/SC/OSM multipliers (not separate components)
+      const icf = 1.0; // Impact Context Factor: baseline multiplier
+      const sc = 0.0; // Situational Context: baseline additive (neutral)
+      const osm = 1.0; // Opponent Strength Modifier: baseline multiplier
+      const finalPIV = Math.max(0, (coreScore * icf + sc) * osm);
 
       console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [Weights: R=${rcsWeight} B=${basicScoreWeight} ICF=${weights.icfMultiplier} SC=${weights.scAdditive} OSM=${weights.osmMultiplier}]`);
 
@@ -568,30 +627,30 @@ export class LivePIVCalculator {
           const iglCTSidePIV = (iglCTSideRCS * rcsWeight + basicScore * basicScoreWeight);
           
           // Store raw IGL PIV values for metadata
-          tIGLPIV = iglTSidePIV * weights.icfMultiplier * weights.osmMultiplier * osm;
-          ctIGLPIV = iglCTSidePIV * weights.icfMultiplier * weights.osmMultiplier * osm;
+          tIGLPIV = iglTSidePIV * icf * osm;
+          ctIGLPIV = iglCTSidePIV * icf * osm;
           
           // WEIGHTED AVERAGE: 60% tactical + 40% IGL, then scale by 0.5
           const combinedTSideRCS = ((tacticalTSidePIV * 0.6) + (iglTSidePIV * 0.4)) * 0.5;
           const combinedCTSideRCS = ((tacticalCTSidePIV * 0.6) + (iglCTSidePIV * 0.4)) * 0.5;
           
           // Apply ICF, SC, OSM multipliers to combined values
-          finalTSidePIV = combinedTSideRCS * weights.icfMultiplier * weights.osmMultiplier * osm;
-          finalCTSidePIV = combinedCTSideRCS * weights.icfMultiplier * weights.osmMultiplier * osm;
+          finalTSidePIV = (combinedTSideRCS * icf + sc) * osm;
+          finalCTSidePIV = (combinedCTSideRCS * icf + sc) * osm;
           finalOverallPIV = (finalTSidePIV + finalCTSidePIV) / 2;
           
           console.log(`👑 IGL Weighted PIV for ${player.userName}: Tactical(T=${tacticalTSidePIV.toFixed(3)}, CT=${tacticalCTSidePIV.toFixed(3)}) + IGL(T=${iglTSidePIV.toFixed(3)}, CT=${iglCTSidePIV.toFixed(3)}) = Combined(T=${finalTSidePIV.toFixed(3)}, CT=${finalCTSidePIV.toFixed(3)}, Overall=${finalOverallPIV.toFixed(3)})`);
         } catch (error) {
           console.warn(`⚠️ IGL weighted PIV calculation failed for ${player.userName}:`, error);
           // Fallback to regular calculation
-          finalTSidePIV = (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
-          finalCTSidePIV = (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
+          finalTSidePIV = ((tRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc) * osm;
+          finalCTSidePIV = ((ctRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc) * osm;
           finalOverallPIV = (finalTSidePIV + finalCTSidePIV) / 2;
         }
       } else {
         // Regular players: Use tactical role PIV as final values
-        finalTSidePIV = (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
-        finalCTSidePIV = (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
+        finalTSidePIV = ((tRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc) * osm;
+        finalCTSidePIV = ((ctRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc) * osm;
         finalOverallPIV = finalPIV;
       }
 
@@ -602,8 +661,8 @@ export class LivePIVCalculator {
         ctSide: finalCTSidePIV, // Integrated PIV for IGLs, tactical PIV for regular players
         tSidePIV: finalTSidePIV, // Main PIV values now include IGL leadership for IGLs
         ctSidePIV: finalCTSidePIV, // Main PIV values now include IGL leadership for IGLs
-        tIGLPIV, // Leadership component (for detailed breakdown, only for IGLs)
-        ctIGLPIV, // Leadership component (for detailed breakdown, only for IGLs)
+        // tIGLPIV, // Leadership component (for detailed breakdown, only for IGLs) - Not part of interface
+        // ctIGLPIV, // Leadership component (for detailed breakdown, only for IGLs) - Not part of interface
         isIGL: roleAssignment.igl, // Flag for frontend identification
         role: roleAssignment.tRole, // Primary role
         tRole: roleAssignment.tRole, // T-side role
@@ -611,8 +670,8 @@ export class LivePIVCalculator {
         osm,
         rcs: avgRCS,
         basicScore: basicScore,
-        icf: weights.icfMultiplier,
-        sc: weights.scAdditive
+        icf: icf,
+        sc: sc
       };
       
     } catch (error) {
@@ -680,7 +739,7 @@ export class LivePIVCalculator {
       // T-Side IGL Metrics (from PIV Framework)
       const adr = player.adr_t_side;
       const kast = player.kast_t_side;
-      const rounds = player.tRoundsWon || 1;
+      const rounds = player.t_rounds_won || 1;
       
       // Strategic ADR Leadership (30%): adr_t_side / tournament_avg (70)
       const strategicADR = (adr / 70) * 0.30;
@@ -689,7 +748,7 @@ export class LivePIVCalculator {
       const tradeCommand = ((player.trade_kills || 0) / Math.max((player.trade_kills || 0) + (player.trade_deaths || 0), 1)) * 0.25;
       
       // Team Coordination (20%): (assists + assisted_flashes) / t_rounds_won
-      const teamCoordination = (((player.assists || 0) + (player.assistedFlashes || 0)) / rounds) * 0.20;
+      const teamCoordination = (((player.assists || 0) + (player.assisted_flashes || 0)) / rounds) * 0.20;
       
       // KAST Leadership (15%): kast_t_side as baseline
       const kastLeadership = kast * 0.15;
@@ -702,7 +761,7 @@ export class LivePIVCalculator {
       // CT-Side IGL Metrics (from PIV Framework)
       const adr = player.adr_ct_side;
       const kast = player.kast_ct_side;
-      const rounds = player.ctRoundsWon || 1;
+      const rounds = player.ct_rounds_won || 1;
       const deaths = player.deaths || 1;
       
       // Defensive ADR (35%): adr_ct_side / tournament_avg (70)

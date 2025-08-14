@@ -11,6 +11,16 @@ Preferred communication style: Simple, everyday language.
 - **NEVER implement changes without explicit user consent - ask questions first**
 - **User will switch to Google Gemini if implementation happens without permission**
 
+## ⚠️ ANTI-HARDCODE VISUAL WARNING SYSTEM ⚠️
+🔴 **BIG RED BLOCK - SYNTHETIC DATA DETECTED** 🔴
+- ANY hardcoded values (return 1.0, return 0.0, fallback values)
+- ANY synthetic/mock/placeholder data 
+- ANY default calculations instead of authentic CSV data
+- ANY "TODO" comments with temporary implementations
+- Must use componentWeights system for ICF, SC, OSM calculations
+- Must fail gracefully with clear error messages when data missing
+- Must never mask missing data with approximations
+
 ## Data Flow Principles (CRITICAL - DO NOT FORGET)
 - **API Design**: `/api/enhanced/teams` stores TIR values only, NOT PIV values (by design)
 - **PIV Data Source**: ALWAYS use `/api/players` for tPIV/ctPIV values - this is the authentic source
