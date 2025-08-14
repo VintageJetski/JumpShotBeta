@@ -88,7 +88,7 @@ export class LivePIVCalculator {
   private loadAuthenticData() {
     console.log('🔄 Loading authentic CSV data for live PIV calculations...');
     
-    // Load player stats (using the file with multi-kill data)
+    // Load player stats (using the correct current file with multi-kill data)
     const playerStatsPath = path.join(process.cwd(), 'attached_assets', 'CS Data Points - player_stats (IEM_Katowice_2025)_1754428200836.csv');
     const playerStatsContent = fs.readFileSync(playerStatsPath, 'utf-8');
     const playerRecords = parse(playerStatsContent, { columns: true, skip_empty_lines: true });
@@ -670,7 +670,6 @@ export class LivePIVCalculator {
         // ctIGLPIV, // Leadership component (for detailed breakdown, only for IGLs) - Not part of interface
 
         role: roleAssignment.tRole, // Primary role
-        ctRole: roleAssignment.ctRole, // CT-side role
         osm,
         rcs: avgRCS,
         basicScore: basicScore,
