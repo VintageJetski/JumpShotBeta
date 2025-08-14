@@ -253,8 +253,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Calculate live PIV for each player using current weightings
       console.log(`🔄 Calculating live PIV for ${rawPlayers.length} players using POST weights...`);
       
-      const playersWithLivePIV: PlayerWithPIV[] = await Promise.all(
-        rawPlayers.map(async (rawPlayer) => {
+      const playersWithLivePIV: (PlayerWithPIV | null)[] = await Promise.all(
+        rawPlayers.map(async (rawPlayer): Promise<PlayerWithPIV | null> => {
           try {
             // Get role assignment
             const roleInfo = roleMap.get(rawPlayer.userName) || { 
@@ -313,46 +313,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
             return playerResponse;
           } catch (error) {
-            console.error(`Failed to calculate PIV for ${rawPlayer.userName}:`, error);
-            // Return basic player data with zero PIV on error
-            return {
-              id: rawPlayer.steamId,
-              steamId: rawPlayer.steamId,
-              userName: rawPlayer.userName,
-              name: rawPlayer.userName,
-              team: rawPlayer.team,
-              role: 'Support',
-              secondaryRole: 'Anchor',
-              tRole: 'Support',
-              ctRole: 'Anchor',
-              isIGL: false,
-              isMainAwper: false,
-              piv: 0,
-              authenticPIV: 0,
-              tSidePIV: 0,
-              ctSidePIV: 0,
-              
-              // Frontend expects primaryMetric object for PlayerCard
-              primaryMetric: {
-                name: 'ADR',
-                value: rawPlayer.adr || 0
-              },
-              
-              tSide: 0,
-              ctSide: 0,
-              adr: rawPlayer.adr || 0,
-              kast: rawPlayer.kast || 0,
-              kd: rawPlayer.kd || 0,
-              rating: rawPlayer.rating || 0
-            };
+            console.error(`PIV calculation failed for ${rawPlayer.userName}:`, error);
+            
+            // 🔴 BLOCK PIV CALCULATION: If ICF/SC/OSM components are missing, throw error to completely block the API
+            if (error instanceof Error && (error.message.includes('MISSING DATA') || error.message.includes('ICF components') || error.message.includes('SC components') || error.message.includes('OSM components'))) {
+              throw error; // Re-throw to completely block the API response
+            }
+            
+            // For other errors (role assignment, data parsing, etc.), return null to exclude this player
+            return null;
           }
         })
       );
       
-      // Apply role filter if specified
-      let filteredPlayers = playersWithLivePIV;
+      // Filter out null values (failed calculations) and apply role filter if specified  
+      const validPlayers = playersWithLivePIV.filter((player): player is PlayerWithPIV => player !== null);
+      let filteredPlayers = validPlayers;
       if (role && role !== 'All Roles') {
-        filteredPlayers = playersWithLivePIV.filter(player => 
+        filteredPlayers = validPlayers.filter(player => 
           player.role === role || player.secondaryRole === role
         );
       }
