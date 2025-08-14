@@ -80,7 +80,7 @@ const calculateAuthenticFitScore = (
       if (pivPlayer.tRole === 'AWP' || pivPlayer.ctRole === 'AWP') roleBonus += 8;
       break;
     case 'IGL':
-      roleMultiplier = 45;
+      roleMultiplier = 60;
       if (pivPlayer.tRole === 'IGL' || pivPlayer.ctRole === 'IGL') roleBonus += 10; // Leadership premium
       break;
     case 'Spacetaker':
