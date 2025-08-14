@@ -53,7 +53,7 @@ interface Position {
   player: PlayerWithScout | null;
 }
 
-// Sophisticated FIT calculation using authentic PIV and TIR data
+// Enhanced FIT calculation with role-specific scaling and TIR integration
 const calculateAuthenticFitScore = (
   player: PlayerWithScout, 
   position: Position, 
@@ -67,111 +67,127 @@ const calculateAuthenticFitScore = (
     return 0; // No score without authentic PIV data
   }
 
-  // Base FIT calculation using refined formula
   const playerOverallPIV = (pivPlayer.tPIV + pivPlayer.ctPIV) / 2;
-  let baseFIT = Math.round(playerOverallPIV * 40); // Base: PIV × 40
-  
-  // 1. Role Compatibility (up to +5) - How well player's roles match position
-  let roleBonus = 0;
   const positionRole = position.role;
   
-  if (pivPlayer.tRole === positionRole) roleBonus += 3;
-  if (pivPlayer.ctRole === positionRole) roleBonus += 3;
-  if (pivPlayer.role === positionRole) roleBonus += 2; // Overall role match
-  roleBonus = Math.min(5, roleBonus); // Cap at +5
+  // 1. Role-Specific Base Scaling (Dynamic baselines based on role impact)
+  let roleMultiplier = 40; // Default
+  let roleBonus = 0;
   
-  // 2. Performance Gap Fill (up to +3) - Does player fill team weaknesses
-  let gapFillBonus = 0;
-  
-  if (currentTeamPlayers.length > 0) {
-    const teamTSideAvg = currentTeamPlayers.reduce((sum, p) => {
-      const teamPivPlayer = playersWithPIV.find(pp => pp.name === p.name);
-      return sum + (teamPivPlayer?.tPIV || 0);
-    }, 0) / currentTeamPlayers.length;
-    
-    const teamCTSideAvg = currentTeamPlayers.reduce((sum, p) => {
-      const teamPivPlayer = playersWithPIV.find(pp => pp.name === p.name);
-      return sum + (teamPivPlayer?.ctPIV || 0);
-    }, 0) / currentTeamPlayers.length;
-    
-    if (pivPlayer.tPIV > teamTSideAvg * 1.2) gapFillBonus += 2;
-    if (pivPlayer.ctPIV > teamCTSideAvg * 1.2) gapFillBonus += 1;
+  switch (positionRole) {
+    case 'AWP':
+      roleMultiplier = 50; // High impact role
+      if (pivPlayer.tRole === 'AWP' || pivPlayer.ctRole === 'AWP') roleBonus += 8;
+      break;
+    case 'IGL':
+      roleMultiplier = 45;
+      if (pivPlayer.tRole === 'IGL' || pivPlayer.ctRole === 'IGL') roleBonus += 10; // Leadership premium
+      break;
+    case 'Spacetaker':
+      roleMultiplier = 40;
+      if (pivPlayer.tRole === 'Spacetaker') roleBonus += 6;
+      break;
+    case 'Support':
+      roleMultiplier = 35;
+      // Utility bonus based on authentic utility damage
+      const utilityBonus = Math.min(8, Math.floor((pivPlayer.utilityDamage || 0) / 200));
+      roleBonus += utilityBonus + (pivPlayer.ctRole === 'Support' ? 5 : 0);
+      break;
+    case 'Anchor':
+      roleMultiplier = 38;
+      if (pivPlayer.ctRole === 'Anchor') roleBonus += 7;
+      break;
+    case 'Rotator':
+      roleMultiplier = 37;
+      if (pivPlayer.ctRole === 'Rotator') roleBonus += 5;
+      break;
+    case 'Lurker':
+      roleMultiplier = 42;
+      if (pivPlayer.tRole === 'Lurker') roleBonus += 6;
+      break;
   }
   
-  // 3. Versatility (up to +2) - Multi-role capability
-  let versatilityBonus = 0;
-  const sideBalance = Math.abs(pivPlayer.tPIV - pivPlayer.ctPIV);
-  const roleVariety = new Set([pivPlayer.tRole, pivPlayer.ctRole, pivPlayer.role]).size;
+  let baseFIT = Math.round(playerOverallPIV * roleMultiplier);
   
-  if (roleVariety >= 3) versatilityBonus += 1;
-  if (sideBalance < 0.1) versatilityBonus += 1;
-  
-  // 4. Hybrid Approach: Different calculations for current vs replacement players
+  // 2. TIR Synergy Multiplier
   const isCurrentTeamPlayer = currentTeamPlayers.some(p => p.name === player.name || p.id === player.id);
-  let teamPerformanceModifier = 0;
-  let tirPenalty = 0;
+  let tirMultiplier = 1.0;
+  let teamTIR = 0.5; // Default
   
   if (isCurrentTeamPlayer) {
-    // CURRENT TEAM PLAYERS: Full formula with actual team data
+    // Use current team's TIR
     const currentTeam = currentTeamPlayers[0]?.team;
-    
     if (currentTeam) {
       const teamData = teams.find(t => t.name === currentTeam);
       if (teamData?.tir) {
-        // Scale TIR (0.0-1.0) to performance modifier (-15 to +15)
-        if (teamData.tir >= 0.8) {
-          teamPerformanceModifier = 10 + ((teamData.tir - 0.8) * 25); // +10 to +15
-        } else if (teamData.tir >= 0.6) {
-          teamPerformanceModifier = ((teamData.tir - 0.6) * 50) - 5; // -5 to +5
-        } else {
-          teamPerformanceModifier = -15 + ((teamData.tir - 0.2) * 25); // -15 to -5
-        }
-        
-        // TIR Penalty System for current team
-        if (teamData.tir < 0.4) tirPenalty = -10;
-        else if (teamData.tir < 0.5) tirPenalty = -5;
+        teamTIR = teamData.tir;
       }
     }
   } else {
-    // REPLACEMENT PLAYERS: Estimated chemistry fit + neutral baseline
-    
-    // Use player's original team performance as baseline
-    const originalTeamData = teams.find(t => t.name === player.team);
-    let originalTeamTIR = 0.5; // Default neutral
-    
-    if (originalTeamData?.tir) {
-      originalTeamTIR = originalTeamData.tir;
-      // Apply 50% weight to original team performance (less impact than current team)
-      if (originalTeamTIR >= 0.8) {
-        teamPerformanceModifier = 5 + ((originalTeamTIR - 0.8) * 15); // +5 to +8
-      } else if (originalTeamTIR >= 0.6) {
-        teamPerformanceModifier = ((originalTeamTIR - 0.6) * 25) - 3; // -3 to +2
-      } else {
-        teamPerformanceModifier = -8 + ((originalTeamTIR - 0.2) * 15); // -8 to -3
+    // Use target team's TIR for replacement calculations
+    if (currentTeamPlayers.length > 0) {
+      const targetTeam = currentTeamPlayers[0]?.team;
+      if (targetTeam) {
+        const teamData = teams.find(t => t.name === targetTeam);
+        if (teamData?.tir) {
+          teamTIR = teamData.tir;
+        }
       }
     }
-    
-    // Estimated chemistry bonus based on role compatibility with current lineup
-    let estimatedChemistryBonus = 0;
-    if (currentTeamPlayers.length > 0) {
-      // Calculate average TIR of current team for chemistry estimation
-      const currentTeamTIR = currentTeamPlayers[0]?.team ? 
-        (teams.find(t => t.name === currentTeamPlayers[0].team)?.tir || 0.5) : 0.5;
-      
-      // Bonus for joining high-synergy teams
-      if (currentTeamTIR > 0.7) estimatedChemistryBonus = 3;
-      else if (currentTeamTIR > 0.6) estimatedChemistryBonus = 1;
-      else if (currentTeamTIR < 0.4) estimatedChemistryBonus = -2; // Penalty for joining poor teams
-    }
-    
-    teamPerformanceModifier += estimatedChemistryBonus;
   }
   
-  // Calculate final score: Base + bonuses + team modifier + penalties
-  const totalBonuses = roleBonus + gapFillBonus + versatilityBonus; // Max +10
-  const finalScore = Math.round(baseFIT + totalBonuses + teamPerformanceModifier + tirPenalty);
+  // Apply TIR scaling
+  if (teamTIR >= 0.8) {
+    tirMultiplier = 1.1; // Elite teams boost player potential
+  } else if (teamTIR >= 0.5) {
+    tirMultiplier = 1.0; // Stable teams maintain player level
+  } else {
+    tirMultiplier = 0.85; // Poor teams drag down performance
+  }
   
-  return Math.max(0, finalScore);
+  baseFIT = Math.round(baseFIT * tirMultiplier);
+  
+  // 3. Performance Tier Bonuses (amplify skill differences)
+  let performanceBonus = 0;
+  if (playerOverallPIV >= 0.95) {
+    performanceBonus = 15; // Elite players
+  } else if (playerOverallPIV >= 0.85) {
+    performanceBonus = 8; // High-tier players
+  } else if (playerOverallPIV <= 0.65) {
+    performanceBonus = -10; // Struggling players
+  }
+  
+  // 4. Role Chemistry Matrix (authentic tournament-based)
+  let chemistryBonus = 0;
+  if (currentTeamPlayers.length > 0) {
+    const currentRoles = currentTeamPlayers.map(p => {
+      const piv = playersWithPIV.find(pp => pp.name === p.name);
+      return piv?.role || 'Unknown';
+    });
+    
+    // Complementary role bonuses
+    if (positionRole === 'Support' && currentRoles.includes('AWP')) chemistryBonus += 5;
+    if (positionRole === 'Anchor' && currentRoles.includes('IGL')) chemistryBonus += 4;
+    if (positionRole === 'Spacetaker' && currentRoles.includes('Support')) chemistryBonus += 3;
+    
+    // Role conflict penalties
+    if (positionRole === 'IGL' && currentRoles.includes('IGL')) chemistryBonus -= 8;
+    if (positionRole === 'AWP' && currentRoles.filter(r => r === 'AWP').length >= 1) chemistryBonus -= 6;
+  }
+  
+  // 5. Side Balance Bonus
+  let balanceBonus = 0;
+  const sideBalance = Math.abs(pivPlayer.tPIV - pivPlayer.ctPIV);
+  if (sideBalance < 0.1) balanceBonus = 4; // Well-balanced players
+  else if (sideBalance > 0.25) balanceBonus = -3; // One-sided players
+  
+  // Calculate final score
+  const finalScore = Math.round(baseFIT + roleBonus + performanceBonus + chemistryBonus + balanceBonus);
+  
+  // 6. Sigmoid compression to 30-99 range
+  const compressed = 30 + (69 * (1 / (1 + Math.exp(-(finalScore - 50) / 15))));
+  
+  return Math.round(Math.max(30, Math.min(99, compressed)));
 };
 
 interface TeamChemistrySimulatorProps {
@@ -1051,10 +1067,19 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                   </div>
                   <div className="text-right">
                     <div className="grid grid-cols-2 gap-x-3 text-xs">
-                      <div>Synergy</div>
+                      <div>POT</div>
                       <div>PIV</div>
-                      <div className="font-medium">{player.scoutMetrics.synergy.toFixed(0)}</div>
-                      <div className="font-medium">{player.piv.toFixed(2)}</div>
+                      <div className="font-medium">
+                        {selectedPosition && playersWithPIV && teams ? 
+                          calculateAuthenticFitScore(
+                            player, 
+                            positions.find(p => p.id === selectedPosition) || { id: '', name: '', role: 'Support', player: null },
+                            positions.filter(p => p.player !== null).map(p => p.player!),
+                            playersWithPIV,
+                            teams
+                          ) : 0}
+                      </div>
+                      <div className="font-medium">{(player.piv * 100).toFixed(0)}</div>
                     </div>
                   </div>
                 </div>

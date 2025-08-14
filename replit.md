@@ -26,6 +26,8 @@ Preferred communication style: Simple, everyday language.
 - **CALIBRATED FIT SCALING**: Further reduced team performance bonuses and chemistry modifiers to achieve realistic 30-60 range for poor teams
 - **FIXED PIV DISPLAY**: All tPIV/ctPIV values now properly display as ×100 (e.g., 83, 91, 108) following documented PIV display rule
 - **PERFORMANCE-BASED SCALING**: Team Liquid and other poorly-performing teams now show realistic FIT scores (70s-80s) while elite teams maintain 90s+ range
+- **ENHANCED FIT FORMULA**: Implemented role-specific scaling (AWP×50, IGL×45, Support×35), TIR synergy multipliers, performance tier bonuses, role chemistry matrix, and sigmoid compression to 30-99 range
+- **REPLACED SYNERGY WITH POT**: Fixed Add Player Modal to show authentic POT calculations instead of synthetic synergy ratings
 
 ## Previous Changes (August 13, 2025)
 - **PHASE 1: DATA STRUCTURE ALIGNMENT COMPLETED**: Updated PlayerScoutData interface with side-specific PIV fields (tSidePIV, ctSidePIV), enhanced dynamic metrics structure matching enhanced API response
