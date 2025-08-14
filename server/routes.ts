@@ -290,6 +290,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               tSidePIV: parseFloat((livePIV.tSidePIV * 100).toFixed(1)),
               ctSidePIV: parseFloat((livePIV.ctSidePIV * 100).toFixed(1)),
               
+              // Frontend expects primaryMetric object for PlayerCard
+              primaryMetric: {
+                name: 'ADR',
+                value: rawPlayer.adr || 0
+              },
+              
               // Additional PIV metadata
               tSide: livePIV.tSide,
               ctSide: livePIV.ctSide,
@@ -325,6 +331,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               authenticPIV: 0,
               tSidePIV: 0,
               ctSidePIV: 0,
+              
+              // Frontend expects primaryMetric object for PlayerCard
+              primaryMetric: {
+                name: 'ADR',
+                value: rawPlayer.adr || 0
+              },
+              
               tSide: 0,
               ctSide: 0,
               adr: rawPlayer.adr || 0,
