@@ -119,9 +119,10 @@ Preferred communication style: Simple, everyday language.
 
 ## Data Flow
 1. **Data Ingestion**: Authentic IEM Katowice 2025 CSV files are loaded and parsed.
-2. **Live Processing**: PIV and TIR calculations are performed on raw data during API calls.
-3. **API Exposure**: Processed data is exposed through RESTful endpoints.
-4. **Client Rendering**: React frontend fetches and visualizes the analytics data.
+2. **PIV Weightings Source of Truth**: The PIV Weightings frontend feature defines all role formulas and component weights. The backend dynamically reads from this feature to calculate PIV values.
+3. **Live Processing**: PIV and TIR calculations are performed on raw data during API calls using current weightings from PIV Weightings feature.
+4. **API Exposure**: Processed data is exposed through RESTful endpoints.
+5. **Client Rendering**: React frontend fetches and visualizes the analytics data.
 
 # External Dependencies
 
