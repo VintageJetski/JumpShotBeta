@@ -67,9 +67,9 @@ const calculateAuthenticFitScore = (
     return 0; // No score without authentic PIV data
   }
 
-  // Base FIT calculation using authentic PIV performance (higher PIV = higher base FIT)
+  // Base FIT calculation using authentic PIV performance (scaled to max 99)
   const playerOverallPIV = (pivPlayer.tPIV + pivPlayer.ctPIV) / 2;
-  let baseFIT = Math.round(playerOverallPIV * 100); // Convert to 0-100 scale
+  let baseFIT = Math.round(playerOverallPIV * 85); // Scale to ~85 max base for bonuses
   
   // 1. Role Compatibility Bonus (up to +20) - How well player's roles match position
   let roleBonus = 0;
@@ -118,10 +118,10 @@ const calculateAuthenticFitScore = (
   if (roleVariety >= 3) versatilityBonus += 3; // Can play multiple roles
   if (sideBalance < 0.15) versatilityBonus += 2; // Balanced performance
   
-  // Calculate final score: Base PIV performance + bonuses
+  // Calculate final score: Base PIV performance + bonuses (max 99)
   const finalScore = Math.round(baseFIT + roleBonus + gapFillBonus + chemistryBonus + versatilityBonus);
   
-  return Math.min(100, Math.max(0, finalScore));
+  return Math.min(99, Math.max(0, finalScore));
 };
 
 interface TeamChemistrySimulatorProps {
@@ -769,7 +769,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                               <CardTitle className="text-sm flex justify-end items-center">
                                 {position.player && (
                                   <div className="bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded">
-                                    {position.player.piv.toFixed(2)}
+                                    {Math.round(position.player.piv * 100)}
                                   </div>
                                 )}
                               </CardTitle>
@@ -803,11 +803,11 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                           <div className="grid grid-cols-2 gap-3 mb-3">
                                             <div className="flex flex-col items-center p-2 bg-amber-900/80 rounded-lg">
                                               <span className="text-amber-200 text-xs font-medium mb-1">{position.player.tRole}</span>
-                                              <span className="font-bold text-sm text-white">{position.player.tPIV ? position.player.tPIV.toFixed(2) : '0.00'}</span>
+                                              <span className="font-bold text-sm text-white">{position.player.tPIV ? Math.round(position.player.tPIV * 100) : '0'}</span>
                                             </div>
                                             <div className="flex flex-col items-center p-2 bg-blue-900/80 rounded-lg">
                                               <span className="text-blue-200 text-xs font-medium mb-1">{position.player.ctRole}</span>
-                                              <span className="font-bold text-sm text-white">{position.player.ctPIV ? position.player.ctPIV.toFixed(2) : '0.00'}</span>
+                                              <span className="font-bold text-sm text-white">{position.player.ctPIV ? Math.round(position.player.ctPIV * 100) : '0'}</span>
                                             </div>
                                           </div>
                                           
