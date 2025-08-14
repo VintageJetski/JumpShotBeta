@@ -1,3 +1,12 @@
+# CRITICAL DATA INTEGRITY RULES
+
+**NO SYNTHETIC DATA. NO FALLBACKS. QUESTION EVERYTHING. DON'T HALLUCINATE.**
+- Never create fake components, interfaces, or functionality that doesn't exist
+- Always verify files are actually used and connected to visible pages
+- Never assume - always check routing, imports, and actual file usage
+- Only work with authentic, real data and existing components
+- Ask questions when uncertain rather than fabricating solutions
+
 # Overview
 
 The CS2 Analytics Platform is a full-stack application designed to analyze Counter-Strike 2 player and team performance using advanced metrics and positional data. It processes authentic match data from IEM Katowice 2025 to calculate Player Impact Value (PIV) scores and Team Impact Rating (TIR) values. The platform provides detailed analytics for scouting, team composition analysis, and match prediction, offering insights beyond traditional statistics.
