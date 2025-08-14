@@ -733,23 +733,23 @@ export class LivePIVCalculator {
     const firstDeaths = side === 't' ? player.t_first_deaths : player.ct_first_deaths;
     
     if (side === 't') {
-      // T-Side AWP: ADR/85 30%, Opening Pick 25%, Multi-kill 20%, Trade 15%, Economic 10%
-      const adrScore = (adr / 85) * 0.30;
+      // T-Side AWP (CORRECTED): ADR Sniper 30%, Opening Pick 25%, Multi-kill 20%, Trade Avoidance 15%, Economic Efficiency 10%
+      const adrScore = (adr / 85) * 0.30; // ADR Sniper Performance
       const openingRate = firstKills / Math.max(firstKills + firstDeaths, 1);
-      const openingScore = openingRate * 0.25;
-      const multiKillScore = this.calculateMultiKillScore(player, 'AWP') * 0.20;
-      const tradeScore = ((player.trade_kills || 0) / Math.max(player.kills || 1, 1)) * 0.15;
-      const economicScore = ((player.pistol_kills || 0) / Math.max(player.kills || 1, 1)) * 0.10;
+      const openingScore = openingRate * 0.25; // Opening Pick Success  
+      const multiKillScore = this.calculateMultiKillScore(player, 'AWP') * 0.20; // Multi-kill Context (2k×1.4+3k×1.8+4k×2.2+5k×2.6)
+      const tradeAvoidance = (1 - ((player.trade_deaths || 0) / Math.max(player.deaths || 1, 1))) * 0.15; // Trade Avoidance (not trade success)
+      const economicEfficiency = player.kast_t_side * 0.10; // Economic Efficiency (position preservation)
       
-      return Math.max(0, Math.min(2, adrScore + openingScore + multiKillScore + tradeScore + economicScore));
+      return Math.max(0, Math.min(2, adrScore + openingScore + multiKillScore + tradeAvoidance + economicEfficiency));
     } else {
-      // CT-Side AWP: ADR/75 30%, Entry Denial 25%, Multi-kill Defense 20%, Anti-Trade 15%, KAST 10%
-      const adrScore = (adr / 75) * 0.30;
+      // CT-Side AWP (CORRECTED): ADR Impact 35%, Entry Denial 25%, Multi-kill Defense 20%, Anti-Trade 15%, KAST Consistency 5%
+      const adrScore = (adr / 75) * 0.35; // ADR Impact Baseline (corrected weight)
       const entryDenialRate = firstKills / Math.max(firstKills + firstDeaths, 1);
-      const entryDenialScore = entryDenialRate * 0.25;
-      const multiKillScore = this.calculateMultiKillScore(player, 'AWP') * 0.20;
-      const antiTradeScore = (1 - ((player.trade_deaths || 0) / Math.max(player.deaths || 1, 1))) * 0.15;
-      const kastScore = player.kast_ct_side * 0.10;
+      const entryDenialScore = entryDenialRate * 0.25; // Entry Denial Rate
+      const multiKillScore = this.calculateMultiKillDefenseScore(player, 'AWP') * 0.20; // Multi-kill Defense (2k×1.2+3k×1.6+4k×2.0+5k×2.4)
+      const antiTradeScore = (1 - ((player.trade_deaths || 0) / Math.max(player.deaths || 1, 1))) * 0.15; // Anti-Trade Positioning
+      const kastScore = player.kast_ct_side * 0.05; // KAST Consistency (corrected weight)
       
       return Math.max(0, Math.min(2, adrScore + entryDenialScore + multiKillScore + antiTradeScore + kastScore));
     }
@@ -836,6 +836,21 @@ export class LivePIVCalculator {
     const utilScore = ((player.total_util_dmg || 0) / 1200) * 0.10;
     
     return Math.max(0, Math.min(2, adrScore + entryDenialScore + kastScore + tradeScore + utilScore));
+  }
+
+  /**
+   * Calculate multi-kill defense score with CT-side specific multipliers (corrected)
+   */
+  private calculateMultiKillDefenseScore(player: AuthenticPlayerData, role: string): number {
+    const twoK = player["2k"] || 0;
+    const threeK = player["3k"] || 0;
+    const fourK = player["4k"] || 0;
+    const fiveK = player["5k"] || 0;
+    
+    // CT-Side Multi-kill Defense multipliers (2k×1.2+3k×1.6+4k×2.0+5k×2.4)
+    const multiKillDefense = (twoK * 1.2 + threeK * 1.6 + fourK * 2.0 + fiveK * 2.4);
+    const totalRounds = (player.ct_rounds_won || 1);
+    return Math.min(multiKillDefense / totalRounds, 1.0);
   }
 
   /**
