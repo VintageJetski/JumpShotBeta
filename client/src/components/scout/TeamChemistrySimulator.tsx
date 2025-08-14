@@ -67,16 +67,20 @@ const calculateAuthenticFitScore = (
     return 0; // No score without authentic PIV data
   }
 
-  // 1. Role Compatibility (40% weight) - How well player's roles match position
-  let roleCompatibility = 0;
+  // Base FIT calculation using authentic PIV performance (higher PIV = higher base FIT)
+  const playerOverallPIV = (pivPlayer.tPIV + pivPlayer.ctPIV) / 2;
+  let baseFIT = Math.round(playerOverallPIV * 100); // Convert to 0-100 scale
+  
+  // 1. Role Compatibility Bonus (up to +20) - How well player's roles match position
+  let roleBonus = 0;
   const positionRole = position.role;
   
-  if (pivPlayer.tRole === positionRole) roleCompatibility += 50;
-  if (pivPlayer.ctRole === positionRole) roleCompatibility += 50;
-  if (pivPlayer.role === positionRole) roleCompatibility += 30; // Overall role match
+  if (pivPlayer.tRole === positionRole) roleBonus += 10;
+  if (pivPlayer.ctRole === positionRole) roleBonus += 10;
+  if (pivPlayer.role === positionRole) roleBonus += 5; // Overall role match
   
-  // 2. Performance Gap Fill (30% weight) - Does player fill team weaknesses
-  let gapFillScore = 50; // Base score
+  // 2. Performance Gap Fill Bonus (up to +15) - Does player fill team weaknesses
+  let gapFillBonus = 0;
   
   if (currentTeamPlayers.length > 0) {
     // Calculate team's average side performance from authentic PIV data
@@ -91,35 +95,31 @@ const calculateAuthenticFitScore = (
     }, 0) / currentTeamPlayers.length;
     
     // Bonus for filling performance gaps
-    if (pivPlayer.tPIV > teamTSideAvg * 1.1) gapFillScore += 25;
-    if (pivPlayer.ctPIV > teamCTSideAvg * 1.1) gapFillScore += 25;
+    if (pivPlayer.tPIV > teamTSideAvg * 1.15) gapFillBonus += 8;
+    if (pivPlayer.ctPIV > teamCTSideAvg * 1.15) gapFillBonus += 7;
   }
   
-  // 3. Team Chemistry (20% weight) - TIR synergy based on existing composition
-  let chemistryScore = 60; // Base chemistry
+  // 3. Team Chemistry Bonus (up to +10) - TIR synergy based on existing composition
+  let chemistryBonus = 0;
   
   // Use existing TIR data if available from team
   const teamTIR = currentTeamPlayers[0]?.team ? 
     (teams.find(t => t.name === currentTeamPlayers[0].team)?.tir || 0.5) : 0.5;
   
-  if (teamTIR > 0.7) chemistryScore += 20; // High TIR team bonus
-  if (teamTIR < 0.4) chemistryScore -= 15; // Low TIR penalty
+  if (teamTIR > 0.8) chemistryBonus += 10; // Elite TIR team bonus
+  else if (teamTIR > 0.7) chemistryBonus += 7; // High TIR team bonus
+  else if (teamTIR > 0.6) chemistryBonus += 4; // Good TIR team bonus
   
-  // 4. Versatility Bonus (10% weight) - Multi-role capability from authentic data
-  let versatilityScore = 0;
+  // 4. Versatility Bonus (up to +5) - Multi-role capability from authentic data
+  let versatilityBonus = 0;
   const sideBalance = Math.abs(pivPlayer.tPIV - pivPlayer.ctPIV);
   const roleVariety = new Set([pivPlayer.tRole, pivPlayer.ctRole, pivPlayer.role]).size;
   
-  if (roleVariety >= 3) versatilityScore += 15; // Can play multiple roles
-  if (sideBalance < 0.2) versatilityScore += 10; // Balanced performance
+  if (roleVariety >= 3) versatilityBonus += 3; // Can play multiple roles
+  if (sideBalance < 0.15) versatilityBonus += 2; // Balanced performance
   
-  // Calculate weighted final score
-  const finalScore = Math.round(
-    (roleCompatibility * 0.4) + 
-    (gapFillScore * 0.3) + 
-    (chemistryScore * 0.2) + 
-    (versatilityScore * 0.1)
-  );
+  // Calculate final score: Base PIV performance + bonuses
+  const finalScore = Math.round(baseFIT + roleBonus + gapFillBonus + chemistryBonus + versatilityBonus);
   
   return Math.min(100, Math.max(0, finalScore));
 };

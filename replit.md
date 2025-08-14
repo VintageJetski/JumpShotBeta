@@ -14,6 +14,7 @@ Preferred communication style: Simple, everyday language.
 ## Data Flow Principles (CRITICAL - DO NOT FORGET)
 - **API Design**: `/api/enhanced/teams` stores TIR values only, NOT PIV values (by design)
 - **PIV Data Source**: ALWAYS use `/api/players` for tPIV/ctPIV values - this is the authentic source
+- **PIV Display Rule**: PIV values must ALWAYS be multiplied by 100 for display (e.g., 0.91 → 91)
 - **No Hardcoded Matrices**: Role compatibility must use authentic tournament data, never static matrices
 - **No Synthetic Data**: FIT calculations must use authentic PIV performance data and existing TIR system
 - **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
