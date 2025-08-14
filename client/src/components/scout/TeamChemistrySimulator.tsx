@@ -69,7 +69,7 @@ const calculateAuthenticFitScore = (
 
   // Base FIT calculation using refined formula
   const playerOverallPIV = (pivPlayer.tPIV + pivPlayer.ctPIV) / 2;
-  let baseFIT = Math.round(playerOverallPIV * 70); // Base: PIV × 70
+  let baseFIT = Math.round(playerOverallPIV * 40); // Base: PIV × 40
   
   // 1. Role Compatibility (up to +5) - How well player's roles match position
   let roleBonus = 0;
@@ -106,33 +106,66 @@ const calculateAuthenticFitScore = (
   if (roleVariety >= 3) versatilityBonus += 1;
   if (sideBalance < 0.1) versatilityBonus += 1;
   
-  // 4. Team Performance Modifier (-30 to +30 based on authentic team results)
+  // 4. Hybrid Approach: Different calculations for current vs replacement players
+  const isCurrentTeamPlayer = currentTeamPlayers.some(p => p.name === player.name || p.id === player.id);
   let teamPerformanceModifier = 0;
-  const currentTeam = currentTeamPlayers[0]?.team;
+  let tirPenalty = 0;
   
-  if (currentTeam) {
-    const teamData = teams.find(t => t.name === currentTeam);
-    if (teamData?.tir) {
-      // Scale TIR (0.0-1.0) to performance modifier (-30 to +30)
-      // Elite teams (0.8+ TIR) get +20 to +30
-      // Poor teams (0.4- TIR) get -30 to -10
-      if (teamData.tir >= 0.8) {
-        teamPerformanceModifier = 20 + ((teamData.tir - 0.8) * 50); // +20 to +30
-      } else if (teamData.tir >= 0.6) {
-        teamPerformanceModifier = ((teamData.tir - 0.6) * 100) - 10; // -10 to +10
-      } else {
-        teamPerformanceModifier = -30 + ((teamData.tir - 0.2) * 50); // -30 to -10
+  if (isCurrentTeamPlayer) {
+    // CURRENT TEAM PLAYERS: Full formula with actual team data
+    const currentTeam = currentTeamPlayers[0]?.team;
+    
+    if (currentTeam) {
+      const teamData = teams.find(t => t.name === currentTeam);
+      if (teamData?.tir) {
+        // Scale TIR (0.0-1.0) to performance modifier (-30 to +30)
+        if (teamData.tir >= 0.8) {
+          teamPerformanceModifier = 20 + ((teamData.tir - 0.8) * 50); // +20 to +30
+        } else if (teamData.tir >= 0.6) {
+          teamPerformanceModifier = ((teamData.tir - 0.6) * 100) - 10; // -10 to +10
+        } else {
+          teamPerformanceModifier = -30 + ((teamData.tir - 0.2) * 50); // -30 to -10
+        }
+        
+        // TIR Penalty System for current team
+        if (teamData.tir < 0.4) tirPenalty = -10;
+        else if (teamData.tir < 0.5) tirPenalty = -5;
       }
     }
+  } else {
+    // REPLACEMENT PLAYERS: Estimated chemistry fit + neutral baseline
+    
+    // Use player's original team performance as baseline
+    const originalTeamData = teams.find(t => t.name === player.team);
+    let originalTeamTIR = 0.5; // Default neutral
+    
+    if (originalTeamData?.tir) {
+      originalTeamTIR = originalTeamData.tir;
+      // Apply 50% weight to original team performance (less impact than current team)
+      if (originalTeamTIR >= 0.8) {
+        teamPerformanceModifier = 10 + ((originalTeamTIR - 0.8) * 25); // +10 to +15
+      } else if (originalTeamTIR >= 0.6) {
+        teamPerformanceModifier = ((originalTeamTIR - 0.6) * 50) - 5; // -5 to +5
+      } else {
+        teamPerformanceModifier = -15 + ((originalTeamTIR - 0.2) * 25); // -15 to -5
+      }
+    }
+    
+    // Estimated chemistry bonus based on role compatibility with current lineup
+    let estimatedChemistryBonus = 0;
+    if (currentTeamPlayers.length > 0) {
+      // Calculate average TIR of current team for chemistry estimation
+      const currentTeamTIR = currentTeamPlayers[0]?.team ? 
+        (teams.find(t => t.name === currentTeamPlayers[0].team)?.tir || 0.5) : 0.5;
+      
+      // Bonus for joining high-synergy teams
+      if (currentTeamTIR > 0.7) estimatedChemistryBonus = 5;
+      else if (currentTeamTIR > 0.6) estimatedChemistryBonus = 2;
+      else if (currentTeamTIR < 0.4) estimatedChemistryBonus = -3; // Penalty for joining poor teams
+    }
+    
+    teamPerformanceModifier += estimatedChemistryBonus;
   }
-  
-  // 5. TIR Penalty System - Poor team synergy reduces FIT
-  let tirPenalty = 0;
-  const teamTIR = currentTeamPlayers[0]?.team ? 
-    (teams.find(t => t.name === currentTeamPlayers[0].team)?.tir || 0.5) : 0.5;
-  
-  if (teamTIR < 0.4) tirPenalty = -10; // Poor synergy penalty
-  else if (teamTIR < 0.5) tirPenalty = -5; // Below average penalty
   
   // Calculate final score: Base + bonuses + team modifier + penalties
   const totalBonuses = roleBonus + gapFillBonus + versatilityBonus; // Max +10
@@ -828,10 +861,12 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                             </div>
                                           </div>
                                           
-                                          {/* Dynamic FIT score based on authentic TIR data */}
+                                          {/* Dynamic FIT score with Current/Potential labeling */}
                                           <div className="w-16 h-10 mx-auto rounded bg-gradient-to-br from-primary/20 to-primary/40 border-2 border-primary flex items-center justify-center mb-2">
-                                            <div className="flex items-center gap-1">
-                                              <span className="text-[10px] text-foreground font-medium">FIT</span>
+                                            <div className="flex flex-col items-center">
+                                              <span className="text-[8px] text-foreground font-medium">
+                                                {positions.filter(p => p.player !== null).some(p => p.player?.name === position.player?.name) ? 'FIT' : 'POT'}
+                                              </span>
                                               <span className="text-lg font-bold text-foreground">
                                                 {calculateAuthenticFitScore(
                                                   position.player, 
