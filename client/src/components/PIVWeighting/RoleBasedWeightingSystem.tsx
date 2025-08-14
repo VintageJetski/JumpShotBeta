@@ -107,59 +107,24 @@ function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
   };
 
   return (
-    <div className="border border-slate-600 rounded-lg p-3 mb-2 bg-slate-900/20">
-      <div className="space-y-3">
-        {/* Header */}
-        <div>
-          <h5 className="font-medium text-base">{component.metricName}</h5>
-          <p className="text-xs text-muted-foreground">{component.description}</p>
+    <div className="border border-slate-600 rounded p-2 mb-1 bg-slate-900/20">
+      <div className="space-y-2">
+        {/* Compact Header with Formula */}
+        <div className="flex justify-between items-start">
+          <div className="flex-1 min-w-0">
+            <h5 className="font-medium text-sm truncate">{component.metricName}</h5>
+            <div className="font-mono text-xs text-green-200 truncate">{getFormulaExplanation(component)}</div>
+          </div>
+          <Badge variant="outline" className="ml-2 text-xs shrink-0">{component.component}</Badge>
         </div>
 
-        {/* Formula */}
-        <div className="bg-slate-800/50 p-2 rounded">
-          <div className="text-xs font-bold text-green-300 mb-1">CALCULATION FORMULA:</div>
-          <div className="font-mono text-xs text-green-200">
-            {getFormulaExplanation(component)}
-          </div>
-        </div>
 
-        {/* Data Source & Formula Editing */}
-        <div>
-          <div className="text-xs font-bold text-amber-300 mb-1">FORMULA EDITING:</div>
-          <div className="space-y-2">
-            <div>
-              <Label className="text-xs">Data Fields</Label>
-              <Input
-                value={component.csvDataSource || ''}
-                onChange={(e) => onUpdate(component.id, { csvDataSource: e.target.value })}
-                placeholder="e.g., kills, deaths, adr, utility_damage"
-                className="text-xs"
-              />
-              <div className="text-xs text-muted-foreground mt-1">
-                Add/remove CSV fields or metrics. Use comma separation for multiple fields.
-              </div>
-            </div>
-            
-            <div>
-              <Label className="text-xs">Calculation Formula</Label>
-              <Input
-                value={component.calculationFormula || ''}
-                onChange={(e) => onUpdate(component.id, { calculationFormula: e.target.value })}
-                placeholder="e.g., (kills / deaths / baseline) × weight"
-                className="text-xs font-mono"
-              />
-              <div className="text-xs text-muted-foreground mt-1">
-                Edit the mathematical formula. Use 'baseline' and 'weight' as variables.
-              </div>
-            </div>
-          </div>
-        </div>
 
         {/* Controls */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-1 text-xs">
           <div>
-            <Label className="text-xs font-medium">Weight</Label>
-            <div className="flex items-center space-x-2 mt-1">
+            <Label className="text-xs">Weight</Label>
+            <div className="flex items-center space-x-1">
               <Slider
                 value={[component.weight]}
                 onValueChange={([value]) => onUpdate(component.id, { weight: value })}
@@ -168,22 +133,29 @@ function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
                 step={0.05}
                 className="flex-1"
               />
-              <span className="w-10 text-xs font-mono">{component.weight.toFixed(2)}</span>
+              <span className="w-8 text-xs font-mono">{component.weight.toFixed(2)}</span>
             </div>
           </div>
           
           <div>
-            <Label className="text-xs font-medium">Baseline</Label>
+            <Label className="text-xs">Baseline</Label>
             <Input
               type="number"
               value={component.baseline}
               onChange={(e) => onUpdate(component.id, { baseline: parseFloat(e.target.value) || 0 })}
               step={0.01}
-              className="text-xs mt-1 h-7"
+              className="text-xs h-6"
             />
-            <div className="text-xs text-muted-foreground mt-1">
-              {getBaselineExplanation(component)}
-            </div>
+          </div>
+          
+          <div>
+            <Label className="text-xs">Formula</Label>
+            <Input
+              value={component.calculationFormula || ''}
+              onChange={(e) => onUpdate(component.id, { calculationFormula: e.target.value })}
+              placeholder="formula"
+              className="text-xs h-6 font-mono"
+            />
           </div>
         </div>
       </div>
@@ -261,9 +233,9 @@ export function RoleBasedWeightingSystem() {
       {/* Role-Specific RCS vs BasicScore Weighting */}
       <RoleSpecificWeightingSystem />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
         {/* Role-Based Configuration */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-3">
           <Tabs defaultValue="AWP" className="w-full">
             <TabsList className="grid w-full grid-cols-6">
               {roles.map(role => {
