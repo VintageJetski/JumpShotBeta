@@ -52,52 +52,22 @@ const roleColors = {
   IGL: "bg-yellow-500",
 };
 
-// Compact weighting control component
-function CompactWeightingControl({ weighting }: { weighting: PivWeighting }) {
-  const [editingWeightings, setEditingWeightings] = useState<Record<string, PivWeighting>>({});
-  
-  const updateWeightingMutation = useMutation({
-    mutationFn: async ({ id, updates }: { id: string; updates: Partial<PivWeighting> }) => {
-      return apiRequest(`/api/piv-weightings/${id}`, {
-        method: "PATCH",
-        body: updates,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/piv-weightings"] });
-      setEditingWeightings(prev => {
-        const newState = { ...prev };
-        delete newState[weighting.id];
-        return newState;
-      });
-    },
-  });
-
-  const handleWeightingChange = (id: string, field: keyof PivWeighting, value: string) => {
-    const numValue = parseFloat(value) || 0;
-    setEditingWeightings(prev => ({
-      ...prev,
-      [id]: {
-        ...weighting,
-        ...prev[id],
-        [field]: numValue,
-      },
-    }));
-  };
-
-  const saveWeighting = (id: string) => {
-    const editedWeighting = editingWeightings[id];
-    if (editedWeighting) {
-      updateWeightingMutation.mutate({
-        id,
-        updates: {
-          weight: editedWeighting.weight,
-          baseline: editedWeighting.baseline,
-          cap: editedWeighting.cap,
-        },
-      });
-    }
-  };
+// Compact weighting control component - receives shared state
+function CompactWeightingControl({ 
+  weighting, 
+  editingWeightings, 
+  setEditingWeightings,
+  updateWeightingMutation,
+  handleWeightingChange,
+  saveWeighting 
+}: { 
+  weighting: PivWeighting;
+  editingWeightings: Record<string, PivWeighting>;
+  setEditingWeightings: (update: (prev: Record<string, PivWeighting>) => Record<string, PivWeighting>) => void;
+  updateWeightingMutation: any;
+  handleWeightingChange: (id: string, field: keyof PivWeighting, value: string) => void;
+  saveWeighting: (id: string) => void;
+}) {
 
   const isEditing = editingWeightings[weighting.id];
   const currentWeighting = isEditing || weighting;
@@ -357,7 +327,15 @@ export default function PIVWeightingsPage() {
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-1 mt-1 p-2 border rounded-md bg-orange-50 border-orange-200">
                       {groupedWeightings[role]?.filter(w => w.component === 'RCS' && w.metricName.includes('T-Side')).map((weighting) => (
-                        <CompactWeightingControl key={weighting.id} weighting={weighting} />
+                        <CompactWeightingControl 
+                          key={weighting.id} 
+                          weighting={weighting}
+                          editingWeightings={editingWeightings}
+                          setEditingWeightings={setEditingWeightings}
+                          updateWeightingMutation={updateWeightingMutation}
+                          handleWeightingChange={handleWeightingChange}
+                          saveWeighting={saveWeighting}
+                        />
                       ))}
                     </CollapsibleContent>
                   </Collapsible>
@@ -375,7 +353,15 @@ export default function PIVWeightingsPage() {
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-1 mt-1 p-2 border rounded-md bg-blue-50 border-blue-200">
                       {groupedWeightings[role]?.filter(w => w.component === 'RCS' && w.metricName.includes('CT-Side')).map((weighting) => (
-                        <CompactWeightingControl key={weighting.id} weighting={weighting} />
+                        <CompactWeightingControl 
+                          key={weighting.id} 
+                          weighting={weighting}
+                          editingWeightings={editingWeightings}
+                          setEditingWeightings={setEditingWeightings}
+                          updateWeightingMutation={updateWeightingMutation}
+                          handleWeightingChange={handleWeightingChange}
+                          saveWeighting={saveWeighting}
+                        />
                       ))}
                     </CollapsibleContent>
                   </Collapsible>
@@ -401,7 +387,15 @@ export default function PIVWeightingsPage() {
                         </CollapsibleTrigger>
                         <CollapsibleContent className="space-y-1 mt-1 p-2 border rounded-md bg-slate-50">
                           {componentWeightings.map((weighting) => (
-                            <CompactWeightingControl key={weighting.id} weighting={weighting} />
+                            <CompactWeightingControl 
+                              key={weighting.id} 
+                              weighting={weighting}
+                              editingWeightings={editingWeightings}
+                              setEditingWeightings={setEditingWeightings}
+                              updateWeightingMutation={updateWeightingMutation}
+                              handleWeightingChange={handleWeightingChange}
+                              saveWeighting={saveWeighting}
+                            />
                           ))}
                         </CollapsibleContent>
                       </Collapsible>
