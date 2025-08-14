@@ -761,9 +761,8 @@ export class LivePIVCalculator {
       return Math.max(0, roleScore);
     }
 
-    // Fallback: Use authentic PIV Framework RCS calculations when no component weights configured
-    console.log(`⚠️ No PIV component weights found for ${role} ${side}-side - using PIV Framework fallback`);
-    return this.calculatePIVFrameworkRCS(player, role, side);
+    // NO FALLBACKS - System must have component weights to calculate PIV
+    throw new Error(`🔴 MISSING DATA: No PIV component weights found for ${role} ${side}-side - calculation blocked`);
 
   }
 

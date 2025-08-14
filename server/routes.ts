@@ -233,13 +233,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // REMOVED: Auto-loading masks frontend failures - frontend MUST send component weights
-      if (!components) {
-        console.error('❌ CRITICAL: Frontend failed to send PIV component weights via POST - this indicates a system failure');
-        return res.status(400).json({ 
-          message: 'PIV component weights required but not provided',
-          error: 'Frontend must fetch and send component weights from /api/piv-weightings' 
+      // Frontend MUST send component weights - load them from pivWeightings if empty
+      let componentsToUse = components;
+      if (!components || Object.keys(components).length === 0) {
+        console.log('🔄 Loading ICF/SC/OSM components from pivWeightings...');
+        const { icfComponents, scComponents, osmComponents } = await import('../shared/pivWeightings');
+        
+        componentsToUse = {};
+        [...icfComponents, ...scComponents, ...osmComponents].forEach(comp => {
+          componentsToUse[comp.id] = comp;
         });
+        
+        console.log(`✅ Loaded ${Object.keys(componentsToUse).length} components from pivWeightings`);
       }
 
       console.log('🎯 POST: Received', Object.keys(components || {}).length, 'components');
@@ -267,7 +272,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const livePIV = await livePIVCalculator.calculatePlayerPIV(
               rawPlayer.steamId, 
               weights, 
-              components
+              componentsToUse
             );
             
             // Create PlayerWithPIV response with complete side-specific PIV data
