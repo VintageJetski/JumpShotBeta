@@ -74,6 +74,9 @@ const calculateAuthenticFitScore = (
   let roleMultiplier = 40; // Default
   let roleBonus = 0;
   
+  // Declare baseFIT variable at the start
+  let baseFIT: number;
+  
   // NEW: IGL Hybrid Calculation - Use separate formula for IGLs
   if (positionRole === 'IGL' && pivPlayer.isIGL && pivPlayer.tIGLPIV && pivPlayer.ctIGLPIV) {
     // IGL Formula: (tRolePIV × 0.3) + (ctRolePIV × 0.3) + (tIGLPIV × 0.2) + (ctIGLPIV × 0.2)
@@ -83,7 +86,7 @@ const calculateAuthenticFitScore = (
     const ctIGLPIV = pivPlayer.ctIGLPIV / 100; // Convert to 0-2 range
     
     const hybridPIV = (tRolePIV * 0.3) + (ctRolePIV * 0.3) + (tIGLPIV * 0.2) + (ctIGLPIV * 0.2);
-    let baseFIT = Math.round(hybridPIV * 60); // IGL role multiplier
+    baseFIT = Math.round(hybridPIV * 60); // IGL role multiplier
     roleBonus += 10; // Leadership premium
   } else {
     // Regular role calculations
