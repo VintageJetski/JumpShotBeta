@@ -219,6 +219,140 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // LIVE PIV CALCULATIONS - Connected to PIV weighting system
+  // POST endpoint for players with PIV component weights (avoids URL length limits)
+  app.post('/api/players', async (req: Request, res: Response) => {
+    try {
+      console.log('🎯 Players POST API called - using LIVE PIV calculations...');
+      const { components, weights, role } = req.body || {};
+      
+      if (!dataInitialized) {
+        return res.status(202).json({ 
+          message: 'Data still loading, please try again shortly',
+          dataInitialized: dataInitialized,
+          dataInitializing: dataInitializing 
+        });
+      }
+      
+      // REMOVED: Auto-loading masks frontend failures - frontend MUST send component weights
+      if (!components) {
+        console.error('❌ CRITICAL: Frontend failed to send PIV component weights via POST - this indicates a system failure');
+        return res.status(400).json({ 
+          message: 'PIV component weights required but not provided',
+          error: 'Frontend must fetch and send component weights from /api/piv-weightings' 
+        });
+      }
+
+      console.log('🎯 POST: Received', Object.keys(components || {}).length, 'components');
+      
+      // Get raw player data
+      const rawPlayers = await loadNewPlayerStats();
+      
+      // Get role assignments from PostgreSQL
+      const roleMap = await loadPlayerRoles();
+      
+      // Calculate live PIV for each player using current weightings
+      console.log(`🔄 Calculating live PIV for ${rawPlayers.length} players using POST weights...`);
+      
+      const playersWithLivePIV: PlayerWithPIV[] = await Promise.all(
+        rawPlayers.map(async (rawPlayer) => {
+          try {
+            // Get role assignment
+            const roleInfo = roleMap.get(rawPlayer.userName) || { 
+              tRole: 'Support', 
+              ctRole: 'Anchor', 
+              igl: false 
+            };
+            
+            // Calculate live PIV using current weightings from frontend
+            const livePIV = await livePIVCalculator.calculatePlayerPIV(
+              rawPlayer.steamId, 
+              weights, 
+              components
+            );
+            
+            // Create PlayerWithPIV response with complete side-specific PIV data
+            const playerResponse: PlayerWithPIV = {
+              id: rawPlayer.steamId,
+              steamId: rawPlayer.steamId,
+              userName: rawPlayer.userName,
+              name: rawPlayer.userName,
+              team: rawPlayer.team,
+              role: roleInfo.tRole,
+              secondaryRole: roleInfo.ctRole,
+              tRole: roleInfo.tRole,
+              ctRole: roleInfo.ctRole,
+              isIGL: roleInfo.igl,
+              isMainAwper: roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP',
+              
+              // PIV Values - Display x100 for frontend
+              piv: parseFloat((livePIV.finalPIV * 100).toFixed(1)),
+              authenticPIV: parseFloat((livePIV.finalPIV * 100).toFixed(1)),
+              tSidePIV: parseFloat((livePIV.tSidePIV * 100).toFixed(1)),
+              ctSidePIV: parseFloat((livePIV.ctSidePIV * 100).toFixed(1)),
+              
+              // Additional PIV metadata
+              tSide: livePIV.tSide,
+              ctSide: livePIV.ctSide,
+              ...(roleInfo.igl && {
+                tIGLPIV: livePIV.tIGLPIV,
+                ctIGLPIV: livePIV.ctIGLPIV
+              }),
+              
+              // Basic stats for display
+              adr: rawPlayer.adr || 0,
+              kast: rawPlayer.kast || 0,
+              kd: rawPlayer.kd || 0,
+              rating: rawPlayer.rating || 0
+            };
+            
+            return playerResponse;
+          } catch (error) {
+            console.error(`Failed to calculate PIV for ${rawPlayer.userName}:`, error);
+            // Return basic player data with zero PIV on error
+            return {
+              id: rawPlayer.steamId,
+              steamId: rawPlayer.steamId,
+              userName: rawPlayer.userName,
+              name: rawPlayer.userName,
+              team: rawPlayer.team,
+              role: 'Support',
+              secondaryRole: 'Anchor',
+              tRole: 'Support',
+              ctRole: 'Anchor',
+              isIGL: false,
+              isMainAwper: false,
+              piv: 0,
+              authenticPIV: 0,
+              tSidePIV: 0,
+              ctSidePIV: 0,
+              tSide: 0,
+              ctSide: 0,
+              adr: rawPlayer.adr || 0,
+              kast: rawPlayer.kast || 0,
+              kd: rawPlayer.kd || 0,
+              rating: rawPlayer.rating || 0
+            };
+          }
+        })
+      );
+      
+      // Apply role filter if specified
+      let filteredPlayers = playersWithLivePIV;
+      if (role && role !== 'All Roles') {
+        filteredPlayers = playersWithLivePIV.filter(player => 
+          player.role === role || player.secondaryRole === role
+        );
+      }
+      
+      console.log('✅ Players POST API response:', filteredPlayers.length, 'players calculated successfully');
+      res.json(filteredPlayers);
+      
+    } catch (error) {
+      console.error('Failed to load players with live PIV:', error);
+      res.status(500).json({ message: 'Failed to load player data', error: error });
+    }
+  });
+
   app.get('/api/players', async (req: Request, res: Response) => {
     try {
       console.log('🎯 Players API called - using LIVE PIV calculations...');
@@ -267,27 +401,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
       }
 
-      // CRITICAL FIX: Auto-load PIV component weights when not provided by frontend
+      // REMOVED: Auto-loading masks frontend failures - frontend MUST send component weights
       if (!componentWeights) {
-        try {
-          const pivWeightings = {
-            formulaWeights: pivFormulaWeights,
-            componentWeights: [
-              ...rcsComponents,
-              ...basicScoreComponents, 
-              ...icfComponents,
-              ...scComponents,
-              ...osmComponents
-            ].reduce((acc, comp) => {
-              acc[comp.id] = comp;
-              return acc;
-            }, {} as Record<string, any>)
-          };
-          componentWeights = pivWeightings.componentWeights;
-          console.log('🎯 Auto-loaded PIV component weights:', Object.keys(componentWeights).length, 'components');
-        } catch (error) {
-          console.error('Failed to auto-load PIV component weights:', error);
-        }
+        console.error('❌ CRITICAL: Frontend failed to send PIV component weights - this indicates a system failure');
+        return res.status(400).json({ 
+          message: 'PIV component weights required but not provided',
+          error: 'Frontend must fetch and send component weights from /api/piv-weightings' 
+        });
       }
       
       // Get raw player data

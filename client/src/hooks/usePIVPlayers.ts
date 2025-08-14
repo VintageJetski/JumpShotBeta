@@ -1,0 +1,67 @@
+import { useQuery } from '@tanstack/react-query';
+import type { PlayerWithPIV } from '@/types/players';
+
+interface PIVWeightings {
+  formulaWeights: {
+    rcsWeight: number;
+    basicScoreWeight: number;
+    icfMultiplier: number;
+    scAdditive: number;
+    osmMultiplier: number;
+    roleSpecificWeights?: any;
+  };
+  componentWeights: Record<string, any>;
+}
+
+/**
+ * Custom hook that fetches PIV component weights and then loads player data
+ * This ensures the frontend always sends component weights to avoid fallbacks
+ */
+export function usePIVPlayers(roleFilter?: string) {
+  return useQuery<PlayerWithPIV[]>({
+    queryKey: ["/api/players-with-piv", { roleFilter }],
+    queryFn: async () => {
+      console.log('🎯 Fetching PIV weightings first...');
+      
+      // Step 1: Fetch PIV component weights
+      const pivResponse = await fetch('/api/piv-weightings');
+      if (!pivResponse.ok) {
+        throw new Error(`PIV weightings fetch failed: ${pivResponse.statusText}`);
+      }
+      
+      const pivWeightings: PIVWeightings = await pivResponse.json();
+      console.log('✅ PIV weightings loaded:', Object.keys(pivWeightings.componentWeights).length, 'components');
+      
+      // Step 2: Call players API with component weights via POST (URL too long for GET)
+      const requestBody = {
+        components: pivWeightings.componentWeights,
+        weights: pivWeightings.formulaWeights,
+        role: roleFilter && roleFilter !== "All Roles" ? roleFilter : undefined
+      };
+      
+      console.log('🚀 Fetching players with PIV weights via POST...');
+      console.log('📋 Component count:', Object.keys(pivWeightings.componentWeights).length);
+      
+      const playersResponse = await fetch('/api/players', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestBody)
+      });
+      if (!playersResponse.ok) {
+        const errorData = await playersResponse.json().catch(() => ({}));
+        throw new Error(`Players API failed: ${playersResponse.status} - ${errorData.message || playersResponse.statusText}`);
+      }
+      
+      const playersData = await playersResponse.json();
+      console.log('✅ Players loaded:', Array.isArray(playersData) ? `${playersData.length} players` : typeof playersData);
+      
+      return playersData;
+    },
+    staleTime: 5 * 60 * 1000, // 5 minutes - PIV data can be cached briefly
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    refetchOnWindowFocus: false,
+    retry: 2
+  });
+}

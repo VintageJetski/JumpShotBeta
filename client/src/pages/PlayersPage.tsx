@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { usePIVPlayers } from "@/hooks/usePIVPlayers";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,41 +27,8 @@ export default function PlayersPage() {
   const { state } = usePIVWeightings();
   const { formulaWeights, componentWeights } = state;
   
-  // Use /api/players with minimal parameters to avoid header size limits
-  const { data: players, isLoading, error } = useQuery<PlayerWithPIV[]>({
-    queryKey: ["/api/players", { roleFilter }], // Remove heavy weight data from cache key
-    queryFn: async () => {
-      console.log('🚀 Starting GET API fetch with default weights...');
-      try {
-        const params = new URLSearchParams();
-        if (roleFilter !== "All Roles") {
-          params.append("role", roleFilter);
-        }
-        
-        // Use only basic parameters to avoid header size issues
-        const url = `/api/players?${params.toString()}`;
-        console.log('📍 Fetching URL:', url);
-        
-        const response = await fetch(url);
-        console.log('📞 Response status:', response.status, response.ok);
-        
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-        
-        const data = await response.json();
-        console.log('📦 Received data:', Array.isArray(data) ? `${data.length} players` : typeof data);
-        return data;
-      } catch (err) {
-        console.error('❌ API fetch error:', err);
-        throw err;
-      }
-    },
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-    retry: 1
-  });
+  // Use custom hook that automatically fetches PIV weightings and player data
+  const { data: players, isLoading, error } = usePIVPlayers(roleFilter);
 
   // Generate teams data from players
   const [teams, setTeams] = useState<{[key: string]: PlayerWithPIV[]}>({});
@@ -112,10 +79,12 @@ export default function PlayersPage() {
     
     const filtered = players
       .filter(player => {
-        // Text search filter
+        // Text search filter - Handle missing name/team gracefully
+        const playerName = player.name || player.userName || '';
+        const playerTeam = player.team || '';
         const matchesSearch = 
-          player.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          player.team.toLowerCase().includes(searchQuery.toLowerCase());
+          playerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          playerTeam.toLowerCase().includes(searchQuery.toLowerCase());
         
         // Role filter
         const matchesRole = hasRole(player, roleFilter);

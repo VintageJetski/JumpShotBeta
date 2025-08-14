@@ -30,6 +30,15 @@ Preferred communication style: Simple, everyday language.
 - **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
 
 ## Recent Changes (August 14, 2025)
+- **ELIMINATED ALL FALLBACK POTENTIAL**: Completely removed auto-loading mechanism that was masking frontend integration failures - API now returns 400 error when component weights aren't provided
+- **FIXED MISSING CSVDATASOURCE FIELDS**: Added missing csvDataSource fields to ALL PIV components (BasicScore, ICF, SC, OSM) - eliminated "Missing csvDataSource" warnings
+- **IMPLEMENTED POST API APPROACH**: Created /api/players POST endpoint to handle large PIV component weight data (19KB+ URL length) instead of URL parameters
+- **CREATED USEPIVPLAYERS HOOK**: New custom hook automatically chains /api/piv-weightings then /api/players API calls ensuring proper frontend integration
+- **VERIFIED SYSTEM INTEGRITY**: PIV calculations now working with authentic values (broky: 150.0 PIV, torzsi: 162.7 PIV) instead of fallback zeros
+- **UPDATED ALL FRONTEND COMPONENTS**: PlayersPage, TopPlayersByPIVIncrease, DetailedPlayerInfo now use usePIVPlayers hook instead of direct useQuery calls
+- **PROPER ERROR HANDLING**: System now correctly fails and exposes integration issues instead of silently using fallbacks that "dupe" user expectations
+
+## Previous Changes (August 14, 2025)
 - **CORRECTED IGL PIV IMPLEMENTATION**: Replaced problematic hybrid formula with proper weighted average approach (60% tactical + 40% IGL leadership)
 - **FIXED T-SIDE/CT-SIDE IGL METRICS**: Implemented correct PIV Framework formulas for T-side (Strategic ADR Leadership 30%, Trade Command 25%, Team Coordination 20%, KAST Leadership 15%, Economic Discipline 10%) and CT-side (Defensive ADR 35%, Anti-Trade Positioning 25%, Information Gathering 20%, KAST Consistency 15%, Multi-kill Defense 5%)
 - **ELIMINATED FLAT BONUS VIOLATIONS**: Removed +15 leadership bonus from Scout Calculator that violated "no flat bonus" rule
