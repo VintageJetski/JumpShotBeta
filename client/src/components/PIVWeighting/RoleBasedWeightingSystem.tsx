@@ -298,7 +298,7 @@ export function RoleBasedWeightingSystem() {
                         {/* Side-specific labels for AWP only */}
                         {role === 'AWP' ? (
                           <div>
-                            {/* T-side Components - Up to and including "T-Side Economic Efficiency" */}
+                            {/* AWP T-side Components */}
                             <div className="mb-4">
                               <h5 className="text-sm font-semibold text-orange-400 mb-2 flex items-center gap-2">
                                 <span className="px-2 py-1 bg-orange-500/20 rounded text-xs">T-SIDE</span>
@@ -306,7 +306,13 @@ export function RoleBasedWeightingSystem() {
                               </h5>
                               {Object.values(state.componentWeights)
                                 .filter(comp => comp.role === role && comp.component === 'RCS')
-                                .filter(comp => comp.metricName.includes('T-Side'))
+                                .filter(comp => 
+                                  comp.metricName.includes('ADR Sniper Performance') ||
+                                  comp.metricName.includes('Opening Pick Success') ||
+                                  comp.metricName.includes('Multi-kill Context') ||
+                                  comp.metricName.includes('Trade Avoidance') ||
+                                  comp.metricName.includes('Economic Efficiency')
+                                )
                                 .map(component => (
                                   <ComponentEditor 
                                     key={component.id} 
@@ -316,7 +322,7 @@ export function RoleBasedWeightingSystem() {
                                 ))}
                             </div>
                             
-                            {/* CT-side Components - Starting from "CT-Side AWP ADR Performance" */}
+                            {/* AWP CT-side Components */}
                             <div className="mb-4">
                               <h5 className="text-sm font-semibold text-blue-400 mb-2 flex items-center gap-2">
                                 <span className="px-2 py-1 bg-blue-500/20 rounded text-xs">CT-SIDE</span>
@@ -324,7 +330,13 @@ export function RoleBasedWeightingSystem() {
                               </h5>
                               {Object.values(state.componentWeights)
                                 .filter(comp => comp.role === role && comp.component === 'RCS')
-                                .filter(comp => comp.metricName.includes('CT-Side'))
+                                .filter(comp => 
+                                  comp.metricName.includes('ADR Impact Baseline') ||
+                                  comp.metricName.includes('Entry Denial Rate') ||
+                                  comp.metricName.includes('Multi-kill Defense') ||
+                                  comp.metricName.includes('Anti-Trade Positioning') ||
+                                  comp.metricName.includes('KAST Consistency')
+                                )
                                 .map(component => (
                                   <ComponentEditor 
                                     key={component.id} 
@@ -336,7 +348,7 @@ export function RoleBasedWeightingSystem() {
                           </div>
                         ) : role === 'IGL' ? (
                           <div>
-                            {/* T-side IGL Components */}
+                            {/* IGL T-side Components */}
                             <div className="mb-4">
                               <h5 className="text-sm font-semibold text-orange-400 mb-2 flex items-center gap-2">
                                 <span className="px-2 py-1 bg-orange-500/20 rounded text-xs">T-SIDE</span>
@@ -344,7 +356,13 @@ export function RoleBasedWeightingSystem() {
                               </h5>
                               {Object.values(state.componentWeights)
                                 .filter(comp => comp.role === role && comp.component === 'RCS')
-                                .filter(comp => comp.metricName.includes('T-Side'))
+                                .filter(comp => 
+                                  comp.metricName.includes('Strategic ADR Leadership') ||
+                                  comp.metricName.includes('Trade Command Efficiency') ||
+                                  comp.metricName.includes('Team Coordination') ||
+                                  comp.metricName.includes('KAST Leadership') ||
+                                  comp.metricName.includes('Economic Discipline')
+                                )
                                 .map(component => (
                                   <ComponentEditor 
                                     key={component.id} 
@@ -354,7 +372,7 @@ export function RoleBasedWeightingSystem() {
                                 ))}
                             </div>
                             
-                            {/* CT-side IGL Components */}
+                            {/* IGL CT-side Components */}
                             <div className="mb-4">
                               <h5 className="text-sm font-semibold text-blue-400 mb-2 flex items-center gap-2">
                                 <span className="px-2 py-1 bg-blue-500/20 rounded text-xs">CT-SIDE</span>
@@ -362,7 +380,13 @@ export function RoleBasedWeightingSystem() {
                               </h5>
                               {Object.values(state.componentWeights)
                                 .filter(comp => comp.role === role && comp.component === 'RCS')
-                                .filter(comp => comp.metricName.includes('CT-Side'))
+                                .filter(comp => 
+                                  comp.metricName.includes('Defensive ADR') ||
+                                  comp.metricName.includes('Anti-Trade Positioning') ||
+                                  comp.metricName.includes('Information Gathering') ||
+                                  comp.metricName.includes('KAST Consistency') ||
+                                  comp.metricName.includes('Multi-kill Defense')
+                                )
                                 .map(component => (
                                   <ComponentEditor 
                                     key={component.id} 
