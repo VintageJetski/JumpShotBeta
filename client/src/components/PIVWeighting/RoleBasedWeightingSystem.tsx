@@ -107,18 +107,18 @@ function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
   };
 
   return (
-    <div className="border border-slate-600 rounded-lg p-4 mb-3 bg-slate-900/20">
-      <div className="space-y-4">
+    <div className="border border-slate-600 rounded-lg p-3 mb-2 bg-slate-900/20">
+      <div className="space-y-3">
         {/* Header */}
         <div>
-          <h5 className="font-medium text-lg">{component.metricName}</h5>
-          <p className="text-sm text-muted-foreground">{component.description}</p>
+          <h5 className="font-medium text-base">{component.metricName}</h5>
+          <p className="text-xs text-muted-foreground">{component.description}</p>
         </div>
 
         {/* Formula */}
-        <div className="bg-slate-800/50 p-3 rounded">
+        <div className="bg-slate-800/50 p-2 rounded">
           <div className="text-xs font-bold text-green-300 mb-1">CALCULATION FORMULA:</div>
-          <div className="font-mono text-sm text-green-200">
+          <div className="font-mono text-xs text-green-200">
             {getFormulaExplanation(component)}
           </div>
         </div>
@@ -156,9 +156,9 @@ function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
         </div>
 
         {/* Controls */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-2">
           <div>
-            <Label className="text-sm font-medium">Weight</Label>
+            <Label className="text-xs font-medium">Weight</Label>
             <div className="flex items-center space-x-2 mt-1">
               <Slider
                 value={[component.weight]}
@@ -168,18 +168,18 @@ function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
                 step={0.05}
                 className="flex-1"
               />
-              <span className="w-12 text-sm font-mono">{component.weight.toFixed(2)}</span>
+              <span className="w-10 text-xs font-mono">{component.weight.toFixed(2)}</span>
             </div>
           </div>
           
           <div>
-            <Label className="text-sm font-medium">Baseline</Label>
+            <Label className="text-xs font-medium">Baseline</Label>
             <Input
               type="number"
               value={component.baseline}
               onChange={(e) => onUpdate(component.id, { baseline: parseFloat(e.target.value) || 0 })}
               step={0.01}
-              className="text-sm mt-1"
+              className="text-xs mt-1 h-7"
             />
             <div className="text-xs text-muted-foreground mt-1">
               {getBaselineExplanation(component)}
@@ -220,13 +220,13 @@ export function RoleBasedWeightingSystem() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="text-center space-y-4">
-        <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+      <div className="text-center space-y-2">
+        <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
           Role-Based PIV Algorithm Configuration
         </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
+        <p className="text-muted-foreground max-w-2xl mx-auto text-sm">
           Configure PIV calculations for each role individually with live preview updates.
         </p>
       </div>
@@ -261,7 +261,7 @@ export function RoleBasedWeightingSystem() {
       {/* Role-Specific RCS vs BasicScore Weighting */}
       <RoleSpecificWeightingSystem />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Role-Based Configuration */}
         <div className="lg:col-span-2">
           <Tabs defaultValue="AWP" className="w-full">
