@@ -78,10 +78,9 @@ const calculateAuthenticFitScore = (
   let baseFIT: number;
   
   // IGLs now have integrated PIV values (tactical + leadership already combined)
-  // Use IGL detection and integrated PIV calculation
+  // Use integrated PIV calculation without special IGL bonuses
   if (positionRole === 'IGL' && pivPlayer.isIGL) {
     roleMultiplier = 60; // IGL role multiplier
-    roleBonus += 15; // FIXED: IGL leadership bonus (no role matching needed)
     baseFIT = Math.round(playerOverallPIV * roleMultiplier);
   } else {
     // Regular role calculations
@@ -92,7 +91,7 @@ const calculateAuthenticFitScore = (
         break;
       case 'IGL':
         roleMultiplier = 60;
-        roleBonus += 15; // FIXED: IGL leadership bonus (no role matching needed for integrated PIV)
+        // No special bonus - IGL value comes from integrated PIV
         break;
       case 'Spacetaker':
         roleMultiplier = 40;

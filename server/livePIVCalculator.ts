@@ -557,24 +557,33 @@ export class LivePIVCalculator {
       
       if (roleAssignment.igl) {
         try {
-          // Calculate tactical role PIV (internal components)
-          const tRolePIV = (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
-          const ctRolePIV = (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
+          // Calculate tactical role PIV for each side
+          const tacticalTSidePIV = (tRCS * rcsWeight + basicScore * basicScoreWeight);
+          const tacticalCTSidePIV = (ctRCS * rcsWeight + basicScore * basicScoreWeight);
           
-          // Calculate IGL leadership PIV (internal components)
-          tIGLPIV = this.calculateIGLRCS(player, 't') * weights.icfMultiplier * weights.osmMultiplier * osm;
-          ctIGLPIV = this.calculateIGLRCS(player, 'ct') * weights.icfMultiplier * weights.osmMultiplier * osm;
+          // Calculate IGL leadership PIV for each side
+          const iglTSideRCS = this.calculateIGLRCS(player, 't');
+          const iglCTSideRCS = this.calculateIGLRCS(player, 'ct');
+          const iglTSidePIV = (iglTSideRCS * rcsWeight + basicScore * basicScoreWeight);
+          const iglCTSidePIV = (iglCTSideRCS * rcsWeight + basicScore * basicScoreWeight);
           
-          // HYBRID FORMULA: Integrate tactical role + leadership into final PIV values
-          // Formula: (tRolePIV × 0.3) + (ctRolePIV × 0.3) + (tIGLPIV × 0.2) + (ctIGLPIV × 0.2) per side
-          finalTSidePIV = (tRolePIV * 0.3) + (ctRolePIV * 0.3) + (tIGLPIV * 0.2) + (ctIGLPIV * 0.2);
-          finalCTSidePIV = (tRolePIV * 0.3) + (ctRolePIV * 0.3) + (tIGLPIV * 0.2) + (ctIGLPIV * 0.2);
+          // Store raw IGL PIV values for metadata
+          tIGLPIV = iglTSidePIV * weights.icfMultiplier * weights.osmMultiplier * osm;
+          ctIGLPIV = iglCTSidePIV * weights.icfMultiplier * weights.osmMultiplier * osm;
+          
+          // WEIGHTED AVERAGE: 60% tactical + 40% IGL, then scale by 0.5
+          const combinedTSideRCS = ((tacticalTSidePIV * 0.6) + (iglTSidePIV * 0.4)) * 0.5;
+          const combinedCTSideRCS = ((tacticalCTSidePIV * 0.6) + (iglCTSidePIV * 0.4)) * 0.5;
+          
+          // Apply ICF, SC, OSM multipliers to combined values
+          finalTSidePIV = combinedTSideRCS * weights.icfMultiplier * weights.osmMultiplier * osm;
+          finalCTSidePIV = combinedCTSideRCS * weights.icfMultiplier * weights.osmMultiplier * osm;
           finalOverallPIV = (finalTSidePIV + finalCTSidePIV) / 2;
           
-          console.log(`👑 IGL Integrated PIV for ${player.userName}: Role(T=${tRolePIV.toFixed(3)}, CT=${ctRolePIV.toFixed(3)}) + Leadership(T=${tIGLPIV.toFixed(3)}, CT=${ctIGLPIV.toFixed(3)}) = Final(T=${finalTSidePIV.toFixed(3)}, CT=${finalCTSidePIV.toFixed(3)}, Overall=${finalOverallPIV.toFixed(3)})`);
+          console.log(`👑 IGL Weighted PIV for ${player.userName}: Tactical(T=${tacticalTSidePIV.toFixed(3)}, CT=${tacticalCTSidePIV.toFixed(3)}) + IGL(T=${iglTSidePIV.toFixed(3)}, CT=${iglCTSidePIV.toFixed(3)}) = Combined(T=${finalTSidePIV.toFixed(3)}, CT=${finalCTSidePIV.toFixed(3)}, Overall=${finalOverallPIV.toFixed(3)})`);
         } catch (error) {
-          console.warn(`⚠️ IGL hybrid PIV calculation failed for ${player.userName}:`, error);
-          // Fallback to regular calculation if IGL integration fails
+          console.warn(`⚠️ IGL weighted PIV calculation failed for ${player.userName}:`, error);
+          // Fallback to regular calculation
           finalTSidePIV = (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
           finalCTSidePIV = (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
           finalOverallPIV = (finalTSidePIV + finalCTSidePIV) / 2;
@@ -667,17 +676,52 @@ export class LivePIVCalculator {
    * IGL RCS: Side-specific calculations per PIV Framework
    */
   private calculateIGLRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
-    const adr = side === 't' ? player.adr_t_side : player.adr_ct_side;
-    const kast = side === 't' ? player.kast_t_side : player.kast_ct_side;
-    
-    // IGL PIV Framework: ADR/70 30%, KAST 25%, Trade Ratio 25%, Economic Impact 20%
-    const adrScore = (adr / 70) * 0.30;
-    const kastScore = kast * 0.25;
-    const tradeRatio = (player.trade_kills || 0) / Math.max(player.trade_deaths || 1, 1);
-    const tradeScore = Math.min(tradeRatio, 2) * 0.25;
-    const economicScore = ((player.pistol_kills || 0) / Math.max(player.kills || 1, 1)) * 0.20;
-    
-    return Math.max(0, Math.min(2, adrScore + kastScore + tradeScore + economicScore));
+    if (side === 't') {
+      // T-Side IGL Metrics (from PIV Framework)
+      const adr = player.adr_t_side;
+      const kast = player.kast_t_side;
+      const rounds = player.tRoundsWon || 1;
+      
+      // Strategic ADR Leadership (30%): adr_t_side / tournament_avg (70)
+      const strategicADR = (adr / 70) * 0.30;
+      
+      // Trade Command Efficiency (25%): trade_kills / (trade_kills + trade_deaths)
+      const tradeCommand = ((player.trade_kills || 0) / Math.max((player.trade_kills || 0) + (player.trade_deaths || 0), 1)) * 0.25;
+      
+      // Team Coordination (20%): (assists + assisted_flashes) / t_rounds_won
+      const teamCoordination = (((player.assists || 0) + (player.assistedFlashes || 0)) / rounds) * 0.20;
+      
+      // KAST Leadership (15%): kast_t_side as baseline
+      const kastLeadership = kast * 0.15;
+      
+      // Economic Discipline (10%): pistol_kills / eco_rounds (approximate as pistol_kills / total rounds)
+      const economicDiscipline = ((player.pistol_kills || 0) / Math.max(rounds, 1)) * 0.10;
+      
+      return Math.max(0, Math.min(2, strategicADR + tradeCommand + teamCoordination + kastLeadership + economicDiscipline));
+    } else {
+      // CT-Side IGL Metrics (from PIV Framework)
+      const adr = player.adr_ct_side;
+      const kast = player.kast_ct_side;
+      const rounds = player.ctRoundsWon || 1;
+      const deaths = player.deaths || 1;
+      
+      // Defensive ADR (35%): adr_ct_side / tournament_avg (70)
+      const defensiveADR = (adr / 70) * 0.35;
+      
+      // Anti-Trade Positioning (25%): 1 - (trade_deaths / deaths)
+      const antiTrade = (1 - ((player.trade_deaths || 0) / deaths)) * 0.25;
+      
+      // Information Gathering (20%): assists / ct_rounds_won
+      const infoGathering = ((player.assists || 0) / rounds) * 0.20;
+      
+      // KAST Consistency (15%): kast_ct_side as foundation
+      const kastConsistency = kast * 0.15;
+      
+      // Multi-kill Defense (5%): (2k + 3k + 4k + 5k) / ct_rounds_won
+      const multiKillDefense = (((player["2k"] || 0) + (player["3k"] || 0) + (player["4k"] || 0) + (player["5k"] || 0)) / rounds) * 0.05;
+      
+      return Math.max(0, Math.min(2, defensiveADR + antiTrade + infoGathering + kastConsistency + multiKillDefense));
+    }
   }
 
   /**
