@@ -171,7 +171,7 @@ const calculateAuthenticFitScore = (
   const totalBonuses = roleBonus + gapFillBonus + versatilityBonus; // Max +10
   const finalScore = Math.round(baseFIT + totalBonuses + teamPerformanceModifier + tirPenalty);
   
-  return Math.min(99, Math.max(0, finalScore));
+  return Math.max(0, finalScore);
 };
 
 interface TeamChemistrySimulatorProps {
@@ -865,7 +865,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                           <div className="w-16 h-10 mx-auto rounded bg-gradient-to-br from-primary/20 to-primary/40 border-2 border-primary flex items-center justify-center mb-2">
                                             <div className="flex flex-col items-center">
                                               <span className="text-[8px] text-foreground font-medium">
-                                                {positions.filter(p => p.player !== null).map(p => p.player!).some(p => p.name === position.player?.name || p.id === position.player?.id) ? 'FIT' : 'POT'}
+                                                {(selectedTeam && position.player?.team === selectedTeam.name) ? 'FIT' : 'POT'}
                                               </span>
                                               <span className="text-lg font-bold text-foreground">
                                                 {calculateAuthenticFitScore(
