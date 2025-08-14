@@ -307,11 +307,14 @@ export function RoleBasedWeightingSystem() {
                               {Object.values(state.componentWeights)
                                 .filter(comp => comp.role === role && comp.component === 'RCS' && 
                                   (comp.metricName.includes('T-Side') || 
-                                   (comp.metricName.includes('Opening') && !comp.metricName.includes('CT-Side')) || 
-                                   (comp.metricName.includes('Strategic') && !comp.metricName.includes('CT-Side')) || 
-                                   (comp.metricName.includes('Trade Command') && !comp.metricName.includes('CT-Side')) ||
-                                   (comp.metricName.includes('Team Coordination') && !comp.metricName.includes('CT-Side')) || 
-                                   (comp.metricName.includes('Economic Discipline') && !comp.metricName.includes('CT-Side'))))
+                                   comp.metricName.includes('ADR Sniper Performance') || 
+                                   comp.metricName.includes('Opening Pick Success') || 
+                                   comp.metricName.includes('Trade Avoidance') ||
+                                   comp.metricName.includes('Economic Efficiency') ||
+                                   comp.metricName.includes('Strategic ADR Leadership') ||
+                                   comp.metricName.includes('Trade Command') ||
+                                   comp.metricName.includes('Team Coordination') ||
+                                   comp.metricName.includes('KAST Leadership')))
                                 .map(component => (
                                   <ComponentEditor 
                                     key={component.id} 
@@ -330,11 +333,13 @@ export function RoleBasedWeightingSystem() {
                               {Object.values(state.componentWeights)
                                 .filter(comp => comp.role === role && comp.component === 'RCS' && 
                                   (comp.metricName.includes('CT-Side') || 
-                                   (comp.metricName.includes('Entry Denial') && !comp.metricName.includes('T-Side')) ||
-                                   (comp.metricName.includes('Defensive') && !comp.metricName.includes('T-Side')) || 
-                                   (comp.metricName.includes('Anti-Trade') && !comp.metricName.includes('T-Side')) ||
-                                   (comp.metricName.includes('Information Gathering') && !comp.metricName.includes('T-Side')) || 
-                                   (comp.metricName.includes('Multi-kill Defense') && !comp.metricName.includes('T-Side'))))
+                                   comp.metricName.includes('ADR Impact Baseline') ||
+                                   comp.metricName.includes('Entry Denial Rate') || 
+                                   comp.metricName.includes('Multi-kill Defense') ||
+                                   comp.metricName.includes('Anti-Trade Positioning') ||
+                                   comp.metricName.includes('KAST Consistency') ||
+                                   comp.metricName.includes('Defensive ADR') ||
+                                   comp.metricName.includes('Information Gathering')))
                                 .map(component => (
                                   <ComponentEditor 
                                     key={component.id} 
