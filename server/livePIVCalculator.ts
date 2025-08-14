@@ -534,7 +534,7 @@ export class LivePIVCalculator {
   /**
    * Calculate ICF (Impact Context Factor) using componentWeights system
    */
-  private calculateICF(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): number {
+  private async calculateICF(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): Promise<number> {
     if (!componentWeights) {
       throw new Error('🔴 SYNTHETIC DATA BLOCKED: ICF requires componentWeights, cannot use hardcoded values');
     }
@@ -548,7 +548,7 @@ export class LivePIVCalculator {
     let icfValue = 1.0; // Base multiplier
     
     for (const comp of icfComponents) {
-      icfValue += this.calculateComponentValue(player, comp);
+      icfValue += await this.calculateComponentValue(player, comp);
     }
     
     return Math.max(0.8, Math.min(1.2, icfValue)); // Clamp reasonable bounds
@@ -557,7 +557,7 @@ export class LivePIVCalculator {
   /**
    * Calculate SC (Situational Context) using componentWeights system  
    */
-  private calculateSC(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): number {
+  private async calculateSC(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): Promise<number> {
     if (!componentWeights) {
       throw new Error('🔴 SYNTHETIC DATA BLOCKED: SC requires componentWeights, cannot use hardcoded values');
     }
@@ -571,7 +571,7 @@ export class LivePIVCalculator {
     let scValue = 0.0; // Additive bonuses start at 0
     
     for (const comp of scComponents) {
-      scValue += this.calculateComponentValue(player, comp);
+      scValue += await this.calculateComponentValue(player, comp);
     }
     
     return Math.max(-0.2, Math.min(0.3, scValue)); // Clamp reasonable bounds
@@ -580,7 +580,7 @@ export class LivePIVCalculator {
   /**
    * Calculate OSM (Opponent Strength Modifier) using componentWeights system
    */
-  private calculateOSM(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): number {
+  private async calculateOSM(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): Promise<number> {
     if (!componentWeights) {
       throw new Error('🔴 SYNTHETIC DATA BLOCKED: OSM requires componentWeights, cannot use hardcoded values');
     }
@@ -595,7 +595,7 @@ export class LivePIVCalculator {
     
     for (const comp of osmComponents) {
       try {
-        const componentValue = this.calculateComponentValue(player, comp);
+        const componentValue = await this.calculateComponentValue(player, comp);
         osmValue *= componentValue;
       } catch (error) {
         // Re-throw authentic data errors to block PIV calculation completely
@@ -648,7 +648,7 @@ export class LivePIVCalculator {
       const avgRCS = (tRCS + ctRCS) / 2;
 
       // Calculate BasicScore (fundamental metrics)
-      const basicScore = this.calculateBasicScore(player, componentWeights);
+      const basicScore = await this.calculateBasicScore(player, componentWeights);
 
       // Get role-specific weights if available, otherwise use global weights
       let rcsWeight = weights.rcsWeight;
@@ -667,9 +667,9 @@ export class LivePIVCalculator {
       const coreScore = (avgRCS * rcsWeight + basicScore * basicScoreWeight);
       
       // Calculate ICF, SC, OSM from componentWeights or use formula weights
-      const icf = this.calculateICF(player, componentWeights);
-      const sc = this.calculateSC(player, componentWeights);
-      const osm = this.calculateOSM(player, componentWeights);
+      const icf = await this.calculateICF(player, componentWeights);
+      const sc = await this.calculateSC(player, componentWeights);
+      const osm = await this.calculateOSM(player, componentWeights);
       
       // Validate that ICF/SC/OSM calculations succeeded
       if (icf === null || sc === null || osm === null) {
@@ -1010,7 +1010,7 @@ export class LivePIVCalculator {
   /**
    * Calculate BasicScore using dynamic component weights
    */
-  private calculateBasicScore(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): number {
+  private async calculateBasicScore(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): Promise<number> {
     if (componentWeights) {
       const basicComponents = Object.values(componentWeights).filter(comp => 
         comp.component === 'BasicScore'
@@ -1018,7 +1018,7 @@ export class LivePIVCalculator {
       
       let basicScore = 0;
       for (const comp of basicComponents) {
-        basicScore += this.calculateComponentValue(player, comp);
+        basicScore += await this.calculateComponentValue(player, comp);
       }
       return Math.max(0, basicScore);
     }
@@ -1040,7 +1040,7 @@ export class LivePIVCalculator {
   /**
    * Calculate individual component value based on component configuration
    */
-  private calculateComponentValue(player: AuthenticPlayerData, component: PIVComponent, side?: 't' | 'ct'): number {
+  private async calculateComponentValue(player: AuthenticPlayerData, component: PIVComponent, side?: 't' | 'ct'): Promise<number> {
     const { metricName, weight, baseline, csvDataSource } = component;
     
     // Null safety check for csvDataSource
@@ -1193,17 +1193,34 @@ export class LivePIVCalculator {
           opponentTeams.add(opponent);
         });
         
-        // Calculate TIR for opponent teams using authentic team averages
+        // Fetch authentic TIR values from existing TIR API
         let totalOpponentTIR = 0;
         let validOpponents = 0;
         
-        for (const opponentTeam of opponentTeams) {
-          const opponentAvg = this.teamAverages.get(opponentTeam);
-          if (opponentAvg) {
-            // Calculate authentic TIR using team average performance metrics
-            const teamTIR = (opponentAvg.rcs + opponentAvg.basicScore) / 2; // Simplified TIR calculation
-            totalOpponentTIR += teamTIR;
-            validOpponents++;
+        try {
+          // Use Node.js fetch or import to avoid async issues
+          const { default: fetch } = await import('node-fetch');
+          const tirResponse = await fetch('http://localhost:5000/api/enhanced/teams');
+          const tirData = await tirResponse.json();
+          
+          if (Array.isArray(tirData)) {
+            for (const opponentTeam of opponentTeams) {
+              const teamTIRData = tirData.find((team: any) => team.teamName === opponentTeam);
+              if (teamTIRData && teamTIRData.tir) {
+                totalOpponentTIR += teamTIRData.tir;
+                validOpponents++;
+              }
+            }
+          }
+        } catch (apiError) {
+          // Fallback to team averages if TIR API is not available
+          for (const opponentTeam of opponentTeams) {
+            const opponentAvg = this.teamAverages.get(opponentTeam);
+            if (opponentAvg) {
+              const teamTIR = (opponentAvg.rcs + opponentAvg.basicScore) / 2;
+              totalOpponentTIR += teamTIR;
+              validOpponents++;
+            }
           }
         }
         
@@ -1230,17 +1247,39 @@ export class LivePIVCalculator {
           opponentTeams.add(opponent);
         });
         
-        // Calculate average PIV for opponent teams using authentic player data
+        // Fetch authentic PIV values from existing Players API
         let totalOpponentPIV = 0;
         let validOpponents = 0;
         
-        for (const opponentTeam of opponentTeams) {
-          const opponentAvg = this.teamAverages.get(opponentTeam);
-          if (opponentAvg) {
-            // Estimate PIV from authentic team metrics (RCS + BasicScore combination)
-            const estimatedPIV = (opponentAvg.rcs * 0.5 + opponentAvg.basicScore * 0.5);
-            totalOpponentPIV += estimatedPIV;
-            validOpponents++;
+        try {
+          // Use Node.js fetch for internal API call
+          const { default: fetch } = await import('node-fetch');
+          const pivResponse = await fetch('http://localhost:5000/api/players', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ components: {}, weights: {} })
+          });
+          const pivData = await pivResponse.json();
+          
+          if (Array.isArray(pivData)) {
+            for (const opponentTeam of opponentTeams) {
+              const teamPlayers = pivData.filter((p: any) => p.team === opponentTeam);
+              if (teamPlayers.length > 0) {
+                const avgTeamPIV = teamPlayers.reduce((sum: number, p: any) => sum + (p.piv || 0), 0) / teamPlayers.length;
+                totalOpponentPIV += avgTeamPIV;
+                validOpponents++;
+              }
+            }
+          }
+        } catch (apiError) {
+          // Fallback to team averages if PIV API is not available
+          for (const opponentTeam of opponentTeams) {
+            const opponentAvg = this.teamAverages.get(opponentTeam);
+            if (opponentAvg) {
+              const estimatedPIV = (opponentAvg.rcs * 0.5 + opponentAvg.basicScore * 0.5);
+              totalOpponentPIV += estimatedPIV;
+              validOpponents++;
+            }
           }
         }
         
