@@ -7,9 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Settings, RotateCcw, Save, TrendingUp, Target, Shield, User, Lightbulb, Crown } from "lucide-react";
+import { Settings, RotateCcw, Save, TrendingUp, Target, Shield, User, Lightbulb, Crown, ChevronDown, ChevronRight } from "lucide-react";
 
 interface PivWeighting {
   id: string;
@@ -51,10 +52,138 @@ const roleColors = {
   IGL: "bg-yellow-500",
 };
 
+// Compact weighting control component
+function CompactWeightingControl({ weighting }: { weighting: PivWeighting }) {
+  const [editingWeightings, setEditingWeightings] = useState<Record<string, PivWeighting>>({});
+  
+  const updateWeightingMutation = useMutation({
+    mutationFn: async ({ id, updates }: { id: string; updates: Partial<PivWeighting> }) => {
+      return apiRequest(`/api/piv-weightings/${id}`, {
+        method: "PATCH",
+        body: updates,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/piv-weightings"] });
+      setEditingWeightings(prev => {
+        const newState = { ...prev };
+        delete newState[weighting.id];
+        return newState;
+      });
+    },
+  });
+
+  const handleWeightingChange = (id: string, field: keyof PivWeighting, value: string) => {
+    const numValue = parseFloat(value) || 0;
+    setEditingWeightings(prev => ({
+      ...prev,
+      [id]: {
+        ...weighting,
+        ...prev[id],
+        [field]: numValue,
+      },
+    }));
+  };
+
+  const saveWeighting = (id: string) => {
+    const editedWeighting = editingWeightings[id];
+    if (editedWeighting) {
+      updateWeightingMutation.mutate({
+        id,
+        updates: {
+          weight: editedWeighting.weight,
+          baseline: editedWeighting.baseline,
+          cap: editedWeighting.cap,
+        },
+      });
+    }
+  };
+
+  const isEditing = editingWeightings[weighting.id];
+  const currentWeighting = isEditing || weighting;
+
+  return (
+    <div className="space-y-2 p-2 border rounded text-xs">
+      <div className="flex items-center justify-between">
+        <span className="font-medium text-xs">{weighting.metricName}</span>
+        <Badge variant={isEditing ? "destructive" : "secondary"} className="text-xs h-4">
+          {isEditing ? "Modified" : "Saved"}
+        </Badge>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <div>
+          <Label className="text-xs">Weight</Label>
+          <Input
+            type="number"
+            step="0.01"
+            min="0"
+            max="1"
+            value={currentWeighting.weight}
+            onChange={(e) => handleWeightingChange(weighting.id, 'weight', e.target.value)}
+            className="h-6 text-xs"
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Baseline</Label>
+          <Input
+            type="number"
+            step="0.01"
+            min="0"
+            value={currentWeighting.baseline || 0}
+            onChange={(e) => handleWeightingChange(weighting.id, 'baseline', e.target.value)}
+            className="h-6 text-xs"
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Cap</Label>
+          <Input
+            type="number"
+            step="0.01"
+            min="0"
+            max="2"
+            value={currentWeighting.cap || 0}
+            onChange={(e) => handleWeightingChange(weighting.id, 'cap', e.target.value)}
+            className="h-6 text-xs"
+          />
+        </div>
+      </div>
+      {isEditing && (
+        <div className="flex gap-1 pt-1">
+          <Button 
+            size="sm" 
+            onClick={() => saveWeighting(weighting.id)}
+            disabled={updateWeightingMutation.isPending}
+            className="h-6 text-xs px-2"
+          >
+            <Save className="h-3 w-3 mr-1" />
+            Save
+          </Button>
+          <Button 
+            size="sm" 
+            variant="outline"
+            onClick={() => {
+              setEditingWeightings(prev => {
+                const newState = { ...prev };
+                delete newState[weighting.id];
+                return newState;
+              });
+            }}
+            className="h-6 text-xs px-2"
+          >
+            Cancel
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PIVWeightingsPage() {
   const { toast } = useToast();
   const [editingWeightings, setEditingWeightings] = useState<Record<string, PivWeighting>>({});
   const [editingFormula, setEditingFormula] = useState<PivFormulaConfig | null>(null);
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
+  const [expandedFormulas, setExpandedFormulas] = useState<Record<string, boolean>>({});
 
   const { data: weightings, isLoading } = useQuery<PivWeighting[]>({
     queryKey: ["/api/piv-weightings"],
@@ -199,109 +328,84 @@ export default function PIVWeightingsPage() {
         </TabsList>
 
         {roles.map((role) => (
-          <TabsContent key={role} value={role} className="space-y-4">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-full ${roleColors[role as keyof typeof roleColors]} text-white`}>
-                    {(() => {
-                      const Icon = roleIcons[role as keyof typeof roleIcons];
-                      return <Icon className="h-5 w-5" />;
-                    })()}
-                  </div>
-                  <div>
-                    <CardTitle>{role} Role Weightings</CardTitle>
-                    <p className="text-sm text-muted-foreground">
-                      Adjust the calculation weights for {role} players
-                    </p>
+          <TabsContent key={role} value={role} className="space-y-3">
+            <Card className="border-l-4" style={{borderLeftColor: roleColors[role as keyof typeof roleColors].replace('bg-', '#')}}>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-1.5 rounded ${roleColors[role as keyof typeof roleColors]} text-white`}>
+                      {(() => {
+                        const Icon = roleIcons[role as keyof typeof roleIcons];
+                        return <Icon className="h-4 w-4" />;
+                      })()}
+                    </div>
+                    <CardTitle className="text-lg">{role} Role Configuration</CardTitle>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-6">
-                {groupedWeightings[role]?.map((weighting) => {
-                  const isEditing = editingWeightings[weighting.id];
-                  const currentWeighting = isEditing || weighting;
+              <CardContent className="space-y-3">
+                {/* RCS Formula Sections */}
+                <div className="grid grid-cols-2 gap-4">
+                  {/* T-Side RCS */}
+                  <Collapsible 
+                    open={expandedFormulas[`${role}-t-rcs`]} 
+                    onOpenChange={(open) => setExpandedFormulas(prev => ({...prev, [`${role}-t-rcs`]: open}))}
+                  >
+                    <CollapsibleTrigger asChild>
+                      <Button variant="outline" size="sm" className="w-full justify-between">
+                        T-Side RCS Formula
+                        {expandedFormulas[`${role}-t-rcs`] ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-2 mt-2 p-3 border rounded-md bg-slate-50">
+                      {groupedWeightings[role]?.filter(w => w.component === 'RCS' && w.metricName.includes('T-Side')).map((weighting) => (
+                        <CompactWeightingControl key={weighting.id} weighting={weighting} />
+                      ))}
+                    </CollapsibleContent>
+                  </Collapsible>
 
+                  {/* CT-Side RCS */}
+                  <Collapsible 
+                    open={expandedFormulas[`${role}-ct-rcs`]} 
+                    onOpenChange={(open) => setExpandedFormulas(prev => ({...prev, [`${role}-ct-rcs`]: open}))}
+                  >
+                    <CollapsibleTrigger asChild>
+                      <Button variant="outline" size="sm" className="w-full justify-between">
+                        CT-Side RCS Formula
+                        {expandedFormulas[`${role}-ct-rcs`] ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-2 mt-2 p-3 border rounded-md bg-slate-50">
+                      {groupedWeightings[role]?.filter(w => w.component === 'RCS' && w.metricName.includes('CT-Side')).map((weighting) => (
+                        <CompactWeightingControl key={weighting.id} weighting={weighting} />
+                      ))}
+                    </CollapsibleContent>
+                  </Collapsible>
+                </div>
+
+                {/* Other Formula Sections */}
+                {['BasicScore', 'ICF', 'SC', 'OSM'].map((component) => {
+                  const componentWeightings = groupedWeightings[role]?.filter(w => w.component === component);
+                  if (!componentWeightings?.length) return null;
+                  
                   return (
-                    <div key={weighting.id} className="space-y-4 p-4 border rounded-lg">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h4 className="font-semibold">{weighting.metricName}</h4>
-                          <p className="text-sm text-muted-foreground">
-                            {weighting.description}
-                          </p>
-                        </div>
-                        <Badge variant={isEditing ? "destructive" : "secondary"}>
-                          {isEditing ? "Modified" : "Saved"}
-                        </Badge>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor={`weight-${weighting.id}`}>Weight</Label>
-                          <Input
-                            id={`weight-${weighting.id}`}
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            max="1"
-                            value={currentWeighting.weight}
-                            onChange={(e) => handleWeightingChange(weighting.id, 'weight', e.target.value)}
-                          />
-                        </div>
-                        
-                        <div className="space-y-2">
-                          <Label htmlFor={`baseline-${weighting.id}`}>Baseline</Label>
-                          <Input
-                            id={`baseline-${weighting.id}`}
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={currentWeighting.baseline || 0}
-                            onChange={(e) => handleWeightingChange(weighting.id, 'baseline', e.target.value)}
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor={`cap-${weighting.id}`}>Cap</Label>
-                          <Input
-                            id={`cap-${weighting.id}`}
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            max="2"
-                            value={currentWeighting.cap || 0}
-                            onChange={(e) => handleWeightingChange(weighting.id, 'cap', e.target.value)}
-                          />
-                        </div>
-                      </div>
-
-                      {isEditing && (
-                        <div className="flex gap-2 pt-2">
-                          <Button 
-                            size="sm" 
-                            onClick={() => saveWeighting(weighting.id)}
-                            disabled={updateWeightingMutation.isPending}
-                          >
-                            <Save className="h-4 w-4 mr-2" />
-                            Save Changes
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            onClick={() => {
-                              setEditingWeightings(prev => {
-                                const newState = { ...prev };
-                                delete newState[weighting.id];
-                                return newState;
-                              });
-                            }}
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      )}
-                    </div>
+                    <Collapsible 
+                      key={component}
+                      open={expandedFormulas[`${role}-${component}`]} 
+                      onOpenChange={(open) => setExpandedFormulas(prev => ({...prev, [`${role}-${component}`]: open}))}
+                    >
+                      <CollapsibleTrigger asChild>
+                        <Button variant="outline" size="sm" className="w-full justify-between">
+                          {component} Formula
+                          {expandedFormulas[`${role}-${component}`] ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="space-y-2 mt-2 p-3 border rounded-md bg-slate-50">
+                        {componentWeightings.map((weighting) => (
+                          <CompactWeightingControl key={weighting.id} weighting={weighting} />
+                        ))}
+                      </CollapsibleContent>
+                    </Collapsible>
                   );
                 })}
               </CardContent>
@@ -310,35 +414,84 @@ export default function PIVWeightingsPage() {
         ))}
       </Tabs>
 
-      {/* Info Panel */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Settings className="h-5 w-5" />
-            Configuration Guide
+      {/* Compact Formula Weighting Control */}
+      <Card className="bg-slate-50">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Settings className="h-4 w-4" />
+            Role-Specific RCS vs BasicScore Weighting
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <h4 className="font-semibold">Weight</h4>
-              <p className="text-sm text-muted-foreground">
-                How much this metric contributes to the overall PIV score (0.0 to 1.0)
-              </p>
+        <CardContent className="space-y-2">
+          {formulaConfig && (
+            <div className="grid grid-cols-5 gap-2 text-sm">
+              <div className="space-y-1">
+                <Label className="text-xs">RCS Weight</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="1"
+                  value={editingFormula?.rcsWeight ?? formulaConfig.rcsWeight}
+                  onChange={(e) => handleFormulaChange('rcsWeight', e.target.value)}
+                  className="h-8"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">BasicScore</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="1"
+                  value={editingFormula?.basicScoreWeight ?? formulaConfig.basicScoreWeight}
+                  onChange={(e) => handleFormulaChange('basicScoreWeight', e.target.value)}
+                  className="h-8"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">ICF</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={editingFormula?.icfMultiplier ?? formulaConfig.icfMultiplier}
+                  onChange={(e) => handleFormulaChange('icfMultiplier', e.target.value)}
+                  className="h-8"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">SC</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={editingFormula?.scAdditive ?? formulaConfig.scAdditive}
+                  onChange={(e) => handleFormulaChange('scAdditive', e.target.value)}
+                  className="h-8"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">OSM</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={editingFormula?.osmMultiplier ?? formulaConfig.osmMultiplier}
+                  onChange={(e) => handleFormulaChange('osmMultiplier', e.target.value)}
+                  className="h-8"
+                />
+              </div>
             </div>
-            <div>
-              <h4 className="font-semibold">Baseline</h4>
-              <p className="text-sm text-muted-foreground">
-                The expected performance level for normalization
-              </p>
+          )}
+          {editingFormula && (
+            <div className="flex gap-2 pt-1">
+              <Button size="sm" onClick={saveFormula} disabled={updateFormulaMutation.isPending}>
+                <Save className="h-3 w-3 mr-1" />
+                Apply Changes
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setEditingFormula(null)}>
+                Cancel
+              </Button>
             </div>
-            <div>
-              <h4 className="font-semibold">Cap</h4>
-              <p className="text-sm text-muted-foreground">
-                Maximum contribution this metric can make to the final score
-              </p>
-            </div>
-          </div>
+          )}
         </CardContent>
       </Card>
     </div>
