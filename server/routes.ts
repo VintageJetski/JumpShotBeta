@@ -265,7 +265,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
               tSide: livePIV.tSide,
               ctSide: livePIV.ctSide,
               tSidePIV: livePIV.tSidePIV,
-              ctSidePIV: livePIV.ctSidePIV
+              ctSidePIV: livePIV.ctSidePIV,
+              isIGL: livePIV.isIGL, // FIXED: Debug IGL detection
+              tIGLPIV: livePIV.tIGLPIV, // FIXED: Debug IGL PIV values
+              ctIGLPIV: livePIV.ctIGLPIV
             });
             
             // Generate role-specific primary metric
@@ -322,22 +325,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
               secondaryRole: roleInfo.ctRole as PlayerRole,
               tRole: roleInfo.tRole as PlayerRole,
               ctRole: roleInfo.ctRole as PlayerRole,
-              isIGL: (roleInfo as any).igl || false,
+              isIGL: livePIV.isIGL, // FIXED: Use IGL flag from PIV calculation
               isMainAwper: (roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP'),
               
               // LIVE PIV CALCULATIONS - Uses current weightings
-              piv: livePIV?.finalPIV || 0.5,
-              authenticPIV: (livePIV?.finalPIV || 0.5) * 100, // Scale to 0-100
+              piv: livePIV.finalPIV,
+              authenticPIV: livePIV.finalPIV * 100, // Scale to 0-100
               
               // Side-specific calculations - Fixed to use proper values from PIV calculator
-              tSide: livePIV?.tSide || 0.5,
-              ctSide: livePIV?.ctSide || 0.5,
-              tSidePIV: (livePIV?.tSidePIV || 0.5) * 100,
-              ctSidePIV: (livePIV?.ctSidePIV || 0.5) * 100,
+              tSide: livePIV.tSide,
+              ctSide: livePIV.ctSide,
+              tSidePIV: livePIV.tSidePIV * 100,
+              ctSidePIV: livePIV.ctSidePIV * 100,
+              tIGLPIV: livePIV.tIGLPIV, // FIXED: Include IGL PIV metadata
+              ctIGLPIV: livePIV.ctIGLPIV, // FIXED: Include IGL PIV metadata
               
               // Legacy fields for compatibility
-              ctPIV: livePIV?.ctSidePIV || livePIV?.finalPIV || 0.5,
-              tPIV: livePIV?.tSidePIV || livePIV?.finalPIV || 0.5,
+              ctPIV: livePIV.ctSidePIV,
+              tPIV: livePIV.tSidePIV,
               
               // Include raw stats for additional display
               kills: rawPlayer.kills,

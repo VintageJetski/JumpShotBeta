@@ -78,10 +78,10 @@ const calculateAuthenticFitScore = (
   let baseFIT: number;
   
   // IGLs now have integrated PIV values (tactical + leadership already combined)
-  // No special IGL handling needed - their tPIV/ctPIV already includes leadership impact
+  // Use IGL detection and integrated PIV calculation
   if (positionRole === 'IGL' && pivPlayer.isIGL) {
     roleMultiplier = 60; // IGL role multiplier
-    if (pivPlayer.tRole === 'IGL' || pivPlayer.ctRole === 'IGL') roleBonus += 10; // Leadership premium
+    roleBonus += 15; // FIXED: IGL leadership bonus (no role matching needed)
     baseFIT = Math.round(playerOverallPIV * roleMultiplier);
   } else {
     // Regular role calculations
@@ -92,7 +92,7 @@ const calculateAuthenticFitScore = (
         break;
       case 'IGL':
         roleMultiplier = 60;
-        if (pivPlayer.tRole === 'IGL' || pivPlayer.ctRole === 'IGL') roleBonus += 10; // Leadership premium (fallback for non-authentic IGLs)
+        roleBonus += 15; // FIXED: IGL leadership bonus (no role matching needed for integrated PIV)
         break;
       case 'Spacetaker':
         roleMultiplier = 40;

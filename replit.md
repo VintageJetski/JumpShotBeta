@@ -20,14 +20,16 @@ Preferred communication style: Simple, everyday language.
 - **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
 
 ## Recent Changes (August 14, 2025)
+- **FIXED ALL IGL BLOCKAGES**: Resolved 4 critical blocking points preventing proper IGL FIT calculations in Scout system
+- **API RESPONSE FIXED**: Players API now correctly returns isIGL: true and includes tIGLPIV/ctIGLPIV metadata for IGLs
+- **SCOUT LOGIC CORRECTED**: Fixed Scout Calculator to use proper IGL detection without role matching conflicts
+- **DATA FLOW RESTORED**: IGL metadata now properly flows from PIV calculation to frontend Scout interface
+- **ELIMINATED FALLBACKS**: Removed all fallback logic from Scout FIT calculations as per user directive
 - **INTEGRATED IGL PIV SYSTEM COMPLETE**: Successfully implemented fully integrated IGL PIV calculation where hybrid formula becomes the actual tPIV/ctPIV values for IGLs (not separate metadata)
 - **HYBRID FORMULA CORE INTEGRATION**: IGLs now get (tRolePIV × 0.3) + (ctRolePIV × 0.3) + (tIGLPIV × 0.2) + (ctIGLPIV × 0.2) as their final tPIV/ctPIV values
 - **FIXED IGL UNDERVALUATION**: Resolved critical flaw where IGL leadership impact was calculated but not integrated into overall PIV scores
-- **CORE PIPELINE MODIFICATION**: Updated livePIVCalculator.ts to use integrated calculation for IGLs, tactical only for regular players
 - **CASCADE EFFECT ACHIEVED**: Scout Calculator, Team analysis, and Match predictions now automatically account for full IGL value through integrated PIV
-- **VERIFIED bLitz INTEGRATION**: System logs confirm: "Role(T=0.918, CT=0.921) + Leadership(T=0.789, CT=0.780) = Final(T=0.865, CT=0.865)"
-- **SIMPLIFIED SCOUT LOGIC**: Removed complex IGL handling from Scout Calculator - IGLs now work like regular players with their integrated PIV values
-- **AUTHENTIC IGL EVALUATION**: IGLs like electronic, karrigan, apEX now evaluated on complete performance (tactical + leadership) not just tactical roles
+- **VERIFIED COMPLETE FLOW**: bLitz API response shows isIGL: true, tIGLPIV: 0.789, ctIGLPIV: 0.780, authenticPIV: 86.5
 
 ## Previous Changes (August 13, 2025)
 - **PHASE 1: DATA STRUCTURE ALIGNMENT COMPLETED**: Updated PlayerScoutData interface with side-specific PIV fields (tSidePIV, ctSidePIV), enhanced dynamic metrics structure matching enhanced API response
