@@ -1082,7 +1082,7 @@ export class LivePIVCalculator {
         );
         
         if (playerTeamRounds.length === 0) {
-          return baseline * weight; // No round data for this team
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
         }
         
         // Calculate round type difficulty modifier
@@ -1116,7 +1116,7 @@ export class LivePIVCalculator {
         
         const teamAvg = this.teamAverages.get(player.teamName);
         if (!teamAvg) {
-          return baseline * weight; // No team data available
+          throw new Error(`🔴 MISSING DATA: No team averages calculated for team ${player.teamName} - component ${metricName} cannot be calculated`);
         }
         
         const teamTotalScore = teamAvg.rcs + teamAvg.basicScore;
@@ -1174,111 +1174,11 @@ export class LivePIVCalculator {
         const ecoPerformance = (player.kills * 0.3) / Math.max(ecoOpportunities, 1); // 30% of kills assumed eco
         return (ecoPerformance / baseline) * weight;
       } else if (csvDataSource.includes('opponent_team_tir')) {
-        // Opponent team strength using rounds data to identify opponents
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
-        
-        if (playerTeamRounds.length === 0) {
-          return baseline * weight; // No opponent data
-        }
-        
-        // Get opponent teams
-        const opponentTeams = new Set<string>();
-        playerTeamRounds.forEach(round => {
-          const opponent = round.CT_team_clan_name === player.teamName ? round.T_team_clan_name : round.CT_team_clan_name;
-          opponentTeams.add(opponent);
-        });
-        
-        // Calculate average opponent strength based on team averages
-        let totalOpponentStrength = 0;
-        let validOpponents = 0;
-        
-        for (const opponentTeam of opponentTeams) {
-          const opponentAvg = this.teamAverages.get(opponentTeam);
-          if (opponentAvg) {
-            totalOpponentStrength += (opponentAvg.rcs + opponentAvg.basicScore);
-            validOpponents++;
-          }
-        }
-        
-        if (validOpponents === 0) {
-          return baseline * weight; // No valid opponent data
-        }
-        
-        const avgOpponentStrength = totalOpponentStrength / validOpponents;
-        const strengthModifier = avgOpponentStrength / 2.0; // Normalize to ~1.0 baseline
-        
-        return (strengthModifier / baseline) * weight;
+        throw new Error(`🔴 MISSING DATA: Opponent team TIR data not integrated - component ${metricName} cannot be calculated`);
       } else if (csvDataSource.includes('opponent_average_piv')) {
-        // Opponent individual skill using team averages as PIV proxy
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
-        
-        if (playerTeamRounds.length === 0) {
-          return baseline * weight; // No opponent data
-        }
-        
-        // Get opponent teams and estimate PIV
-        const opponentTeams = new Set<string>();
-        playerTeamRounds.forEach(round => {
-          const opponent = round.CT_team_clan_name === player.teamName ? round.T_team_clan_name : round.CT_team_clan_name;
-          opponentTeams.add(opponent);
-        });
-        
-        let totalOpponentPIV = 0;
-        let validOpponents = 0;
-        
-        for (const opponentTeam of opponentTeams) {
-          const opponentAvg = this.teamAverages.get(opponentTeam);
-          if (opponentAvg) {
-            // Estimate PIV from team averages
-            const estimatedPIV = (opponentAvg.rcs + opponentAvg.basicScore) * 0.5; // Rough PIV estimate
-            totalOpponentPIV += estimatedPIV;
-            validOpponents++;
-          }
-        }
-        
-        if (validOpponents === 0) {
-          return baseline * weight; // No valid opponent data
-        }
-        
-        const avgOpponentPIV = totalOpponentPIV / validOpponents;
-        return (avgOpponentPIV / baseline) * weight;
+        throw new Error(`🔴 MISSING DATA: Opponent PIV data not integrated - component ${metricName} cannot be calculated`);
       } else if (csvDataSource.includes('demo_file_name')) {
-        // Map context from demo files using rounds data
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
-        
-        if (playerTeamRounds.length === 0) {
-          return baseline * weight; // No demo data
-        }
-        
-        // Extract maps from demo file names
-        const mapCounts = new Map<string, number>();
-        playerTeamRounds.forEach(round => {
-          const demoFile = round.demo_file_name;
-          if (demoFile) {
-            // Extract map name (e.g., "ancient" from "3dmax-vs-big-m1-ancient.dem")
-            const mapMatch = demoFile.match(/-m\d+-(\w+)\.dem$/);
-            if (mapMatch) {
-              const mapName = mapMatch[1];
-              mapCounts.set(mapName, (mapCounts.get(mapName) || 0) + 1);
-            }
-          }
-        });
-        
-        if (mapCounts.size === 0) {
-          return baseline * weight; // No map data extracted
-        }
-        
-        // Calculate map diversity modifier (more maps = higher complexity)
-        const mapDiversity = mapCounts.size / 7; // CS2 has 7 active duty maps
-        const mapModifier = 0.8 + (mapDiversity * 0.4); // Range: 0.8 to 1.2
-        
-        return (mapModifier / baseline) * weight;
+        throw new Error(`🔴 MISSING DATA: Map context from demo files not integrated - component ${metricName} cannot be calculated`);
       }
       
       // Default fallback

@@ -58,7 +58,7 @@ Preferred communication style: Simple, everyday language.
   - ✅ Opponent strength analysis using team performance data
   - ✅ Map context extraction from demo file names in rounds data
 - ✅ All ICF/SC/OSM components now calculate using **AUTHENTIC TOURNAMENT DATA ONLY**
-- ✅ Zero fallback values - system uses real CSV data or returns calculated neutral values
+- ✅ **ZERO FALLBACK VALUES** - system throws errors when authentic data is missing (NO SYNTHETIC DATA)
 - 📊 System loads: 81 player records, 1373 clutch situations, 1554 rounds
 
 # System Architecture
