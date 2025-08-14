@@ -64,86 +64,56 @@ export function RoleSpecificWeightingSystem() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          👥 Role-Specific RCS vs BasicScore Weighting
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg">
+          Role-Specific RCS vs BasicScore Weighting
         </CardTitle>
-        <CardDescription>
-          Configure how RCS (Role Contextual Score) and BasicScore are weighted per role.
-          Higher RCS weight emphasizes role-specific performance, higher BasicScore weight emphasizes fundamentals.
-        </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-2">
         {(Object.keys(ROLE_DESCRIPTIONS) as Role[]).map((role) => {
           const roleWeights = formulaWeights.roleSpecificWeights![role];
           const rcsPercentage = Math.round(roleWeights.rcsWeight * 100);
           const basicPercentage = Math.round(roleWeights.basicScoreWeight * 100);
 
           return (
-            <div key={role} className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">{ROLE_ICONS[role]}</span>
-                  <div>
-                    <h4 className="font-semibold text-lg">{role}</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {ROLE_DESCRIPTIONS[role]}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Badge variant="secondary">
-                    RCS: {rcsPercentage}%
-                  </Badge>
-                  <Badge variant="outline">
-                    Basic: {basicPercentage}%
-                  </Badge>
+            <div key={role} className="border border-slate-600 rounded p-2 mb-2">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <h4 className="font-medium text-sm">{role}</h4>
+                  <Badge variant="outline" className="text-xs">RCS: {rcsPercentage}%</Badge>
+                  <Badge variant="secondary" className="text-xs">Basic: {basicPercentage}%</Badge>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <label className="text-sm font-medium text-purple-700">
-                      RCS Weight
-                    </label>
-                    <span className="text-sm text-muted-foreground">
-                      {rcsPercentage}%
-                    </span>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-medium text-purple-700">RCS Weight</label>
+                  <div className="flex items-center space-x-2">
+                    <Slider
+                      value={[rcsPercentage]}
+                      onValueChange={([value]) => handleRoleWeightChange(role, 'rcsWeight', value)}
+                      max={100}
+                      min={0}
+                      step={5}
+                      className="flex-1"
+                    />
+                    <span className="w-10 text-xs">{rcsPercentage}%</span>
                   </div>
-                  <Slider
-                    value={[rcsPercentage]}
-                    onValueChange={([value]) => handleRoleWeightChange(role, 'rcsWeight', value)}
-                    max={100}
-                    min={0}
-                    step={5}
-                    className="flex-1"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Role-specific performance metrics
-                  </p>
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <label className="text-sm font-medium text-blue-700">
-                      BasicScore Weight
-                    </label>
-                    <span className="text-sm text-muted-foreground">
-                      {basicPercentage}%
-                    </span>
+                <div>
+                  <label className="text-xs font-medium text-blue-700">BasicScore Weight</label>
+                  <div className="flex items-center space-x-2">
+                    <Slider
+                      value={[basicPercentage]}
+                      onValueChange={([value]) => handleRoleWeightChange(role, 'basicScoreWeight', value)}
+                      max={100}
+                      min={0}
+                      step={5}
+                      className="flex-1"
+                    />
+                    <span className="w-10 text-xs">{basicPercentage}%</span>
                   </div>
-                  <Slider
-                    value={[basicPercentage]}
-                    onValueChange={([value]) => handleRoleWeightChange(role, 'basicScoreWeight', value)}
-                    max={100}
-                    min={0}
-                    step={5}
-                    className="flex-1"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Fundamental metrics (K/D, ADR, KAST)
-                  </p>
                 </div>
               </div>
 
@@ -152,12 +122,8 @@ export function RoleSpecificWeightingSystem() {
           );
         })}
 
-        <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-          <h5 className="font-medium text-blue-900 mb-2">💡 Weight Balance System</h5>
-          <p className="text-sm text-blue-800">
-            RCS and BasicScore weights automatically balance to sum to 100% per role. 
-            Adjusting one weight automatically adjusts the other to maintain the total.
-          </p>
+        <div className="mt-3 p-2 bg-slate-800/30 rounded text-xs text-muted-foreground">
+          Auto-balanced: RCS and BasicScore weights sum to 100% per role
         </div>
       </CardContent>
     </Card>
