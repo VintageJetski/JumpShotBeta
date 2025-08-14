@@ -19,7 +19,12 @@ Preferred communication style: Simple, everyday language.
 - **No Synthetic Data**: FIT calculations must use authentic PIV performance data and existing TIR system
 - **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
 
-## Recent Changes (August 13, 2025)
+## Recent Changes (August 14, 2025)
+- **REFINED FIT CALCULATION**: Implemented realistic scoring system with Base PIV×70, max +10 bonuses, team performance modifiers (-30 to +30), and TIR penalty system for poor synergy teams
+- **FIXED PIV DISPLAY**: All tPIV/ctPIV values now properly display as ×100 (e.g., 83, 91, 108) following documented PIV display rule
+- **PERFORMANCE-BASED SCALING**: Team Liquid and other poorly-performing teams now show realistic FIT scores (70s-80s) while elite teams maintain 90s+ range
+
+## Previous Changes (August 13, 2025)
 - **PHASE 1: DATA STRUCTURE ALIGNMENT COMPLETED**: Updated PlayerScoutData interface with side-specific PIV fields (tSidePIV, ctSidePIV), enhanced dynamic metrics structure matching enhanced API response
 - **TEAM COMPATIBILITY ENHANCED**: Fixed TeamWithTIR interface to require consistent ID field generation, added team ID generation from name hash in enhanced teams API  
 - **SCOUT CALCULATOR MODERNIZED**: Enhanced Scout calculator to extract and use side-specific PIV data from enhanced APIs, integrated authentic tournament data flow

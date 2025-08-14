@@ -67,23 +67,23 @@ const calculateAuthenticFitScore = (
     return 0; // No score without authentic PIV data
   }
 
-  // Base FIT calculation using authentic PIV performance (scaled to max 99)
+  // Base FIT calculation using refined formula
   const playerOverallPIV = (pivPlayer.tPIV + pivPlayer.ctPIV) / 2;
-  let baseFIT = Math.round(playerOverallPIV * 85); // Scale to ~85 max base for bonuses
+  let baseFIT = Math.round(playerOverallPIV * 70); // Base: PIV × 70
   
-  // 1. Role Compatibility Bonus (up to +20) - How well player's roles match position
+  // 1. Role Compatibility (up to +5) - How well player's roles match position
   let roleBonus = 0;
   const positionRole = position.role;
   
-  if (pivPlayer.tRole === positionRole) roleBonus += 10;
-  if (pivPlayer.ctRole === positionRole) roleBonus += 10;
-  if (pivPlayer.role === positionRole) roleBonus += 5; // Overall role match
+  if (pivPlayer.tRole === positionRole) roleBonus += 3;
+  if (pivPlayer.ctRole === positionRole) roleBonus += 3;
+  if (pivPlayer.role === positionRole) roleBonus += 2; // Overall role match
+  roleBonus = Math.min(5, roleBonus); // Cap at +5
   
-  // 2. Performance Gap Fill Bonus (up to +15) - Does player fill team weaknesses
+  // 2. Performance Gap Fill (up to +3) - Does player fill team weaknesses
   let gapFillBonus = 0;
   
   if (currentTeamPlayers.length > 0) {
-    // Calculate team's average side performance from authentic PIV data
     const teamTSideAvg = currentTeamPlayers.reduce((sum, p) => {
       const teamPivPlayer = playersWithPIV.find(pp => pp.name === p.name);
       return sum + (teamPivPlayer?.tPIV || 0);
@@ -94,32 +94,49 @@ const calculateAuthenticFitScore = (
       return sum + (teamPivPlayer?.ctPIV || 0);
     }, 0) / currentTeamPlayers.length;
     
-    // Bonus for filling performance gaps
-    if (pivPlayer.tPIV > teamTSideAvg * 1.15) gapFillBonus += 8;
-    if (pivPlayer.ctPIV > teamCTSideAvg * 1.15) gapFillBonus += 7;
+    if (pivPlayer.tPIV > teamTSideAvg * 1.2) gapFillBonus += 2;
+    if (pivPlayer.ctPIV > teamCTSideAvg * 1.2) gapFillBonus += 1;
   }
   
-  // 3. Team Chemistry Bonus (up to +10) - TIR synergy based on existing composition
-  let chemistryBonus = 0;
-  
-  // Use existing TIR data if available from team
-  const teamTIR = currentTeamPlayers[0]?.team ? 
-    (teams.find(t => t.name === currentTeamPlayers[0].team)?.tir || 0.5) : 0.5;
-  
-  if (teamTIR > 0.8) chemistryBonus += 10; // Elite TIR team bonus
-  else if (teamTIR > 0.7) chemistryBonus += 7; // High TIR team bonus
-  else if (teamTIR > 0.6) chemistryBonus += 4; // Good TIR team bonus
-  
-  // 4. Versatility Bonus (up to +5) - Multi-role capability from authentic data
+  // 3. Versatility (up to +2) - Multi-role capability
   let versatilityBonus = 0;
   const sideBalance = Math.abs(pivPlayer.tPIV - pivPlayer.ctPIV);
   const roleVariety = new Set([pivPlayer.tRole, pivPlayer.ctRole, pivPlayer.role]).size;
   
-  if (roleVariety >= 3) versatilityBonus += 3; // Can play multiple roles
-  if (sideBalance < 0.15) versatilityBonus += 2; // Balanced performance
+  if (roleVariety >= 3) versatilityBonus += 1;
+  if (sideBalance < 0.1) versatilityBonus += 1;
   
-  // Calculate final score: Base PIV performance + bonuses (max 99)
-  const finalScore = Math.round(baseFIT + roleBonus + gapFillBonus + chemistryBonus + versatilityBonus);
+  // 4. Team Performance Modifier (-30 to +30 based on authentic team results)
+  let teamPerformanceModifier = 0;
+  const currentTeam = currentTeamPlayers[0]?.team;
+  
+  if (currentTeam) {
+    const teamData = teams.find(t => t.name === currentTeam);
+    if (teamData?.tir) {
+      // Scale TIR (0.0-1.0) to performance modifier (-30 to +30)
+      // Elite teams (0.8+ TIR) get +20 to +30
+      // Poor teams (0.4- TIR) get -30 to -10
+      if (teamData.tir >= 0.8) {
+        teamPerformanceModifier = 20 + ((teamData.tir - 0.8) * 50); // +20 to +30
+      } else if (teamData.tir >= 0.6) {
+        teamPerformanceModifier = ((teamData.tir - 0.6) * 100) - 10; // -10 to +10
+      } else {
+        teamPerformanceModifier = -30 + ((teamData.tir - 0.2) * 50); // -30 to -10
+      }
+    }
+  }
+  
+  // 5. TIR Penalty System - Poor team synergy reduces FIT
+  let tirPenalty = 0;
+  const teamTIR = currentTeamPlayers[0]?.team ? 
+    (teams.find(t => t.name === currentTeamPlayers[0].team)?.tir || 0.5) : 0.5;
+  
+  if (teamTIR < 0.4) tirPenalty = -10; // Poor synergy penalty
+  else if (teamTIR < 0.5) tirPenalty = -5; // Below average penalty
+  
+  // Calculate final score: Base + bonuses + team modifier + penalties
+  const totalBonuses = roleBonus + gapFillBonus + versatilityBonus; // Max +10
+  const finalScore = Math.round(baseFIT + totalBonuses + teamPerformanceModifier + tirPenalty);
   
   return Math.min(99, Math.max(0, finalScore));
 };
