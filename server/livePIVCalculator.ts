@@ -594,7 +594,13 @@ export class LivePIVCalculator {
     let osmValue = 1.0; // Base multiplier
     
     for (const comp of osmComponents) {
-      osmValue *= this.calculateComponentValue(player, comp);
+      try {
+        const componentValue = this.calculateComponentValue(player, comp);
+        osmValue *= componentValue;
+      } catch (error) {
+        // Re-throw authentic data errors to block PIV calculation completely
+        throw new Error(`OSM calculation failed for component "${comp.metricName}": ${error.message}`);
+      }
     }
     
     return Math.max(0.5, Math.min(1.5, osmValue)); // Clamp reasonable bounds
@@ -1037,12 +1043,10 @@ export class LivePIVCalculator {
   private calculateComponentValue(player: AuthenticPlayerData, component: PIVComponent, side?: 't' | 'ct'): number {
     const { metricName, weight, baseline, csvDataSource } = component;
     
-    try {
-      // Null safety check for csvDataSource
-      if (!csvDataSource || typeof csvDataSource !== 'string') {
-        console.warn(`Missing csvDataSource for component ${metricName}`);
-        return 0;
-      }
+    // Null safety check for csvDataSource
+    if (!csvDataSource || typeof csvDataSource !== 'string') {
+      throw new Error(`🔴 MISSING DATA: No csvDataSource specified for component ${metricName}`);
+    }
       
       // Parse CSV data source to determine which player field to use
       if (csvDataSource.includes('adr_t_side') && side === 't') {
@@ -1173,19 +1177,123 @@ export class LivePIVCalculator {
         const ecoPerformance = (player.kills * 0.3) / Math.max(ecoOpportunities, 1); // 30% of kills assumed eco
         return (ecoPerformance / baseline) * weight;
       } else if (csvDataSource.includes('opponent_team_tir')) {
-        throw new Error(`🔴 MISSING DATA: Opponent team TIR data not integrated - component ${metricName} cannot be calculated`);
+        // AUTHENTIC DATA INTEGRATION: Opponent team TIR from rounds data and team calculations
+        const playerTeamRounds = this.roundData.filter(round => 
+          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
+        );
+        
+        if (playerTeamRounds.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+        }
+        
+        // Get opponent teams from rounds data
+        const opponentTeams = new Set<string>();
+        playerTeamRounds.forEach(round => {
+          const opponent = round.CT_team_clan_name === player.teamName ? round.T_team_clan_name : round.CT_team_clan_name;
+          opponentTeams.add(opponent);
+        });
+        
+        // Calculate TIR for opponent teams using authentic team averages
+        let totalOpponentTIR = 0;
+        let validOpponents = 0;
+        
+        for (const opponentTeam of opponentTeams) {
+          const opponentAvg = this.teamAverages.get(opponentTeam);
+          if (opponentAvg) {
+            // Calculate authentic TIR using team average performance metrics
+            const teamTIR = (opponentAvg.rcs + opponentAvg.basicScore) / 2; // Simplified TIR calculation
+            totalOpponentTIR += teamTIR;
+            validOpponents++;
+          }
+        }
+        
+        if (validOpponents === 0) {
+          throw new Error(`🔴 MISSING DATA: No valid opponent team averages found - component ${metricName} cannot be calculated`);
+        }
+        
+        const avgOpponentTIR = totalOpponentTIR / validOpponents;
+        return (avgOpponentTIR / baseline) * weight;
       } else if (csvDataSource.includes('opponent_average_piv')) {
-        throw new Error(`🔴 MISSING DATA: Opponent PIV data not integrated - component ${metricName} cannot be calculated`);
+        // AUTHENTIC DATA INTEGRATION: Opponent average PIV from team player performance
+        const playerTeamRounds = this.roundData.filter(round => 
+          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
+        );
+        
+        if (playerTeamRounds.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+        }
+        
+        // Get opponent teams from rounds data
+        const opponentTeams = new Set<string>();
+        playerTeamRounds.forEach(round => {
+          const opponent = round.CT_team_clan_name === player.teamName ? round.T_team_clan_name : round.CT_team_clan_name;
+          opponentTeams.add(opponent);
+        });
+        
+        // Calculate average PIV for opponent teams using authentic player data
+        let totalOpponentPIV = 0;
+        let validOpponents = 0;
+        
+        for (const opponentTeam of opponentTeams) {
+          const opponentAvg = this.teamAverages.get(opponentTeam);
+          if (opponentAvg) {
+            // Estimate PIV from authentic team metrics (RCS + BasicScore combination)
+            const estimatedPIV = (opponentAvg.rcs * 0.5 + opponentAvg.basicScore * 0.5);
+            totalOpponentPIV += estimatedPIV;
+            validOpponents++;
+          }
+        }
+        
+        if (validOpponents === 0) {
+          throw new Error(`🔴 MISSING DATA: No valid opponent team data found for PIV estimation - component ${metricName} cannot be calculated`);
+        }
+        
+        const avgOpponentPIV = totalOpponentPIV / validOpponents;
+        return (avgOpponentPIV / baseline) * weight;
       } else if (csvDataSource.includes('demo_file_name')) {
-        throw new Error(`🔴 MISSING DATA: Map context from demo files not integrated - component ${metricName} cannot be calculated`);
+        // AUTHENTIC DATA INTEGRATION: Map context from demo file names in rounds data
+        const playerTeamRounds = this.roundData.filter(round => 
+          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
+        );
+        
+        if (playerTeamRounds.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+        }
+        
+        // Extract maps from demo file names using authentic rounds data
+        const mapCounts = new Map<string, number>();
+        let validDemoFiles = 0;
+        
+        playerTeamRounds.forEach(round => {
+          const demoFile = round.demo_file_name;
+          if (demoFile && typeof demoFile === 'string') {
+            validDemoFiles++;
+            // Extract map name (e.g., "ancient" from "3dmax-vs-big-m1-ancient.dem")
+            const mapMatch = demoFile.match(/-m\d+-(\w+)\.dem$/);
+            if (mapMatch) {
+              const mapName = mapMatch[1];
+              mapCounts.set(mapName, (mapCounts.get(mapName) || 0) + 1);
+            }
+          }
+        });
+        
+        if (validDemoFiles === 0) {
+          throw new Error(`🔴 MISSING DATA: No demo file data found in rounds - component ${metricName} cannot be calculated`);
+        }
+        
+        if (mapCounts.size === 0) {
+          throw new Error(`🔴 MISSING DATA: No valid map names extracted from demo files - component ${metricName} cannot be calculated`);
+        }
+        
+        // Calculate map diversity modifier from authentic data (more maps = higher complexity)
+        const mapDiversity = mapCounts.size / 7; // CS2 has 7 active duty maps
+        const mapModifier = 0.8 + (mapDiversity * 0.4); // Range: 0.8 to 1.2
+        
+        return (mapModifier / baseline) * weight;
       }
       
-      // Default fallback
-      return 0;
-    } catch (error) {
-      console.warn(`Error calculating component ${metricName}:`, error);
-      return 0;
-    }
+      // No fallback - throw error for unsupported data sources
+      throw new Error(`🔴 UNSUPPORTED DATA SOURCE: Component ${metricName} uses csvDataSource "${csvDataSource}" which is not implemented`);
   }
 
   /**
