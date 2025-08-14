@@ -306,11 +306,7 @@ export function RoleBasedWeightingSystem() {
                               </h5>
                               {Object.values(state.componentWeights)
                                 .filter(comp => comp.role === role && comp.component === 'RCS')
-                                .filter(comp => {
-                                  const name = comp.metricName;
-                                  return name.includes('T-Side') || 
-                                         (name.includes('AWP') && !name.includes('CT-Side'));
-                                })
+                                .filter(comp => comp.metricName.includes('T-Side'))
                                 .map(component => (
                                   <ComponentEditor 
                                     key={component.id} 
@@ -347,7 +343,8 @@ export function RoleBasedWeightingSystem() {
                                 Terrorist Side Formulas
                               </h5>
                               {Object.values(state.componentWeights)
-                                .filter(comp => comp.role === role && comp.component === 'RCS' && comp.metricName.includes('T-Side'))
+                                .filter(comp => comp.role === role && comp.component === 'RCS')
+                                .filter(comp => comp.metricName.includes('T-Side'))
                                 .map(component => (
                                   <ComponentEditor 
                                     key={component.id} 
@@ -364,7 +361,8 @@ export function RoleBasedWeightingSystem() {
                                 Counter-Terrorist Side Formulas
                               </h5>
                               {Object.values(state.componentWeights)
-                                .filter(comp => comp.role === role && comp.component === 'RCS' && comp.metricName.includes('CT-Side'))
+                                .filter(comp => comp.role === role && comp.component === 'RCS')
+                                .filter(comp => comp.metricName.includes('CT-Side'))
                                 .map(component => (
                                   <ComponentEditor 
                                     key={component.id} 
