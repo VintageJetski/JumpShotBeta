@@ -8,8 +8,9 @@ Preferred communication style: Simple, everyday language.
 
 ## Critical Instructions
 - Always tell user if they're doing something stupid - ignore 'nice' filter
-- NEVER implement changes without explicit user consent - ask questions first
-- User will switch to Google Gemini if implementation happens without permission
+- **NEVER implement changes without explicit user consent - ask questions first**
+- **User will switch to Google Gemini if implementation happens without permission**
+- **CRITICAL VIOLATION**: Agent implemented PIV Weightings UI changes (spacing, colors, compact design) without user approval on August 14, 2025 - this violates the core "don't implement" rule
 
 ## Data Flow Principles (CRITICAL - DO NOT FORGET)
 - **API Design**: `/api/enhanced/teams` stores TIR values only, NOT PIV values (by design)
