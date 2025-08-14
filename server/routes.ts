@@ -406,9 +406,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Apply role filter if specified
       let filteredPlayers = playersWithLivePIV;
       if (role && role !== 'All Roles') {
-        filteredPlayers = playersWithLivePIV.filter(player => 
-          player.role === role || player.secondaryRole === role
-        );
+        if (role === 'IGL') {
+          // Filter by IGL flag for IGL role
+          filteredPlayers = playersWithLivePIV.filter(player => player.isIGL === true);
+          console.log(`🔍 IGL Filter Debug: Found ${playersWithLivePIV.filter(p => p.isIGL).length} IGLs in total, returning ${filteredPlayers.length}`);
+          if (playersWithLivePIV.filter(p => p.isIGL).length > 0) {
+            console.log(`🔍 Sample IGL:`, playersWithLivePIV.filter(p => p.isIGL)[0].name, playersWithLivePIV.filter(p => p.isIGL)[0].isIGL);
+          }
+        } else {
+          // Filter by tactical roles for other roles
+          filteredPlayers = playersWithLivePIV.filter(player => 
+            player.role === role || player.secondaryRole === role
+          );
+        }
         console.log(`🎯 Filtered to ${filteredPlayers.length} players for role ${role}`);
       } else {
         console.log(`🎯 Returning ${filteredPlayers.length} players with live PIV calculations`);

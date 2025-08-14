@@ -20,16 +20,15 @@ Preferred communication style: Simple, everyday language.
 - **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
 
 ## Recent Changes (August 14, 2025)
-- **FIXED ALL IGL BLOCKAGES**: Resolved 4 critical blocking points preventing proper IGL FIT calculations in Scout system
-- **API RESPONSE FIXED**: Players API now correctly returns isIGL: true and includes tIGLPIV/ctIGLPIV metadata for IGLs
-- **SCOUT LOGIC CORRECTED**: Fixed Scout Calculator to use proper IGL detection without role matching conflicts
-- **DATA FLOW RESTORED**: IGL metadata now properly flows from PIV calculation to frontend Scout interface
-- **ELIMINATED FALLBACKS**: Removed all fallback logic from Scout FIT calculations as per user directive
-- **INTEGRATED IGL PIV SYSTEM COMPLETE**: Successfully implemented fully integrated IGL PIV calculation where hybrid formula becomes the actual tPIV/ctPIV values for IGLs (not separate metadata)
-- **HYBRID FORMULA CORE INTEGRATION**: IGLs now get (tRolePIV × 0.3) + (ctRolePIV × 0.3) + (tIGLPIV × 0.2) + (ctIGLPIV × 0.2) as their final tPIV/ctPIV values
-- **FIXED IGL UNDERVALUATION**: Resolved critical flaw where IGL leadership impact was calculated but not integrated into overall PIV scores
-- **CASCADE EFFECT ACHIEVED**: Scout Calculator, Team analysis, and Match predictions now automatically account for full IGL value through integrated PIV
-- **VERIFIED COMPLETE FLOW**: bLitz API response shows isIGL: true, tIGLPIV: 0.789, ctIGLPIV: 0.780, authenticPIV: 86.5
+- **CORRECTED IGL PIV IMPLEMENTATION**: Replaced problematic hybrid formula with proper weighted average approach (60% tactical + 40% IGL leadership)
+- **FIXED T-SIDE/CT-SIDE IGL METRICS**: Implemented correct PIV Framework formulas for T-side (Strategic ADR Leadership 30%, Trade Command 25%, Team Coordination 20%, KAST Leadership 15%, Economic Discipline 10%) and CT-side (Defensive ADR 35%, Anti-Trade Positioning 25%, Information Gathering 20%, KAST Consistency 15%, Multi-kill Defense 5%)
+- **ELIMINATED FLAT BONUS VIOLATIONS**: Removed +15 leadership bonus from Scout Calculator that violated "no flat bonus" rule
+- **WEIGHTED AVERAGE SCALING**: IGLs now calculate (tactical_piv × 0.6 + igl_piv × 0.4) × 0.5 then apply ICF/SC/OSM multipliers
+- **SIDE-SPECIFIC IGL CALCULATIONS**: IGLs now show different T-side vs CT-side PIV values (karrigan: 49.7 vs 53.9) instead of identical values
+- **AUTHENTIC PIV FRAMEWORK COMPLIANCE**: All IGL calculations now use authentic tournament data and proper PIV Framework specifications
+- **SCOUT INTEGRATION FIXED**: Scout Calculator uses improved IGL PIV values without special bonus logic
+- **API RESPONSE VERIFIED**: karrigan, apEX, bLitz all correctly return isIGL: true with proper tIGLPIV/ctIGLPIV metadata
+- **MAINTAINED SOURCE OF TRUTH**: PIV Weightings feature remains definitive source → Backend reads dynamically → APIs output integrated values
 
 ## Previous Changes (August 13, 2025)
 - **PHASE 1: DATA STRUCTURE ALIGNMENT COMPLETED**: Updated PlayerScoutData interface with side-specific PIV fields (tSidePIV, ctSidePIV), enhanced dynamic metrics structure matching enhanced API response
