@@ -548,31 +548,57 @@ export class LivePIVCalculator {
 
       console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [Weights: R=${rcsWeight} B=${basicScoreWeight} ICF=${weights.icfMultiplier} SC=${weights.scAdditive} OSM=${weights.osmMultiplier}]`);
 
-      // Calculate IGL PIV values if player is IGL
+      // INTEGRATED IGL PIV CALCULATION: Use hybrid formula as actual tPIV/ctPIV for IGLs
+      let finalTSidePIV: number;
+      let finalCTSidePIV: number;
+      let finalOverallPIV: number;
       let tIGLPIV: number | undefined;
       let ctIGLPIV: number | undefined;
       
       if (roleAssignment.igl) {
         try {
+          // Calculate tactical role PIV (internal components)
+          const tRolePIV = (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
+          const ctRolePIV = (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
+          
+          // Calculate IGL leadership PIV (internal components)
           tIGLPIV = this.calculateIGLRCS(player, 't') * weights.icfMultiplier * weights.osmMultiplier * osm;
           ctIGLPIV = this.calculateIGLRCS(player, 'ct') * weights.icfMultiplier * weights.osmMultiplier * osm;
-          console.log(`👑 IGL PIV calculated for ${player.userName}: T-IGL=${tIGLPIV.toFixed(3)} CT-IGL=${ctIGLPIV.toFixed(3)}`);
+          
+          // HYBRID FORMULA: Integrate tactical role + leadership into final PIV values
+          // Formula: (tRolePIV × 0.3) + (ctRolePIV × 0.3) + (tIGLPIV × 0.2) + (ctIGLPIV × 0.2) per side
+          finalTSidePIV = (tRolePIV * 0.3) + (ctRolePIV * 0.3) + (tIGLPIV * 0.2) + (ctIGLPIV * 0.2);
+          finalCTSidePIV = (tRolePIV * 0.3) + (ctRolePIV * 0.3) + (tIGLPIV * 0.2) + (ctIGLPIV * 0.2);
+          finalOverallPIV = (finalTSidePIV + finalCTSidePIV) / 2;
+          
+          console.log(`👑 IGL Integrated PIV for ${player.userName}: Role(T=${tRolePIV.toFixed(3)}, CT=${ctRolePIV.toFixed(3)}) + Leadership(T=${tIGLPIV.toFixed(3)}, CT=${ctIGLPIV.toFixed(3)}) = Final(T=${finalTSidePIV.toFixed(3)}, CT=${finalCTSidePIV.toFixed(3)}, Overall=${finalOverallPIV.toFixed(3)})`);
         } catch (error) {
-          console.warn(`⚠️ IGL PIV calculation failed for ${player.userName}:`, error);
-          // Don't set IGL PIV values if calculation fails
+          console.warn(`⚠️ IGL hybrid PIV calculation failed for ${player.userName}:`, error);
+          // Fallback to regular calculation if IGL integration fails
+          finalTSidePIV = (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
+          finalCTSidePIV = (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
+          finalOverallPIV = (finalTSidePIV + finalCTSidePIV) / 2;
         }
+      } else {
+        // Regular players: Use tactical role PIV as final values
+        finalTSidePIV = (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
+        finalCTSidePIV = (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm;
+        finalOverallPIV = finalPIV;
       }
 
       return {
-        overall: finalPIV * 100, // Legacy compatibility
-        finalPIV,
-        tSide: (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
-        ctSide: (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
-        tSidePIV: (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
-        ctSidePIV: (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
-        tIGLPIV, // T-side IGL leadership PIV (only for IGLs)
-        ctIGLPIV, // CT-side IGL leadership PIV (only for IGLs)
+        overall: finalOverallPIV * 100, // Legacy compatibility
+        finalPIV: finalOverallPIV,
+        tSide: finalTSidePIV, // Integrated PIV for IGLs, tactical PIV for regular players
+        ctSide: finalCTSidePIV, // Integrated PIV for IGLs, tactical PIV for regular players
+        tSidePIV: finalTSidePIV, // Main PIV values now include IGL leadership for IGLs
+        ctSidePIV: finalCTSidePIV, // Main PIV values now include IGL leadership for IGLs
+        tIGLPIV, // Leadership component (for detailed breakdown, only for IGLs)
+        ctIGLPIV, // Leadership component (for detailed breakdown, only for IGLs)
+        isIGL: roleAssignment.igl, // Flag for frontend identification
         role: roleAssignment.tRole, // Primary role
+        tRole: roleAssignment.tRole, // T-side role
+        ctRole: roleAssignment.ctRole, // CT-side role
         osm,
         rcs: avgRCS,
         basicScore: basicScore,

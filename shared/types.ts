@@ -92,8 +92,12 @@ export interface PlayerWithPIV {
   ctRole: PlayerRole;
   isIGL: boolean;
   piv: number;
-  tPIV: number;
-  ctPIV: number;
+  tPIV: number; // For IGLs: integrated tactical + leadership PIV
+  ctPIV: number; // For IGLs: integrated tactical + leadership PIV
+  tSidePIV?: number; // Same as tPIV (for compatibility)
+  ctSidePIV?: number; // Same as ctPIV (for compatibility)
+  tIGLPIV?: number; // T-side IGL leadership component (breakdown only)
+  ctIGLPIV?: number; // CT-side IGL leadership component (breakdown only)
   kd: number;
   primaryMetric: {
     name: string;

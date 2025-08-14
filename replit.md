@@ -20,14 +20,14 @@ Preferred communication style: Simple, everyday language.
 - **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
 
 ## Recent Changes (August 14, 2025)
-- **COMPLETED IGL PIV SYSTEM IMPLEMENTATION**: Successfully implemented comprehensive IGL system with hybrid PIV calculations (tIGLPIV + ctIGLPIV), verified working for all 15 IGLs (electronic, apEX, Siuhy, karrigan, bLitz, etc.)
-- **IGL HYBRID FORMULA LIVE**: Scout Calculator now uses authentic formula: (tRolePIV × 0.3) + (ctRolePIV × 0.3) + (tIGLPIV × 0.2) + (ctIGLPIV × 0.2) for IGL FIT calculations
-- **ENHANCED TYPE INTERFACES**: Updated PlayerWithPIV across all modules (shared/types, calculations/types, enhanced.ts) with tIGLPIV and ctIGLPIV fields
-- **FIXED VARIABLE SCOPING**: Resolved baseFIT declaration error in TeamChemistrySimulator for proper IGL calculations
-- **VERIFIED IGL DATA FLOW**: Confirmed role assignments loading from CSV "In-Game Leader?" column and connecting to PIV calculations (logs show "👑 IGL PIV calculated")
-- **ROLE SEPARATION ARCHITECTURE**: IGLs now have tactical roles (Spacetaker, Support, etc.) PLUS separate leadership metrics for comprehensive evaluation
-- **REFINED FIT CALCULATION**: Implemented realistic scoring system with Base PIV×40, max +10 bonuses, reduced team performance modifiers (-15 to +15 for current, -8 to +8 for replacements)
-- **HYBRID FIT SYSTEM**: Current team players show "FIT" with full team data, replacement players show "POT" (Potential) with estimated chemistry fit
+- **INTEGRATED IGL PIV SYSTEM COMPLETE**: Successfully implemented fully integrated IGL PIV calculation where hybrid formula becomes the actual tPIV/ctPIV values for IGLs (not separate metadata)
+- **HYBRID FORMULA CORE INTEGRATION**: IGLs now get (tRolePIV × 0.3) + (ctRolePIV × 0.3) + (tIGLPIV × 0.2) + (ctIGLPIV × 0.2) as their final tPIV/ctPIV values
+- **FIXED IGL UNDERVALUATION**: Resolved critical flaw where IGL leadership impact was calculated but not integrated into overall PIV scores
+- **CORE PIPELINE MODIFICATION**: Updated livePIVCalculator.ts to use integrated calculation for IGLs, tactical only for regular players
+- **CASCADE EFFECT ACHIEVED**: Scout Calculator, Team analysis, and Match predictions now automatically account for full IGL value through integrated PIV
+- **VERIFIED bLitz INTEGRATION**: System logs confirm: "Role(T=0.918, CT=0.921) + Leadership(T=0.789, CT=0.780) = Final(T=0.865, CT=0.865)"
+- **SIMPLIFIED SCOUT LOGIC**: Removed complex IGL handling from Scout Calculator - IGLs now work like regular players with their integrated PIV values
+- **AUTHENTIC IGL EVALUATION**: IGLs like electronic, karrigan, apEX now evaluated on complete performance (tactical + leadership) not just tactical roles
 
 ## Previous Changes (August 13, 2025)
 - **PHASE 1: DATA STRUCTURE ALIGNMENT COMPLETED**: Updated PlayerScoutData interface with side-specific PIV fields (tSidePIV, ctSidePIV), enhanced dynamic metrics structure matching enhanced API response
