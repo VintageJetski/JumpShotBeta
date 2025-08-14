@@ -29,6 +29,28 @@ Preferred communication style: Simple, everyday language.
 - **No Synthetic Data**: FIT calculations must use authentic PIV performance data and existing TIR system
 - **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
 
+## ICF/SC/OSM Authentic Data Sources (CONFIRMED)
+### ICF (Impact Context Factor) Components:
+- **round_type**: ✅ Available as `CT_buy_type` & `T_buy_type` in rounds CSV (Pistol/Full Buy/Semi-Buy/Full Eco/etc.)
+- **score_differential**: ✅ Available as Player (RCS + BasicScore) vs team average performance differential
+- **clutch_situation**: ✅ Available as `opponents_at_start` in clutch CSV (1v1, 1v2, 1v3, etc.)
+- **site_control**: ❌ NOT AVAILABLE - must be removed from ICF formula
+
+### SC (Situational Context) Components:
+- **clutch_won**: ✅ Available as `clutch_outcome` = 1 in clutch CSV
+- **clutch_lost**: ✅ Available as `clutch_outcome` = 0 in clutch CSV
+- **eco_frags**: ✅ Available in rounds CSV - kills vs opponents not on 'Full Buy' when team is on 'Full Buy'
+
+### OSM (Opponent Strength Modifier) Components:
+- **opponent_team_rating**: ✅ Available as opponent TIR values from team data
+- **opponent_individual_rating**: ✅ Available as average opponent PIV values
+- **map_name**: ✅ Available extracted from `demo_file_name` field (e.g., "ancient" from "3dmax-vs-big-m1-ancient.dem")
+
+### Current PIV Blocking Issue:
+- ICF/SC/OSM components exist in `shared/pivWeightings.ts` but reference missing data fields
+- System should block PIV calculation when components can't be calculated from available data
+- All required authentic data sources have been confirmed available in CSV files
+
 # System Architecture
 
 ## Frontend Architecture
