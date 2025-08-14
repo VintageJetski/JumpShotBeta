@@ -83,6 +83,7 @@ export class LivePIVCalculator {
 
   constructor() {
     this.loadAuthenticData();
+    this.loadRoleAssignments(); // Load role assignments on initialization
   }
 
   private loadAuthenticData() {
@@ -547,6 +548,21 @@ export class LivePIVCalculator {
 
       console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [Weights: R=${rcsWeight} B=${basicScoreWeight} ICF=${weights.icfMultiplier} SC=${weights.scAdditive} OSM=${weights.osmMultiplier}]`);
 
+      // Calculate IGL PIV values if player is IGL
+      let tIGLPIV: number | undefined;
+      let ctIGLPIV: number | undefined;
+      
+      if (roleAssignment.igl) {
+        try {
+          tIGLPIV = this.calculateIGLRCS(player, 't') * weights.icfMultiplier * weights.osmMultiplier * osm;
+          ctIGLPIV = this.calculateIGLRCS(player, 'ct') * weights.icfMultiplier * weights.osmMultiplier * osm;
+          console.log(`👑 IGL PIV calculated for ${player.userName}: T-IGL=${tIGLPIV.toFixed(3)} CT-IGL=${ctIGLPIV.toFixed(3)}`);
+        } catch (error) {
+          console.warn(`⚠️ IGL PIV calculation failed for ${player.userName}:`, error);
+          // Don't set IGL PIV values if calculation fails
+        }
+      }
+
       return {
         overall: finalPIV * 100, // Legacy compatibility
         finalPIV,
@@ -554,6 +570,8 @@ export class LivePIVCalculator {
         ctSide: (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
         tSidePIV: (tRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
         ctSidePIV: (ctRCS * rcsWeight + basicScore * basicScoreWeight) * weights.icfMultiplier * weights.osmMultiplier * osm,
+        tIGLPIV, // T-side IGL leadership PIV (only for IGLs)
+        ctIGLPIV, // CT-side IGL leadership PIV (only for IGLs)
         role: roleAssignment.tRole, // Primary role
         osm,
         rcs: avgRCS,

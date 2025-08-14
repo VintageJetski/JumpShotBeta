@@ -8,6 +8,8 @@ export interface EnhancedPlayerData {
   authenticPIV: number;
   tSidePIV?: number;
   ctSidePIV?: number;
+  tIGLPIV?: number;        // T side IGL leadership PIV (only for IGLs)
+  ctIGLPIV?: number;       // CT side IGL leadership PIV (only for IGLs)
   tirContribution: number;
   authenticMetricsAvailable: boolean;
   rawStats: any;

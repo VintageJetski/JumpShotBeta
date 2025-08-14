@@ -129,6 +129,8 @@ export interface PlayerWithPIV {
   authenticPIV?: number;
   ctSidePIV?: number;
   tSidePIV?: number;
+  tIGLPIV?: number;        // T side IGL leadership PIV (only for IGLs)
+  ctIGLPIV?: number;       // CT side IGL leadership PIV (only for IGLs)
 }
 
 export interface TeamWithTIR {

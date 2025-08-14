@@ -94,6 +94,8 @@ export interface PlayerWithPIV {
   tPIV?: number;           // T side PIV (legacy)
   ctSidePIV?: number;      // CT side authentic PIV
   tSidePIV?: number;       // T side authentic PIV
+  tIGLPIV?: number;        // T side IGL leadership PIV (only for IGLs)
+  ctIGLPIV?: number;       // CT side IGL leadership PIV (only for IGLs)
   kd: number;
   primaryMetric: {
     name: string;

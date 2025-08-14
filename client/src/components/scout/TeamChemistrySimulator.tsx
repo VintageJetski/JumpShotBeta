@@ -74,40 +74,55 @@ const calculateAuthenticFitScore = (
   let roleMultiplier = 40; // Default
   let roleBonus = 0;
   
-  switch (positionRole) {
-    case 'AWP':
-      roleMultiplier = 50; // High impact role
-      if (pivPlayer.tRole === 'AWP' || pivPlayer.ctRole === 'AWP') roleBonus += 8;
-      break;
-    case 'IGL':
-      roleMultiplier = 60;
-      if (pivPlayer.tRole === 'IGL' || pivPlayer.ctRole === 'IGL') roleBonus += 10; // Leadership premium
-      break;
-    case 'Spacetaker':
-      roleMultiplier = 40;
-      if (pivPlayer.tRole === 'Spacetaker') roleBonus += 6;
-      break;
-    case 'Support':
-      roleMultiplier = 35;
-      // Utility bonus based on authentic utility damage
-      const utilityBonus = Math.min(8, Math.floor((pivPlayer.utilityDamage || 0) / 200));
-      roleBonus += utilityBonus + (pivPlayer.ctRole === 'Support' ? 5 : 0);
-      break;
-    case 'Anchor':
-      roleMultiplier = 38;
-      if (pivPlayer.ctRole === 'Anchor') roleBonus += 7;
-      break;
-    case 'Rotator':
-      roleMultiplier = 37;
-      if (pivPlayer.ctRole === 'Rotator') roleBonus += 5;
-      break;
-    case 'Lurker':
-      roleMultiplier = 42;
-      if (pivPlayer.tRole === 'Lurker') roleBonus += 6;
-      break;
+  // NEW: IGL Hybrid Calculation - Use separate formula for IGLs
+  if (positionRole === 'IGL' && pivPlayer.isIGL && pivPlayer.tIGLPIV && pivPlayer.ctIGLPIV) {
+    // IGL Formula: (tRolePIV × 0.3) + (ctRolePIV × 0.3) + (tIGLPIV × 0.2) + (ctIGLPIV × 0.2)
+    const tRolePIV = (pivPlayer.tSidePIV || pivPlayer.tPIV || 0) / 100; // Convert to 0-2 range
+    const ctRolePIV = (pivPlayer.ctSidePIV || pivPlayer.ctPIV || 0) / 100; // Convert to 0-2 range
+    const tIGLPIV = pivPlayer.tIGLPIV / 100; // Convert to 0-2 range
+    const ctIGLPIV = pivPlayer.ctIGLPIV / 100; // Convert to 0-2 range
+    
+    const hybridPIV = (tRolePIV * 0.3) + (ctRolePIV * 0.3) + (tIGLPIV * 0.2) + (ctIGLPIV * 0.2);
+    let baseFIT = Math.round(hybridPIV * 60); // IGL role multiplier
+    roleBonus += 10; // Leadership premium
+  } else {
+    // Regular role calculations
+    switch (positionRole) {
+      case 'AWP':
+        roleMultiplier = 50; // High impact role
+        if (pivPlayer.tRole === 'AWP' || pivPlayer.ctRole === 'AWP') roleBonus += 8;
+        break;
+      case 'IGL':
+        roleMultiplier = 60;
+        if (pivPlayer.tRole === 'IGL' || pivPlayer.ctRole === 'IGL') roleBonus += 10; // Leadership premium (fallback for non-authentic IGLs)
+        break;
+      case 'Spacetaker':
+        roleMultiplier = 40;
+        if (pivPlayer.tRole === 'Spacetaker') roleBonus += 6;
+        break;
+      case 'Support':
+        roleMultiplier = 35;
+        // Utility bonus based on authentic utility damage
+        const utilityBonus = Math.min(8, Math.floor((pivPlayer.utilityDamage || 0) / 200));
+        roleBonus += utilityBonus + (pivPlayer.ctRole === 'Support' ? 5 : 0);
+        break;
+      case 'Anchor':
+        roleMultiplier = 38;
+        if (pivPlayer.ctRole === 'Anchor') roleBonus += 7;
+        break;
+      case 'Rotator':
+        roleMultiplier = 37;
+        if (pivPlayer.ctRole === 'Rotator') roleBonus += 5;
+        break;
+      case 'Lurker':
+        roleMultiplier = 42;
+        if (pivPlayer.tRole === 'Lurker') roleBonus += 6;
+        break;
+    }
+    
+    // Use regular calculation for non-IGL roles
+    baseFIT = Math.round(playerOverallPIV * roleMultiplier);
   }
-  
-  let baseFIT = Math.round(playerOverallPIV * roleMultiplier);
   
   // 2. TIR Synergy Multiplier
   const isCurrentTeamPlayer = currentTeamPlayers.some(p => p.name === player.name || p.id === player.id);
