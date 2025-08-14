@@ -53,10 +53,75 @@ interface Position {
   player: PlayerWithScout | null;
 }
 
-// Use existing scout metrics for FIT calculation
-const calculateAuthenticFitScore = (player: PlayerWithScout): number => {
-  // Use the existing scout metrics roleScore which already contains TIR-based calculations
-  return Math.round(player.scoutMetrics?.roleScore || 0);
+// Sophisticated FIT calculation using authentic PIV and TIR data
+const calculateAuthenticFitScore = (
+  player: PlayerWithScout, 
+  position: Position, 
+  currentTeamPlayers: PlayerWithScout[],
+  playersWithPIV: any[],
+  teams: TeamWithCurrentData[]
+): number => {
+  // Get authentic PIV data for this player
+  const pivPlayer = playersWithPIV.find(p => p.name === player.name || p.id === player.id);
+  if (!pivPlayer || !pivPlayer.tPIV || !pivPlayer.ctPIV) {
+    return 0; // No score without authentic PIV data
+  }
+
+  // 1. Role Compatibility (40% weight) - How well player's roles match position
+  let roleCompatibility = 0;
+  const positionRole = position.role;
+  
+  if (pivPlayer.tRole === positionRole) roleCompatibility += 50;
+  if (pivPlayer.ctRole === positionRole) roleCompatibility += 50;
+  if (pivPlayer.role === positionRole) roleCompatibility += 30; // Overall role match
+  
+  // 2. Performance Gap Fill (30% weight) - Does player fill team weaknesses
+  let gapFillScore = 50; // Base score
+  
+  if (currentTeamPlayers.length > 0) {
+    // Calculate team's average side performance from authentic PIV data
+    const teamTSideAvg = currentTeamPlayers.reduce((sum, p) => {
+      const teamPivPlayer = playersWithPIV.find(pp => pp.name === p.name);
+      return sum + (teamPivPlayer?.tPIV || 0);
+    }, 0) / currentTeamPlayers.length;
+    
+    const teamCTSideAvg = currentTeamPlayers.reduce((sum, p) => {
+      const teamPivPlayer = playersWithPIV.find(pp => pp.name === p.name);
+      return sum + (teamPivPlayer?.ctPIV || 0);
+    }, 0) / currentTeamPlayers.length;
+    
+    // Bonus for filling performance gaps
+    if (pivPlayer.tPIV > teamTSideAvg * 1.1) gapFillScore += 25;
+    if (pivPlayer.ctPIV > teamCTSideAvg * 1.1) gapFillScore += 25;
+  }
+  
+  // 3. Team Chemistry (20% weight) - TIR synergy based on existing composition
+  let chemistryScore = 60; // Base chemistry
+  
+  // Use existing TIR data if available from team
+  const teamTIR = currentTeamPlayers[0]?.team ? 
+    (teams.find(t => t.name === currentTeamPlayers[0].team)?.tir || 0.5) : 0.5;
+  
+  if (teamTIR > 0.7) chemistryScore += 20; // High TIR team bonus
+  if (teamTIR < 0.4) chemistryScore -= 15; // Low TIR penalty
+  
+  // 4. Versatility Bonus (10% weight) - Multi-role capability from authentic data
+  let versatilityScore = 0;
+  const sideBalance = Math.abs(pivPlayer.tPIV - pivPlayer.ctPIV);
+  const roleVariety = new Set([pivPlayer.tRole, pivPlayer.ctRole, pivPlayer.role]).size;
+  
+  if (roleVariety >= 3) versatilityScore += 15; // Can play multiple roles
+  if (sideBalance < 0.2) versatilityScore += 10; // Balanced performance
+  
+  // Calculate weighted final score
+  const finalScore = Math.round(
+    (roleCompatibility * 0.4) + 
+    (gapFillScore * 0.3) + 
+    (chemistryScore * 0.2) + 
+    (versatilityScore * 0.1)
+  );
+  
+  return Math.min(100, Math.max(0, finalScore));
 };
 
 interface TeamChemistrySimulatorProps {
@@ -87,6 +152,12 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
   const { data: players, isLoading: isLoadingPlayers, refetch: refetchPlayers } = useQuery<PlayerWithCurrentData[]>({
     queryKey: ['/api/enhanced/players'],
   });
+
+  // Get authentic PIV data from the correct API endpoint
+  const { data: playersWithPIV = [] } = useQuery<any[]>({
+    queryKey: ['/api/players'],
+    enabled: true,
+  });
   
   // Manual refresh function for scout data
   const handleRefreshData = async () => {
@@ -110,19 +181,27 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
 
   // Calculate scout metrics for all players using current data structure
   const playersWithScoutMetrics = useMemo(() => {
-    if (!players || !selectedTeam) return [];
+    if (!players || !selectedTeam || !playersWithPIV.length) return [];
     
     return players.map((player) => {
+      // Merge with authentic PIV data
+      const pivData = playersWithPIV.find(p => p.name === player.name || p.id === player.id);
+      
       // Use the updated scout calculator with authentic data
       const scoutData = calculatePlayerScoutData(player, selectedTeam, players);
       
-      // Return player with calculated scout data
+      // Return player with calculated scout data and authentic PIV values
       return {
         ...player,
-        ...scoutData
+        ...scoutData,
+        // Override with authentic PIV values
+        tPIV: pivData?.tPIV || player.tPIV,
+        ctPIV: pivData?.ctPIV || player.ctPIV,
+        tRole: pivData?.tRole || player.tRole,
+        ctRole: pivData?.ctRole || player.ctRole
       } as PlayerWithScout;
     });
-  }, [players, selectedTeam]);
+  }, [players, selectedTeam, playersWithPIV]);
 
   // Filter players based on search and filters for replacement
   const filteredPlayers = useMemo(() => {
@@ -188,7 +267,16 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
               p.id === teamPlayer.steamId
             );
             if (playerWithScout) {
-              newPositions[index].player = playerWithScout;
+              // Merge with authentic PIV data from /api/players
+              const pivData = playersWithPIV.find(p => p.name === teamPlayer.name || p.id === teamPlayer.steamId);
+              newPositions[index].player = {
+                ...playerWithScout,
+                // Override with authentic PIV values if available
+                tPIV: pivData?.tPIV || playerWithScout.tPIV,
+                ctPIV: pivData?.ctPIV || playerWithScout.ctPIV,
+                tRole: pivData?.tRole || playerWithScout.tRole,
+                ctRole: pivData?.ctRole || playerWithScout.ctRole
+              };
               // Use the player's actual role assignments from the database
               if (teamPlayer.tRole && teamPlayer.ctRole) {
                 // Determine best role match for the position
@@ -728,7 +816,13 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                             <div className="flex items-center gap-1">
                                               <span className="text-[10px] text-foreground font-medium">FIT</span>
                                               <span className="text-lg font-bold text-foreground">
-                                                {calculateAuthenticFitScore(position.player)}
+                                                {calculateAuthenticFitScore(
+                                                  position.player, 
+                                                  position, 
+                                                  positions.filter(p => p.player !== null).map(p => p.player!),
+                                                  playersWithPIV,
+                                                  teams || []
+                                                )}
                                               </span>
                                             </div>
                                           </div>
