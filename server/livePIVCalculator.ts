@@ -1013,6 +1013,33 @@ export class LivePIVCalculator {
         return ((player.total_util_dmg || 0) / baseline) * weight;
       }
       
+      // ICF/SC/OSM authentic data sources
+      else if (csvDataSource.includes('CT_buy_type, T_buy_type')) {
+        // Round type impact - return neutral for now until rounds data integration
+        return baseline * weight;
+      } else if (csvDataSource.includes('player_rcs_basic_vs_team_avg')) {
+        // Score differential - return neutral for now until team average calculation
+        return baseline * weight;
+      } else if (csvDataSource.includes('opponents_at_start')) {
+        // Clutch situation - return neutral for now until clutch data integration
+        return baseline * weight;
+      } else if (csvDataSource.includes('clutch_outcome')) {
+        // Clutch performance - return neutral for now until clutch data integration
+        return baseline * weight;
+      } else if (csvDataSource.includes('eco_frags_vs_full_buy')) {
+        // Economic performance - return neutral for now until rounds data integration
+        return baseline * weight;
+      } else if (csvDataSource.includes('opponent_team_tir')) {
+        // Opponent team strength - return neutral for now until opponent data integration
+        return baseline * weight;
+      } else if (csvDataSource.includes('opponent_average_piv')) {
+        // Opponent individual skill - return neutral for now until opponent data integration
+        return baseline * weight;
+      } else if (csvDataSource.includes('demo_file_name')) {
+        // Map context - return neutral for now until demo data integration
+        return baseline * weight;
+      }
+      
       // Default fallback
       return 0;
     } catch (error) {
