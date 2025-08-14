@@ -34,7 +34,15 @@ import {
   clearTIRCache,
   validateTIRTeamData
 } from './liveTIRCalculator.js';
-// REMOVED: PIV weightings imports - violate "no stored metrics" rule
+// PIV Weightings imports - defines calculation FORMULAS, not stored metrics
+import { 
+  rcsComponents, 
+  basicScoreComponents, 
+  icfComponents, 
+  scComponents, 
+  osmComponents,
+  pivFormulaWeights 
+} from '../shared/pivWeightings.js';
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -147,6 +155,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: 'Failed to reset TIR weightings' });
     }
   });
+
+  // PIV Weightings System API Routes - CRITICAL for live PIV calculations
+  app.get('/api/piv-weightings', async (req: Request, res: Response) => {
+    try {
+      // Return PIV component definitions from shared/pivWeightings.ts
+      const pivWeightings = {
+        formulaWeights: pivFormulaWeights,
+        componentWeights: [
+          ...rcsComponents,
+          ...basicScoreComponents, 
+          ...icfComponents,
+          ...scComponents,
+          ...osmComponents
+        ].reduce((acc, comp) => {
+          acc[comp.id] = comp;
+          return acc;
+        }, {} as Record<string, any>)
+      };
+      
+      console.log('📊 GET /api/piv-weightings: Returning PIV calculation formulas');
+      res.json(pivWeightings);
+    } catch (error) {
+      console.error('Error fetching PIV weightings:', error);
+      res.status(500).json({ message: 'Failed to fetch PIV weightings' });
+    }
+  });
   
   // Raw data API routes - no calculations
   app.get('/api/raw/players', async (req: Request, res: Response) => {
@@ -231,6 +265,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
           scAdditive: 0.0,
           osmMultiplier: 1.0
         };
+      }
+
+      // CRITICAL FIX: Auto-load PIV component weights when not provided by frontend
+      if (!componentWeights) {
+        try {
+          const pivWeightings = {
+            formulaWeights: pivFormulaWeights,
+            componentWeights: [
+              ...rcsComponents,
+              ...basicScoreComponents, 
+              ...icfComponents,
+              ...scComponents,
+              ...osmComponents
+            ].reduce((acc, comp) => {
+              acc[comp.id] = comp;
+              return acc;
+            }, {} as Record<string, any>)
+          };
+          componentWeights = pivWeightings.componentWeights;
+          console.log('🎯 Auto-loaded PIV component weights:', Object.keys(componentWeights).length, 'components');
+        } catch (error) {
+          console.error('Failed to auto-load PIV component weights:', error);
+        }
       }
       
       // Get raw player data

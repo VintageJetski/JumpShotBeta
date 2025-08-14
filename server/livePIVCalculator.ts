@@ -899,6 +899,12 @@ export class LivePIVCalculator {
     const { metricName, weight, baseline, csvDataSource } = component;
     
     try {
+      // Null safety check for csvDataSource
+      if (!csvDataSource || typeof csvDataSource !== 'string') {
+        console.warn(`Missing csvDataSource for component ${metricName}`);
+        return 0;
+      }
+      
       // Parse CSV data source to determine which player field to use
       if (csvDataSource.includes('adr_t_side') && side === 't') {
         return (player.adr_t_side / baseline) * weight;
