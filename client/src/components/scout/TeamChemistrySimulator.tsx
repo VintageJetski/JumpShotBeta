@@ -118,13 +118,13 @@ const calculateAuthenticFitScore = (
     if (currentTeam) {
       const teamData = teams.find(t => t.name === currentTeam);
       if (teamData?.tir) {
-        // Scale TIR (0.0-1.0) to performance modifier (-30 to +30)
+        // Scale TIR (0.0-1.0) to performance modifier (-15 to +15)
         if (teamData.tir >= 0.8) {
-          teamPerformanceModifier = 20 + ((teamData.tir - 0.8) * 50); // +20 to +30
+          teamPerformanceModifier = 10 + ((teamData.tir - 0.8) * 25); // +10 to +15
         } else if (teamData.tir >= 0.6) {
-          teamPerformanceModifier = ((teamData.tir - 0.6) * 100) - 10; // -10 to +10
+          teamPerformanceModifier = ((teamData.tir - 0.6) * 50) - 5; // -5 to +5
         } else {
-          teamPerformanceModifier = -30 + ((teamData.tir - 0.2) * 50); // -30 to -10
+          teamPerformanceModifier = -15 + ((teamData.tir - 0.2) * 25); // -15 to -5
         }
         
         // TIR Penalty System for current team
@@ -143,11 +143,11 @@ const calculateAuthenticFitScore = (
       originalTeamTIR = originalTeamData.tir;
       // Apply 50% weight to original team performance (less impact than current team)
       if (originalTeamTIR >= 0.8) {
-        teamPerformanceModifier = 10 + ((originalTeamTIR - 0.8) * 25); // +10 to +15
+        teamPerformanceModifier = 5 + ((originalTeamTIR - 0.8) * 15); // +5 to +8
       } else if (originalTeamTIR >= 0.6) {
-        teamPerformanceModifier = ((originalTeamTIR - 0.6) * 50) - 5; // -5 to +5
+        teamPerformanceModifier = ((originalTeamTIR - 0.6) * 25) - 3; // -3 to +2
       } else {
-        teamPerformanceModifier = -15 + ((originalTeamTIR - 0.2) * 25); // -15 to -5
+        teamPerformanceModifier = -8 + ((originalTeamTIR - 0.2) * 15); // -8 to -3
       }
     }
     
@@ -159,9 +159,9 @@ const calculateAuthenticFitScore = (
         (teams.find(t => t.name === currentTeamPlayers[0].team)?.tir || 0.5) : 0.5;
       
       // Bonus for joining high-synergy teams
-      if (currentTeamTIR > 0.7) estimatedChemistryBonus = 5;
-      else if (currentTeamTIR > 0.6) estimatedChemistryBonus = 2;
-      else if (currentTeamTIR < 0.4) estimatedChemistryBonus = -3; // Penalty for joining poor teams
+      if (currentTeamTIR > 0.7) estimatedChemistryBonus = 3;
+      else if (currentTeamTIR > 0.6) estimatedChemistryBonus = 1;
+      else if (currentTeamTIR < 0.4) estimatedChemistryBonus = -2; // Penalty for joining poor teams
     }
     
     teamPerformanceModifier += estimatedChemistryBonus;
@@ -819,7 +819,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                               <CardTitle className="text-sm flex justify-end items-center">
                                 {position.player && (
                                   <div className="bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded">
-                                    {Math.round(position.player.piv * 100)}
+                                    {Math.round(position.player.piv)}
                                   </div>
                                 )}
                               </CardTitle>
@@ -865,7 +865,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                           <div className="w-16 h-10 mx-auto rounded bg-gradient-to-br from-primary/20 to-primary/40 border-2 border-primary flex items-center justify-center mb-2">
                                             <div className="flex flex-col items-center">
                                               <span className="text-[8px] text-foreground font-medium">
-                                                {positions.filter(p => p.player !== null).some(p => p.player?.name === position.player?.name) ? 'FIT' : 'POT'}
+                                                {positions.filter(p => p.player !== null).map(p => p.player!).some(p => p.name === position.player?.name || p.id === position.player?.id) ? 'FIT' : 'POT'}
                                               </span>
                                               <span className="text-lg font-bold text-foreground">
                                                 {calculateAuthenticFitScore(

@@ -20,8 +20,10 @@ Preferred communication style: Simple, everyday language.
 - **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
 
 ## Recent Changes (August 14, 2025)
-- **REFINED FIT CALCULATION**: Implemented realistic scoring system with Base PIV×40, max +10 bonuses, hybrid approach for current vs replacement players
+- **REFINED FIT CALCULATION**: Implemented realistic scoring system with Base PIV×40, max +10 bonuses, reduced team performance modifiers (-15 to +15 for current, -8 to +8 for replacements)
 - **HYBRID FIT SYSTEM**: Current team players show "FIT" with full team data, replacement players show "POT" (Potential) with estimated chemistry fit
+- **FIXED PIV DISPLAY BUG**: Corrected double multiplication of overall PIV values in top-right corner (now properly shows PIV×100 once)
+- **CALIBRATED FIT SCALING**: Further reduced team performance bonuses and chemistry modifiers to achieve realistic 30-60 range for poor teams
 - **FIXED PIV DISPLAY**: All tPIV/ctPIV values now properly display as ×100 (e.g., 83, 91, 108) following documented PIV display rule
 - **PERFORMANCE-BASED SCALING**: Team Liquid and other poorly-performing teams now show realistic FIT scores (70s-80s) while elite teams maintain 90s+ range
 
