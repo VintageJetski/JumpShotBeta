@@ -184,6 +184,22 @@ const calculateAuthenticFitScore = (
   // Calculate final score
   const finalScore = Math.round(baseFIT + roleBonus + performanceBonus + chemistryBonus + balanceBonus);
   
+  // Debug logging for IGL calculations
+  if (positionRole === 'IGL' || pivPlayer.role === 'IGL') {
+    console.log(`🎯 IGL FIT Debug for ${player.name}:`, {
+      positionRole,
+      playerRole: pivPlayer.role,
+      roleMultiplier,
+      baseFIT,
+      roleBonus,
+      performanceBonus,
+      chemistryBonus,
+      balanceBonus,
+      finalScore,
+      playerOverallPIV
+    });
+  }
+  
   // 6. Sigmoid compression to 30-99 range
   const compressed = 30 + (69 * (1 / (1 + Math.exp(-(finalScore - 50) / 15))));
   
