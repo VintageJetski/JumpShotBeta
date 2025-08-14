@@ -89,63 +89,108 @@ export function RoleBasedWeightingSystem() {
                     <p className="text-xs text-muted-foreground">{roleDescriptions[role]}</p>
                   </CardHeader>
                   <CardContent className="space-y-2">
-                    {/* T-Side/CT-Side RCS Collapsible Sections */}
-                    <div className="grid grid-cols-2 gap-2">
-                      {/* T-Side RCS */}
-                      <Collapsible 
-                        open={expandedSections[`${role}-t-rcs`]} 
-                        onOpenChange={(open) => setExpandedSections(prev => ({...prev, [`${role}-t-rcs`]: open}))}
-                      >
-                        <CollapsibleTrigger asChild>
-                          <Button variant="outline" size="sm" className="w-full justify-between text-xs h-6">
-                            T-Side RCS
-                            {expandedSections[`${role}-t-rcs`] ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-                          </Button>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent className="space-y-1 mt-1 p-1 border rounded bg-slate-50 dark:bg-slate-800">
-                          {state.components?.filter(c => c.role === role && c.type === 'RCS' && c.id.includes('t-side')).map((component) => (
-                            <div key={component.id} className="p-1 border rounded text-xs">
-                              <div className="font-medium text-xs mb-1">{component.metricName}</div>
-                              <div className="grid grid-cols-2 gap-1">
-                                <div>
-                                  <Label className="text-xs">Weight</Label>
-                                  <Input
-                                    type="number"
-                                    step="0.01"
-                                    value={component.weight}
-                                    onChange={(e) => updateComponentWeight(component.id, { weight: parseFloat(e.target.value) || 0 })}
-                                    className="h-4 text-xs"
-                                  />
-                                </div>
-                                <div>
-                                  <Label className="text-xs">Baseline</Label>
-                                  <Input
-                                    type="number"
-                                    step="0.01"
-                                    value={component.baseline}
-                                    onChange={(e) => updateComponentWeight(component.id, { baseline: parseFloat(e.target.value) || 0 })}
-                                    className="h-4 text-xs"
-                                  />
+                    {/* RCS Formula Section - Side-specific logic */}
+                    {(role === 'IGL' || role === 'AWP') ? (
+                      // IGL and AWP have both T-Side and CT-Side
+                      <div className="grid grid-cols-2 gap-2">
+                        {/* T-Side RCS */}
+                        <Collapsible 
+                          open={expandedSections[`${role}-t-rcs`]} 
+                          onOpenChange={(open) => setExpandedSections(prev => ({...prev, [`${role}-t-rcs`]: open}))}
+                        >
+                          <CollapsibleTrigger asChild>
+                            <Button variant="outline" size="sm" className="w-full justify-between text-xs h-6">
+                              T-Side RCS
+                              {expandedSections[`${role}-t-rcs`] ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                            </Button>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="space-y-1 mt-1 p-1 border rounded bg-slate-50 dark:bg-slate-800">
+                            {state.components?.filter(c => c.role === role && c.type === 'RCS' && c.id.includes('t-side')).map((component) => (
+                              <div key={component.id} className="p-1 border rounded text-xs">
+                                <div className="font-medium text-xs mb-1">{component.metricName}</div>
+                                <div className="grid grid-cols-2 gap-1">
+                                  <div>
+                                    <Label className="text-xs">Weight</Label>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      value={component.weight}
+                                      onChange={(e) => updateComponentWeight(component.id, { weight: parseFloat(e.target.value) || 0 })}
+                                      className="h-4 text-xs"
+                                    />
+                                  </div>
+                                  <div>
+                                    <Label className="text-xs">Baseline</Label>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      value={component.baseline}
+                                      onChange={(e) => updateComponentWeight(component.id, { baseline: parseFloat(e.target.value) || 0 })}
+                                      className="h-4 text-xs"
+                                    />
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          )) || <div className="text-xs text-muted-foreground">No T-side components found</div>}
-                        </CollapsibleContent>
-                      </Collapsible>
+                            )) || <div className="text-xs text-muted-foreground">No T-side components found</div>}
+                          </CollapsibleContent>
+                        </Collapsible>
 
-                      {/* CT-Side RCS */}
+                        {/* CT-Side RCS */}
+                        <Collapsible 
+                          open={expandedSections[`${role}-ct-rcs`]} 
+                          onOpenChange={(open) => setExpandedSections(prev => ({...prev, [`${role}-ct-rcs`]: open}))}
+                        >
+                          <CollapsibleTrigger asChild>
+                            <Button variant="outline" size="sm" className="w-full justify-between text-xs h-6">
+                              CT-Side RCS
+                              {expandedSections[`${role}-ct-rcs`] ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                            </Button>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="space-y-1 mt-1 p-1 border rounded bg-slate-50 dark:bg-slate-800">
+                            {state.components?.filter(c => c.role === role && c.type === 'RCS' && c.id.includes('ct-side')).map((component) => (
+                              <div key={component.id} className="p-1 border rounded text-xs">
+                                <div className="font-medium text-xs mb-1">{component.metricName}</div>
+                                <div className="grid grid-cols-2 gap-1">
+                                  <div>
+                                    <Label className="text-xs">Weight</Label>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      value={component.weight}
+                                      onChange={(e) => updateComponentWeight(component.id, { weight: parseFloat(e.target.value) || 0 })}
+                                      className="h-4 text-xs"
+                                    />
+                                  </div>
+                                  <div>
+                                    <Label className="text-xs">Baseline</Label>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      value={component.baseline}
+                                      onChange={(e) => updateComponentWeight(component.id, { baseline: parseFloat(e.target.value) || 0 })}
+                                      className="h-4 text-xs"
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            )) || <div className="text-xs text-muted-foreground">No CT-side components found</div>}
+                          </CollapsibleContent>
+                        </Collapsible>
+                      </div>
+                    ) : (
+                      // Other roles have single-side RCS
                       <Collapsible 
-                        open={expandedSections[`${role}-ct-rcs`]} 
-                        onOpenChange={(open) => setExpandedSections(prev => ({...prev, [`${role}-ct-rcs`]: open}))}
+                        open={expandedSections[`${role}-rcs`]} 
+                        onOpenChange={(open) => setExpandedSections(prev => ({...prev, [`${role}-rcs`]: open}))}
                       >
                         <CollapsibleTrigger asChild>
                           <Button variant="outline" size="sm" className="w-full justify-between text-xs h-6">
-                            CT-Side RCS
-                            {expandedSections[`${role}-ct-rcs`] ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                            {role === 'Spacetaker' || role === 'Lurker' ? 'T-Side' : 'CT-Side'} RCS Formula
+                            {expandedSections[`${role}-rcs`] ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                           </Button>
                         </CollapsibleTrigger>
                         <CollapsibleContent className="space-y-1 mt-1 p-1 border rounded bg-slate-50 dark:bg-slate-800">
-                          {state.components?.filter(c => c.role === role && c.type === 'RCS' && c.id.includes('ct-side')).map((component) => (
+                          {state.components?.filter(c => c.role === role && c.type === 'RCS').map((component) => (
                             <div key={component.id} className="p-1 border rounded text-xs">
                               <div className="font-medium text-xs mb-1">{component.metricName}</div>
                               <div className="grid grid-cols-2 gap-1">
@@ -171,10 +216,10 @@ export function RoleBasedWeightingSystem() {
                                 </div>
                               </div>
                             </div>
-                          )) || <div className="text-xs text-muted-foreground">No CT-side components found</div>}
+                          )) || <div className="text-xs text-muted-foreground">No RCS components found</div>}
                         </CollapsibleContent>
                       </Collapsible>
-                    </div>
+                    )}
 
                     {/* Other Formula Components */}
                     {['BasicScore', 'ICF', 'SC', 'OSM'].map((componentType) => {
