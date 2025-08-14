@@ -14,21 +14,21 @@ import { PIVComponent } from '@shared/pivWeightingTypes';
 import { RoleSpecificWeightingSystem } from './RoleSpecificWeightingSystem';
 
 const roleIcons = {
-  AWP: Crosshair,
+  IGL: User,
   Spacetaker: Target,
   Lurker: Eye,
   Anchor: Shield,
   Support: Wrench,
-  IGL: User
+  AWP: Crosshair
 } as const;
 
 const roleDescriptions = {
-  AWP: 'Primary sniper role focusing on opening picks and long-range duels',
+  IGL: 'In-game leader with tactical calling responsibilities',
   Spacetaker: 'Entry fragger creating space and initiating site takes',
   Lurker: 'Information gatherer and flanking specialist',
   Anchor: 'Site defender and rotation specialist',
   Support: 'Utility specialist and trade fragger',
-  IGL: 'In-game leader with tactical calling responsibilities'
+  AWP: 'Primary sniper role focusing on opening picks and long-range duels'
 } as const;
 
 // Component Editor for individual metrics
@@ -236,7 +236,7 @@ export function RoleBasedWeightingSystem() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
         {/* Role-Based Configuration */}
         <div className="lg:col-span-3">
-          <Tabs defaultValue="AWP" className="w-full">
+          <Tabs defaultValue="IGL" className="w-full">
             <TabsList className="grid w-full grid-cols-6">
               {roles.map(role => {
                 const Icon = roleIcons[role];
@@ -295,15 +295,61 @@ export function RoleBasedWeightingSystem() {
                             (Auto-balanced with BasicScore: {(1 - state.formulaWeights.rcsWeight).toFixed(2)})
                           </span>
                         </div>
-                        {Object.values(state.componentWeights)
-                          .filter(comp => comp.role === role && comp.component === 'RCS')
-                          .map(component => (
-                            <ComponentEditor 
-                              key={component.id} 
-                              component={component} 
-                              onUpdate={updateComponentWeight}
-                            />
-                          ))}
+                        {/* Side-specific labels for AWP and IGL */}
+                        {(role === 'AWP' || role === 'IGL') ? (
+                          <div>
+                            {/* T-side Components */}
+                            <div className="mb-4">
+                              <h5 className="text-sm font-semibold text-orange-400 mb-2 flex items-center gap-2">
+                                <span className="px-2 py-1 bg-orange-500/20 rounded text-xs">T-SIDE</span>
+                                Terrorist Side Formulas
+                              </h5>
+                              {Object.values(state.componentWeights)
+                                .filter(comp => comp.role === role && comp.component === 'RCS' && 
+                                  (comp.metricName.includes('T-Side') || comp.metricName.includes('Opening') || 
+                                   comp.metricName.includes('Strategic') || comp.metricName.includes('Trade Command') ||
+                                   comp.metricName.includes('Team Coordination') || comp.metricName.includes('Economic Discipline')))
+                                .map(component => (
+                                  <ComponentEditor 
+                                    key={component.id} 
+                                    component={component} 
+                                    onUpdate={updateComponentWeight}
+                                  />
+                                ))}
+                            </div>
+                            
+                            {/* CT-side Components */}
+                            <div className="mb-4">
+                              <h5 className="text-sm font-semibold text-blue-400 mb-2 flex items-center gap-2">
+                                <span className="px-2 py-1 bg-blue-500/20 rounded text-xs">CT-SIDE</span>
+                                Counter-Terrorist Side Formulas
+                              </h5>
+                              {Object.values(state.componentWeights)
+                                .filter(comp => comp.role === role && comp.component === 'RCS' && 
+                                  (comp.metricName.includes('CT-Side') || comp.metricName.includes('Entry Denial') ||
+                                   comp.metricName.includes('Defensive') || comp.metricName.includes('Anti-Trade') ||
+                                   comp.metricName.includes('Information Gathering') || comp.metricName.includes('Multi-kill Defense')))
+                                .map(component => (
+                                  <ComponentEditor 
+                                    key={component.id} 
+                                    component={component} 
+                                    onUpdate={updateComponentWeight}
+                                  />
+                                ))}
+                            </div>
+                          </div>
+                        ) : (
+                          // Regular roles (non-side-specific)
+                          Object.values(state.componentWeights)
+                            .filter(comp => comp.role === role && comp.component === 'RCS')
+                            .map(component => (
+                              <ComponentEditor 
+                                key={component.id} 
+                                component={component} 
+                                onUpdate={updateComponentWeight}
+                              />
+                            ))
+                        )}
                       </div>
 
                       {/* BasicScore Components - Apply to ALL roles */}
