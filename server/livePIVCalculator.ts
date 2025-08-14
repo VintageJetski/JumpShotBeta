@@ -88,7 +88,7 @@ export class LivePIVCalculator {
   private loadAuthenticData() {
     console.log('🔄 Loading authentic CSV data for live PIV calculations...');
     
-    // Load player stats
+    // Load player stats (using the file with multi-kill data)
     const playerStatsPath = path.join(process.cwd(), 'attached_assets', 'CS Data Points - player_stats (IEM_Katowice_2025)_1754428200836.csv');
     const playerStatsContent = fs.readFileSync(playerStatsPath, 'utf-8');
     const playerRecords = parse(playerStatsContent, { columns: true, skip_empty_lines: true });
@@ -599,10 +599,15 @@ export class LivePIVCalculator {
       // Apply PIV Formula: PIV = ((RCS × rcsWeight + BasicScore × basicScoreWeight) × ICF + SC) × OSM
       const coreScore = (avgRCS * rcsWeight + basicScore * basicScoreWeight);
       
-      // PIV Framework uses fixed ICF/SC/OSM multipliers (not separate components)
-      const icf = 1.0; // Impact Context Factor: baseline multiplier
-      const sc = 0.0; // Situational Context: baseline additive (neutral)
-      const osm = 1.0; // Opponent Strength Modifier: baseline multiplier
+      // Calculate ICF, SC, OSM from componentWeights or use formula weights
+      const icf = this.calculateICF(player, componentWeights);
+      const sc = this.calculateSC(player, componentWeights);
+      const osm = this.calculateOSM(player, componentWeights);
+      
+      // Validate that ICF/SC/OSM calculations succeeded
+      if (icf === null || sc === null || osm === null) {
+        throw new Error(`PIV calculation failed: Missing ICF/SC/OSM components for ${player.userName}. ICF: ${icf}, SC: ${sc}, OSM: ${osm}`);
+      }
       const finalPIV = Math.max(0, (coreScore * icf + sc) * osm);
 
       console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [Weights: R=${rcsWeight} B=${basicScoreWeight} ICF=${weights.icfMultiplier} SC=${weights.scAdditive} OSM=${weights.osmMultiplier}]`);
@@ -663,9 +668,8 @@ export class LivePIVCalculator {
         ctSidePIV: finalCTSidePIV, // Main PIV values now include IGL leadership for IGLs
         // tIGLPIV, // Leadership component (for detailed breakdown, only for IGLs) - Not part of interface
         // ctIGLPIV, // Leadership component (for detailed breakdown, only for IGLs) - Not part of interface
-        isIGL: roleAssignment.igl, // Flag for frontend identification
+
         role: roleAssignment.tRole, // Primary role
-        tRole: roleAssignment.tRole, // T-side role
         ctRole: roleAssignment.ctRole, // CT-side role
         osm,
         rcs: avgRCS,
@@ -694,7 +698,7 @@ export class LivePIVCalculator {
       for (const comp of roleComponents) {
         roleScore += this.calculateComponentValue(player, comp, side);
       }
-      return Math.max(0, Math.min(2, roleScore)); // Clamp 0-2
+      return Math.max(0, roleScore);
     }
 
     // Fallback: Use authentic PIV Framework RCS calculations when no component weights configured
@@ -756,7 +760,7 @@ export class LivePIVCalculator {
       // Economic Discipline (10%): pistol_kills / eco_rounds (approximate as pistol_kills / total rounds)
       const economicDiscipline = ((player.pistol_kills || 0) / Math.max(rounds, 1)) * 0.10;
       
-      return Math.max(0, Math.min(2, strategicADR + tradeCommand + teamCoordination + kastLeadership + economicDiscipline));
+      return Math.max(0, strategicADR + tradeCommand + teamCoordination + kastLeadership + economicDiscipline);
     } else {
       // CT-Side IGL Metrics (from PIV Framework)
       const adr = player.adr_ct_side;
@@ -779,7 +783,7 @@ export class LivePIVCalculator {
       // Multi-kill Defense (5%): (2k + 3k + 4k + 5k) / ct_rounds_won
       const multiKillDefense = (((player["2k"] || 0) + (player["3k"] || 0) + (player["4k"] || 0) + (player["5k"] || 0)) / rounds) * 0.05;
       
-      return Math.max(0, Math.min(2, defensiveADR + antiTrade + infoGathering + kastConsistency + multiKillDefense));
+      return Math.max(0, defensiveADR + antiTrade + infoGathering + kastConsistency + multiKillDefense);
     }
   }
 
@@ -800,7 +804,7 @@ export class LivePIVCalculator {
       const tradeAvoidance = (1 - ((player.trade_deaths || 0) / Math.max(player.deaths || 1, 1))) * 0.15; // Trade Avoidance (not trade success)
       const economicEfficiency = player.kast_t_side * 0.10; // Economic Efficiency (position preservation)
       
-      return Math.max(0, Math.min(2, adrScore + openingScore + multiKillScore + tradeAvoidance + economicEfficiency));
+      return Math.max(0, adrScore + openingScore + multiKillScore + tradeAvoidance + economicEfficiency);
     } else {
       // CT-Side AWP (CORRECTED): ADR Impact 35%, Entry Denial 25%, Multi-kill Defense 20%, Anti-Trade 15%, KAST Consistency 5%
       const adrScore = (adr / 75) * 0.35; // ADR Impact Baseline (corrected weight)
@@ -810,7 +814,7 @@ export class LivePIVCalculator {
       const antiTradeScore = (1 - ((player.trade_deaths || 0) / Math.max(player.deaths || 1, 1))) * 0.15; // Anti-Trade Positioning
       const kastScore = player.kast_ct_side * 0.05; // KAST Consistency (corrected weight)
       
-      return Math.max(0, Math.min(2, adrScore + entryDenialScore + multiKillScore + antiTradeScore + kastScore));
+      return Math.max(0, adrScore + entryDenialScore + multiKillScore + antiTradeScore + kastScore);
     }
   }
 
@@ -832,7 +836,7 @@ export class LivePIVCalculator {
     const multiKillScore = this.calculateMultiKillScore(player, 'Spacetaker') * 0.20;
     const kastScore = player.kast_t_side * 0.15;
     
-    return Math.max(0, Math.min(2, adrScore + entryScore + multiKillScore + kastScore));
+    return Math.max(0, adrScore + entryScore + multiKillScore + kastScore);
   }
 
   private calculateLurkerRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
@@ -847,7 +851,7 @@ export class LivePIVCalculator {
     const tradeScore = ((player.trade_kills || 0) / Math.max(player.kills || 1, 1)) * 0.20;
     const economicScore = ((player.pistol_kills || 0) / Math.max(player.kills || 1, 1)) * 0.15;
     
-    return Math.max(0, Math.min(2, adrScore + multiKillScore + tradeScore + economicScore));
+    return Math.max(0, adrScore + multiKillScore + tradeScore + economicScore);
   }
 
   private calculateSupportRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
@@ -861,7 +865,7 @@ export class LivePIVCalculator {
     const kastScore = player.kast_t_side * 0.15;
     const economicScore = ((player.pistol_kills || 0) / Math.max(player.kills || 1, 1)) * 0.05;
     
-    return Math.max(0, Math.min(2, utilScore + flashScore + tradeScore + kastScore + economicScore));
+    return Math.max(0, utilScore + flashScore + tradeScore + kastScore + economicScore);
   }
 
   private calculateAnchorRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
@@ -877,7 +881,7 @@ export class LivePIVCalculator {
     const multiKillScore = this.calculateMultiKillScore(player, 'Anchor') * 0.15;
     const kastScore = player.kast_ct_side * 0.10;
     
-    return Math.max(0, Math.min(2, adrScore + siteHoldScore + utilScore + multiKillScore + kastScore));
+    return Math.max(0, adrScore + siteHoldScore + utilScore + multiKillScore + kastScore);
   }
 
   private calculateRotatorRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
@@ -894,7 +898,7 @@ export class LivePIVCalculator {
     const tradeScore = ((player.trade_kills || 0) / Math.max(player.kills || 1, 1)) * 0.15;
     const utilScore = ((player.total_util_dmg || 0) / 1200) * 0.10;
     
-    return Math.max(0, Math.min(2, adrScore + entryDenialScore + kastScore + tradeScore + utilScore));
+    return Math.max(0, adrScore + entryDenialScore + kastScore + tradeScore + utilScore);
   }
 
   /**
@@ -951,7 +955,7 @@ export class LivePIVCalculator {
       for (const comp of basicComponents) {
         basicScore += this.calculateComponentValue(player, comp);
       }
-      return Math.max(0, Math.min(2, basicScore)); // Clamp 0-2
+      return Math.max(0, basicScore);
     }
 
     // Default BasicScore calculation (ADR + KAST + K/D + Death Impact)
@@ -963,8 +967,10 @@ export class LivePIVCalculator {
     const kdScore = (player.kd / 0.92) * 0.2; // 20% weight, baseline 0.92
     const deathScore = (125 / Math.max(1, player.deaths)) * 0.1; // 10% weight, inverted
     
-    return Math.max(0, Math.min(2, adrScore + kastScore + kdScore + deathScore));
+    return Math.max(0, adrScore + kastScore + kdScore + deathScore);
   }
+
+
 
   /**
    * Calculate individual component value based on component configuration
