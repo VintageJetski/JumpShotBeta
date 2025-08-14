@@ -295,15 +295,97 @@ export function RoleBasedWeightingSystem() {
                             (Auto-balanced with BasicScore: {(1 - state.formulaWeights.rcsWeight).toFixed(2)})
                           </span>
                         </div>
-                        {Object.values(state.componentWeights)
-                          .filter(comp => comp.role === role && comp.component === 'RCS')
-                          .map(component => (
-                            <ComponentEditor 
-                              key={component.id} 
-                              component={component} 
-                              onUpdate={updateComponentWeight}
-                            />
-                          ))}
+                        {/* Side-specific labels for AWP only */}
+                        {role === 'AWP' ? (
+                          <div>
+                            {/* T-side Components - Up to and including "T-Side Economic Efficiency" */}
+                            <div className="mb-4">
+                              <h5 className="text-sm font-semibold text-orange-400 mb-2 flex items-center gap-2">
+                                <span className="px-2 py-1 bg-orange-500/20 rounded text-xs">T-SIDE</span>
+                                Terrorist Side Formulas
+                              </h5>
+                              {Object.values(state.componentWeights)
+                                .filter(comp => comp.role === role && comp.component === 'RCS')
+                                .filter(comp => {
+                                  const name = comp.metricName;
+                                  return name.includes('T-Side') || 
+                                         (name.includes('AWP') && !name.includes('CT-Side'));
+                                })
+                                .map(component => (
+                                  <ComponentEditor 
+                                    key={component.id} 
+                                    component={component} 
+                                    onUpdate={updateComponentWeight}
+                                  />
+                                ))}
+                            </div>
+                            
+                            {/* CT-side Components - Starting from "CT-Side AWP ADR Performance" */}
+                            <div className="mb-4">
+                              <h5 className="text-sm font-semibold text-blue-400 mb-2 flex items-center gap-2">
+                                <span className="px-2 py-1 bg-blue-500/20 rounded text-xs">CT-SIDE</span>
+                                Counter-Terrorist Side Formulas
+                              </h5>
+                              {Object.values(state.componentWeights)
+                                .filter(comp => comp.role === role && comp.component === 'RCS')
+                                .filter(comp => comp.metricName.includes('CT-Side'))
+                                .map(component => (
+                                  <ComponentEditor 
+                                    key={component.id} 
+                                    component={component} 
+                                    onUpdate={updateComponentWeight}
+                                  />
+                                ))}
+                            </div>
+                          </div>
+                        ) : role === 'IGL' ? (
+                          <div>
+                            {/* T-side IGL Components */}
+                            <div className="mb-4">
+                              <h5 className="text-sm font-semibold text-orange-400 mb-2 flex items-center gap-2">
+                                <span className="px-2 py-1 bg-orange-500/20 rounded text-xs">T-SIDE</span>
+                                Terrorist Side Formulas
+                              </h5>
+                              {Object.values(state.componentWeights)
+                                .filter(comp => comp.role === role && comp.component === 'RCS' && comp.metricName.includes('T-Side'))
+                                .map(component => (
+                                  <ComponentEditor 
+                                    key={component.id} 
+                                    component={component} 
+                                    onUpdate={updateComponentWeight}
+                                  />
+                                ))}
+                            </div>
+                            
+                            {/* CT-side IGL Components */}
+                            <div className="mb-4">
+                              <h5 className="text-sm font-semibold text-blue-400 mb-2 flex items-center gap-2">
+                                <span className="px-2 py-1 bg-blue-500/20 rounded text-xs">CT-SIDE</span>
+                                Counter-Terrorist Side Formulas
+                              </h5>
+                              {Object.values(state.componentWeights)
+                                .filter(comp => comp.role === role && comp.component === 'RCS' && comp.metricName.includes('CT-Side'))
+                                .map(component => (
+                                  <ComponentEditor 
+                                    key={component.id} 
+                                    component={component} 
+                                    onUpdate={updateComponentWeight}
+                                  />
+                                ))}
+                            </div>
+                          </div>
+                        ) : (
+                          // Regular roles (non-side-specific)
+                          Object.values(state.componentWeights)
+                            .filter(comp => comp.role === role && comp.component === 'RCS')
+                            .map(component => (
+                              <ComponentEditor 
+                                key={component.id} 
+                                component={component} 
+                                onUpdate={updateComponentWeight}
+                              />
+                            ))
+                        )}
                       </div>
 
                       {/* BasicScore Components - Apply to ALL roles */}
