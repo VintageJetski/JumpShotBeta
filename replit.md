@@ -11,6 +11,13 @@ Preferred communication style: Simple, everyday language.
 - NEVER implement changes without explicit user consent - ask questions first
 - User will switch to Google Gemini if implementation happens without permission
 
+## Data Flow Principles (CRITICAL - DO NOT FORGET)
+- **API Design**: `/api/enhanced/teams` stores TIR values only, NOT PIV values (by design)
+- **PIV Data Source**: ALWAYS use `/api/players` for tPIV/ctPIV values - this is the authentic source
+- **No Hardcoded Matrices**: Role compatibility must use authentic tournament data, never static matrices
+- **No Synthetic Data**: FIT calculations must use authentic PIV performance data and existing TIR system
+- **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
+
 ## Recent Changes (August 13, 2025)
 - **PHASE 1: DATA STRUCTURE ALIGNMENT COMPLETED**: Updated PlayerScoutData interface with side-specific PIV fields (tSidePIV, ctSidePIV), enhanced dynamic metrics structure matching enhanced API response
 - **TEAM COMPATIBILITY ENHANCED**: Fixed TeamWithTIR interface to require consistent ID field generation, added team ID generation from name hash in enhanced teams API  
