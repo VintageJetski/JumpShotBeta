@@ -306,9 +306,12 @@ export function RoleBasedWeightingSystem() {
                               </h5>
                               {Object.values(state.componentWeights)
                                 .filter(comp => comp.role === role && comp.component === 'RCS' && 
-                                  (comp.metricName.includes('T-Side') || comp.metricName.includes('Opening') || 
-                                   comp.metricName.includes('Strategic') || comp.metricName.includes('Trade Command') ||
-                                   comp.metricName.includes('Team Coordination') || comp.metricName.includes('Economic Discipline')))
+                                  (comp.metricName.includes('T-Side') || 
+                                   (comp.metricName.includes('Opening') && !comp.metricName.includes('CT-Side')) || 
+                                   (comp.metricName.includes('Strategic') && !comp.metricName.includes('CT-Side')) || 
+                                   (comp.metricName.includes('Trade Command') && !comp.metricName.includes('CT-Side')) ||
+                                   (comp.metricName.includes('Team Coordination') && !comp.metricName.includes('CT-Side')) || 
+                                   (comp.metricName.includes('Economic Discipline') && !comp.metricName.includes('CT-Side'))))
                                 .map(component => (
                                   <ComponentEditor 
                                     key={component.id} 
@@ -326,9 +329,12 @@ export function RoleBasedWeightingSystem() {
                               </h5>
                               {Object.values(state.componentWeights)
                                 .filter(comp => comp.role === role && comp.component === 'RCS' && 
-                                  (comp.metricName.includes('CT-Side') || comp.metricName.includes('Entry Denial') ||
-                                   comp.metricName.includes('Defensive') || comp.metricName.includes('Anti-Trade') ||
-                                   comp.metricName.includes('Information Gathering') || comp.metricName.includes('Multi-kill Defense')))
+                                  (comp.metricName.includes('CT-Side') || 
+                                   (comp.metricName.includes('Entry Denial') && !comp.metricName.includes('T-Side')) ||
+                                   (comp.metricName.includes('Defensive') && !comp.metricName.includes('T-Side')) || 
+                                   (comp.metricName.includes('Anti-Trade') && !comp.metricName.includes('T-Side')) ||
+                                   (comp.metricName.includes('Information Gathering') && !comp.metricName.includes('T-Side')) || 
+                                   (comp.metricName.includes('Multi-kill Defense') && !comp.metricName.includes('T-Side'))))
                                 .map(component => (
                                   <ComponentEditor 
                                     key={component.id} 
