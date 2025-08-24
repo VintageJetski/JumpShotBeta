@@ -1136,6 +1136,9 @@ export class LivePIVCalculator {
       } else if (csvDataSource.includes('pistol_kills, kills')) {
         // Economic Support: pistol_kills / kills
         return ((player.pistol_kills || 0) / Math.max(player.kills, 1) / baseline) * weight;
+      } else if (csvDataSource.includes('assisted_flashes, flashes_thrown')) {
+        // Flash Assist Efficiency: assisted_flashes / flashes_thrown
+        return ((player.assisted_flashes || 0) / Math.max(player.flashes_thrown || 1, 1) / baseline) * weight;
       } else if (csvDataSource.includes('assisted_flashes, total_util_dmg')) {
         // Flash Assist Efficiency: assisted_flashes / total_util_dmg
         return ((player.assisted_flashes || 0) / Math.max(player.total_util_dmg || 1, 1) / baseline) * weight;
