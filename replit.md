@@ -51,6 +51,8 @@ Preferred communication style: Simple, everyday language.
 ### Current PIV Implementation Status:
 - ✅ ICF/SC components updated in `shared/pivWeightings.ts` with correct authentic CSV field names
 - ✅ System properly blocks PIV calculation when required data integration is missing
+- ✅ **Component parameter transmission FIXED**: `completePivWeightings.reduce()` successfully loads components from shared definitions
+- ✅ **Database flexibility**: Component loading system (`completePivWeightings.reduce()`) is designed to work with connected database having identical data types as current CSV structure
 - ✅ **PARTIAL AUTHENTIC DATA INTEGRATION**:
   - ✅ Round type data integrated using authentic `CT_buy_type`/`T_buy_type` from rounds CSV
   - ✅ Clutch situation data integrated using authentic `opponents_at_start` from clutch CSV
