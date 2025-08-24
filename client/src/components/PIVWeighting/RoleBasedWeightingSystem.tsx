@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Target, Crosshair, Eye, Shield, Wrench, User, Calculator } from 'lucide-react';
 import { usePIVWeightings } from '@/hooks/usePIVWeightings';
+import { PIV_FORMULA_EXPLANATION } from '@shared/pivWeightingCalculations';
 import { PIVComponent } from '@shared/pivWeightingTypes';
 import { RoleSpecificWeightingSystem } from './RoleSpecificWeightingSystem';
 

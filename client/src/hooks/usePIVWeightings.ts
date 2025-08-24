@@ -9,7 +9,7 @@ import {
   DEFAULT_PRESETS,
   PIVCalculationBreakdown
 } from '@shared/pivWeightingTypes';
-import { completePivWeightings } from '@shared/pivWeightings';
+import { ENHANCED_PIV_COMPONENTS } from '@shared/pivWeightingCalculations';
 import { useToast } from '@/hooks/use-toast';
 
 const STORAGE_KEY = 'piv-weighting-system';
@@ -33,7 +33,7 @@ const createInitialState = (): WeightingSystemState => {
         IGL: { rcsWeight: 0.2, basicScoreWeight: 0.8 }
       }
     },
-    componentWeights: completePivWeightings.reduce((acc, comp) => {
+    componentWeights: ENHANCED_PIV_COMPONENTS.reduce((acc, comp) => {
       acc[comp.id] = comp;
       return acc;
     }, {} as Record<string, PIVComponent>),

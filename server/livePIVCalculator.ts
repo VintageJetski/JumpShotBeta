@@ -192,7 +192,7 @@ export class LivePIVCalculator {
     const teamStats = new Map<string, { players: AuthenticPlayerData[]; totalScore: number }>();
     
     // Group players by team
-    for (const player of Array.from(this.playerData.values())) {
+    for (const player of this.playerData.values()) {
       if (!teamStats.has(player.teamName)) {
         teamStats.set(player.teamName, { players: [], totalScore: 0 });
       }
@@ -200,7 +200,7 @@ export class LivePIVCalculator {
     }
     
     // Calculate simple averages for each team
-    for (const [teamName, stats] of Array.from(teamStats.entries())) {
+    for (const [teamName, stats] of teamStats.entries()) {
       let totalScore = 0;
       
       for (const player of stats.players) {
@@ -594,8 +594,13 @@ export class LivePIVCalculator {
     let osmValue = 1.0; // Base multiplier
     
     for (const comp of osmComponents) {
-      const componentValue = await this.calculateComponentValue(player, comp);
-      osmValue *= componentValue;
+      try {
+        const componentValue = await this.calculateComponentValue(player, comp);
+        osmValue *= componentValue;
+      } catch (error) {
+        // Re-throw authentic data errors to block PIV calculation completely
+        throw new Error(`OSM calculation failed for component "${comp.metricName}": ${error.message}`);
+      }
     }
     
     return Math.max(0.5, Math.min(1.5, osmValue)); // Clamp reasonable bounds
@@ -638,8 +643,8 @@ export class LivePIVCalculator {
       const weights = customWeights || this.defaultFormulaWeights;
 
       // Calculate RCS (Role-Contextual Score) for both sides
-      const tRCS = await this.calculateRoleContextualScore(player, roleAssignment.tRole, 't', componentWeights);
-      const ctRCS = await this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct', componentWeights);
+      const tRCS = this.calculateRoleContextualScore(player, roleAssignment.tRole, 't', componentWeights);
+      const ctRCS = this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct', componentWeights);
       const avgRCS = (tRCS + ctRCS) / 2;
 
       // Calculate BasicScore (fundamental metrics)
@@ -745,41 +750,20 @@ export class LivePIVCalculator {
     }
   }
 
-
   /**
    * Calculate Role-Contextual Score using dynamic component weights
    */
-  private async calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', componentWeights?: Record<string, PIVComponent>): Promise<number> {
-    console.log(`🔍 RCS Calculation: ${player.userName} (${role} ${side}-side)`);
-    
+  private calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', componentWeights?: Record<string, PIVComponent>): number {
     // ALWAYS use component weights from PIV Weightings tab as source of truth
     if (componentWeights && Object.keys(componentWeights).length > 0) {
-      console.log(`🎯 Component weights available: ${Object.keys(componentWeights).length} components`);
-      
       const roleComponents = Object.values(componentWeights).filter(comp => 
         comp.role === role && comp.component === 'RCS'
       );
       
-      console.log(`🎯 Found ${roleComponents.length} RCS components for ${role}`);
-      
-      if (roleComponents.length === 0) {
-        console.log(`⚠️ No RCS components found for ${role} - using fallback framework`);
-        return this.calculatePIVFrameworkRCS(player, role, side);
-      }
-      
       let roleScore = 0;
       for (const comp of roleComponents) {
-        console.log(`🔄 Calculating component: ${comp.id}`);
-        try {
-          const value = await this.calculateComponentValue(player, comp, side);
-          roleScore += value;
-          console.log(`✅ Component ${comp.id} = ${value}`);
-        } catch (error) {
-          console.error(`❌ Component ${comp.id} failed:`, error);
-          throw error;
-        }
+        roleScore += this.calculateComponentValue(player, comp, side);
       }
-      console.log(`🎯 Final RCS for ${role}: ${roleScore}`);
       return Math.max(0, roleScore);
     }
 
@@ -1091,9 +1075,6 @@ export class LivePIVCalculator {
         return ((player.trade_kills || 0) / Math.max(player.kills, 1) / baseline) * weight;
       } else if (csvDataSource.includes('total_util_dmg')) {
         return ((player.total_util_dmg || 0) / baseline) * weight;
-      } else if (csvDataSource.includes('pistol_kills, kills')) {
-        // Economic Support: pistol kills ratio from authentic CSV data
-        return (((player.pistol_kills || 0) / Math.max(player.kills, 1)) / baseline) * weight;
       }
       
       // ICF/SC/OSM authentic data sources - IMPLEMENT AUTHENTIC DATA INTEGRATION
@@ -1217,12 +1198,13 @@ export class LivePIVCalculator {
         let validOpponents = 0;
         
         try {
-          // Use built-in fetch (Node 18+)
+          // Use Node.js fetch or import to avoid async issues
+          const { default: fetch } = await import('node-fetch');
           const tirResponse = await fetch('http://localhost:5000/api/enhanced/teams');
           const tirData = await tirResponse.json();
           
           if (Array.isArray(tirData)) {
-            for (const opponentTeam of Array.from(opponentTeams)) {
+            for (const opponentTeam of opponentTeams) {
               const teamTIRData = tirData.find((team: any) => team.teamName === opponentTeam);
               if (teamTIRData && teamTIRData.tir) {
                 totalOpponentTIR += teamTIRData.tir;
@@ -1232,7 +1214,7 @@ export class LivePIVCalculator {
           }
         } catch (apiError) {
           // Fallback to team averages if TIR API is not available
-          for (const opponentTeam of Array.from(opponentTeams)) {
+          for (const opponentTeam of opponentTeams) {
             const opponentAvg = this.teamAverages.get(opponentTeam);
             if (opponentAvg) {
               const teamTIR = (opponentAvg.rcs + opponentAvg.basicScore) / 2;
@@ -1270,7 +1252,8 @@ export class LivePIVCalculator {
         let validOpponents = 0;
         
         try {
-          // Use built-in fetch (Node 18+)
+          // Use Node.js fetch for internal API call
+          const { default: fetch } = await import('node-fetch');
           const pivResponse = await fetch('http://localhost:5000/api/players', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1279,7 +1262,7 @@ export class LivePIVCalculator {
           const pivData = await pivResponse.json();
           
           if (Array.isArray(pivData)) {
-            for (const opponentTeam of Array.from(opponentTeams)) {
+            for (const opponentTeam of opponentTeams) {
               const teamPlayers = pivData.filter((p: any) => p.team === opponentTeam);
               if (teamPlayers.length > 0) {
                 const avgTeamPIV = teamPlayers.reduce((sum: number, p: any) => sum + (p.piv || 0), 0) / teamPlayers.length;
@@ -1290,7 +1273,7 @@ export class LivePIVCalculator {
           }
         } catch (apiError) {
           // Fallback to team averages if PIV API is not available
-          for (const opponentTeam of Array.from(opponentTeams)) {
+          for (const opponentTeam of opponentTeams) {
             const opponentAvg = this.teamAverages.get(opponentTeam);
             if (opponentAvg) {
               const estimatedPIV = (opponentAvg.rcs * 0.5 + opponentAvg.basicScore * 0.5);
@@ -1353,7 +1336,7 @@ export class LivePIVCalculator {
   }
 
   /**
-   * Get all players with live PIV calculations using complete weightings
+   * Get all players with live PIV calculations
    */
   async getAllPlayersWithPIV(): Promise<Array<{
     id: string;
@@ -1370,29 +1353,14 @@ export class LivePIVCalculator {
     rawStats: AuthenticPlayerData;
     primaryMetric: { name: string; value: number };
   }>> {
-    console.log(`🚀 Starting getAllPlayersWithPIV calculation...`);
-    
-    // Load complete PIV weightings for consistent calculations
-    const { completePivWeightings } = await import('../shared/pivWeightings.js');
-    
-    const componentWeights: Record<string, any> = {};
-    completePivWeightings.forEach(comp => {
-      componentWeights[comp.id] = comp;
-    });
-    
-    console.log(`🔄 getAllPlayersWithPIV: Using ${Object.keys(componentWeights).length} complete components`);
-    
     await this.loadRoleAssignments();
-    console.log(`✅ Role assignments loaded: ${this.roleAssignments.size} players`);
     
     const results = [];
-    const playerIds = Array.from(this.playerData.keys());
-    console.log(`🎯 Processing ${playerIds.length} players for PIV calculation`);
     
-    for (const steamId of playerIds) {
+    for (const steamId of Array.from(this.playerData.keys())) {
       const player = this.playerData.get(steamId)!;
       try {
-        const pivData = await this.calculatePlayerPIV(steamId, undefined, componentWeights);
+        const pivData = await this.calculatePlayerPIV(steamId);
         const roleAssignment = this.roleAssignments.get(steamId);
         
         if (!roleAssignment) continue;

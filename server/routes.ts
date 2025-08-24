@@ -15,7 +15,7 @@ import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
 import fs from "fs";
 import { parse } from 'csv-parse';
-import { managedPlayers, playerStats } from '@shared/schema';
+import { managedPlayers } from '@shared/schema';
 import { csvMigrator } from './csvMigrator';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
@@ -233,18 +233,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Frontend sends complete component weights - use them directly
-      let componentsToUse = components || {};
+      // Frontend MUST send component weights - load them from pivWeightings if empty
+      let componentsToUse = components;
       if (!components || Object.keys(components).length === 0) {
-        console.log('🔄 Loading ALL components from pivWeightings...');
-        const { completePivWeightings } = await import('../shared/pivWeightings');
+        console.log('🔄 Loading ICF/SC/OSM components from pivWeightings...');
+        const { icfComponents, scComponents, osmComponents } = await import('../shared/pivWeightings');
         
         componentsToUse = {};
-        completePivWeightings.forEach(comp => {
+        [...icfComponents, ...scComponents, ...osmComponents].forEach(comp => {
           componentsToUse[comp.id] = comp;
         });
         
-        console.log(`✅ Loaded ${Object.keys(componentsToUse).length} complete components from pivWeightings`);
+        console.log(`✅ Loaded ${Object.keys(componentsToUse).length} components from pivWeightings`);
       }
 
       console.log('🎯 POST: Received', Object.keys(components || {}).length, 'components');
@@ -268,7 +268,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               igl: false 
             };
             
-            // Calculate live PIV using current weightings from frontend (bypass getAllPlayersWithPIV)
+            // Calculate live PIV using current weightings from frontend
             const livePIV = await livePIVCalculator.calculatePlayerPIV(
               rawPlayer.steamId, 
               weights, 
@@ -344,14 +344,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(filteredPlayers);
       
     } catch (error) {
-      console.error('🔴 CRITICAL ERROR in POST /api/players:', error);
-      console.error('🔴 Error message:', error instanceof Error ? error.message : 'Unknown error');
-      console.error('🔴 Error stack:', error instanceof Error ? error.stack : 'No stack trace');
-      res.status(500).json({ 
-        message: 'Failed to load player data', 
-        error: error instanceof Error ? error.message : 'Unknown error',
-        details: error instanceof Error ? error.stack : 'No stack trace'
-      });
+      console.error('Failed to load players with live PIV:', error);
+      res.status(500).json({ message: 'Failed to load player data', error: error });
     }
   });
 
@@ -607,6 +601,123 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching players with live PIV:', error);
       res.status(500).json({ message: 'Failed to fetch players with live PIV calculations' });
+    }
+  });
+
+  // POST /api/players - Handle large PIV weighting data via request body
+  app.post('/api/players', async (req: Request, res: Response) => {
+    try {
+      console.log('🎯 Players POST API called - using LIVE PIV calculations...');
+      
+      if (!dataInitialized) {
+        return res.status(202).json({ 
+          message: 'Data still loading, please try again shortly',
+          dataInitialized: dataInitialized,
+          dataInitializing: dataInitializing 
+        });
+      }
+      
+      const { role, weights, components } = req.body;
+      
+      // Extract PIV weightings from request body
+      let customWeights: PIVFormulaWeights | undefined;
+      let componentWeights: Record<string, PIVComponent> | undefined;
+      
+      try {
+        if (weights) {
+          customWeights = {
+            rcsWeight: weights.rcsWeight ?? 0.5,
+            basicScoreWeight: weights.basicScoreWeight ?? 0.5,
+            icfMultiplier: weights.icfMultiplier ?? 1.0,
+            scAdditive: weights.scAdditive ?? 0.0,
+            osmMultiplier: weights.osmMultiplier ?? 1.0,
+            roleSpecificWeights: weights.roleSpecificWeights
+          };
+          console.log('🎯 Using custom weights via POST body');
+        }
+        if (components) {
+          componentWeights = components as Record<string, PIVComponent>;
+          console.log('🎯 Using custom components via POST body:', Object.keys(componentWeights || {}).length, 'components');
+        }
+      } catch (error) {
+        console.warn('Failed to parse PIV weights from request body:', error);
+        customWeights = {
+          rcsWeight: 0.5,
+          basicScoreWeight: 0.5,
+          icfMultiplier: 1.0,
+          scAdditive: 0.0,
+          osmMultiplier: 1.0
+        };
+      }
+      
+      // Get raw player data
+      const rawPlayers = await loadNewPlayerStats();
+      
+      // Get role assignments from PostgreSQL
+      const roleMap = await loadPlayerRoles();
+      
+      // Calculate live PIV for each player using current weightings
+      const weightInfo = customWeights ? 'custom weights' : 'default weights';
+      console.log(`🔄 Calculating live PIV for ${rawPlayers.length} players using ${weightInfo}...`);
+      
+      const playersWithLivePIV: PlayerWithPIV[] = await Promise.all(
+        rawPlayers.map(async (rawPlayer) => {
+          try {
+            // Get the role assignment for this player
+            const roleAssignment = roleMap.get(rawPlayer.name);
+            
+            // Calculate live PIV with current weightings
+            const livePIV = await livePIVCalculator.calculatePlayerPIV(
+              rawPlayer.steamId, 
+              customWeights, 
+              componentWeights
+            );
+            
+            return {
+              ...rawPlayer,
+              piv: livePIV.totalPIV,
+              authenticPIV: livePIV.totalPIV,
+              tSide: livePIV.tSide,
+              ctSide: livePIV.ctSide,
+              rcsScore: livePIV.rcsScore,
+              basicScore: livePIV.basicScore,
+              role: roleAssignment?.role || null,
+              roleConfidence: roleAssignment?.confidence || null,
+              isIGL: roleAssignment?.isIGL || false
+            };
+          } catch (pivError) {
+            console.error(`PIV calculation failed for ${rawPlayer.name}:`, pivError);
+            return {
+              ...rawPlayer,
+              piv: 0,
+              authenticPIV: 0,
+              tSide: 0,
+              ctSide: 0,
+              rcsScore: 0,
+              basicScore: 0,
+              role: null,
+              roleConfidence: null,
+              isIGL: false
+            };
+          }
+        })
+      );
+      
+      // Apply role filter if specified
+      let filteredPlayers = playersWithLivePIV;
+      if (role && role !== "All Roles") {
+        filteredPlayers = playersWithLivePIV.filter(player => {
+          if (role === "IGL") return player.isIGL === true;
+          return player.role === role;
+        });
+        console.log(`🔍 Filtered to ${filteredPlayers.length} ${role} players`);
+      }
+      
+      console.log(`✅ Players POST API response: ${filteredPlayers.length} players calculated successfully`);
+      res.json(filteredPlayers);
+    } catch (error) {
+      console.error('Error in players POST API:', error);
+      res.status(500).json({ message: 'Internal server error' });
     }
   });
   
@@ -926,39 +1037,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // GET /api/enhanced/players - Live PIV calculations using FlamezCalculationPage.tsx formulas
   app.get("/api/enhanced/players", async (req: Request, res: Response) => {
     try {
-      // Use same logic as POST route to avoid infinite loops
-      const { completePivWeightings } = await import('../shared/pivWeightings.js');
-      const componentWeights: Record<string, any> = {};
-      completePivWeightings.forEach(comp => {
-        componentWeights[comp.id] = comp;
-      });
-      
-      const rawPlayers = await db.select().from(playerStats);
-      const playersWithLivePIV = [];
-      
-      for (const rawPlayer of rawPlayers) {
-        try {
-          const pivData = await livePIVCalculator.calculatePlayerPIV(
-            rawPlayer.steamId, 
-            undefined, 
-            componentWeights
-          );
-          
-          playersWithLivePIV.push({
-            id: rawPlayer.steamId,
-            name: rawPlayer.userName,
-            team: rawPlayer.team,
-            role: pivData.role,
-            piv: pivData.overall,
-            finalPIV: pivData.finalPIV,
-            primaryMetric: { name: 'PIV', value: pivData.overall },
-            rawStats: rawPlayer
-          });
-        } catch (error) {
-          console.error(`Failed to calculate PIV for ${rawPlayer.userName}:`, error);
-        }
-      }
-      
+      const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
       console.log(`🔄 Returned ${playersWithLivePIV.length} players with live PIV calculations`);
       res.json(playersWithLivePIV);
     } catch (error) {
@@ -970,38 +1049,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Teams endpoint - CLEAN ARCHITECTURE: No synthetic calculations
   app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
-      // Calculate teams from live PIV calculations using same logic as POST route
-      const { completePivWeightings } = await import('../shared/pivWeightings.js');
-      const componentWeights: Record<string, any> = {};
-      completePivWeightings.forEach(comp => {
-        componentWeights[comp.id] = comp;
-      });
-      
-      const rawPlayers = await db.select().from(playerStats);
-      const playersWithLivePIV = [];
-      
-      for (const rawPlayer of rawPlayers) {
-        try {
-          const pivData = await livePIVCalculator.calculatePlayerPIV(
-            rawPlayer.steamId, 
-            undefined, 
-            componentWeights
-          );
-          
-          playersWithLivePIV.push({
-            id: rawPlayer.steamId,
-            name: rawPlayer.userName,
-            team: rawPlayer.team,
-            role: pivData.role,
-            piv: pivData.overall,
-            finalPIV: pivData.finalPIV,
-            primaryMetric: { name: 'PIV', value: pivData.overall },
-            rawStats: rawPlayer
-          });
-        } catch (error) {
-          console.error(`Failed to calculate PIV for ${rawPlayer.userName}:`, error);
-        }
-      }
+      // Calculate teams from live PIV calculations
+      const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
       
       // Initialize TIR calculator - using function-based approach
       // const tirCalculator = new LiveTIRCalculator();
@@ -1126,38 +1175,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`🔍 Calculating scout metrics for team: ${teamName}`);
       
-      // Get all players and teams data using same logic as POST route
-      const { completePivWeightings } = await import('../shared/pivWeightings.js');
-      const componentWeights: Record<string, any> = {};
-      completePivWeightings.forEach(comp => {
-        componentWeights[comp.id] = comp;
-      });
-      
-      const rawPlayers = await db.select().from(playerStats);
-      const allPlayers = [];
-      
-      for (const rawPlayer of rawPlayers) {
-        try {
-          const pivData = await livePIVCalculator.calculatePlayerPIV(
-            rawPlayer.steamId, 
-            undefined, 
-            componentWeights
-          );
-          
-          allPlayers.push({
-            id: rawPlayer.steamId,
-            name: rawPlayer.userName,
-            team: rawPlayer.team,
-            role: pivData.role,
-            piv: pivData.overall,
-            finalPIV: pivData.finalPIV,
-            primaryMetric: { name: 'PIV', value: pivData.overall },
-            rawStats: rawPlayer
-          });
-        } catch (error) {
-          console.error(`Failed to calculate PIV for ${rawPlayer.userName}:`, error);
-        }
-      }
+      // Get all players and teams data using existing live calculations
+      const allPlayers = await livePIVCalculator.getAllPlayersWithPIV();
       // Generate teams data using the same logic as enhanced teams endpoint
       const playersData = await db.select().from(managedPlayers);
       const roleMap = new Map(playersData.map(p => [p.name, { 
