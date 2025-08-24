@@ -763,7 +763,7 @@ export class LivePIVCalculator {
     // ALWAYS use component weights from PIV Weightings tab as source of truth
     if (componentWeights && Object.keys(componentWeights).length > 0) {
       const roleComponents = Object.values(componentWeights).filter(comp => 
-        comp.role === role && comp.component === 'RCS'
+        comp.role === role && comp.component === 'RCS' && comp.side === side
       );
       
       let roleScore = 0;
@@ -1321,102 +1321,16 @@ export class LivePIVCalculator {
         
         const avgOpponentPIV = totalOpponentPIV / validOpponents;
         return (avgOpponentPIV / baseline) * weight;
-      } else if (csvDataSource.includes('round_differential_vs_opponents')) {
-        // 🔥 HYBRID ROUND-DIFFERENTIAL MODEL: Team round win rate vs opponents (60% of OSM)
-        // BREAKS CIRCULAR DEPENDENCY: Uses authentic match outcomes instead of derived TIR ratings
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
-        
-        if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
-        }
-        
-        // Calculate round differential vs each opponent team
-        const opponentResults = new Map<string, { wins: number, total: number }>();
-        
-        playerTeamRounds.forEach(round => {
-          const opponentTeam = round.CT_team_clan_name === player.teamName ? round.T_team_clan_name : round.CT_team_clan_name;
-          const playerTeamWon = round.winner_clan_name === player.teamName;
-          
-          if (!opponentResults.has(opponentTeam)) {
-            opponentResults.set(opponentTeam, { wins: 0, total: 0 });
-          }
-          
-          const result = opponentResults.get(opponentTeam)!;
-          result.total++;
-          if (playerTeamWon) result.wins++;
-        });
-        
-        // Calculate weighted round win rate based on opponent frequency
-        let totalWeightedWinRate = 0;
-        let totalWeight = 0;
-        
-        for (const [opponentTeam, result] of Array.from(opponentResults.entries())) {
-          const winRate = result.wins / result.total;
-          const weight = result.total; // More rounds = higher weight
-          
-          totalWeightedWinRate += winRate * weight;
-          totalWeight += weight;
-        }
-        
-        const avgRoundWinRate = totalWeight > 0 ? totalWeightedWinRate / totalWeight : 0.5;
-        
-        // Transform win rate to OSM multiplier: 0.5 win rate = 1.0 baseline, higher win rate = stronger opponents faced
-        const opponentStrengthMultiplier = 0.5 + (avgRoundWinRate * 0.5); // Maps 0.0-1.0 win rate to 0.5-1.0 multiplier
-        
-        return (opponentStrengthMultiplier / baseline) * weight;
-      } else if (csvDataSource.includes('economic_differential_vs_opponents')) {
-        // 🔥 HYBRID ROUND-DIFFERENTIAL MODEL: Economic advantage analysis (30% of OSM)
-        // BREAKS CIRCULAR DEPENDENCY: Uses authentic equipment values and buy types
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
-        
-        if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
-        }
-        
-        let totalEconomicAdvantage = 0;
-        let validEconomicRounds = 0;
-        
-        playerTeamRounds.forEach(round => {
-          const playerTeamEquipValue = round.CT_team_clan_name === player.teamName 
-            ? parseFloat((round.CT_team_current_equip_value || '0').replace(/,/g, '')) 
-            : parseFloat((round.T_team_current_equip_value || '0').replace(/,/g, ''));
-          
-          const opponentEquipValue = round.CT_team_clan_name === player.teamName 
-            ? parseFloat((round.T_team_current_equip_value || '0').replace(/,/g, '')) 
-            : parseFloat((round.CT_team_current_equip_value || '0').replace(/,/g, ''));
-          
-          const playerBuyType = round.CT_team_clan_name === player.teamName ? round.CT_buy_type : round.T_buy_type;
-          const opponentBuyType = round.CT_team_clan_name === player.teamName ? round.T_buy_type : round.CT_buy_type;
-          
-          // Calculate economic differential (positive = opponent had economic advantage)
-          const economicDifferential = (opponentEquipValue - playerTeamEquipValue) / 1000; // Normalize by $1000
-          
-          // Buy type strength scoring: Full Buy > Semi-Buy > Pistol > Full Eco
-          const buyTypeStrength = { 'Full Buy': 4, 'Semi-Buy': 3, 'Pistol': 2, 'Full Eco': 1 };
-          const opponentBuyStrength = buyTypeStrength[opponentBuyType as keyof typeof buyTypeStrength] || 2;
-          const playerBuyStrength = buyTypeStrength[playerBuyType as keyof typeof buyTypeStrength] || 2;
-          
-          const buyTypeDifferential = (opponentBuyStrength - playerBuyStrength) / 4; // Normalize
-          
-          // Combined economic advantage score (higher = stronger economic opponents)
-          const combinedAdvantage = (economicDifferential * 0.7) + (buyTypeDifferential * 0.3);
-          
-          totalEconomicAdvantage += Math.max(0, combinedAdvantage); // Only count positive advantages
-          validEconomicRounds++;
-        });
-        
-        if (validEconomicRounds === 0) {
-          return 1.0; // Neutral if no economic data
-        }
-        
-        const avgEconomicAdvantage = totalEconomicAdvantage / validEconomicRounds;
-        const economicStrengthMultiplier = 0.8 + Math.min(0.4, avgEconomicAdvantage); // Maps to 0.8-1.2 range
-        
-        return (economicStrengthMultiplier / baseline) * weight;
+      } else if (csvDataSource.includes('opponent_team_tir')) {
+        // AUTHENTIC DATA INTEGRATION: Opponent team TIR ratings
+        // This creates circular dependency but is the original design requirement
+        console.warn(`⚠️ CIRCULAR DEPENDENCY: OSM component "${metricName}" requires TIR calculations which depend on PIV values`);
+        return 1.0; // Neutral until circular dependency is resolved
+      } else if (csvDataSource.includes('opponent_average_piv')) {
+        // AUTHENTIC DATA INTEGRATION: Average PIV of opponents faced
+        // This creates circular dependency but is the original design requirement  
+        console.warn(`⚠️ CIRCULAR DEPENDENCY: OSM component "${metricName}" requires PIV calculations which depend on other PIV values`);
+        return 1.0; // Neutral until circular dependency is resolved
       } else if (csvDataSource.includes('demo_file_name')) {
         // AUTHENTIC DATA INTEGRATION: Map context from demo file names in rounds data
         const playerTeamRounds = this.roundData.filter(round => 

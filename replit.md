@@ -48,19 +48,18 @@ Preferred communication style: Simple, everyday language.
 - **map_name**: ✅ Available extracted from `demo_file_name` field (e.g., "ancient" from "3dmax-vs-big-m1-ancient.dem")
 
 ### Current PIV Implementation Status:
-- ✅ ICF/SC/OSM components updated in `shared/pivWeightings.ts` with correct authentic CSV field names
+- ✅ ICF/SC components updated in `shared/pivWeightings.ts` with correct authentic CSV field names
 - ✅ System properly blocks PIV calculation when required data integration is missing
-- ✅ **COMPLETE AUTHENTIC DATA INTEGRATION IMPLEMENTED**:
+- ✅ **PARTIAL AUTHENTIC DATA INTEGRATION**:
   - ✅ Round type data integrated using authentic `CT_buy_type`/`T_buy_type` from rounds CSV
   - ✅ Clutch situation data integrated using authentic `opponents_at_start` from clutch CSV
   - ✅ Clutch performance data integrated using authentic `clutch_outcome` from clutch CSV
   - ✅ Economic performance analysis using rounds data and buy type analysis
   - ✅ Team average calculations for score differential comparisons
-  - ✅ Opponent strength analysis using team performance data
   - ✅ Map context extraction from demo file names in rounds data
-- ✅ All ICF/SC/OSM components now calculate using **AUTHENTIC TOURNAMENT DATA ONLY**
-- ✅ **ZERO FALLBACK VALUES** - system throws errors when authentic data is missing (NO SYNTHETIC DATA)
-- 📊 System loads: 81 player records, 1373 clutch situations, 1554 rounds
+  - ⚠️ **OSM CIRCULAR DEPENDENCY**: Opponent strength components require TIR/PIV values, creating circular dependency
+- 🔴 **CURRENT ISSUE**: Component filtering logic failing for role+side combinations (e.g., "AWP t-side", "Support t-side")
+- 📊 System loads: 81 player records, 1373 clutch situations, 1554 rounds but PIV calculations fail due to component matching
 
 # System Architecture
 

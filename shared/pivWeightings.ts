@@ -96,12 +96,10 @@ export const scComponents = [
   { id: 'sc-economic-impact', component: 'SC', metricName: 'Economic Impact Bonus', weight: 1.0, baseline: 0.05, description: 'Eco round performance vs full-buy opponents', csvDataSource: 'eco_frags_vs_full_buy' }
 ];
 
-// Opponent Strength Modifier (OSM) Components - Hybrid Round-Differential Model
-// 🔥 BREAKS CIRCULAR DEPENDENCY: Uses authentic match outcomes instead of derived TIR/PIV ratings
+// Opponent Strength Modifier (OSM) Components - Opposition quality impact
 export const osmComponents = [
-  { id: 'osm-round-differential', component: 'OSM', metricName: 'Round Differential Strength', weight: 0.6, baseline: 1.0, description: 'Team round win rate vs opponents from authentic match data', csvDataSource: 'round_differential_vs_opponents' },
-  { id: 'osm-economic-advantage', component: 'OSM', metricName: 'Economic Advantage', weight: 0.3, baseline: 1.0, description: 'Equipment value differential and buy type success rates', csvDataSource: 'economic_differential_vs_opponents' },
-  { id: 'osm-map-context', component: 'OSM', metricName: 'Map Context', weight: 0.1, baseline: 1.0, description: 'Map-specific strength modifier from demo files', csvDataSource: 'demo_file_name' }
+  { id: 'osm-opponent-team', component: 'OSM', metricName: 'Opponent Team Strength', weight: 0.7, baseline: 1.0, description: 'Team TIR rating of faced opponents', csvDataSource: 'opponent_team_tir' },
+  { id: 'osm-opponent-individual', component: 'OSM', metricName: 'Opponent Individual Strength', weight: 0.3, baseline: 1.0, description: 'Average PIV of individual opponents faced', csvDataSource: 'opponent_average_piv' }
 ];
 
 // Complete PIV weightings combining all components
