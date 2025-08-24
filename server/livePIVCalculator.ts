@@ -192,7 +192,7 @@ export class LivePIVCalculator {
     const teamStats = new Map<string, { players: AuthenticPlayerData[]; totalScore: number }>();
     
     // Group players by team
-    for (const player of this.playerData.values()) {
+    for (const player of Array.from(this.playerData.values())) {
       if (!teamStats.has(player.teamName)) {
         teamStats.set(player.teamName, { players: [], totalScore: 0 });
       }
@@ -200,7 +200,7 @@ export class LivePIVCalculator {
     }
     
     // Calculate simple averages for each team
-    for (const [teamName, stats] of teamStats.entries()) {
+    for (const [teamName, stats] of Array.from(teamStats.entries())) {
       let totalScore = 0;
       
       for (const player of stats.players) {
@@ -599,7 +599,7 @@ export class LivePIVCalculator {
         osmValue *= componentValue;
       } catch (error) {
         // Re-throw authentic data errors to block PIV calculation completely
-        throw new Error(`OSM calculation failed for component "${comp.metricName}": ${error.message}`);
+        throw new Error(`OSM calculation failed for component "${comp.metricName}": ${error instanceof Error ? error.message : String(error)}`);
       }
     }
     
@@ -643,8 +643,8 @@ export class LivePIVCalculator {
       const weights = customWeights || this.defaultFormulaWeights;
 
       // Calculate RCS (Role-Contextual Score) for both sides
-      const tRCS = this.calculateRoleContextualScore(player, roleAssignment.tRole, 't', componentWeights);
-      const ctRCS = this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct', componentWeights);
+      const tRCS = await this.calculateRoleContextualScore(player, roleAssignment.tRole, 't', componentWeights);
+      const ctRCS = await this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct', componentWeights);
       const avgRCS = (tRCS + ctRCS) / 2;
 
       // Calculate BasicScore (fundamental metrics)
@@ -753,7 +753,7 @@ export class LivePIVCalculator {
   /**
    * Calculate Role-Contextual Score using dynamic component weights
    */
-  private calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', componentWeights?: Record<string, PIVComponent>): number {
+  private async calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', componentWeights?: Record<string, PIVComponent>): Promise<number> {
     // ALWAYS use component weights from PIV Weightings tab as source of truth
     if (componentWeights && Object.keys(componentWeights).length > 0) {
       const roleComponents = Object.values(componentWeights).filter(comp => 
@@ -762,7 +762,8 @@ export class LivePIVCalculator {
       
       let roleScore = 0;
       for (const comp of roleComponents) {
-        roleScore += this.calculateComponentValue(player, comp, side);
+        const compValue = await this.calculateComponentValue(player, comp, side);
+        roleScore += compValue;
       }
       return Math.max(0, roleScore);
     }
@@ -1075,6 +1076,33 @@ export class LivePIVCalculator {
         return ((player.trade_kills || 0) / Math.max(player.kills, 1) / baseline) * weight;
       } else if (csvDataSource.includes('total_util_dmg')) {
         return ((player.total_util_dmg || 0) / baseline) * weight;
+      } else if (csvDataSource.includes('pistol_kills, kills')) {
+        // Economic Support: pistol_kills / kills
+        return ((player.pistol_kills || 0) / Math.max(player.kills, 1) / baseline) * weight;
+      } else if (csvDataSource.includes('assisted_flashes, total_util_dmg')) {
+        // Flash Assist Efficiency: assisted_flashes / total_util_dmg
+        return ((player.assisted_flashes || 0) / Math.max(player.total_util_dmg || 1, 1) / baseline) * weight;
+      } else if (csvDataSource.includes('t_first_kills, t_first_deaths')) {
+        // Opening Pick Success: t_first_kills / (t_first_kills + t_first_deaths)
+        const totalFirstDuels = (player.t_first_kills || 0) + (player.t_first_deaths || 0);
+        return ((player.t_first_kills || 0) / Math.max(totalFirstDuels, 1) / baseline) * weight;
+      } else if (csvDataSource.includes('ct_first_kills, ct_first_deaths')) {
+        // CT Entry Denial: ct_first_kills / (ct_first_kills + ct_first_deaths)
+        const totalFirstDuels = (player.ct_first_kills || 0) + (player.ct_first_deaths || 0);
+        return ((player.ct_first_kills || 0) / Math.max(totalFirstDuels, 1) / baseline) * weight;
+      } else if (csvDataSource.includes('trade_deaths, deaths')) {
+        // Trade Avoidance: 1 - (trade_deaths / deaths)
+        const tradeAvoidance = 1 - ((player.trade_deaths || 0) / Math.max(player.deaths, 1));
+        return (Math.max(0, tradeAvoidance) / baseline) * weight;
+      } else if (csvDataSource.includes('2k, 3k, 4k, 5k')) {
+        // Multi-kill Context with weighted formula: 2k × 1.4 + 3k × 1.8 + 4k × 2.2 + 5k × 2.6
+        const weightedMultiKills = 
+          (player["2k"] || 0) * 1.4 + 
+          (player["3k"] || 0) * 1.8 + 
+          (player["4k"] || 0) * 2.2 + 
+          (player["5k"] || 0) * 2.6;
+        const totalRounds = Math.max((player.t_rounds_won || 0) + (player.ct_rounds_won || 0), 1);
+        return ((weightedMultiKills / totalRounds) / baseline) * weight;
       }
       
       // ICF/SC/OSM authentic data sources - IMPLEMENT AUTHENTIC DATA INTEGRATION
@@ -1198,13 +1226,12 @@ export class LivePIVCalculator {
         let validOpponents = 0;
         
         try {
-          // Use Node.js fetch or import to avoid async issues
-          const { default: fetch } = await import('node-fetch');
+          // Use native fetch for internal API call
           const tirResponse = await fetch('http://localhost:5000/api/enhanced/teams');
           const tirData = await tirResponse.json();
           
           if (Array.isArray(tirData)) {
-            for (const opponentTeam of opponentTeams) {
+            for (const opponentTeam of Array.from(opponentTeams)) {
               const teamTIRData = tirData.find((team: any) => team.teamName === opponentTeam);
               if (teamTIRData && teamTIRData.tir) {
                 totalOpponentTIR += teamTIRData.tir;
@@ -1214,7 +1241,7 @@ export class LivePIVCalculator {
           }
         } catch (apiError) {
           // Fallback to team averages if TIR API is not available
-          for (const opponentTeam of opponentTeams) {
+          for (const opponentTeam of Array.from(opponentTeams)) {
             const opponentAvg = this.teamAverages.get(opponentTeam);
             if (opponentAvg) {
               const teamTIR = (opponentAvg.rcs + opponentAvg.basicScore) / 2;
@@ -1252,8 +1279,7 @@ export class LivePIVCalculator {
         let validOpponents = 0;
         
         try {
-          // Use Node.js fetch for internal API call
-          const { default: fetch } = await import('node-fetch');
+          // Use native fetch for internal API call
           const pivResponse = await fetch('http://localhost:5000/api/players', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1262,7 +1288,7 @@ export class LivePIVCalculator {
           const pivData = await pivResponse.json();
           
           if (Array.isArray(pivData)) {
-            for (const opponentTeam of opponentTeams) {
+            for (const opponentTeam of Array.from(opponentTeams)) {
               const teamPlayers = pivData.filter((p: any) => p.team === opponentTeam);
               if (teamPlayers.length > 0) {
                 const avgTeamPIV = teamPlayers.reduce((sum: number, p: any) => sum + (p.piv || 0), 0) / teamPlayers.length;
@@ -1273,7 +1299,7 @@ export class LivePIVCalculator {
           }
         } catch (apiError) {
           // Fallback to team averages if PIV API is not available
-          for (const opponentTeam of opponentTeams) {
+          for (const opponentTeam of Array.from(opponentTeams)) {
             const opponentAvg = this.teamAverages.get(opponentTeam);
             if (opponentAvg) {
               const estimatedPIV = (opponentAvg.rcs * 0.5 + opponentAvg.basicScore * 0.5);

@@ -236,11 +236,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Frontend MUST send component weights - load them from pivWeightings if empty
       let componentsToUse = components;
       if (!components || Object.keys(components).length === 0) {
-        console.log('🔄 Loading ICF/SC/OSM components from pivWeightings...');
-        const { icfComponents, scComponents, osmComponents } = await import('../shared/pivWeightings');
+        console.log('🔄 Loading ALL components from pivWeightings...');
+        const { completePivWeightings } = await import('../shared/pivWeightings');
         
         componentsToUse = {};
-        [...icfComponents, ...scComponents, ...osmComponents].forEach(comp => {
+        completePivWeightings.forEach(comp => {
           componentsToUse[comp.id] = comp;
         });
         
