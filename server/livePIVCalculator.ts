@@ -1485,8 +1485,13 @@ export class LivePIVCalculator {
     let weightsToUse = componentWeights;
     if (!weightsToUse) {
       console.log('🔍 getAllPlayersWithPIV: Loading componentWeights from PIV Weightings source of truth');
-      const { loadAllPIVWeightings } = await import('../shared/pivWeightings');
-      const pivWeightings = loadAllPIVWeightings();
+      const pivWeightingsModule = await import('../shared/pivWeightings');
+      const pivWeightings = {
+        componentWeights: pivWeightingsModule.completePivWeightings.reduce((acc, comp) => {
+          acc[comp.id] = comp;
+          return acc;
+        }, {} as Record<string, any>)
+      };
       weightsToUse = pivWeightings.componentWeights;
       console.log(`🔍 Loaded ${Object.keys(weightsToUse).length} components for getAllPlayersWithPIV`);
     }
