@@ -58,6 +58,9 @@ export interface RoundData {
   round_num: number;
   CT_team_clan_name: string;
   T_team_clan_name: string;
+  winner_clan_name: string;
+  CT_team_current_equip_value: string;
+  T_team_current_equip_value: string;
   CT_buy_type: string;
   T_buy_type: string;
   demo_file_name: string;
@@ -176,6 +179,9 @@ export class LivePIVCalculator {
         round_num: parseInt(record.round_num, 10),
         CT_team_clan_name: record.CT_team_clan_name,
         T_team_clan_name: record.T_team_clan_name,
+        winner_clan_name: record.winner_clan_name,
+        CT_team_current_equip_value: record.CT_team_current_equip_value,
+        T_team_current_equip_value: record.T_team_current_equip_value,
         CT_buy_type: record.CT_buy_type,
         T_buy_type: record.T_buy_type,
         demo_file_name: record.demo_file_name,
@@ -1346,7 +1352,7 @@ export class LivePIVCalculator {
         let totalWeightedWinRate = 0;
         let totalWeight = 0;
         
-        for (const [opponentTeam, result] of opponentResults.entries()) {
+        for (const [opponentTeam, result] of Array.from(opponentResults.entries())) {
           const winRate = result.wins / result.total;
           const weight = result.total; // More rounds = higher weight
           
@@ -1376,12 +1382,12 @@ export class LivePIVCalculator {
         
         playerTeamRounds.forEach(round => {
           const playerTeamEquipValue = round.CT_team_clan_name === player.teamName 
-            ? parseFloat(round.CT_team_current_equip_value.replace(',', '')) 
-            : parseFloat(round.T_team_current_equip_value.replace(',', ''));
+            ? parseFloat((round.CT_team_current_equip_value || '0').replace(/,/g, '')) 
+            : parseFloat((round.T_team_current_equip_value || '0').replace(/,/g, ''));
           
           const opponentEquipValue = round.CT_team_clan_name === player.teamName 
-            ? parseFloat(round.T_team_current_equip_value.replace(',', '')) 
-            : parseFloat(round.CT_team_current_equip_value.replace(',', ''));
+            ? parseFloat((round.T_team_current_equip_value || '0').replace(/,/g, '')) 
+            : parseFloat((round.CT_team_current_equip_value || '0').replace(/,/g, ''));
           
           const playerBuyType = round.CT_team_clan_name === player.teamName ? round.CT_buy_type : round.T_buy_type;
           const opponentBuyType = round.CT_team_clan_name === player.teamName ? round.T_buy_type : round.CT_buy_type;
