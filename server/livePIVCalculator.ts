@@ -588,28 +588,14 @@ export class LivePIVCalculator {
     const osmComponents = Object.values(componentWeights).filter(comp => comp.component === 'OSM');
     
     if (osmComponents.length === 0) {
-      // Return neutral OSM instead of throwing error to avoid infinite loops
-      console.log(`⚠️ No OSM components found - using neutral value 1.0 for ${player.userName}`);
-      return 1.0;
+      throw new Error('🔴 MISSING DATA: No OSM components found in weightings configuration');
     }
     
     let osmValue = 1.0; // Base multiplier
     
     for (const comp of osmComponents) {
-      try {
-        // Check if this component would cause recursive calls
-        if (comp.csvDataSource === 'opponents' || comp.metricName.includes('opponent')) {
-          console.log(`⚠️ Skipping recursive OSM component ${comp.metricName} for ${player.userName}`);
-          continue; // Skip components that would cause infinite loops
-        }
-        
-        const componentValue = await this.calculateComponentValue(player, comp);
-        osmValue *= componentValue;
-      } catch (error) {
-        console.log(`⚠️ OSM component ${comp.metricName} failed for ${player.userName}, using neutral value`);
-        // Continue with neutral effect instead of throwing error
-        continue;
-      }
+      const componentValue = await this.calculateComponentValue(player, comp);
+      osmValue *= componentValue;
     }
     
     return Math.max(0.5, Math.min(1.5, osmValue)); // Clamp reasonable bounds
