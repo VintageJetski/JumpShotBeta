@@ -160,8 +160,16 @@ export class LivePIVCalculator {
         
         // Keep the player with the normalized name (lowercase, shorter version typically preferred)
         const existing = deduplicatedPlayers.get(record.steam_id)!;
-        if (playerData.userName.toLowerCase().length < existing.userName.toLowerCase().length || 
-            playerData.userName.toLowerCase() === playerData.userName) {
+        
+        // Special case: Always prefer "sh1ro" over "SH1R0"
+        if (existing.userName === "SH1R0" && playerData.userName === "sh1ro") {
+          console.log(`🔄 Replacing duplicate player: "${existing.userName}" → "${playerData.userName}" (steamId: ${record.steam_id})`);
+          deduplicatedPlayers.set(record.steam_id, playerData);
+        } else if (existing.userName === "sh1ro" && playerData.userName === "SH1R0") {
+          console.log(`🔄 Skipping duplicate player: "${playerData.userName}" (keeping "${existing.userName}", steamId: ${record.steam_id})`);
+        } else if (playerData.userName.toLowerCase().length < existing.userName.toLowerCase().length || 
+            (playerData.userName.toLowerCase().length === existing.userName.toLowerCase().length && 
+             playerData.userName.toLowerCase() === playerData.userName)) {
           console.log(`🔄 Replacing duplicate player: "${existing.userName}" → "${playerData.userName}" (steamId: ${record.steam_id})`);
           deduplicatedPlayers.set(record.steam_id, playerData);
         } else {
