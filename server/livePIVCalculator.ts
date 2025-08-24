@@ -616,7 +616,7 @@ export class LivePIVCalculator {
    * Calculate live PIV for a player using authentic data and role assignments
    * Now supports dynamic weighting system from PIV Weighting interface
    */
-  async calculatePlayerPIV(steamId: string, customWeights?: PIVFormulaWeights, componentWeights?: Record<string, PIVComponent>): Promise<{
+  async calculatePlayerPIV(steamId: string, customWeights?: PIVFormulaWeights, componentWeights?: Record<string, PIVComponent>, calculationStage: 'stage1' | 'final' = 'stage1'): Promise<{
     overall: number;
     finalPIV?: number;
     tSide: number;
@@ -685,7 +685,20 @@ export class LivePIVCalculator {
       // Calculate ICF, SC, OSM from componentWeights or use formula weights
       const icf = await this.calculateICF(player, componentWeights);
       const sc = await this.calculateSC(player, componentWeights);
-      const osm = await this.calculateOSM(player, componentWeights);
+      
+      // STAGE 1: Use OSM = 1.0 to break circular dependency
+      let osm = 1.0;
+      if (calculationStage === 'final') {
+        // Only calculate authentic OSM in final stage (after team data is available)
+        try {
+          osm = await this.calculateOSM(player, componentWeights);
+        } catch (error) {
+          console.log(`⚠️ Stage 1: Using OSM=1.0 for ${player.userName} - authentic OSM calculation will be available in future stages`);
+          osm = 1.0; // Fallback to neutral OSM
+        }
+      } else {
+        console.log(`🎯 Stage 1: Using OSM=1.0 for ${player.userName} - breaking circular dependency`);
+      }
       
       // Validate that ICF/SC/OSM calculations succeeded
       if (icf === null || sc === null || osm === null) {
@@ -1501,7 +1514,7 @@ export class LivePIVCalculator {
     for (const steamId of Array.from(this.playerData.keys())) {
       const player = this.playerData.get(steamId)!;
       try {
-        const pivData = await this.calculatePlayerPIV(steamId, undefined, weightsToUse);
+        const pivData = await this.calculatePlayerPIV(steamId, undefined, weightsToUse, 'stage1');
         const roleAssignment = this.roleAssignments.get(steamId);
         
         if (!roleAssignment) continue;
