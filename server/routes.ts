@@ -268,8 +268,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               igl: false 
             };
             
-            // Calculate live PIV using current weightings from frontend
-            const livePIV = await livePIVCalculator.calculatePlayerPIV(
+            // Calculate live PIV using current weightings from frontend (bypass getAllPlayersWithPIV)
+            const livePIV = await livePIVCalculator.calculatePlayerPIVDirect(
               rawPlayer.steamId, 
               weights, 
               componentsToUse
@@ -344,8 +344,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(filteredPlayers);
       
     } catch (error) {
-      console.error('Failed to load players with live PIV:', error);
-      res.status(500).json({ message: 'Failed to load player data', error: error });
+      console.error('🔴 CRITICAL ERROR in POST /api/players:', error);
+      console.error('🔴 Error message:', error instanceof Error ? error.message : 'Unknown error');
+      console.error('🔴 Error stack:', error instanceof Error ? error.stack : 'No stack trace');
+      res.status(500).json({ 
+        message: 'Failed to load player data', 
+        error: error instanceof Error ? error.message : 'Unknown error',
+        details: error instanceof Error ? error.stack : 'No stack trace'
+      });
     }
   });
 
