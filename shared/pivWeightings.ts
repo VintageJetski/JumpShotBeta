@@ -1,6 +1,8 @@
 // PIV Formula: ((RCS × 0.5 + BasicScore × 0.5) × ICF + SC) × OSM
 // Complete PIV weighting system with all formula components
 
+import { PIVComponent } from './pivWeightingTypes';
+
 // Core PIV Formula Weightings
 export const pivFormulaWeights = {
   rcsWeight: 0.5,        // RCS contribution to core calculation
@@ -11,7 +13,7 @@ export const pivFormulaWeights = {
 };
 
 // Role Context Situational (RCS) Components - Role-specific performance metrics
-export const rcsComponents = [
+export const rcsComponents: PIVComponent[] = [
   // Support RCS Components - T-Side Only
   { id: 'support-rcs-utility', role: 'Support', component: 'RCS', metricName: 'Utility Effectiveness', weight: 0.35, baseline: 1800, description: 'total_util_dmg / baseline', csvDataSource: 'total_util_dmg', side: 't' },
   { id: 'support-rcs-flash-assist', role: 'Support', component: 'RCS', metricName: 'Flash Assist Efficiency', weight: 0.25, baseline: 0.1, description: 'assisted_flashes / total_util_dmg', csvDataSource: 'assisted_flashes, total_util_dmg', side: 't' },
@@ -75,7 +77,7 @@ export const rcsComponents = [
 ];
 
 // Basic Score Components - Fundamental performance metrics (ADR, KAST, K/D, Deaths)
-export const basicScoreComponents = [
+export const basicScoreComponents: PIVComponent[] = [
   { id: 'basic-adr', component: 'BasicScore', metricName: 'Average Damage per Round', weight: 0.4, baseline: 72, description: 'Tournament average ADR baseline', csvDataSource: 'adr_t_side, adr_ct_side' },
   { id: 'basic-kast', component: 'BasicScore', metricName: 'KAST Percentage', weight: 0.3, baseline: 0.72, description: 'Tournament average KAST baseline', csvDataSource: 'kast_t_side, kast_ct_side' },
   { id: 'basic-kd', component: 'BasicScore', metricName: 'Kill/Death Ratio', weight: 0.2, baseline: 0.92, description: 'Tournament average K/D baseline', csvDataSource: 'kd' },
@@ -83,28 +85,28 @@ export const basicScoreComponents = [
 ];
 
 // Impact Context Factor (ICF) Components - Match context and situational modifiers
-export const icfComponents = [
+export const icfComponents: PIVComponent[] = [
   { id: 'icf-round-type', component: 'ICF', metricName: 'Round Type Weight', weight: 0.4, baseline: 1.0, description: 'Pistol/Eco/Buy round impact modifier', csvDataSource: 'CT_buy_type, T_buy_type' },
   { id: 'icf-score-context', component: 'ICF', metricName: 'Score Context', weight: 0.35, baseline: 1.0, description: 'Player vs team average performance differential', csvDataSource: 'player_rcs_basic_vs_team_avg' },
   { id: 'icf-clutch-situation', component: 'ICF', metricName: 'Clutch Context', weight: 0.25, baseline: 1.2, description: 'Outnumbered situation multiplier from clutch data', csvDataSource: 'opponents_at_start' }
 ];
 
 // Situational Context (SC) Components - Additive context factors
-export const scComponents = [
+export const scComponents: PIVComponent[] = [
   { id: 'sc-multi-kill', component: 'SC', metricName: 'Multi-kill Bonus', weight: 1.0, baseline: 0.1, description: 'Additional points for multi-frags', csvDataSource: '2k, 3k, 4k, 5k' },
   { id: 'sc-clutch-bonus', component: 'SC', metricName: 'Clutch Performance Bonus', weight: 1.0, baseline: 0.15, description: 'Clutch round completion bonus from authentic clutch data', csvDataSource: 'clutch_outcome' },
   { id: 'sc-economic-impact', component: 'SC', metricName: 'Economic Impact Bonus', weight: 1.0, baseline: 0.05, description: 'Eco round performance vs full-buy opponents', csvDataSource: 'eco_frags_vs_full_buy' }
 ];
 
 // Opponent Strength Modifier (OSM) Components - Dynamic opponent difficulty scaling
-export const osmComponents = [
+export const osmComponents: PIVComponent[] = [
   { id: 'osm-team-rating', component: 'OSM', metricName: 'Opponent Team Rating', weight: 0.6, baseline: 1.0, description: 'Enemy team TIR strength multiplier', csvDataSource: 'opponent_team_tir' },
   { id: 'osm-individual-skill', component: 'OSM', metricName: 'Individual Matchup', weight: 0.3, baseline: 1.0, description: 'Average opponent PIV adjustment', csvDataSource: 'opponent_average_piv' },
   { id: 'osm-map-context', component: 'OSM', metricName: 'Map Context', weight: 0.1, baseline: 1.0, description: 'Map-specific strength modifier from demo files', csvDataSource: 'demo_file_name' }
 ];
 
 // Complete PIV weightings combining all components
-export const completePivWeightings = [
+export const completePivWeightings: PIVComponent[] = [
   ...rcsComponents,
   ...basicScoreComponents,
   ...icfComponents,

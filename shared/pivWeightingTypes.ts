@@ -10,6 +10,7 @@ export interface PIVComponent {
   description: string;
   csvDataSource?: string; // Which CSV field this pulls from
   calculationFormula?: string; // Mathematical formula for this metric
+  side?: 't' | 'ct'; // T-side or CT-side specific components
 }
 
 export interface PIVFormulaWeights {
