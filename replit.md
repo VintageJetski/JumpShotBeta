@@ -28,6 +28,7 @@ Preferred communication style: Simple, everyday language.
 - **No Hardcoded Matrices**: Role compatibility must use authentic tournament data, never static matrices
 - **No Synthetic Data**: FIT calculations must use authentic PIV performance data and existing TIR system
 - **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
+- **NO BACKEND STORAGE**: PIV and TIR values are NEVER stored in backend/database - always calculated live from authentic data using frontend weightings
 
 ## ICF/SC/OSM Authentic Data Sources (CONFIRMED)
 ### ICF (Impact Context Factor) Components:
