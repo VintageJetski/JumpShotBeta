@@ -10,6 +10,7 @@ Preferred communication style: Simple, everyday language.
 - Always tell user if they're doing something stupid - ignore 'nice' filter
 - **NEVER implement changes without explicit user consent - ask questions first**
 - **User will switch to Google Gemini if implementation happens without permission**
+- **NOT interested in quick wins, ever** - focus on proper solutions only
 
 ## ⚠️ ANTI-HARDCODE VISUAL WARNING SYSTEM ⚠️
 🔴 **BIG RED BLOCK - SYNTHETIC DATA DETECTED** 🔴

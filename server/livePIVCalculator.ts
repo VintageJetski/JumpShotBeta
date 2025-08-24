@@ -645,11 +645,21 @@ export class LivePIVCalculator {
     }
     
     try {
+      // 🔍 DEBUG TRACING: Parameter reception and flow analysis
+      console.log(`🔍 TRACE calculatePlayerPIV for ${player.userName}:`);
+      console.log(`   steamId: ${steamId}`);
+      console.log(`   customWeights provided:`, customWeights ? 'YES' : 'NO');
+      console.log(`   componentWeights provided:`, componentWeights ? 'YES' : 'NO');
+      console.log(`   componentWeights keys count:`, componentWeights ? Object.keys(componentWeights).length : 0);
+      console.log(`   Role assignment: T="${roleAssignment.tRole}", CT="${roleAssignment.ctRole}", IGL=${roleAssignment.igl}`);
+      
       // Use custom weights if provided, otherwise use defaults
       const weights = customWeights || this.defaultFormulaWeights;
 
       // Calculate RCS (Role-Contextual Score) for both sides
+      console.log(`🔍 About to call calculateRoleContextualScore for T-side "${roleAssignment.tRole}"`);
       const tRCS = await this.calculateRoleContextualScore(player, roleAssignment.tRole, 't', componentWeights);
+      console.log(`🔍 About to call calculateRoleContextualScore for CT-side "${roleAssignment.ctRole}"`);
       const ctRCS = await this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct', componentWeights);
       const avgRCS = (tRCS + ctRCS) / 2;
 
@@ -760,11 +770,39 @@ export class LivePIVCalculator {
    * Calculate Role-Contextual Score using dynamic component weights
    */
   private async calculateRoleContextualScore(player: AuthenticPlayerData, role: string, side: 't' | 'ct', componentWeights?: Record<string, PIVComponent>): Promise<number> {
+    // 🔍 DEBUG TRACING: Parameter transmission analysis
+    console.log(`🔍 TRACE calculateRoleContextualScore for ${player.userName}:`);
+    console.log(`   Role: "${role}", Side: "${side}"`);
+    console.log(`   componentWeights provided:`, componentWeights ? 'YES' : 'NO');
+    console.log(`   componentWeights keys count:`, componentWeights ? Object.keys(componentWeights).length : 0);
+    
+    if (componentWeights) {
+      console.log(`   First 3 component keys:`, Object.keys(componentWeights).slice(0, 3));
+      console.log(`   Sample component structure:`, Object.values(componentWeights)[0]);
+    }
+    
     // ALWAYS use component weights from PIV Weightings tab as source of truth
     if (componentWeights && Object.keys(componentWeights).length > 0) {
       const roleComponents = Object.values(componentWeights).filter(comp => 
         comp.role === role && comp.component === 'RCS' && comp.side === side
       );
+      
+      console.log(`   🎯 Filter results for ${role} ${side}-side RCS:`, roleComponents.length, 'components found');
+      if (roleComponents.length > 0) {
+        console.log(`   ✅ Found components:`, roleComponents.map(c => c.id));
+      } else {
+        console.log(`   🔴 NO MATCHES - Debugging filter criteria:`);
+        const allRCSComponents = Object.values(componentWeights).filter(comp => comp.component === 'RCS');
+        console.log(`   - Total RCS components:`, allRCSComponents.length);
+        console.log(`   - RCS roles available:`, [...new Set(allRCSComponents.map(c => c.role))]);
+        console.log(`   - RCS sides available:`, [...new Set(allRCSComponents.map(c => c.side))]);
+        
+        const roleMatches = allRCSComponents.filter(comp => comp.role === role);
+        console.log(`   - Components matching role "${role}":`, roleMatches.length);
+        if (roleMatches.length > 0) {
+          console.log(`   - Available sides for role "${role}":`, [...new Set(roleMatches.map(c => c.side))]);
+        }
+      }
       
       let roleScore = 0;
       for (const comp of roleComponents) {
@@ -775,6 +813,7 @@ export class LivePIVCalculator {
     }
 
     // NO FALLBACKS - System must have component weights to calculate PIV
+    console.log(`🔴 FINAL ERROR: No componentWeights provided to calculateRoleContextualScore`);
     throw new Error(`🔴 MISSING DATA: No PIV component weights found for ${role} ${side}-side - calculation blocked`);
 
   }
