@@ -72,8 +72,7 @@ function mapToPlayerRole(roleString: string): PlayerRole {
     case 'Rotator':
       return PlayerRole.Rotator;
     default:
-      console.warn(`Unknown role: ${normalizedRole}, defaulting to Support`);
-      return PlayerRole.Support;
+      throw new Error(`Unknown role: ${normalizedRole}. Role must be one of: AWP, Lurker, Spacetaker, Support, Anchor, Rotator`);
   }
 }
 

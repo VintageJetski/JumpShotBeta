@@ -120,7 +120,7 @@ function assignDefaultRole(stats: PlayerRawStats): any {
   if (kdRatio > 1.3) return 'Lurker';
   if (stats.ctRoundsWon > stats.tRoundsWon) return 'Anchor';
   
-  return 'Support'; // Default fallback
+  throw new Error('Unable to determine role from player stats. Role assignment must come from Teams & Players frontend.');
 }
 
 // Re-export all calculation functions for individual use
