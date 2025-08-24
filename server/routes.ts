@@ -269,7 +269,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             };
             
             // Calculate live PIV using current weightings from frontend (bypass getAllPlayersWithPIV)
-            const livePIV = await livePIVCalculator.calculatePlayerPIVDirect(
+            const livePIV = await livePIVCalculator.calculatePlayerPIV(
               rawPlayer.steamId, 
               weights, 
               componentsToUse
@@ -938,7 +938,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       for (const rawPlayer of rawPlayers) {
         try {
-          const pivData = await livePIVCalculator.calculatePlayerPIVDirect(
+          const pivData = await livePIVCalculator.calculatePlayerPIV(
             rawPlayer.steamId, 
             undefined, 
             componentWeights
@@ -982,7 +982,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       for (const rawPlayer of rawPlayers) {
         try {
-          const pivData = await livePIVCalculator.calculatePlayerPIVDirect(
+          const pivData = await livePIVCalculator.calculatePlayerPIV(
             rawPlayer.steamId, 
             undefined, 
             componentWeights
@@ -1138,7 +1138,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       for (const rawPlayer of rawPlayers) {
         try {
-          const pivData = await livePIVCalculator.calculatePlayerPIVDirect(
+          const pivData = await livePIVCalculator.calculatePlayerPIV(
             rawPlayer.steamId, 
             undefined, 
             componentWeights

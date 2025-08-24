@@ -745,113 +745,6 @@ export class LivePIVCalculator {
     }
   }
 
-  /**
-   * Calculate player PIV directly without triggering getAllPlayersWithPIV (for POST route)
-   */
-  async calculatePlayerPIVDirect(steamId: string, customWeights?: PIVFormulaWeights, componentWeights?: Record<string, PIVComponent>): Promise<{
-    overall: number;
-    finalPIV?: number;
-    tSide: number;
-    ctSide: number;
-    tSidePIV?: number;
-    ctSidePIV?: number;
-    role: string;
-    osm: number;
-    rcs?: number;
-    basicScore?: number;
-    icf?: number;
-    sc?: number;
-    missingData?: string[];
-  }> {
-    await this.loadRoleAssignments();
-    
-    const player = this.playerData.get(steamId);
-    const roleAssignment = this.roleAssignments.get(steamId);
-    
-    if (!player) {
-      throw new Error(`Player not found: ${steamId}`);
-    }
-    
-    if (!roleAssignment) {
-      throw new Error(`Role assignment not found for: ${player.userName}`);
-    }
-    
-    try {
-      console.log(`🎯 Direct PIV calculation for ${player.userName} (${roleAssignment.tRole}/${roleAssignment.ctRole})`);
-      
-      // Use custom weights if provided, otherwise use defaults
-      const weights = customWeights || this.defaultFormulaWeights;
-
-      // Calculate RCS (Role-Contextual Score) for both sides
-      const tRCS = await this.calculateRoleContextualScore(player, roleAssignment.tRole, 't', componentWeights);
-      const ctRCS = await this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct', componentWeights);
-      const avgRCS = (tRCS + ctRCS) / 2;
-
-      // Calculate BasicScore (fundamental metrics)
-      const basicScore = await this.calculateBasicScore(player, componentWeights);
-
-      // Get role-specific weights if available, otherwise use global weights
-      let rcsWeight = weights.rcsWeight;
-      let basicScoreWeight = weights.basicScoreWeight;
-      
-      if (weights.roleSpecificWeights && roleAssignment?.tRole) {
-        const roleWeights = weights.roleSpecificWeights[roleAssignment.tRole as keyof typeof weights.roleSpecificWeights];
-        if (roleWeights) {
-          rcsWeight = roleWeights.rcsWeight;
-          basicScoreWeight = roleWeights.basicScoreWeight;
-        }
-      }
-
-      // Apply PIV Formula: PIV = ((RCS × rcsWeight + BasicScore × basicScoreWeight) × ICF + SC) × OSM
-      const coreScore = (avgRCS * rcsWeight + basicScore * basicScoreWeight);
-      
-      // Calculate ICF, SC, OSM from componentWeights or use formula weights
-      const icf = await this.calculateICF(player, componentWeights);
-      const sc = await this.calculateSC(player, componentWeights);
-      const osm = await this.calculateOSM(player, componentWeights);
-      
-      console.log(`🔍 PIV Debug for ${player.userName}: coreScore=${coreScore}, icf=${icf}, sc=${sc}, osm=${osm}`);
-      
-      // Validate that ICF/SC/OSM calculations succeeded and are valid numbers
-      if (icf === null || sc === null || osm === null || 
-          isNaN(icf) || isNaN(sc) || isNaN(osm) || 
-          isNaN(coreScore)) {
-        throw new Error(`PIV calculation failed: Invalid numbers for ${player.userName}. coreScore=${coreScore}, ICF=${icf}, SC=${sc}, OSM=${osm}`);
-      }
-      
-      const finalPIV = Math.max(0, (coreScore * icf + sc) * osm);
-      
-      if (isNaN(finalPIV)) {
-        throw new Error(`PIV calculation resulted in NaN for ${player.userName}. Formula: (${coreScore} * ${icf} + ${sc}) * ${osm} = ${finalPIV}`);
-      }
-
-      console.log(`✅ Direct PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)}`);
-
-      // Side-specific calculations
-      const finalTSidePIV = finalPIV;
-      const finalCTSidePIV = finalPIV;
-      const finalOverallPIV = finalPIV;
-
-      return {
-        overall: finalOverallPIV * 100, // Legacy compatibility
-        finalPIV: finalOverallPIV,
-        tSide: finalTSidePIV,
-        ctSide: finalCTSidePIV,
-        tSidePIV: finalTSidePIV,
-        ctSidePIV: finalCTSidePIV,
-        role: roleAssignment.tRole,
-        osm,
-        rcs: avgRCS,
-        basicScore: basicScore,
-        icf: icf,
-        sc: sc
-      };
-      
-    } catch (error) {
-      console.error(`Direct PIV calculation failed for ${player.userName}:`, error);
-      throw error;
-    }
-  }
 
   /**
    * Calculate Role-Contextual Score using dynamic component weights
@@ -1499,7 +1392,7 @@ export class LivePIVCalculator {
     for (const steamId of playerIds) {
       const player = this.playerData.get(steamId)!;
       try {
-        const pivData = await this.calculatePlayerPIVDirect(steamId, undefined, componentWeights);
+        const pivData = await this.calculatePlayerPIV(steamId, undefined, componentWeights);
         const roleAssignment = this.roleAssignments.get(steamId);
         
         if (!roleAssignment) continue;
