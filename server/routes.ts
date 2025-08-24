@@ -656,54 +656,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get role assignments from PostgreSQL
       const roleMap = await loadPlayerRoles();
       
-      // Calculate live PIV for each player using current weightings
-      const weightInfo = customWeights ? 'custom weights' : 'default weights';
-      console.log(`🔄 Calculating live PIV for ${rawPlayers.length} players using ${weightInfo}...`);
+      // Use FULL 4-STAGE CALCULATION SYSTEM instead of individual player calculations
+      console.log('🚀 Activating FULL 4-STAGE calculation system for POST endpoint...');
+      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
       
-      const playersWithLivePIV: PlayerWithPIV[] = await Promise.all(
-        rawPlayers.map(async (rawPlayer) => {
-          try {
-            // Get the role assignment for this player
-            const roleAssignment = roleMap.get(rawPlayer.name);
-            
-            // Calculate live PIV with current weightings
-            const livePIV = await livePIVCalculator.calculatePlayerPIV(
-              rawPlayer.steamId, 
-              customWeights, 
-              componentWeights
-            );
-            
-            return {
-              ...rawPlayer,
-              piv: livePIV.totalPIV,
-              authenticPIV: livePIV.totalPIV,
-              tSide: livePIV.tSide,
-              ctSide: livePIV.ctSide,
-              rcsScore: livePIV.rcsScore,
-              basicScore: livePIV.basicScore,
-              role: roleAssignment?.role || null,
-              roleConfidence: roleAssignment?.confidence || null,
-              isIGL: roleAssignment?.isIGL || false
-            };
-          } catch (pivError) {
-            console.error(`PIV calculation failed for ${rawPlayer.name}:`, pivError);
-            return {
-              ...rawPlayer,
-              piv: 0,
-              authenticPIV: 0,
-              tSide: 0,
-              ctSide: 0,
-              rcsScore: 0,
-              basicScore: 0,
-              role: null,
-              roleConfidence: null,
-              isIGL: false
-            };
-          }
-        })
-      );
-      
-      // Apply role filter if specified
+      // Apply role filter if specified  
       let filteredPlayers = playersWithLivePIV;
       if (role && role !== "All Roles") {
         filteredPlayers = playersWithLivePIV.filter(player => {
