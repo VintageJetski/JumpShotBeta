@@ -15,7 +15,7 @@ import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
 import fs from "fs";
 import { parse } from 'csv-parse';
-import { managedPlayers } from '@shared/schema';
+import { managedPlayers, playerStats } from '@shared/schema';
 import { csvMigrator } from './csvMigrator';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
@@ -926,7 +926,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // GET /api/enhanced/players - Live PIV calculations using FlamezCalculationPage.tsx formulas
   app.get("/api/enhanced/players", async (req: Request, res: Response) => {
     try {
-      const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
+      // Use same logic as POST route to avoid infinite loops
+      const { completePivWeightings } = await import('../shared/pivWeightings.js');
+      const componentWeights: Record<string, any> = {};
+      completePivWeightings.forEach(comp => {
+        componentWeights[comp.id] = comp;
+      });
+      
+      const rawPlayers = await db.select().from(playerStats);
+      const playersWithLivePIV = [];
+      
+      for (const rawPlayer of rawPlayers) {
+        try {
+          const pivData = await livePIVCalculator.calculatePlayerPIVDirect(
+            rawPlayer.steamId, 
+            undefined, 
+            componentWeights
+          );
+          
+          playersWithLivePIV.push({
+            id: rawPlayer.steamId,
+            name: rawPlayer.userName,
+            team: rawPlayer.team,
+            role: pivData.role,
+            piv: pivData.overall,
+            finalPIV: pivData.finalPIV,
+            primaryMetric: { name: 'PIV', value: pivData.overall },
+            rawStats: rawPlayer
+          });
+        } catch (error) {
+          console.error(`Failed to calculate PIV for ${rawPlayer.userName}:`, error);
+        }
+      }
+      
       console.log(`🔄 Returned ${playersWithLivePIV.length} players with live PIV calculations`);
       res.json(playersWithLivePIV);
     } catch (error) {
@@ -938,8 +970,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Teams endpoint - CLEAN ARCHITECTURE: No synthetic calculations
   app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
-      // Calculate teams from live PIV calculations
-      const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
+      // Calculate teams from live PIV calculations using same logic as POST route
+      const { completePivWeightings } = await import('../shared/pivWeightings.js');
+      const componentWeights: Record<string, any> = {};
+      completePivWeightings.forEach(comp => {
+        componentWeights[comp.id] = comp;
+      });
+      
+      const rawPlayers = await db.select().from(playerStats);
+      const playersWithLivePIV = [];
+      
+      for (const rawPlayer of rawPlayers) {
+        try {
+          const pivData = await livePIVCalculator.calculatePlayerPIVDirect(
+            rawPlayer.steamId, 
+            undefined, 
+            componentWeights
+          );
+          
+          playersWithLivePIV.push({
+            id: rawPlayer.steamId,
+            name: rawPlayer.userName,
+            team: rawPlayer.team,
+            role: pivData.role,
+            piv: pivData.overall,
+            finalPIV: pivData.finalPIV,
+            primaryMetric: { name: 'PIV', value: pivData.overall },
+            rawStats: rawPlayer
+          });
+        } catch (error) {
+          console.error(`Failed to calculate PIV for ${rawPlayer.userName}:`, error);
+        }
+      }
       
       // Initialize TIR calculator - using function-based approach
       // const tirCalculator = new LiveTIRCalculator();
@@ -1064,8 +1126,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`🔍 Calculating scout metrics for team: ${teamName}`);
       
-      // Get all players and teams data using existing live calculations
-      const allPlayers = await livePIVCalculator.getAllPlayersWithPIV();
+      // Get all players and teams data using same logic as POST route
+      const { completePivWeightings } = await import('../shared/pivWeightings.js');
+      const componentWeights: Record<string, any> = {};
+      completePivWeightings.forEach(comp => {
+        componentWeights[comp.id] = comp;
+      });
+      
+      const rawPlayers = await db.select().from(playerStats);
+      const allPlayers = [];
+      
+      for (const rawPlayer of rawPlayers) {
+        try {
+          const pivData = await livePIVCalculator.calculatePlayerPIVDirect(
+            rawPlayer.steamId, 
+            undefined, 
+            componentWeights
+          );
+          
+          allPlayers.push({
+            id: rawPlayer.steamId,
+            name: rawPlayer.userName,
+            team: rawPlayer.team,
+            role: pivData.role,
+            piv: pivData.overall,
+            finalPIV: pivData.finalPIV,
+            primaryMetric: { name: 'PIV', value: pivData.overall },
+            rawStats: rawPlayer
+          });
+        } catch (error) {
+          console.error(`Failed to calculate PIV for ${rawPlayer.userName}:`, error);
+        }
+      }
       // Generate teams data using the same logic as enhanced teams endpoint
       const playersData = await db.select().from(managedPlayers);
       const roleMap = new Map(playersData.map(p => [p.name, { 

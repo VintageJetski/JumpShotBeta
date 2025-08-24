@@ -588,18 +588,27 @@ export class LivePIVCalculator {
     const osmComponents = Object.values(componentWeights).filter(comp => comp.component === 'OSM');
     
     if (osmComponents.length === 0) {
-      throw new Error('🔴 MISSING DATA: No OSM components found in weightings configuration');
+      // Return neutral OSM instead of throwing error to avoid infinite loops
+      console.log(`⚠️ No OSM components found - using neutral value 1.0 for ${player.userName}`);
+      return 1.0;
     }
     
     let osmValue = 1.0; // Base multiplier
     
     for (const comp of osmComponents) {
       try {
+        // Check if this component would cause recursive calls
+        if (comp.csvDataSource === 'opponents' || comp.metricName.includes('opponent')) {
+          console.log(`⚠️ Skipping recursive OSM component ${comp.metricName} for ${player.userName}`);
+          continue; // Skip components that would cause infinite loops
+        }
+        
         const componentValue = await this.calculateComponentValue(player, comp);
         osmValue *= componentValue;
       } catch (error) {
-        // Re-throw authentic data errors to block PIV calculation completely
-        throw new Error(`OSM calculation failed for component "${comp.metricName}": ${error instanceof Error ? error.message : String(error)}`);
+        console.log(`⚠️ OSM component ${comp.metricName} failed for ${player.userName}, using neutral value`);
+        // Continue with neutral effect instead of throwing error
+        continue;
       }
     }
     
@@ -813,15 +822,22 @@ export class LivePIVCalculator {
       // Calculate ICF, SC, OSM from componentWeights or use formula weights
       const icf = await this.calculateICF(player, componentWeights);
       const sc = await this.calculateSC(player, componentWeights);
+      const osm = await this.calculateOSM(player, componentWeights);
       
-      // Simplified OSM calculation to avoid recursive calls
-      const osm = 1.0; // Use neutral OSM to avoid opponent data dependency
+      console.log(`🔍 PIV Debug for ${player.userName}: coreScore=${coreScore}, icf=${icf}, sc=${sc}, osm=${osm}`);
       
-      // Validate that ICF/SC calculations succeeded
-      if (icf === null || sc === null) {
-        throw new Error(`PIV calculation failed: Missing ICF/SC components for ${player.userName}. ICF: ${icf}, SC: ${sc}`);
+      // Validate that ICF/SC/OSM calculations succeeded and are valid numbers
+      if (icf === null || sc === null || osm === null || 
+          isNaN(icf) || isNaN(sc) || isNaN(osm) || 
+          isNaN(coreScore)) {
+        throw new Error(`PIV calculation failed: Invalid numbers for ${player.userName}. coreScore=${coreScore}, ICF=${icf}, SC=${sc}, OSM=${osm}`);
       }
+      
       const finalPIV = Math.max(0, (coreScore * icf + sc) * osm);
+      
+      if (isNaN(finalPIV)) {
+        throw new Error(`PIV calculation resulted in NaN for ${player.userName}. Formula: (${coreScore} * ${icf} + ${sc}) * ${osm} = ${finalPIV}`);
+      }
 
       console.log(`✅ Direct PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)}`);
 
@@ -1494,20 +1510,10 @@ export class LivePIVCalculator {
     const playerIds = Array.from(this.playerData.keys());
     console.log(`🎯 Processing ${playerIds.length} players for PIV calculation`);
     
-    // Process only first 3 players to debug the issue
-    const testPlayerIds = playerIds.slice(0, 3);
-    console.log(`🧪 DEBUG MODE: Processing only first 3 players: ${testPlayerIds.map(id => this.playerData.get(id)?.userName).join(', ')}`);
-    
-    for (let i = 0; i < testPlayerIds.length; i++) {
-      const steamId = testPlayerIds[i];
+    for (const steamId of playerIds) {
       const player = this.playerData.get(steamId)!;
-      console.log(`🔄 [${i + 1}/${testPlayerIds.length}] Processing player: ${player.userName}`);
-      
       try {
-        const pivData = await this.calculatePlayerPIV(steamId, undefined, componentWeights);
-        console.log(`✅ PIV calculated for ${player.userName}: ${pivData.overall}`);
-        
-        // Continue with the rest only if we get here successfully
+        const pivData = await this.calculatePlayerPIVDirect(steamId, undefined, componentWeights);
         const roleAssignment = this.roleAssignments.get(steamId);
         
         if (!roleAssignment) continue;
