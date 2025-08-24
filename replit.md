@@ -89,6 +89,37 @@ Preferred communication style: Simple, everyday language.
 - **Positional Analysis**: Map-based player positioning insights from XYZ coordinates.
 
 ## Data Flow
+
+### Backend to Frontend Data Flow (ESTABLISHED SYSTEM)
+1. **Data Sources**: Authentic CSV files from IEM Katowice 2025 tournament
+   - Player stats CSV with authentic metrics (ADR, KAST, kills, etc.)
+   - Clutch data CSV with situational performance
+   - Rounds data CSV with economic context
+   - Role assignments CSV with team structures
+
+2. **Database Layer**: PostgreSQL with Drizzle ORM
+   - `playerStats` table with raw tournament data
+   - `managedPlayers` table with role assignments
+   - **Note**: Will connect to actual database shortly (current data format maintained)
+
+3. **PIV Calculation System**:
+   - `LivePIVCalculator` class processes authentic data
+   - Uses component weights from PIV Weightings frontend tab
+   - Calculates Role-Contextual Score (RCS) + BasicScore + ICF/SC/OSM
+   - **Critical**: calculatePlayerPIV() method is the established calculation path
+
+4. **API Endpoints**:
+   - `POST /api/players` - Live PIV calculations using frontend weights
+   - `GET /api/enhanced/players` - PIV data for display
+   - `GET /api/enhanced/teams` - Team data with TIR (TIR values only, NOT PIV)
+
+5. **Frontend Integration**:
+   - PIV Weightings tab sends component weights to backend via POST
+   - Players view fetches calculated PIV data from established endpoints
+   - **Display Rule**: PIV values multiplied by 100 for user interface (0.91 → 91)
+   - Frontend expects specific PlayerWithPIV interface with required properties
+
+### High-Level Processing Flow
 1. **Data Ingestion**: Authentic IEM Katowice 2025 CSV files are loaded and parsed.
 2. **PIV and TIR Weightings Source of Truth**: The PIV Weightings and TIR Weightings frontend features define all role formulas, component weights, and team synergy calculations. The backend dynamically reads from these features to calculate PIV and TIR values.
 3. **Live Processing**: PIV and TIR calculations are performed on raw data during API calls using current weightings from PIV Weightings feature.
