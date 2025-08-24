@@ -108,6 +108,10 @@ export class LivePIVCalculator {
     const playerStatsContent = fs.readFileSync(playerStatsPath, 'utf-8');
     const playerRecords = parse(playerStatsContent, { columns: true, skip_empty_lines: true });
 
+    // DEDUPLICATION: Handle duplicate players by steamId (e.g., SH1R0 vs sh1ro)
+    const deduplicatedPlayers = new Map<string, AuthenticPlayerData>();
+    const duplicateLog = new Map<string, string[]>();
+    
     for (const record of playerRecords) {
       const playerData: AuthenticPlayerData = {
         steamId: record.steam_id,
@@ -146,8 +150,42 @@ export class LivePIVCalculator {
         total_rounds_won: parseInt(record.total_rounds_won, 10) || 0,
       };
       
-      this.playerData.set(record.steam_id, playerData);
+      // Handle duplicates by steamId
+      if (deduplicatedPlayers.has(record.steam_id)) {
+        // Log duplicate for debugging
+        if (!duplicateLog.has(record.steam_id)) {
+          duplicateLog.set(record.steam_id, [deduplicatedPlayers.get(record.steam_id)!.userName]);
+        }
+        duplicateLog.get(record.steam_id)!.push(playerData.userName);
+        
+        // Keep the player with the normalized name (lowercase, shorter version typically preferred)
+        const existing = deduplicatedPlayers.get(record.steam_id)!;
+        if (playerData.userName.toLowerCase().length < existing.userName.toLowerCase().length || 
+            playerData.userName.toLowerCase() === playerData.userName) {
+          console.log(`🔄 Replacing duplicate player: "${existing.userName}" → "${playerData.userName}" (steamId: ${record.steam_id})`);
+          deduplicatedPlayers.set(record.steam_id, playerData);
+        } else {
+          console.log(`🔄 Skipping duplicate player: "${playerData.userName}" (keeping "${existing.userName}", steamId: ${record.steam_id})`);
+        }
+      } else {
+        deduplicatedPlayers.set(record.steam_id, playerData);
+      }
     }
+    
+    // Log duplicate summary and store deduplicated data
+    if (duplicateLog.size > 0) {
+      console.log(`🎯 Deduplicated ${duplicateLog.size} duplicate steamIds:`);
+      for (const [steamId, names] of duplicateLog) {
+        console.log(`   steamId ${steamId}: ${names.join(' vs ')}`);
+      }
+    }
+    
+    // Store deduplicated data by steamId for fast lookup
+    for (const [steamId, playerData] of deduplicatedPlayers) {
+      this.playerData.set(steamId, playerData);
+    }
+    
+    console.log(`✅ Final player count after deduplication: ${this.playerData.size} players`);
 
     // Load clutch data
     const clutchPath = path.join(process.cwd(), 'attached_assets', 'CS Data Points - clutches (IEM_Katowice_2025)_1754428200836.csv');
