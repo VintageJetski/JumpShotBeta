@@ -1464,7 +1464,7 @@ export class LivePIVCalculator {
   /**
    * Get all players with live PIV calculations
    */
-  async getAllPlayersWithPIV(): Promise<Array<{
+  async getAllPlayersWithPIV(componentWeights?: Record<string, PIVComponent>): Promise<Array<{
     id: string;
     name: string;
     team: string;
@@ -1481,12 +1481,22 @@ export class LivePIVCalculator {
   }>> {
     await this.loadRoleAssignments();
     
+    // 🔍 Load componentWeights if not provided - use PIV Weightings as source of truth
+    let weightsToUse = componentWeights;
+    if (!weightsToUse) {
+      console.log('🔍 getAllPlayersWithPIV: Loading componentWeights from PIV Weightings source of truth');
+      const { loadAllPIVWeightings } = await import('../shared/pivWeightings');
+      const pivWeightings = loadAllPIVWeightings();
+      weightsToUse = pivWeightings.componentWeights;
+      console.log(`🔍 Loaded ${Object.keys(weightsToUse).length} components for getAllPlayersWithPIV`);
+    }
+    
     const results = [];
     
     for (const steamId of Array.from(this.playerData.keys())) {
       const player = this.playerData.get(steamId)!;
       try {
-        const pivData = await this.calculatePlayerPIV(steamId);
+        const pivData = await this.calculatePlayerPIV(steamId, undefined, weightsToUse);
         const roleAssignment = this.roleAssignments.get(steamId);
         
         if (!roleAssignment) continue;
