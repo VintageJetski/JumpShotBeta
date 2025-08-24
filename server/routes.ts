@@ -1037,7 +1037,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // GET /api/enhanced/players - Live PIV calculations using FlamezCalculationPage.tsx formulas
   app.get("/api/enhanced/players", async (req: Request, res: Response) => {
     try {
-      const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
+      // Use 4-stage calculation system to properly handle OSM circular dependency
+      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
       console.log(`🔄 Returned ${playersWithLivePIV.length} players with live PIV calculations`);
       res.json(playersWithLivePIV);
     } catch (error) {
@@ -1049,8 +1050,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Teams endpoint - CLEAN ARCHITECTURE: No synthetic calculations
   app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
-      // Calculate teams from live PIV calculations
-      const playersWithLivePIV = await livePIVCalculator.getAllPlayersWithPIV();
+      // Calculate teams from live PIV calculations using 4-stage system
+      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
       
       // Initialize TIR calculator - using function-based approach
       // const tirCalculator = new LiveTIRCalculator();
@@ -1175,8 +1176,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`🔍 Calculating scout metrics for team: ${teamName}`);
       
-      // Get all players and teams data using existing live calculations
-      const allPlayers = await livePIVCalculator.getAllPlayersWithPIV();
+      // Get all players and teams data using 4-stage live calculations
+      const allPlayers = await livePIVCalculator.calculateFourStagePIV();
       // Generate teams data using the same logic as enhanced teams endpoint
       const playersData = await db.select().from(managedPlayers);
       const roleMap = new Map(playersData.map(p => [p.name, { 

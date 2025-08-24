@@ -613,6 +613,249 @@ export class LivePIVCalculator {
   }
 
   /**
+   * 4-STAGE PIV CALCULATION SYSTEM - Breaking OSM Circular Dependency
+   * Stage 1: Initial PIV (OSM=1.0) → Stage 2: Team TIR → Stage 3: Authentic OSM → Stage 4: Final PIV
+   */
+  async calculateFourStagePIV(): Promise<Array<{
+    id: string;
+    name: string;
+    team: string;
+    role: string;
+    tRole: string;
+    ctRole: string;
+    isIGL: boolean;
+    piv: number;
+    tSidePIV: number;
+    ctSidePIV: number;
+    kd: number;
+    rawStats: AuthenticPlayerData;
+    primaryMetric: { name: string; value: number };
+  }>> {
+    await this.loadRoleAssignments();
+    
+    // Load componentWeights from PIV Weightings source of truth
+    console.log('🎯 4-STAGE CALCULATION: Loading componentWeights from PIV Weightings');
+    const pivWeightingsModule = await import('../shared/pivWeightings');
+    const componentWeights = pivWeightingsModule.completePivWeightings.reduce((acc, comp) => {
+      acc[comp.id] = comp;
+      return acc;
+    }, {} as Record<string, any>);
+    console.log(`✅ Loaded ${Object.keys(componentWeights).length} components for 4-stage calculation`);
+    
+    // STAGE 1: Calculate initial PIV with OSM=1.0 to break circular dependency
+    console.log('🚀 STAGE 1: Calculating initial PIV values (OSM=1.0)');
+    const stage1Results = new Map<string, any>();
+    
+    for (const steamId of Array.from(this.playerData.keys())) {
+      const player = this.playerData.get(steamId)!;
+      try {
+        const pivData = await this.calculatePlayerPIV(steamId, undefined, componentWeights, 'stage1');
+        const roleAssignment = this.roleAssignments.get(steamId);
+        if (!roleAssignment) {
+          throw new Error(`No role assignment found for player ${player.userName}`);
+        }
+        
+        stage1Results.set(steamId, {
+          player,
+          roleAssignment,
+          pivData
+        });
+      } catch (error) {
+        throw new Error(`Stage 1 failed for ${player.userName}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    console.log(`✅ STAGE 1 Complete: ${stage1Results.size} players calculated`);
+    
+    // STAGE 2: Calculate team TIR using Stage 1 PIV values
+    console.log('🚀 STAGE 2: Calculating team TIR values using Stage 1 PIV');
+    const teamTIRValues = await this.calculateTeamTIRFromPIV(stage1Results);
+    console.log(`✅ STAGE 2 Complete: ${Object.keys(teamTIRValues).length} teams calculated`);
+    
+    // STAGE 3: Calculate authentic OSM using Stage 2 TIR values
+    console.log('🚀 STAGE 3: Calculating authentic OSM using team TIR');
+    const authenticOSMValues = await this.calculateAuthenticOSM(stage1Results, teamTIRValues);
+    console.log(`✅ STAGE 3 Complete: ${authenticOSMValues.size} OSM values calculated`);
+    
+    // STAGE 4: Calculate final PIV using authentic OSM
+    console.log('🚀 STAGE 4: Calculating final PIV using authentic OSM');
+    const finalResults = [];
+    
+    for (const [steamId, stage1Data] of Array.from(stage1Results)) {
+      const { player, roleAssignment } = stage1Data;
+      const authenticOSM = authenticOSMValues.get(steamId);
+      
+      if (!authenticOSM) {
+        throw new Error(`No authentic OSM calculated for ${player.userName}`);
+      }
+      
+      try {
+        // Calculate final PIV with authentic OSM
+        const finalPIVData = await this.calculatePlayerPIVWithOSM(
+          steamId, componentWeights, authenticOSM
+        );
+        
+        // Get role-specific primary metric
+        let primaryMetric = { name: 'PIV', value: finalPIVData.overall };
+        
+        switch (roleAssignment.tRole) {
+          case 'Lurker':
+            primaryMetric = {
+              name: 'Multi-Kill Rate',
+              value: ((player["2k"] + player["3k"] + player["4k"] + player["5k"]) / player.kills * 100)
+            };
+            break;
+          case 'AWP':
+            primaryMetric = {
+              name: 'First Kill %',
+              value: (player.t_first_kills + player.ct_first_kills) / player.kills * 100
+            };
+            break;
+          case 'Support':
+            primaryMetric = {
+              name: 'Utility Dmg/Rnd',
+              value: player.total_util_dmg / player.total_rounds_won
+            };
+            break;
+        }
+        
+        finalResults.push({
+          id: steamId,
+          name: player.userName,
+          team: player.teamName,
+          role: roleAssignment.tRole,
+          tRole: roleAssignment.tRole,
+          ctRole: roleAssignment.ctRole,
+          isIGL: roleAssignment.igl,
+          piv: finalPIVData.overall,
+          tSidePIV: finalPIVData.tSide,
+          ctSidePIV: finalPIVData.ctSide,
+          kd: player.kd,
+          rawStats: player,
+          primaryMetric
+        });
+        
+      } catch (error) {
+        throw new Error(`Stage 4 failed for ${player.userName}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    
+    console.log(`🎯 4-STAGE CALCULATION COMPLETE: ${finalResults.length} players with authentic OSM`);
+    return finalResults;
+  }
+  
+  /**
+   * Calculate team TIR values from Stage 1 PIV data
+   */
+  private async calculateTeamTIRFromPIV(stage1Results: Map<string, any>): Promise<Record<string, number>> {
+    const teamTIRValues: Record<string, number> = {};
+    const teamPlayerMap = new Map<string, any[]>();
+    
+    // Group players by team
+    for (const [steamId, data] of Array.from(stage1Results)) {
+      const teamName = data.player.teamName;
+      if (!teamPlayerMap.has(teamName)) {
+        teamPlayerMap.set(teamName, []);
+      }
+      teamPlayerMap.get(teamName)!.push(data);
+    }
+    
+    // Calculate TIR for each team using average PIV
+    for (const [teamName, players] of Array.from(teamPlayerMap)) {
+      const avgPIV = players.reduce((sum, p) => sum + p.pivData.overall, 0) / players.length;
+      // Simple TIR calculation - can be enhanced with TIR Weightings system later
+      teamTIRValues[teamName] = Math.max(0.5, Math.min(1.5, avgPIV));
+    }
+    
+    return teamTIRValues;
+  }
+  
+  /**
+   * Calculate authentic OSM values using team TIR data
+   */
+  private async calculateAuthenticOSM(
+    stage1Results: Map<string, any>, 
+    teamTIRValues: Record<string, number>
+  ): Promise<Map<string, number>> {
+    const authenticOSMValues = new Map<string, number>();
+    
+    // Calculate tournament averages
+    const allTIRValues = Object.values(teamTIRValues);
+    const avgTournamentTIR = allTIRValues.reduce((sum, tir) => sum + tir, 0) / allTIRValues.length;
+    
+    const allPIVValues = Array.from(stage1Results.values()).map(data => data.pivData.overall);
+    const avgTournamentPIV = allPIVValues.reduce((sum, piv) => sum + piv, 0) / allPIVValues.length;
+    
+    // Calculate OSM for each player based on opponents faced
+    for (const [steamId, data] of Array.from(stage1Results)) {
+      const playerTeam = data.player.teamName;
+      
+      // Get opponent teams (simplified - using all other teams)
+      const opponentTeams = Object.keys(teamTIRValues).filter(team => team !== playerTeam);
+      
+      if (opponentTeams.length === 0) {
+        authenticOSMValues.set(steamId, 1.0);
+        continue;
+      }
+      
+      // Calculate average opponent strength
+      const avgOpponentTIR = opponentTeams.reduce((sum, team) => sum + teamTIRValues[team], 0) / opponentTeams.length;
+      const avgOpponentPIV = avgTournamentPIV; // Simplified opponent PIV calculation
+      
+      // OSM formula: weighted combination of team and individual opponent strength
+      const opponentTeamStrength = avgOpponentTIR / avgTournamentTIR;
+      const opponentIndividualStrength = avgOpponentPIV / avgTournamentPIV;
+      
+      const osm = (opponentTeamStrength * 0.7) + (opponentIndividualStrength * 0.3);
+      authenticOSMValues.set(steamId, Math.max(0.5, Math.min(1.5, osm)));
+    }
+    
+    return authenticOSMValues;
+  }
+  
+  /**
+   * Calculate PIV with predetermined OSM value
+   */
+  private async calculatePlayerPIVWithOSM(
+    steamId: string, 
+    componentWeights: Record<string, PIVComponent>, 
+    osmValue: number
+  ): Promise<{ overall: number; tSide: number; ctSide: number; }> {
+    const player = this.playerData.get(steamId);
+    if (!player) {
+      throw new Error(`Player not found: ${steamId}`);
+    }
+    
+    const roleAssignment = this.roleAssignments.get(steamId);
+    if (!roleAssignment) {
+      throw new Error(`Role assignment not found for player ${player.userName}`);
+    }
+    
+    // Calculate RCS for both sides
+    const tSideRCS = await this.calculateRoleContextualScore(player, roleAssignment.tRole, 't', componentWeights);
+    const ctSideRCS = await this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct', componentWeights);
+    const avgRCS = (tSideRCS + ctSideRCS) / 2;
+    
+    // Calculate BasicScore
+    const basicScore = await this.calculateBasicScore(player, componentWeights);
+    
+    // Calculate ICF and SC
+    const icf = await this.calculateICF(player, componentWeights);
+    const sc = await this.calculateSC(player, componentWeights);
+    
+    // Apply PIV Formula with predetermined OSM
+    const rcsWeight = 0.5;
+    const basicScoreWeight = 0.5;
+    const coreScore = (avgRCS * rcsWeight + basicScore * basicScoreWeight);
+    const finalPIV = (coreScore * icf + sc) * osmValue;
+    
+    return {
+      overall: finalPIV,
+      tSide: (tSideRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc,
+      ctSide: (ctSideRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc
+    };
+  }
+
+  /**
    * Calculate live PIV for a player using authentic data and role assignments
    * Now supports dynamic weighting system from PIV Weighting interface
    */
@@ -807,13 +1050,13 @@ export class LivePIVCalculator {
         console.log(`   🔴 NO MATCHES - Debugging filter criteria:`);
         const allRCSComponents = Object.values(componentWeights).filter(comp => comp.component === 'RCS');
         console.log(`   - Total RCS components:`, allRCSComponents.length);
-        console.log(`   - RCS roles available:`, [...new Set(allRCSComponents.map(c => c.role))]);
-        console.log(`   - RCS sides available:`, [...new Set(allRCSComponents.map(c => c.side))]);
+        console.log(`   - RCS roles available:`, Array.from(new Set(allRCSComponents.map(c => c.role))));
+        console.log(`   - RCS sides available:`, Array.from(new Set(allRCSComponents.map(c => c.side))));
         
         const roleMatches = allRCSComponents.filter(comp => comp.role === role);
         console.log(`   - Components matching role "${role}":`, roleMatches.length);
         if (roleMatches.length > 0) {
-          console.log(`   - Available sides for role "${role}":`, [...new Set(roleMatches.map(c => c.side))]);
+          console.log(`   - Available sides for role "${role}":`, Array.from(new Set(roleMatches.map(c => c.side))));
         }
       }
       
@@ -1560,9 +1803,9 @@ export class LivePIVCalculator {
         });
         
       } catch (error) {
-        console.error(`Failed to calculate PIV for ${player.userName}:`, error);
-        // Skip players with missing data rather than using fallbacks
-        continue;
+        console.error(`🔴 PIV calculation failed for ${player.userName}:`, error);
+        // THROW ERROR instead of silently skipping - system must fail loudly
+        throw new Error(`PIV calculation failed for player ${player.userName}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
     
