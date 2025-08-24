@@ -3,6 +3,7 @@
 export interface PIVComponent {
   id: string;
   role?: string;
+  side?: 't' | 'ct'; // Side-specific component (t-side or ct-side)
   component: 'RCS' | 'BasicScore' | 'ICF' | 'SC' | 'OSM';
   metricName: string;
   weight: number;

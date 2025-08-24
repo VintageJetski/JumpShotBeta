@@ -1323,14 +1323,59 @@ export class LivePIVCalculator {
         return (avgOpponentPIV / baseline) * weight;
       } else if (csvDataSource.includes('opponent_team_tir')) {
         // AUTHENTIC DATA INTEGRATION: Opponent team TIR ratings
-        // This creates circular dependency but is the original design requirement
-        console.warn(`⚠️ CIRCULAR DEPENDENCY: OSM component "${metricName}" requires TIR calculations which depend on PIV values`);
-        return 1.0; // Neutral until circular dependency is resolved
+        // TODO: Implement actual opponent TIR calculation once circular dependency is resolved
+        // For now, use a simplified opponent strength based on team performance
+        const playerTeamRounds = this.roundData.filter(round => 
+          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
+        );
+        
+        if (playerTeamRounds.length === 0) {
+          return 1.0; // Neutral if no rounds data
+        }
+        
+        // Calculate basic opponent strength based on round outcomes (simplified TIR proxy)
+        const totalRounds = playerTeamRounds.length;
+        const roundsWon = playerTeamRounds.filter(round => round.winner_clan_name === player.teamName).length;
+        const winRate = roundsWon / totalRounds;
+        
+        // Higher opponent strength if team had lower win rate (faced tougher opponents)
+        const opponentStrength = 0.7 + (0.6 * (1 - winRate)); // Maps 0-1 win rate to 1.3-0.7 multiplier
+        return Math.min(1.5, Math.max(0.5, opponentStrength));
+        
       } else if (csvDataSource.includes('opponent_average_piv')) {
         // AUTHENTIC DATA INTEGRATION: Average PIV of opponents faced
-        // This creates circular dependency but is the original design requirement  
-        console.warn(`⚠️ CIRCULAR DEPENDENCY: OSM component "${metricName}" requires PIV calculations which depend on other PIV values`);
-        return 1.0; // Neutral until circular dependency is resolved
+        // TODO: Implement actual opponent PIV calculation once circular dependency is resolved
+        // For now, use team performance as PIV proxy
+        const playerTeamRounds = this.roundData.filter(round => 
+          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
+        );
+        
+        if (playerTeamRounds.length === 0) {
+          return 1.0; // Neutral if no rounds data
+        }
+        
+        // Use equipment values as opponent strength proxy
+        let avgOpponentEquipValue = 0;
+        let validRounds = 0;
+        
+        playerTeamRounds.forEach(round => {
+          const opponentEquipValue = round.CT_team_clan_name === player.teamName 
+            ? parseFloat((round.T_team_current_equip_value || '0').replace(/,/g, '')) 
+            : parseFloat((round.CT_team_current_equip_value || '0').replace(/,/g, ''));
+          
+          if (opponentEquipValue > 0) {
+            avgOpponentEquipValue += opponentEquipValue;
+            validRounds++;
+          }
+        });
+        
+        if (validRounds === 0) {
+          return 1.0; // Neutral if no equipment data
+        }
+        
+        const avgEquipValue = avgOpponentEquipValue / validRounds;
+        const equipmentStrength = Math.min(1.3, Math.max(0.8, avgEquipValue / 4000)); // Normalize around $4000
+        return equipmentStrength;
       } else if (csvDataSource.includes('demo_file_name')) {
         // AUTHENTIC DATA INTEGRATION: Map context from demo file names in rounds data
         const playerTeamRounds = this.roundData.filter(round => 
