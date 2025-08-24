@@ -14,7 +14,7 @@ export const pivFormulaWeights = {
 export const rcsComponents = [
   // Support RCS Components - T-Side Only
   { id: 'support-rcs-utility', role: 'Support', component: 'RCS', metricName: 'Utility Effectiveness', weight: 0.35, baseline: 1800, description: 'total_util_dmg / baseline', csvDataSource: 'total_util_dmg', side: 't' },
-  { id: 'support-rcs-flash-assist', role: 'Support', component: 'RCS', metricName: 'Flash Assist Efficiency', weight: 0.25, baseline: 1.0, description: 'assisted_flashes / flashes_thrown', csvDataSource: 'assisted_flashes, flashes_thrown', side: 't' },
+  { id: 'support-rcs-flash-assist', role: 'Support', component: 'RCS', metricName: 'Flash Assist Efficiency', weight: 0.25, baseline: 1.0, description: 'assisted_flashes / flashes_thrown', csvDataSource: 'assisted_flashes, total_util_dmg', side: 't' },
   { id: 'support-rcs-trade-support', role: 'Support', component: 'RCS', metricName: 'Trade Support Generation', weight: 0.20, baseline: 0.3, description: 'trade_kills / kills', csvDataSource: 'trade_kills, kills', side: 't' },
   { id: 'support-rcs-kast', role: 'Support', component: 'RCS', metricName: 'KAST', weight: 0.15, baseline: 0.7, description: 'kast_t_side baseline', csvDataSource: 'kast_t_side', side: 't' },
   { id: 'support-rcs-economic', role: 'Support', component: 'RCS', metricName: 'Economic Support', weight: 0.05, baseline: 0.1, description: 'pistol_kills / kills', csvDataSource: 'pistol_kills, kills', side: 't' },
