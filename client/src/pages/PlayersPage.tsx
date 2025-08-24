@@ -51,17 +51,6 @@ export default function PlayersPage() {
   const hasRole = (player: PlayerWithPIV, role: string): boolean => {
     if (role === "All Roles") return true;
     
-    // Debug first 3 players when filtering by Support
-    if (role === "Support" && players && players.indexOf(player) < 3) {
-      console.log(`🔍 DEBUG hasRole for ${player.name}:`, {
-        role: player.role,
-        tRole: player.tRole, 
-        ctRole: player.ctRole,
-        isIGL: player.isIGL,
-        matchesSupport: player.role === role || player.ctRole === role || player.tRole === role
-      });
-    }
-    
     return (
       player.role === role ||
       player.ctRole === role ||
