@@ -1263,14 +1263,22 @@ export class LivePIVCalculator {
     // Support only exists on T-side
     if (side === 'ct') return 0.5;
     
-    // Support T-Side: Utility Damage/1800 35%, Flash Assist Efficiency 25%, Trade Support 20%, KAST 15%, Economic 5%
-    const utilScore = ((player.total_util_dmg || 0) / 1800) * 0.35;
-    const flashScore = ((player.assisted_flashes || 0) / Math.max(player.total_util_dmg || 1, 1)) * 0.25;
+    // Support T-Side: Utility Damage/400 35%, Flash Assist Efficiency 30%, Trade Support 20%, KAST 15%
+    // FIXED: Changed baseline from 1800 to 400 to match PIV weightings config
+    const utilScore = ((player.total_util_dmg || 0) / 400) * 0.35;
+    
+    // FIXED: Flash assist should be assisted_flashes / flashes_thrown, NOT total_util_dmg
+    // This was causing massive PIV inflation by dividing small number by large number
+    const flashScore = ((player.assisted_flashes || 0) / Math.max(player.flashes_thrown || 1, 1)) * 0.30;
+    
     const tradeScore = ((player.trade_kills || 0) / Math.max(player.kills || 1, 1)) * 0.20;
     const kastScore = player.kast_t_side * 0.15;
-    const economicScore = ((player.pistol_kills || 0) / Math.max(player.kills || 1, 1)) * 0.05;
     
-    return Math.max(0, utilScore + flashScore + tradeScore + kastScore + economicScore);
+    // REMOVED: Economic Support component - was causing weight mismatch (35+30+20+15 = 100%)
+    
+    console.log(`🔧 Support RCS for ${player.userName}: Util=${utilScore.toFixed(3)} Flash=${flashScore.toFixed(3)} Trade=${tradeScore.toFixed(3)} KAST=${kastScore.toFixed(3)}`);
+    
+    return Math.max(0, utilScore + flashScore + tradeScore + kastScore);
   }
 
   private calculateAnchorRCS(player: AuthenticPlayerData, side: 't' | 'ct'): number {
