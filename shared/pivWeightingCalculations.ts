@@ -5,28 +5,28 @@ import { PIVComponent, CSV_DATA_SOURCES } from './pivWeightingTypes';
 // Enhanced PIV components with calculation formulas and CSV data sources
 export const ENHANCED_PIV_COMPONENTS: PIVComponent[] = [
   // ROLE CONTEXT SITUATIONAL (RCS) COMPONENTS
-  // Support Role (T-Side Only)
+  // Support Role (T-Side Only) - 4 components, no Economic Support
   {
     id: 'support-rcs-utility',
     role: 'Support',
     component: 'RCS',
     metricName: 'Utility Damage Impact',
     weight: 0.35,
-    baseline: 1800,
+    baseline: 400,
     description: 'T-side utility damage effectiveness',
     csvDataSource: 't_total_util_dmg',
-    calculationFormula: '(t_total_util_dmg / 1800) × 0.35'
+    calculationFormula: '(t_total_util_dmg / 400) × 0.35'
   },
   {
     id: 'support-rcs-flash',
     role: 'Support',
     component: 'RCS', 
     metricName: 'Flash Assist Efficiency',
-    weight: 0.25,
-    baseline: 1.0,
-    description: 'Flash assists per flashes thrown ratio',
-    csvDataSource: 'assisted_flashes, flashes_thrown',
-    calculationFormula: '(assisted_flashes / flashes_thrown) × 0.25'
+    weight: 0.30,
+    baseline: 0.15,
+    description: 'Flash assists per total utility damage',
+    csvDataSource: 'assisted_flashes, total_util_dmg',
+    calculationFormula: '(assisted_flashes / total_util_dmg) × 0.30'
   },
   {
     id: 'support-rcs-trade',
@@ -34,10 +34,10 @@ export const ENHANCED_PIV_COMPONENTS: PIVComponent[] = [
     component: 'RCS',
     metricName: 'Trade Support Generation',
     weight: 0.20,
-    baseline: 1.0,
-    description: 'Trade kills per assists ratio',
-    csvDataSource: 'trade_kills, assists',
-    calculationFormula: '(trade_kills / assists) × 0.20'
+    baseline: 0.3,
+    description: 'Trade kills per total kills ratio',
+    csvDataSource: 'trade_kills, kills',
+    calculationFormula: '(trade_kills / kills) × 0.20'
   },
   {
     id: 'support-rcs-kast',
@@ -45,21 +45,10 @@ export const ENHANCED_PIV_COMPONENTS: PIVComponent[] = [
     component: 'RCS',
     metricName: 'KAST Support Foundation',
     weight: 0.15,
-    baseline: 1.0,
+    baseline: 0.7,
     description: 'T-side KAST baseline consistency',
     csvDataSource: 'kast_t_side',
     calculationFormula: 'kast_t_side × 0.15'
-  },
-  {
-    id: 'support-rcs-econ',
-    role: 'Support',
-    component: 'RCS',
-    metricName: 'Economic Support', 
-    weight: 0.05,
-    baseline: 1.0,
-    description: 'Pistol kills per eco rounds',
-    csvDataSource: 'pistol_kills, eco_rounds',
-    calculationFormula: '(pistol_kills / eco_rounds) × 0.05'
   },
 
   // AWP Role T-Side

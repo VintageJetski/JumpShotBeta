@@ -60,7 +60,7 @@ const roleConfigs = {
   Support: {
     icon: Lightbulb,
     color: "bg-blue-500",
-    metrics: ["Utility Impact", "Flash Efficiency", "Trade Support", "KAST Foundation", "Economic Support"]
+    metrics: ["Utility Impact", "Flash Efficiency", "Trade Support", "KAST Foundation"]
   },
   AWP: {
     icon: Target,
@@ -110,7 +110,6 @@ function calculateMetricBreakdowns(player: PlayerWithPIV) {
       "Flash Efficiency": Math.min(100, (rawStats.assisted_flashes / totalRounds) * 100),
       "Trade Support": Math.min(100, (rawStats.trade_kills / rawStats.kills) * 100),
       "KAST Performance": totalKAST * 100,
-      "Economic Impact": Math.min(100, (rawStats.pistol_kills / totalRounds) * 100)
     },
     AWP: {
       "ADR Performance": Math.min(100, totalADR / 1.2),

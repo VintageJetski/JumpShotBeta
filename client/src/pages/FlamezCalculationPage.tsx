@@ -508,18 +508,17 @@ export default function FlamezCalculationPage() {
                       <div className="text-xs space-y-2">
                         <div className="font-bold text-orange-300">Enhanced T-Side Metrics:</div>
                         <div className="pl-2 space-y-1">
-                          <div>• Utility Damage Impact (35%): t_total_util_dmg / 1800</div>
-                          <div>• Flash Assist Efficiency (25%): assisted_flashes / flashes_thrown</div>
-                          <div>• Trade Support Generation (20%): trade_kills / assists</div>
+                          <div>• Utility Damage Impact (35%): t_total_util_dmg / 400</div>
+                          <div>• Flash Assist Efficiency (30%): assisted_flashes / total_util_dmg</div>
+                          <div>• Trade Support Generation (20%): trade_kills / kills</div>
                           <div>• KAST Support Foundation (15%): kast_t_side (team utility)</div>
-                          <div>• Economic Support (5%): pistol_kills / eco_rounds</div>
                         </div>
                         <div className="font-bold text-yellow-300">Enhanced Data Sources:</div>
                         <div className="pl-2 text-yellow-200/80 space-y-1">
                           <div>✓ t_total_util_dmg (utility damage effectiveness)</div>
+                          <div>✓ assisted_flashes (flash assist coordination)</div>
                           <div>✓ trade_kills (support for trade situations)</div>
                           <div>✓ kast_t_side (team utility consistency)</div>
-                          <div>✓ pistol_kills (economic round support)</div>
                         </div>
                         <div className="font-bold text-orange-300">Expected PIV Range: 50-70</div>
                       </div>
