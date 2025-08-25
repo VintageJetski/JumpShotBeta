@@ -35,10 +35,14 @@ export interface AuthenticPlayerData {
   
   // Utility metrics
   total_util_dmg: number;
+  t_total_util_dmg: number;
+  ct_total_util_dmg: number;
   assisted_flashes: number;
   victim_blind_kills: number;
   pistol_kills: number;
-  flashes_thrown: number; // Fixed typo from CSV column name
+  flashes_thrown: number;
+  t_flashes_thrown: number;
+  ct_flashes_thrown: number;
   
   // Round context
   t_rounds_won: number;
@@ -140,10 +144,14 @@ export class LivePIVCalculator {
         "5k": parseInt(record["5k"], 10) || 0,
         
         total_util_dmg: parseInt(record.total_util_dmg, 10) || 0,
+        t_total_util_dmg: parseInt(record.t_total_util_dmg, 10) || 0,
+        ct_total_util_dmg: parseInt(record.ct_total_util_dmg, 10) || 0,
         assisted_flashes: parseInt(record.assisted_flashes, 10) || 0,
         victim_blind_kills: parseInt(record.victim_blind_kills, 10) || 0,
         pistol_kills: parseInt(record.pistol_kills, 10) || 0,
-        flashes_thrown: parseInt(record.flashes_thrown || record.flahes_thrown, 10) || 0,
+        flashes_thrown: parseInt(record.flashes_thrown, 10) || 0,
+        t_flashes_thrown: parseInt(record.t_flashes_thrown, 10) || 0,
+        ct_flashes_thrown: parseInt(record.ct_flashes_thrown, 10) || 0,
         
         t_rounds_won: parseInt(record.t_rounds_won, 10) || 0,
         ct_rounds_won: parseInt(record.ct_rounds_won, 10) || 0,
@@ -1421,8 +1429,18 @@ export class LivePIVCalculator {
         return ((multiKills / Math.max(totalRounds, 1)) / baseline) * weight;
       } else if (csvDataSource.includes('trade_kills')) {
         return ((player.trade_kills || 0) / Math.max(player.kills, 1) / baseline) * weight;
+      } else if (csvDataSource === 't_total_util_dmg') {
+        return ((player.t_total_util_dmg || 0) / baseline) * weight;
+      } else if (csvDataSource === 'ct_total_util_dmg') {
+        return ((player.ct_total_util_dmg || 0) / baseline) * weight;
       } else if (csvDataSource.includes('total_util_dmg')) {
         return ((player.total_util_dmg || 0) / baseline) * weight;
+      } else if (csvDataSource.includes('assisted_flashes, t_flashes_thrown')) {
+        // Flash Assist Efficiency: assisted_flashes / t_flashes_thrown
+        return ((player.assisted_flashes || 0) / Math.max(player.t_flashes_thrown || 1, 1) / baseline) * weight;
+      } else if (csvDataSource.includes('assisted_flashes, ct_flashes_thrown')) {
+        // Flash Assist Efficiency: assisted_flashes / ct_flashes_thrown  
+        return ((player.assisted_flashes || 0) / Math.max(player.ct_flashes_thrown || 1, 1) / baseline) * weight;
       } else if (csvDataSource.includes('pistol_kills, kills')) {
         // Economic Support: pistol_kills / kills
         return ((player.pistol_kills || 0) / Math.max(player.kills, 1) / baseline) * weight;
