@@ -49,10 +49,13 @@ Preferred communication style: Simple, everyday language.
 - **map_name**: ✅ Available extracted from `demo_file_name` field (e.g., "ancient" from "3dmax-vs-big-m1-ancient.dem")
 
 ### Current PIV Implementation Status:
+- ✅ **Support Role Optimization**: Removed Economic Support component, redistributed weights (Utility 35%, Flash Assist 30%, Trade Support 20%, KAST 15%)
+- ✅ **Baseline Adjustments**: Utility baseline 1800→400, Flash Assist baseline 0.1→0.15 to prevent PIV inflation
 - ✅ ICF/SC components updated in `shared/pivWeightings.ts` with correct authentic CSV field names
 - ✅ System properly blocks PIV calculation when required data integration is missing
 - ✅ **Component parameter transmission FIXED**: `completePivWeightings.reduce()` successfully loads components from shared definitions
 - ✅ **Database flexibility**: Component loading system (`completePivWeightings.reduce()`) is designed to work with connected database having identical data types as current CSV structure
+- ✅ **PIV Calculation Working**: All 82 players calculating successfully with role-specific formulas
 - ✅ **PARTIAL AUTHENTIC DATA INTEGRATION**:
   - ✅ Round type data integrated using authentic `CT_buy_type`/`T_buy_type` from rounds CSV
   - ✅ Clutch situation data integrated using authentic `opponents_at_start` from clutch CSV
@@ -60,9 +63,8 @@ Preferred communication style: Simple, everyday language.
   - ✅ Economic performance analysis using rounds data and buy type analysis
   - ✅ Team average calculations for score differential comparisons
   - ✅ Map context extraction from demo file names in rounds data
-  - ⚠️ **OSM CIRCULAR DEPENDENCY**: Opponent strength components require TIR/PIV values, creating circular dependency
-- 🔴 **CURRENT ISSUE**: Component filtering logic failing for role+side combinations (e.g., "AWP t-side", "Support t-side")
-- 📊 System loads: 81 player records, 1373 clutch situations, 1554 rounds but PIV calculations fail due to component matching
+  - ⚠️ **OSM CIRCULAR DEPENDENCY**: Opponent strength components require TIR/PIV values, creating circular dependency (using OSM=1.0 temporarily)
+- 📊 System loads: 82 player records (81 unique after sh1ro deduplication), 1373 clutch situations, 1554 rounds
 
 # System Architecture
 
@@ -93,8 +95,20 @@ Preferred communication style: Simple, everyday language.
 
 ## Data Flow
 
-### Backend to Frontend Data Flow (ESTABLISHED SYSTEM)
-1. **Data Sources**: 
+### PIV Calculation Architecture (PRODUCTION SYSTEM)
+1. **Configuration Layer** (`shared/pivWeightings.ts`):
+   - Defines all PIV components with weights, baselines, and csvDataSource patterns
+   - Shared between frontend and backend for consistency
+   - Frontend can edit weights and baselines (formulas are backend-hardcoded for now)
+   - Support role: 4 components (Utility 35%, Flash Assist 30%, Trade Support 20%, KAST 15%)
+
+2. **Calculation Engine** (`server/livePIVCalculator.ts`):
+   - Reads component configurations from shared/pivWeightings.ts
+   - Contains hardcoded formula implementations based on csvDataSource patterns
+   - Pattern matching: e.g., "assisted_flashes, total_util_dmg" → calculates assisted_flashes/total_util_dmg
+   - **Note**: Formulas are hardcoded but weights/baselines are dynamically controlled
+
+3. **Data Sources**: 
    - **Current (Temporary)**: IEM Katowice 2025 CSV files for development/testing
    - **Soon**: Actual database connection (same data format maintained)
    - Player stats with authentic metrics (ADR, KAST, kills, etc.)
@@ -102,23 +116,23 @@ Preferred communication style: Simple, everyday language.
    - Rounds data with economic context
    - Role assignments with team structures
 
-2. **Database Layer**: PostgreSQL with Drizzle ORM
+4. **Database Layer**: PostgreSQL with Drizzle ORM
    - `playerStats` table with raw tournament data
    - `managedPlayers` table with role assignments
    - **Note**: Current CSV data will be replaced with live database connection
 
-3. **PIV Calculation System**:
+5. **PIV Calculation System**:
    - `LivePIVCalculator` class processes authentic data
    - Uses component weights from PIV Weightings frontend tab
    - Calculates Role-Contextual Score (RCS) + BasicScore + ICF/SC/OSM
    - **Critical**: calculatePlayerPIV() method is the established calculation path
 
-4. **API Endpoints**:
+6. **API Endpoints**:
    - `POST /api/players` - Live PIV calculations using frontend weights
    - `GET /api/enhanced/players` - PIV data for display
    - `GET /api/enhanced/teams` - Team data with TIR (TIR values only, NOT PIV)
 
-5. **Frontend Integration**:
+7. **Frontend Integration**:
    - PIV Weightings tab sends component weights to backend via POST
    - Players view fetches calculated PIV data from established endpoints
    - **Display Rule**: PIV values multiplied by 100 for user interface (0.91 → 91)
