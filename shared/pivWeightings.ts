@@ -16,7 +16,7 @@ export const pivFormulaWeights = {
 export const rcsComponents: PIVComponent[] = [
   // Support RCS Components - T-Side Only
   { id: 'support-rcs-utility', role: 'Support', component: 'RCS', metricName: 'Utility Damage Impact', weight: 0.35, baseline: 400, description: 't_total_util_dmg / baseline', csvDataSource: 't_total_util_dmg', side: 't' },
-  { id: 'support-rcs-flash-assist', role: 'Support', component: 'RCS', metricName: 'Flash Assist Efficiency', weight: 0.30, baseline: 0.15, description: 'assisted_flashes / total_util_dmg', csvDataSource: 'assisted_flashes, total_util_dmg', side: 't' },
+  { id: 'support-rcs-flash-assist', role: 'Support', component: 'RCS', metricName: 'Flash Assist Efficiency', weight: 0.30, baseline: 0.15, description: 'assisted_flashes / flashes_thrown', csvDataSource: 'assisted_flashes, flashes_thrown', side: 't' },
   { id: 'support-rcs-trade-support', role: 'Support', component: 'RCS', metricName: 'Trade Support Generation', weight: 0.20, baseline: 0.3, description: 'trade_kills / kills', csvDataSource: 'trade_kills, kills', side: 't' },
   { id: 'support-rcs-kast', role: 'Support', component: 'RCS', metricName: 'KAST Support Foundation', weight: 0.15, baseline: 0.7, description: 'kast_t_side baseline', csvDataSource: 'kast_t_side', side: 't' },
 

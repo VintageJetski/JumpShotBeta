@@ -1033,8 +1033,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Use 4-stage calculation system to properly handle OSM circular dependency
       const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
-      console.log(`🔄 Returned ${playersWithLivePIV.length} players with live PIV calculations`);
-      res.json(playersWithLivePIV);
+      
+      // Apply role filter if specified (same logic as POST endpoint)
+      const { role } = req.query;
+      let filteredPlayers = playersWithLivePIV;
+      
+      if (role && role !== 'All Roles') {
+        if (role === 'IGL') {
+          // Filter by IGL flag for IGL role
+          filteredPlayers = playersWithLivePIV.filter(player => player.isIGL === true);
+          console.log(`🔍 IGL Filter: Found ${filteredPlayers.length} IGLs out of ${playersWithLivePIV.length} total players`);
+        } else {
+          // Filter by tactical roles for other roles
+          filteredPlayers = playersWithLivePIV.filter(player => 
+            player.role === role || player.tRole === role || player.ctRole === role
+          );
+          console.log(`🎯 Role Filter: Found ${filteredPlayers.length} ${role} players out of ${playersWithLivePIV.length} total players`);
+        }
+      }
+      
+      console.log(`🔄 Returned ${filteredPlayers.length} players with live PIV calculations`);
+      res.json(filteredPlayers);
     } catch (error) {
       console.error("Error fetching players with live PIV calculations:", error);
       res.status(500).json({ error: `Failed to fetch players: ${error}` });
