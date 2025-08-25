@@ -9,7 +9,7 @@ import {
   DEFAULT_PRESETS,
   PIVCalculationBreakdown
 } from '@shared/pivWeightingTypes';
-import { ENHANCED_PIV_COMPONENTS } from '@shared/pivWeightingCalculations';
+import { completePivWeightings } from '@shared/pivWeightings';
 import { useToast } from '@/hooks/use-toast';
 
 const STORAGE_KEY = 'piv-weighting-system';
@@ -33,7 +33,7 @@ const createInitialState = (): WeightingSystemState => {
         IGL: { rcsWeight: 0.2, basicScoreWeight: 0.8 }
       }
     },
-    componentWeights: ENHANCED_PIV_COMPONENTS.reduce((acc, comp) => {
+    componentWeights: completePivWeightings.reduce((acc, comp) => {
       acc[comp.id] = comp;
       return acc;
     }, {} as Record<string, PIVComponent>),
@@ -49,36 +49,11 @@ export function usePIVWeightings() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  // Load state from localStorage on mount
+  // Load state from config file on mount - no localStorage
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        const parsedState = JSON.parse(stored);
-        setState({
-          ...createInitialState(),
-          ...parsedState,
-          // Ensure we have all components even if new ones were added
-          componentWeights: {
-            ...createInitialState().componentWeights,
-            ...parsedState.componentWeights
-          }
-        });
-      } catch (error) {
-        console.error('Error loading PIV weightings from localStorage:', error);
-        toast({
-          title: "Error Loading Settings",
-          description: "Using default PIV weightings",
-          variant: "destructive"
-        });
-      }
-    }
-  }, [toast]);
-
-  // Save state to localStorage whenever it changes
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }, [state]);
+    // Always load from the config file defaults
+    setState(createInitialState());
+  }, []);
 
   // Update formula weights
   const updateFormulaWeights = useCallback((weights: Partial<PIVFormulaWeights>) => {
@@ -354,6 +329,36 @@ export function usePIVWeightings() {
     }
   }, [toast]);
 
+  // Save current configuration as global defaults
+  const saveAsGlobalDefaults = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/piv-weightings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ componentWeights: state.componentWeights })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to save');
+      }
+      
+      toast({
+        title: "Global Defaults Saved",
+        description: "PIV weightings saved as new defaults for all users",
+      });
+    } catch (error) {
+      console.error('Error saving global defaults:', error);
+      toast({
+        title: "Save Failed",
+        description: "Could not save PIV weightings as global defaults",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [state.componentWeights, toast]);
+
   return {
     // State
     state,
@@ -370,6 +375,7 @@ export function usePIVWeightings() {
     getPreviewCalculation,
     exportConfiguration,
     importConfiguration,
+    saveAsGlobalDefaults,
 
     // Computed values
     hasUnsavedChanges: state.activePreset === null,

@@ -152,6 +152,10 @@ Preferred communication style: Simple, everyday language.
 - Key insight: Presence in zones without combat still provides tactical advantage (lurker control)
 - Display priority: Sort zones by contest intensity (highest first) to highlight where real tactical decisions occur
 
+## Documentation Pages
+
+**FlamezCalculationPage & PlayerDetailPageEnhanced**: These are informational/documentation pages that display calculation details to users. They have NO impact on actual PIV/TIR calculations or data flow. They are purely for user understanding and should not be modified when updating formulas.
+
 # External Dependencies
 
 ## Core Dependencies

@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Target, Crosshair, Eye, Shield, Wrench, User, Calculator } from 'lucide-react';
 import { usePIVWeightings } from '@/hooks/usePIVWeightings';
-import { PIV_FORMULA_EXPLANATION } from '@shared/pivWeightingCalculations';
+// PIV Formula explanation
+const PIV_FORMULA_EXPLANATION = "PIV = ((RCS × 0.5 + BasicScore × 0.5) × ICF + SC) × OSM";
 import { PIVComponent } from '@shared/pivWeightingTypes';
 import { RoleSpecificWeightingSystem } from './RoleSpecificWeightingSystem';
 
@@ -175,7 +176,8 @@ export function RoleBasedWeightingSystem() {
     resetToDefaults,
     getPreviewCalculation,
     exportConfiguration,
-    importConfiguration
+    importConfiguration,
+    saveAsGlobalDefaults
   } = usePIVWeightings();
 
   const roles = Object.keys(roleIcons) as Array<keyof typeof roleIcons>;
@@ -547,14 +549,24 @@ export function RoleBasedWeightingSystem() {
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 Live PIV Preview
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => getPreviewCalculation()}
-                  disabled={isLoading}
-                >
-                  Refresh
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => getPreviewCalculation()}
+                    disabled={isLoading}
+                  >
+                    Refresh
+                  </Button>
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={() => saveAsGlobalDefaults()}
+                    disabled={isLoading}
+                  >
+                    Save as Global Defaults
+                  </Button>
+                </div>
               </CardTitle>
             </CardHeader>
             <CardContent>

@@ -182,6 +182,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Save PIV weightings as new global defaults
+  app.put('/api/piv-weightings', async (req: Request, res: Response) => {
+    try {
+      const { componentWeights } = req.body;
+      
+      if (!componentWeights || Object.keys(componentWeights).length === 0) {
+        return res.status(400).json({ message: 'Component weights required' });
+      }
+      
+      // Read the current file
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      const filePath = path.join(process.cwd(), 'shared', 'pivWeightings.ts');
+      let fileContent = await fs.readFile(filePath, 'utf-8');
+      
+      // Update each component's weight and baseline in the file
+      for (const [id, component] of Object.entries(componentWeights as Record<string, any>)) {
+        // Find and update weight
+        const weightRegex = new RegExp(`(id: '${id}'[^}]*weight: )([0-9.]+)`);
+        fileContent = fileContent.replace(weightRegex, `$1${component.weight}`);
+        
+        // Find and update baseline
+        const baselineRegex = new RegExp(`(id: '${id}'[^}]*baseline: )([0-9.]+)`);
+        fileContent = fileContent.replace(baselineRegex, `$1${component.baseline}`);
+      }
+      
+      // Write the updated file
+      await fs.writeFile(filePath, fileContent);
+      
+      console.log('✅ PIV weightings saved as new global defaults');
+      res.json({ message: 'PIV weightings saved successfully' });
+    } catch (error) {
+      console.error('Error saving PIV weightings:', error);
+      res.status(500).json({ message: 'Failed to save PIV weightings' });
+    }
+  });
+  
   // Raw data API routes - no calculations
   app.get('/api/raw/players', async (req: Request, res: Response) => {
     try {
