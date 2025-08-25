@@ -70,41 +70,8 @@ function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
   };
 
   const getFormulaExplanation = (component: PIVComponent) => {
-    // Provide actual calculation formulas
-    const formulas: Record<string, string> = {
-      // AWP RCS
-      'awp-rcs-opening': '(t_first_kills + ct_first_kills) / (t_first_kills + ct_first_kills + t_first_deaths + ct_first_deaths)',
-      
-      // Spacetaker RCS  
-      'spacetaker-rcs-entry': 'entry_kills / (entry_kills + entry_deaths)',
-      
-      // Lurker RCS
-      'lurker-rcs-nonentry': '(kills - entry_kills) / total_rounds',
-      
-      // Anchor RCS
-      'anchor-rcs-utility': 'he_damage + flash_assists + smoke_assists',
-      
-      // Support RCS
-      'support-rcs-trade': 'trade_kills / (teammate_deaths_nearby)',
-      
-      // BasicScore
-      'basic-adr': 'total_damage / rounds_played',
-      'basic-kast': '(kills + assists + survived + traded) / rounds_played',
-      'basic-multi': '(2k + 3k + 4k + 5k) / rounds_played',
-      
-      // ICF
-      'icf-clutch': 'clutch_wins / clutch_attempts',
-      'icf-impact': 'high_impact_rounds / total_rounds',
-      
-      // SC
-      'sc-economic': 'eco_round_wins / eco_round_attempts',
-      'sc-map': 'map_specific_rating / average_rating',
-      
-      // OSM
-      'osm-opponent': 'performance_vs_opponent / average_performance'
-    };
-    
-    return formulas[component.id] || component.calculationFormula || 'Formula not specified';
+    // Use the description field which contains the actual formula
+    return component.description || component.calculationFormula || 'Formula not specified';
   };
 
   return (
@@ -203,6 +170,19 @@ export function RoleBasedWeightingSystem() {
         <p className="text-muted-foreground max-w-2xl mx-auto text-sm">
           Configure PIV calculations for each role individually with live preview updates.
         </p>
+      </div>
+
+      {/* Global Save Button */}
+      <div className="flex justify-end">
+        <Button
+          variant="default"
+          size="sm"
+          onClick={() => saveAsGlobalDefaults()}
+          disabled={isLoading}
+          className="bg-blue-600 hover:bg-blue-700"
+        >
+          Save as Global Defaults
+        </Button>
       </div>
 
       {/* Preset Controls */}
@@ -549,24 +529,14 @@ export function RoleBasedWeightingSystem() {
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 Live PIV Preview
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => getPreviewCalculation()}
-                    disabled={isLoading}
-                  >
-                    Refresh
-                  </Button>
-                  <Button
-                    variant="default"
-                    size="sm"
-                    onClick={() => saveAsGlobalDefaults()}
-                    disabled={isLoading}
-                  >
-                    Save as Global Defaults
-                  </Button>
-                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => getPreviewCalculation()}
+                  disabled={isLoading}
+                >
+                  Refresh
+                </Button>
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -585,7 +555,7 @@ export function RoleBasedWeightingSystem() {
                           <Badge variant="secondary">PIV</Badge>
                         </div>
                         <div className="text-lg font-bold text-blue-400">
-                          PIV: {player.finalPIV?.toFixed(3) || '0.000'}
+                          PIV: {((player.finalPIV || 0) * 100).toFixed(1)}
                         </div>
                         <div className="text-xs text-muted-foreground mt-1">
                           RCS: {player.components?.rcs?.value?.toFixed(2) || '0.00'} | 
