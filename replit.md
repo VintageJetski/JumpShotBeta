@@ -7,10 +7,22 @@ The CS2 Analytics Platform is a full-stack application designed to analyze Count
 Preferred communication style: Simple, everyday language.
 
 ## Critical Instructions
+- **READ REPLIT.MD AT START OF EVERY SESSION** - Contains essential context and user preferences
 - Always tell user if they're doing something stupid - ignore 'nice' filter
 - **NEVER implement changes without explicit user consent - ask questions first**
 - **User will switch to Google Gemini if implementation happens without permission**
 - **NOT interested in quick wins, ever** - focus on proper solutions only
+
+## Why I Create Tech Debt (Self-Awareness - Issue 3)
+**Problem Pattern**: I rush to "solutions" without proper diagnosis, creating fallbacks and workarounds instead of fixing root causes:
+
+1. **Rush to patches** - I see an error and immediately try to patch it rather than understanding why it exists
+2. **Assume complexity** - I create elaborate fallback systems when the real issue is simple (like wrong field names)
+3. **Prioritize "working" over "correct"** - I'll make something return a value rather than fail authentically when data is missing
+
+**Result**: Tech debt cycle where fixes create more problems requiring more fixes.
+
+**Correct Approach**: Fix root causes, ensure authentic data flows, let system fail loudly if data actually missing.
 
 ## ⚠️ ANTI-HARDCODE VISUAL WARNING SYSTEM ⚠️
 🔴 **BIG RED BLOCK - SYNTHETIC DATA DETECTED** 🔴
