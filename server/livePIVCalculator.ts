@@ -1447,6 +1447,19 @@ export class LivePIVCalculator {
       } else if (csvDataSource.includes('assisted_flashes, total_util_dmg')) {
         // Flash Assist Efficiency: assisted_flashes / total_util_dmg
         return ((player.assisted_flashes || 0) / Math.max(player.total_util_dmg || 1, 1) / baseline) * weight;
+      } else if (csvDataSource.includes('assists, assisted_flashes, t_rounds_won')) {
+        // IGL Team Coordination: (assists + assisted_flashes) / t_rounds_won
+        const coordination = ((player.assists || 0) + (player.assisted_flashes || 0)) / Math.max(player.t_rounds_won || 1, 1);
+        return (coordination / baseline) * weight;
+      } else if (csvDataSource.includes('assists, ct_rounds_won')) {
+        // IGL Information Gathering: assists / ct_rounds_won
+        const info = (player.assists || 0) / Math.max(player.ct_rounds_won || 1, 1);
+        return (info / baseline) * weight;
+      } else if (csvDataSource.includes('2k, 3k, 4k, 5k, ct_rounds_won')) {
+        // IGL Multi-kill Defense: (2k + 3k + 4k + 5k) / ct_rounds_won
+        const multiKills = (player["2k"] || 0) + (player["3k"] || 0) + (player["4k"] || 0) + (player["5k"] || 0);
+        const multiDefense = multiKills / Math.max(player.ct_rounds_won || 1, 1);
+        return (multiDefense / baseline) * weight;
       } else if (csvDataSource.includes('t_first_kills, t_first_deaths')) {
         // Opening Pick Success: t_first_kills / (t_first_kills + t_first_deaths)
         const totalFirstDuels = (player.t_first_kills || 0) + (player.t_first_deaths || 0);
