@@ -49,7 +49,7 @@ export const rcsComponents: PIVComponent[] = [
   // Anchor RCS Components - CT-Side Only
   { id: 'anchor-rcs-adr', role: 'Anchor', component: 'RCS', metricName: 'CT-Side ADR', weight: 0.30, baseline: 75, description: 'adr_ct_side / baseline', csvDataSource: 'adr_ct_side', side: 'ct' },
   { id: 'anchor-rcs-site-hold', role: 'Anchor', component: 'RCS', metricName: 'Site Hold Success', weight: 0.25, baseline: 0.7, description: '1 - (ct_first_deaths / deaths)', csvDataSource: 'ct_first_deaths, deaths', side: 'ct' },
-  { id: 'anchor-rcs-utility', role: 'Anchor', component: 'RCS', metricName: 'Utility Damage', weight: 0.20, baseline: 1500, description: 'total_util_dmg / baseline', csvDataSource: 'total_util_dmg', side: 'ct' },
+  { id: 'anchor-rcs-utility', role: 'Anchor', component: 'RCS', metricName: 'Utility Damage', weight: 0.20, baseline: 1500, description: 'ct_total_util_dmg / baseline', csvDataSource: 'ct_total_util_dmg', side: 'ct' },
   { id: 'anchor-rcs-multi-defense', role: 'Anchor', component: 'RCS', metricName: 'Multi-kill Defense', weight: 0.15, baseline: 0.1, description: 'Multi-kill with Anchor multipliers', csvDataSource: '2k, 3k, 4k, 5k', side: 'ct' },
   { id: 'anchor-rcs-kast', role: 'Anchor', component: 'RCS', metricName: 'KAST CT-Side', weight: 0.10, baseline: 0.7, description: 'kast_ct_side baseline', csvDataSource: 'kast_ct_side', side: 'ct' },
 
@@ -58,7 +58,7 @@ export const rcsComponents: PIVComponent[] = [
   { id: 'rotator-rcs-entry-denial', role: 'Rotator', component: 'RCS', metricName: 'Entry Denial', weight: 0.25, baseline: 0.5, description: 'ct_first_kills / (ct_first_kills + ct_first_deaths)', csvDataSource: 'ct_first_kills, ct_first_deaths', side: 'ct' },
   { id: 'rotator-rcs-kast', role: 'Rotator', component: 'RCS', metricName: 'KAST CT-Side', weight: 0.20, baseline: 0.7, description: 'kast_ct_side baseline', csvDataSource: 'kast_ct_side', side: 'ct' },
   { id: 'rotator-rcs-trade-efficiency', role: 'Rotator', component: 'RCS', metricName: 'Trade Efficiency', weight: 0.15, baseline: 0.3, description: 'trade_kills / kills', csvDataSource: 'trade_kills, kills', side: 'ct' },
-  { id: 'rotator-rcs-utility', role: 'Rotator', component: 'RCS', metricName: 'Utility Damage', weight: 0.10, baseline: 1200, description: 'total_util_dmg / baseline', csvDataSource: 'total_util_dmg', side: 'ct' },
+  { id: 'rotator-rcs-utility', role: 'Rotator', component: 'RCS', metricName: 'Utility Damage', weight: 0.10, baseline: 1200, description: 'ct_total_util_dmg / baseline', csvDataSource: 'ct_total_util_dmg', side: 'ct' },
 
   // IGL RCS Components - T-Side
   { id: 'igl-t-strategic-adr', role: 'IGL', component: 'RCS', metricName: 'Strategic ADR Leadership', weight: 0.30, baseline: 70, description: 'adr_t_side / tournament_avg', csvDataSource: 'adr_t_side', side: 't' },
