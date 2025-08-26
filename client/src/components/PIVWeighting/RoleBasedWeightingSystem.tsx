@@ -217,11 +217,11 @@ export function RoleBasedWeightingSystem() {
       {/* Role-Specific RCS vs BasicScore Weighting */}
       <RoleSpecificWeightingSystem />
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Role-Based Configuration */}
         <div className="lg:col-span-3">
           <Tabs defaultValue="IGL" className="w-full">
-            <TabsList className="grid w-full grid-cols-6">
+            <TabsList className="grid w-full grid-cols-7 text-xs">
               {roles.map(role => {
                 const Icon = roleIcons[role];
                 return (
