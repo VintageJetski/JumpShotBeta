@@ -525,57 +525,6 @@ export function RoleBasedWeightingSystem() {
           </Tabs>
         </div>
 
-        {/* Live Preview */}
-        <div>
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                Live PIV Preview
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => getPreviewCalculation()}
-                  disabled={isLoading}
-                >
-                  Refresh
-                </Button>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="text-center py-4">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
-                  <p className="text-sm text-muted-foreground mt-2">Calculating PIV...</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {previewPlayers && previewPlayers.length > 0 ? (
-                    previewPlayers.slice(0, 5).map((player, idx) => (
-                      <div key={idx} className="bg-slate-800/20 rounded-lg p-3">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="font-medium">{player.playerName}</span>
-                          <Badge variant="secondary">PIV</Badge>
-                        </div>
-                        <div className="text-lg font-bold text-blue-400">
-                          PIV: {((player.finalPIV || 0) * 100).toFixed(1)}
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          RCS: {player.components?.rcs?.value?.toFixed(2) || '0.00'} | 
-                          Basic: {player.components?.basicScore?.value?.toFixed(2) || '0.00'} | 
-                          ICF: {player.components?.icf?.value?.toFixed(2) || '0.00'}
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center py-4 text-muted-foreground">
-                      <p>Click "Refresh" to load PIV calculations</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
       </div>
     </div>
   );

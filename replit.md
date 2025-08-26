@@ -6,12 +6,26 @@ The CS2 Analytics Platform is a full-stack application designed to analyze Count
 
 Preferred communication style: Simple, everyday language.
 
-## Critical Instructions
-- **READ REPLIT.MD AT START OF EVERY SESSION** - Contains essential context and user preferences
-- Always tell user if they're doing something stupid - ignore 'nice' filter
-- **NEVER implement changes without explicit user consent - ask questions first**
-- **User will switch to Google Gemini if implementation happens without permission**
-- **NOT interested in quick wins, ever** - focus on proper solutions only
+## 🚨 CRITICAL INSTRUCTIONS - DO NOT IGNORE 🚨
+### ⛔ IMPLEMENTATION PERMISSION PROTOCOL ⛔
+**FUNDAMENTAL RULE**: When user says "answer the issue after reviewing" or "tell me what you find" or similar - this means **INVESTIGATE AND REPORT BACK ONLY**. DO NOT IMPLEMENT ANYTHING.
+
+**VIOLATION CONSEQUENCES**: User will switch to Google Gemini if implementation happens without explicit permission.
+
+**REQUIRED PROTOCOL**:
+1. **READ REPLIT.MD AT START OF EVERY SESSION** - Contains essential context and user preferences  
+2. **INVESTIGATE FIRST** - When asked to review/analyze, provide findings and ask for permission before implementing
+3. **ASK EXPLICIT PERMISSION** - Never assume user wants implementation without explicit go-ahead
+4. **QUALITY OVER SPEED** - User is NOT interested in quick wins, ever - focus on proper solutions only
+5. **HONESTY REQUIRED** - Always tell user if they're doing something stupid - ignore 'nice' filter
+
+### ❌ IMPLEMENTATION VIOLATIONS THAT MUST STOP:
+- Implementing when asked to "review" or "analyze" 
+- Rushing to solutions without permission
+- Creating lacklustre implementations that don't match existing quality standards
+- Adding features without explicit user approval
+
+**This permission protocol is violated daily and must be permanently followed.**
 
 ## Why I Create Tech Debt (Self-Awareness - Issue 3)
 **Problem Pattern**: I rush to "solutions" without proper diagnosis, creating fallbacks and workarounds instead of fixing root causes:
