@@ -7,7 +7,7 @@ import { Slider } from '@/components/ui/slider';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Target, Crosshair, Eye, Shield, Wrench, User, Calculator } from 'lucide-react';
+import { Target, Crosshair, Eye, Shield, Wrench, User, Calculator, Settings } from 'lucide-react';
 import { usePIVWeightings } from '@/hooks/usePIVWeightings';
 // PIV Formula explanation
 const PIV_FORMULA_EXPLANATION = "PIV = ((RCS × 0.5 + BasicScore × 0.5) × ICF + SC) × OSM";
@@ -20,7 +20,8 @@ const roleIcons = {
   Lurker: Eye,
   Anchor: Shield,
   Support: Wrench,
-  AWP: Crosshair
+  AWP: Crosshair,
+  Rotator: Settings
 } as const;
 
 const roleDescriptions = {
@@ -29,7 +30,8 @@ const roleDescriptions = {
   Lurker: 'Information gatherer and flanking specialist',
   Anchor: 'Site defender and rotation specialist',
   Support: 'Utility specialist and trade fragger',
-  AWP: 'Primary sniper role focusing on opening picks and long-range duels'
+  AWP: 'Primary sniper role focusing on opening picks and long-range duels',
+  Rotator: 'Flexible defender with rotation and adaptation responsibilities'
 } as const;
 
 // Component Editor for individual metrics
