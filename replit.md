@@ -152,6 +152,12 @@ Preferred communication style: Simple, everyday language.
    - Uses component weights from PIV Weightings frontend tab
    - Calculates Role-Contextual Score (RCS) + BasicScore + ICF/SC/OSM
    - **Critical**: calculatePlayerPIV() method is the established calculation path
+   - **IGL HYBRID CALCULATION**: IGLs use special dual-calculation system:
+     - **Tactical PIV**: Calculated using assigned tactical roles (e.g., Support T-Side, Rotator CT-Side)
+     - **IGL Leadership PIV**: Calculated using pure IGL components (Team Coordination, Information Gathering, etc.)
+     - **Final Formula**: `(Tactical PIV × 0.8) + (IGL Leadership PIV × 0.2)` for BOTH T-Side and CT-Side
+     - **Weighting History**: Changed from 60% Tactical + 40% IGL to 80% Tactical + 20% IGL to buff IGL PIVs
+     - **Implementation**: Located in `server/livePIVCalculator.ts` lines 1023-1025 (WEIGHTED AVERAGE comment)
 
 6. **API Endpoints**:
    - `POST /api/players` - Live PIV calculations using frontend weights
