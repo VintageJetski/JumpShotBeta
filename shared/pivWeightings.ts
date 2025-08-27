@@ -65,7 +65,7 @@ export const rcsComponents: PIVComponent[] = [
   { id: 'igl-t-trade-command', role: 'IGL', component: 'RCS', metricName: 'Trade Command Efficiency', weight: 0.25, baseline: 1.0, description: 'trade_kills / (trade_kills + trade_deaths)', csvDataSource: 'trade_kills, trade_deaths', side: 't' },
   { id: 'igl-t-team-coordination', role: 'IGL', component: 'RCS', metricName: 'Team Coordination', weight: 0.20, baseline: 1.0, description: '(assists + assisted_flashes) / t_rounds_won', csvDataSource: 'assists, assisted_flashes, t_rounds_won', side: 't' },
   { id: 'igl-t-kast-leadership', role: 'IGL', component: 'RCS', metricName: 'KAST Leadership', weight: 0.15, baseline: 0.7, description: 'kast_t_side as baseline', csvDataSource: 'kast_t_side', side: 't' },
-  { id: 'igl-t-economic-discipline', role: 'IGL', component: 'RCS', metricName: 'Economic Discipline', weight: 0.10, baseline: 0.5, description: 'pistol_kills / eco_rounds', csvDataSource: 'pistol_kills', side: 't' },
+  { id: 'igl-t-economic-discipline', role: 'IGL', component: 'RCS', metricName: 'Economic Discipline', weight: 0.10, baseline: 0.5, description: 'pistol_kills / eco_rounds', csvDataSource: 'pistol_kills, eco_rounds', side: 't' },
   
   // IGL RCS Components - CT-Side
   { id: 'igl-ct-defensive-adr', role: 'IGL', component: 'RCS', metricName: 'Defensive ADR', weight: 0.35, baseline: 70, description: 'adr_ct_side / tournament_avg', csvDataSource: 'adr_ct_side', side: 'ct' },
@@ -94,7 +94,7 @@ export const icfComponents: PIVComponent[] = [
 export const scComponents: PIVComponent[] = [
   { id: 'sc-multi-kill', component: 'SC', metricName: 'Multi-kill Bonus', weight: 1.0, baseline: 0.1, description: 'Additional points for multi-frags', csvDataSource: '2k, 3k, 4k, 5k' },
   { id: 'sc-clutch-bonus', component: 'SC', metricName: 'Clutch Performance Bonus', weight: 1.0, baseline: 0.15, description: 'Clutch round completion bonus from authentic clutch data', csvDataSource: 'clutch_outcome' },
-  { id: 'sc-economic-impact', component: 'SC', metricName: 'Economic Impact Bonus', weight: 1.0, baseline: 0.05, description: 'Eco round performance vs full-buy opponents', csvDataSource: 'eco_frags_vs_full_buy' }
+  { id: 'sc-economic-impact', component: 'SC', metricName: 'Economic Impact Bonus', weight: 1.0, baseline: 0.05, description: 'Eco round performance vs full-buy opponents', csvDataSource: 'eco_frags' }
 ];
 
 // Opponent Strength Modifier (OSM) Components - Opposition quality impact

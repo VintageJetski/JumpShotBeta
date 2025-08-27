@@ -48,6 +48,10 @@ export interface AuthenticPlayerData {
   t_rounds_won: number;
   ct_rounds_won: number;
   total_rounds_won: number;
+  
+  // Eco round data
+  eco_rounds: number;
+  eco_frags: number;
 }
 
 export interface ClutchData {
@@ -156,6 +160,10 @@ export class LivePIVCalculator {
         t_rounds_won: parseInt(record.t_rounds_won, 10) || 0,
         ct_rounds_won: parseInt(record.ct_rounds_won, 10) || 0,
         total_rounds_won: parseInt(record.total_rounds_won, 10) || 0,
+        
+        // Initialize eco round data - will be calculated after loading round data
+        eco_rounds: 0,
+        eco_frags: 0,
       };
       
       // Handle duplicates by steamId
@@ -236,7 +244,66 @@ export class LivePIVCalculator {
       this.roundData.push(roundData);
     }
 
+    // Calculate eco round data for each player after all data is loaded
+    this.calculatePlayerEcoRounds();
+    
     console.log(`📊 Loaded ${this.playerData.size} player records, ${clutchRecords.length} clutch situations, and ${this.roundData.length} rounds`);
+  }
+
+  /**
+   * Calculate eco rounds and eco frags for each player using authentic round data
+   */
+  private calculatePlayerEcoRounds() {
+    console.log('🔄 Calculating eco round data for players...');
+    
+    // Group rounds by team for easier processing
+    const teamRounds = new Map<string, RoundData[]>();
+    for (const round of this.roundData) {
+      if (!teamRounds.has(round.CT_team_clan_name)) {
+        teamRounds.set(round.CT_team_clan_name, []);
+      }
+      if (!teamRounds.has(round.T_team_clan_name)) {
+        teamRounds.set(round.T_team_clan_name, []);
+      }
+      teamRounds.get(round.CT_team_clan_name)!.push(round);
+      teamRounds.get(round.T_team_clan_name)!.push(round);
+    }
+    
+    // Calculate eco rounds and eco frags for each player
+    for (const [steamId, player] of this.playerData) {
+      let ecoRounds = 0;
+      let ecoFrags = 0;
+      
+      const playerTeamRounds = teamRounds.get(player.teamName) || [];
+      
+      for (const round of playerTeamRounds) {
+        const isCT = round.CT_team_clan_name === player.teamName;
+        const isT = round.T_team_clan_name === player.teamName;
+        
+        // Count eco rounds (Full Eco buy type)
+        if (isCT && round.CT_buy_type === 'Full Eco') {
+          ecoRounds++;
+        } else if (isT && round.T_buy_type === 'Full Eco') {
+          ecoRounds++;
+        }
+        
+        // Count eco frags (kills vs opponents not on Full Buy when team is on Full Buy)
+        // This is approximated by counting Full Buy vs non-Full Buy scenarios
+        if ((isCT && round.CT_buy_type === 'Full Buy' && round.T_buy_type !== 'Full Buy') ||
+            (isT && round.T_buy_type === 'Full Buy' && round.CT_buy_type !== 'Full Buy')) {
+          // Approximate eco frags based on player's kill rate in these scenarios
+          // This is a simplified calculation - in reality we'd need kill event data
+          const avgKillsPerRound = player.kills / Math.max(player.total_rounds_won, 1);
+          ecoFrags += avgKillsPerRound * 0.6; // Scale down for eco scenarios
+        }
+      }
+      
+      // Update player data with calculated values
+      player.eco_rounds = Math.round(ecoRounds);
+      player.eco_frags = Math.round(ecoFrags);
+    }
+    
+    console.log('✅ Eco round calculation completed');
   }
 
   private calculateTeamAverages() {
@@ -318,7 +385,7 @@ export class LivePIVCalculator {
     if (!kast) missingData.push(`${side}_kast`);
     
     // Economic Discipline (10%)
-    const economicDiscipline = player.pistol_kills / 20; // Assume ~20 eco rounds
+    const economicDiscipline = player.eco_rounds > 0 ? player.pistol_kills / player.eco_rounds : 0;
     
     if (missingData.length > 0) {
       throw new Error(`IGL PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
@@ -533,7 +600,7 @@ export class LivePIVCalculator {
     if (!player.kast_t_side) missingData.push('kast_t_side');
     
     // Economic Support (5%): pistol_kills / eco_rounds
-    const economicSupport = player.pistol_kills / 20; // Assume ~20 eco rounds
+    const economicSupport = player.eco_rounds > 0 ? player.pistol_kills / player.eco_rounds : 0;
     
     if (missingData.length > 0) {
       throw new Error(`Support PIV calculation failed - missing data: ${missingData.join(', ')} for ${player.userName}`);
@@ -1170,8 +1237,8 @@ export class LivePIVCalculator {
       // KAST Leadership (15%): kast_t_side as baseline
       const kastLeadership = kast * 0.15;
       
-      // Economic Discipline (10%): pistol_kills / eco_rounds (approximate as pistol_kills / total rounds)
-      const economicDiscipline = ((player.pistol_kills || 0) / Math.max(rounds, 1)) * 0.10;
+      // Economic Discipline (10%): pistol_kills / eco_rounds
+      const economicDiscipline = ((player.pistol_kills || 0) / Math.max(player.eco_rounds, 1)) * 0.10;
       
       return Math.max(0, strategicADR + tradeCommand + teamCoordination + kastLeadership + economicDiscipline);
     } else {
@@ -1416,6 +1483,12 @@ export class LivePIVCalculator {
         return (player.kast_t_side / baseline) * weight;
       } else if (csvDataSource.includes('kast_ct_side') && side === 'ct') {
         return (player.kast_ct_side / baseline) * weight;
+      } else if (csvDataSource.includes('pistol_kills, eco_rounds')) {
+        // Economic Discipline: pistol_kills / eco_rounds
+        return player.eco_rounds > 0 ? ((player.pistol_kills / player.eco_rounds) / baseline) * weight : 0;
+      } else if (csvDataSource.includes('eco_frags')) {
+        // Economic Impact: eco frags performance
+        return (player.eco_frags / baseline) * weight;
       } else if (csvDataSource.includes('kast')) {
         const avgKast = (player.kast_t_side + player.kast_ct_side) / 2;
         return (avgKast / baseline) * weight;
