@@ -51,7 +51,6 @@ export interface AuthenticPlayerData {
   
   // Eco round data
   eco_rounds: number;
-  eco_frags: number;
 }
 
 export interface ClutchData {
@@ -163,7 +162,6 @@ export class LivePIVCalculator {
         
         // Initialize eco round data - will be calculated after loading round data
         eco_rounds: 0,
-        eco_frags: 0,
       };
       
       // Handle duplicates by steamId
@@ -251,7 +249,7 @@ export class LivePIVCalculator {
   }
 
   /**
-   * Calculate eco rounds and eco frags for each player using authentic round data
+   * Calculate eco rounds for each player using authentic round data
    */
   private calculatePlayerEcoRounds() {
     console.log('🔄 Calculating eco round data for players...');
@@ -269,10 +267,9 @@ export class LivePIVCalculator {
       teamRounds.get(round.T_team_clan_name)!.push(round);
     }
     
-    // Calculate eco rounds and eco frags for each player
+    // Calculate eco rounds for each player using authentic round data
     for (const [steamId, player] of this.playerData) {
       let ecoRounds = 0;
-      let ecoFrags = 0;
       
       const playerTeamRounds = teamRounds.get(player.teamName) || [];
       
@@ -286,21 +283,10 @@ export class LivePIVCalculator {
         } else if (isT && round.T_buy_type === 'Full Eco') {
           ecoRounds++;
         }
-        
-        // Count eco frags (kills vs opponents not on Full Buy when team is on Full Buy)
-        // This is approximated by counting Full Buy vs non-Full Buy scenarios
-        if ((isCT && round.CT_buy_type === 'Full Buy' && round.T_buy_type !== 'Full Buy') ||
-            (isT && round.T_buy_type === 'Full Buy' && round.CT_buy_type !== 'Full Buy')) {
-          // Approximate eco frags based on player's kill rate in these scenarios
-          // This is a simplified calculation - in reality we'd need kill event data
-          const avgKillsPerRound = player.kills / Math.max(player.total_rounds_won, 1);
-          ecoFrags += avgKillsPerRound * 0.6; // Scale down for eco scenarios
-        }
       }
       
       // Update player data with calculated values
       player.eco_rounds = Math.round(ecoRounds);
-      player.eco_frags = Math.round(ecoFrags);
     }
     
     console.log('✅ Eco round calculation completed');
@@ -1486,9 +1472,6 @@ export class LivePIVCalculator {
       } else if (csvDataSource.includes('pistol_kills, eco_rounds')) {
         // Economic Discipline: pistol_kills / eco_rounds
         return player.eco_rounds > 0 ? ((player.pistol_kills / player.eco_rounds) / baseline) * weight : 0;
-      } else if (csvDataSource.includes('eco_frags')) {
-        // Economic Impact: eco frags performance
-        return (player.eco_frags / baseline) * weight;
       } else if (csvDataSource.includes('kast')) {
         const avgKast = (player.kast_t_side + player.kast_ct_side) / 2;
         return (avgKast / baseline) * weight;
@@ -1630,31 +1613,6 @@ export class LivePIVCalculator {
         const clutchSuccessRate = clutchWins / playerClutches.length;
         
         return (clutchSuccessRate / baseline) * weight;
-      } else if (csvDataSource.includes('eco_frags_vs_full_buy')) {
-        // Economic performance from authentic rounds data
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
-        
-        if (playerTeamRounds.length === 0) {
-          return 0; // No round data for economic calculation
-        }
-        
-        // Calculate eco frag opportunities (rounds where team was on Full Buy vs opponents not on Full Buy)
-        const ecoOpportunities = playerTeamRounds.filter(round => {
-          const teamBuyType = round.CT_team_clan_name === player.teamName ? round.CT_buy_type : round.T_buy_type;
-          const opponentBuyType = round.CT_team_clan_name === player.teamName ? round.T_buy_type : round.CT_buy_type;
-          
-          return teamBuyType === 'Full Buy' && opponentBuyType !== 'Full Buy';
-        }).length;
-        
-        if (ecoOpportunities === 0) {
-          return 0; // No eco opportunities
-        }
-        
-        // Estimate eco performance based on kills vs eco opportunities ratio
-        const ecoPerformance = (player.kills * 0.3) / Math.max(ecoOpportunities, 1); // 30% of kills assumed eco
-        return (ecoPerformance / baseline) * weight;
       } else if (csvDataSource.includes('opponent_team_tir')) {
         // AUTHENTIC DATA INTEGRATION: Opponent team TIR from rounds data and team calculations
         const playerTeamRounds = this.roundData.filter(round => 

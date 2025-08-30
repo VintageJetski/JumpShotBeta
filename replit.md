@@ -67,7 +67,7 @@ Preferred communication style: Simple, everyday language.
 ### SC (Situational Context) Components:
 - **clutch_won**: ✅ Available as `clutch_outcome` = 1 in clutch CSV
 - **clutch_lost**: ✅ Available as `clutch_outcome` = 0 in clutch CSV
-- **eco_frags**: ✅ Available in rounds CSV - kills vs opponents not on 'Full Buy' when team is on 'Full Buy'
+- **eco_frags**: ❌ NOT AVAILABLE - kills vs opponents not on 'Full Buy' when team is on 'Full Buy' (requires individual kill event data)
 
 ### OSM (Opponent Strength Modifier) Components:
 - **opponent_team_rating**: ✅ Available as opponent TIR values from team data

@@ -93,8 +93,7 @@ export const icfComponents: PIVComponent[] = [
 // Situational Context (SC) Components - Additive context factors
 export const scComponents: PIVComponent[] = [
   { id: 'sc-multi-kill', component: 'SC', metricName: 'Multi-kill Bonus', weight: 1.0, baseline: 0.1, description: 'Additional points for multi-frags', csvDataSource: '2k, 3k, 4k, 5k' },
-  { id: 'sc-clutch-bonus', component: 'SC', metricName: 'Clutch Performance Bonus', weight: 1.0, baseline: 0.15, description: 'Clutch round completion bonus from authentic clutch data', csvDataSource: 'clutch_outcome' },
-  { id: 'sc-economic-impact', component: 'SC', metricName: 'Economic Impact Bonus', weight: 1.0, baseline: 0.05, description: 'Eco round performance vs full-buy opponents', csvDataSource: 'eco_frags' }
+  { id: 'sc-clutch-bonus', component: 'SC', metricName: 'Clutch Performance Bonus', weight: 1.0, baseline: 0.15, description: 'Clutch round completion bonus from authentic clutch data', csvDataSource: 'clutch_outcome' }
 ];
 
 // Opponent Strength Modifier (OSM) Components - Opposition quality impact
