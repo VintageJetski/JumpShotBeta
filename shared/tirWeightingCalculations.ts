@@ -18,6 +18,7 @@ export interface TIRPlayerData {
   // Trade network data
   trade_kills: number;
   trade_deaths: number;
+  deaths: number;
   // Utility coordination data
   assisted_flashes: number;
   total_flashes: number;
@@ -76,7 +77,7 @@ export function calculateBaseTIR(teamData: TIRTeamData, weights: TIRComponentWei
   
   // Trade Network Efficiency: team_trade_kills / team_total_deaths
   const totalTradeKills = teamData.players.reduce((sum, player) => sum + player.trade_kills, 0);
-  const totalDeaths = teamData.players.reduce((sum, player) => sum + player.trade_deaths, 0);
+  const totalDeaths = teamData.players.reduce((sum, player) => sum + player.deaths, 0);
   const tradeNetworkEfficiency = totalDeaths > 0 ? totalTradeKills / totalDeaths : 0;
   
   // Utility Coordination: assisted_flashes / total_flashes
@@ -125,15 +126,11 @@ export function calculateEconomicTIR(baseTIR: number, teamData: TIRTeamData, wei
     };
   }
   
-  // Pistol round performance
-  const pistolPerformance = teamData.pistol_total > 0 
-    ? teamData.pistol_wins / teamData.pistol_total 
-    : 0.5; // Default if no pistol data
+  // Pistol round performance - authentic data only
+  const pistolPerformance = teamData.pistol_wins / teamData.pistol_total;
     
-  // Full buy round performance  
-  const buyPerformance = teamData.full_buy_total > 0
-    ? teamData.full_buy_wins / teamData.full_buy_total
-    : 0.5; // Default if no buy data
+  // Full buy round performance - authentic data only
+  const buyPerformance = teamData.full_buy_wins / teamData.full_buy_total;
     
   // Combined economic efficiency
   const economicEfficiency = (

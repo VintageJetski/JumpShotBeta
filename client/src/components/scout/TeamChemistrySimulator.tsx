@@ -124,7 +124,7 @@ const calculateAuthenticFitScore = (
   // 2. TIR Synergy Multiplier
   const isCurrentTeamPlayer = currentTeamPlayers.some(p => p.name === player.name || p.id === player.id);
   let tirMultiplier = 1.0;
-  let teamTIR = 0.5; // Default
+  let teamTIR = 0;
   
   if (isCurrentTeamPlayer) {
     // Use current team's TIR

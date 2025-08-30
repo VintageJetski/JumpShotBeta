@@ -72,6 +72,7 @@ export function transformToTIRTeamData(
     role: player.role || 'Support',
     trade_kills: player.trade_kills || 0,
     trade_deaths: player.trade_deaths || 0,
+    deaths: player.deaths || 0,
     assisted_flashes: player.assisted_flashes || 0,
     total_flashes: player.total_flashes || 0,
   }));
