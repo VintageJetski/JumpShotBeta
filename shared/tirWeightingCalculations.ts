@@ -95,13 +95,15 @@ export function calculateBaseTIR(teamData: TIRTeamData, weights: TIRComponentWei
     adjustedPIVSum = applyRoleSynergyCoefficients(teamData.players, individualPIVSum, weights);
   }
   
-  // Calculate Base TIR using weighted components (normalize to 0-10 scale)
-  const baseTIR = (
-    (adjustedPIVSum * weights.individualPIVWeight / 100) +
-    (tradeNetworkEfficiency * 10 * weights.tradeNetworkWeight / 100) +
-    (utilityCoordination * 10 * weights.utilityCoordinationWeight / 100) +
-    (roleBalance * 10 * weights.roleBalanceWeight / 100)
-  ) / 10; // Normalize to approximate 0-1 range
+  // Calculate Synergy Multiplier using TIR documentation formula: SM = (TradeNet × 0.4) + (UtilCoord × 0.3) + (RoleComp × 0.3)
+  const synergyMultiplier = (
+    (tradeNetworkEfficiency * 0.4) +
+    (utilityCoordination * 0.3) +
+    (roleBalance * 0.3)
+  );
+  
+  // Calculate Base TIR: Individual PIV Sum × Synergy Multiplier
+  const baseTIR = adjustedPIVSum * synergyMultiplier;
   
   return {
     individualPIVSum: adjustedPIVSum,

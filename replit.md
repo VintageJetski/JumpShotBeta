@@ -4,7 +4,7 @@ The CS2 Analytics Platform is a full-stack application designed to analyze Count
 
 # User Preferences
 
-Preferred communication style: Simple, everyday language.
+Preferred communication style: Simple, everyday language. NO placation phrases like "you're absolutely right/correct" - provide facts only, even if negative. Tell user directly if they're doing something incorrect.
 
 ## 🚨 CRITICAL INSTRUCTIONS - DO NOT IGNORE 🚨
 ### ⛔ IMPLEMENTATION PERMISSION PROTOCOL ⛔

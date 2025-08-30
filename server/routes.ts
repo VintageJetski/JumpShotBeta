@@ -318,39 +318,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
               steamId: rawPlayer.steamId,
               userName: rawPlayer.userName,
               name: rawPlayer.userName,
-              team: rawPlayer.team,
+              team: rawPlayer.teamName,
               role: roleInfo.tRole,
               secondaryRole: roleInfo.ctRole,
               tRole: roleInfo.tRole,
               ctRole: roleInfo.ctRole,
-              isIGL: roleInfo.igl,
+              isIGL: roleInfo.isIGL,
               isMainAwper: roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP',
               
               // PIV Values - Display x100 for frontend
-              piv: parseFloat((livePIV.finalPIV * 100).toFixed(1)),
-              authenticPIV: parseFloat((livePIV.finalPIV * 100).toFixed(1)),
-              tSidePIV: parseFloat((livePIV.tSidePIV * 100).toFixed(1)),
-              ctSidePIV: parseFloat((livePIV.ctSidePIV * 100).toFixed(1)),
+              piv: parseFloat(((livePIV.finalPIV || 0) * 100).toFixed(1)),
+              authenticPIV: parseFloat(((livePIV.finalPIV || 0) * 100).toFixed(1)),
+              tSidePIV: parseFloat(((livePIV.tSidePIV || 0) * 100).toFixed(1)),
+              ctSidePIV: parseFloat(((livePIV.ctSidePIV || 0) * 100).toFixed(1)),
               
               // Frontend expects primaryMetric object for PlayerCard
               primaryMetric: {
                 name: 'ADR',
-                value: rawPlayer.adr || 0
+                value: rawPlayer.adrTotal || 0
               },
               
               // Additional PIV metadata
               tSide: livePIV.tSide,
               ctSide: livePIV.ctSide,
-              ...(roleInfo.igl && {
+              ...(roleInfo.isIGL && {
                 tIGLPIV: livePIV.tIGLPIV,
                 ctIGLPIV: livePIV.ctIGLPIV
               }),
               
               // Basic stats for display
-              adr: rawPlayer.adr || 0,
-              kast: rawPlayer.kast || 0,
+              adr: rawPlayer.adrTotal || 0,
+              kast: rawPlayer.kastTotal || 0,
               kd: rawPlayer.kd || 0,
-              rating: rawPlayer.rating || 0
+              rating: 0 // Not available in PlayerRawStats
             };
             
             return playerResponse;
