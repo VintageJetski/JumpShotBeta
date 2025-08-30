@@ -753,6 +753,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const rawPlayers = await loadNewPlayerStats();
       const roleMap = await loadPlayerRoles();
       
+      // Load current PIV weightings (same as POST players)
+      const { getCurrentPIVWeightings } = await import('../shared/pivWeightings');
+      const { completePivWeightings } = await import('../shared/pivWeightings');
+      
+      const weights = getCurrentPIVWeightings();
+      let componentsToUse = {};
+      completePivWeightings.forEach(comp => {
+        componentsToUse[comp.id] = comp;
+      });
+      
       // Calculate live PIV with side-specific data (same as players endpoint)
       const playersWithLivePIV = await Promise.all(
         rawPlayers.map(async (rawPlayer) => {
@@ -760,8 +770,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const roleAssignment = roleMap.get(rawPlayer.userName);
             const livePIV = await livePIVCalculator.calculatePlayerPIV(
               rawPlayer.steamId, 
-              undefined, // default weights
-              undefined  // default component weights
+              weights,
+              componentsToUse
             );
             
             return {

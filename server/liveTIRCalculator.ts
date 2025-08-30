@@ -16,19 +16,19 @@ const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 /**
  * Calculate TIR for a single team using current weightings
  */
-export function calculateLiveTeamTIR(teamData: TIRTeamData): TIRCalculationResult {
+export function calculateLiveTeamTIR(teamData: TIRTeamData, roundData?: any[]): TIRCalculationResult {
   const cacheKey = `${teamData.name}_${JSON.stringify(getCurrentTIRWeightings())}`;
   const now = Date.now();
   
-  // Check cache validity
-  if (teamTIRCache.has(cacheKey) && (now - cacheTimestamp) < CACHE_DURATION) {
+  // Check cache validity (skip cache if roundData provided for authentic calculations)
+  if (!roundData && teamTIRCache.has(cacheKey) && (now - cacheTimestamp) < CACHE_DURATION) {
     const cached = teamTIRCache.get(cacheKey)!;
     console.log(`📊 Using cached TIR for ${teamData.name}: ${cached.finalTIRScaled.toFixed(1)}`);
     return cached;
   }
   
-  // Calculate fresh TIR
-  const result = calculateTeamTIR(teamData);
+  // Calculate fresh TIR with authentic round data
+  const result = calculateTeamTIR(teamData, undefined, roundData);
   
   // Update cache
   teamTIRCache.set(cacheKey, result);
@@ -75,6 +75,8 @@ export function transformToTIRTeamData(
     deaths: player.deaths || 0,
     assisted_flashes: player.assisted_flashes || 0,
     total_flashes: player.total_flashes || 0,
+    adr_t_side: player.adr_t_side || 0,
+    adr_ct_side: player.adr_ct_side || 0,
   }));
   
   // Calculate economic performance from round data
