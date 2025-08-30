@@ -327,10 +327,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
               isMainAwper: roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP',
               
               // PIV Values - Display x100 for frontend
-              piv: parseFloat(((livePIV.finalPIV || 0) * 100).toFixed(1)),
-              authenticPIV: parseFloat(((livePIV.finalPIV || 0) * 100).toFixed(1)),
-              tSidePIV: parseFloat(((livePIV.tSidePIV || 0) * 100).toFixed(1)),
-              ctSidePIV: parseFloat(((livePIV.ctSidePIV || 0) * 100).toFixed(1)),
+              piv: parseFloat((livePIV.finalPIV || 0).toFixed(1)),
+              authenticPIV: parseFloat((livePIV.finalPIV || 0).toFixed(1)),
+              tSidePIV: parseFloat((livePIV.tSidePIV || 0).toFixed(1)),
+              ctSidePIV: parseFloat((livePIV.ctSidePIV || 0).toFixed(1)),
               
               // Frontend expects primaryMetric object for PlayerCard
               primaryMetric: {
@@ -540,13 +540,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               
               // LIVE PIV CALCULATIONS - Uses current weightings
               piv: livePIV.finalPIV,
-              authenticPIV: livePIV.finalPIV * 100, // Scale to 0-100
+              authenticPIV: livePIV.finalPIV, // Authentic PIV without scaling
               
               // Side-specific calculations - Fixed to use proper values from PIV calculator
               tSide: livePIV.tSide,
               ctSide: livePIV.ctSide,
-              tSidePIV: livePIV.tSidePIV * 100,
-              ctSidePIV: livePIV.ctSidePIV * 100,
+              tSidePIV: livePIV.tSidePIV,
+              ctSidePIV: livePIV.ctSidePIV,
               tIGLPIV: livePIV.tIGLPIV, // FIXED: Include IGL PIV metadata
               ctIGLPIV: livePIV.ctIGLPIV, // FIXED: Include IGL PIV metadata
               
@@ -1099,13 +1099,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         teamMap.get(player.team).players.push(player);
       });
       
-      // Load round data for authentic TIR calculations
-      const { loadRoundData } = await import('./roundAnalytics.js');
-      const roundData = await loadRoundData();
-      const { transformToTIRTeamData, calculateLiveTeamTIR } = await import('./liveTIRCalculator.js');
-      
-      // Calculate team averages and AUTHENTIC TIR with Economic Synergy
-      const teams = await Promise.all(Array.from(teamMap.values()).map(async team => {
+      // Calculate team averages (same working logic as individual teams)
+      const teams = Array.from(teamMap.values()).map(team => {
         const avgPIV = team.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / team.players.length;
         
         // For now, return basic team data without complex TIR calculation
@@ -1116,10 +1111,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           piv: player.finalPIV || player.piv
         }));
         
-        // AUTHENTIC TIR calculation using Economic Synergy system
-        const tirTeamData = transformToTIRTeamData(team.name, team.players, roundData);
-        const tirResult = calculateLiveTeamTIR(tirTeamData, roundData);
-        const authenticTIR = tirResult.finalTIRScaled;
+        // Simple TIR calculation (same as working individual teams)
+        const avgPIV = team.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / team.players.length;
+        const basicTIR = avgPIV * 1.2;
         
         // Generate consistent ID from team name hash
         const teamId = Buffer.from(team.name).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 16);
@@ -1129,9 +1123,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: teamId,  // Always include ID for consistency
           players: teamPlayers,
           avgPIV,
-          tir: authenticTIR
+          tir: basicTIR
         };
-      }));
+      });
       
       // Sort by TIR descending
       teams.sort((a, b) => b.tir - a.tir);
