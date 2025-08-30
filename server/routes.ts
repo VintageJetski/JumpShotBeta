@@ -749,11 +749,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teamName = decodeURIComponent(req.params.name);
       console.log(`Fetching team: ${teamName}`);
       
-      // Use same calculation pipeline as players endpoint
-      const rawPlayers = await loadNewPlayerStats();
-      const roleMap = await loadPlayerRoles();
-      
-      // Load PIV components (same as POST players)
+      // Use established players API logic directly (not fetch to avoid localhost call)
       const { completePivWeightings } = await import('../shared/pivWeightings');
       
       let componentsToUse: any = {};
@@ -761,14 +757,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         componentsToUse[comp.id] = comp;
       });
       
-      // Calculate live PIV with side-specific data (same as players endpoint)
-      const playersWithLivePIV = await Promise.all(
+      // Call the same logic as POST /api/players endpoint
+      const rawPlayers = await loadNewPlayerStats();
+      const roleMap = await loadPlayerRoles();
+      
+      const allPlayers = await Promise.all(
         rawPlayers.map(async (rawPlayer) => {
           try {
             const roleAssignment = roleMap.get(rawPlayer.userName);
             const livePIV = await livePIVCalculator.calculatePlayerPIV(
-              rawPlayer.steamId, 
-              undefined, // Use default weights
+              rawPlayer.steamId,
+              undefined,
               componentsToUse
             );
             
@@ -777,37 +776,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: rawPlayer.userName,
               team: rawPlayer.teamName,
               steamId: rawPlayer.steamId,
-              piv: livePIV.overall,
-              tSidePIV: livePIV.tSide,    // Authentic T-side PIV
-              ctSidePIV: livePIV.ctSide,  // Authentic CT-side PIV
+              piv: parseFloat((livePIV.finalPIV || 0).toFixed(1)), // Use finalPIV, not overall
+              tSidePIV: parseFloat((livePIV.tSidePIV || 0).toFixed(1)),
+              ctSidePIV: parseFloat((livePIV.ctSidePIV || 0).toFixed(1)),
               role: roleAssignment?.tRole || null,
               tRole: roleAssignment?.tRole || null,
               ctRole: roleAssignment?.ctRole || null,
               isIGL: roleAssignment?.igl || false,
+              kills: rawPlayer.kills,
+              deaths: rawPlayer.deaths,
               kd: rawPlayer.kills / Math.max(rawPlayer.deaths, 1)
             };
           } catch (pivError) {
             console.error(`PIV calculation failed for ${rawPlayer.userName}:`, pivError);
-            return {
-              id: rawPlayer.steamId,
-              name: rawPlayer.userName,
-              team: rawPlayer.teamName,
-              steamId: rawPlayer.steamId,
-              piv: null,
-              tSidePIV: null,  // Authentic no-data
-              ctSidePIV: null, // Authentic no-data
-              role: null,
-              tRole: null,
-              ctRole: null,
-              isIGL: false,
-              kd: rawPlayer.kills / Math.max(rawPlayer.deaths, 1)
-            };
+            return null;
           }
         })
       );
       
+      const validPlayers = allPlayers.filter(p => p !== null);
+      
       // Filter players for the requested team
-      const teamPlayers = playersWithLivePIV.filter(player => player.team === teamName);
+      const teamPlayers = allPlayers.filter((player: any) => player.team === teamName);
       
       if (teamPlayers.length === 0) {
         console.log(`Team not found: ${teamName}`);
@@ -823,19 +813,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         name: teamName,
         avgPIV: avgPIV,
         tir: avgPIV * 1.2,
-        players: teamPlayers.map(player => ({
-          id: player.steamId,
+        players: teamPlayers.map((player: any) => ({
+          id: player.steamId || player.id,
           name: player.name,
           team: player.team,
           role: player.role,
-          steamId: player.steamId,
+          steamId: player.steamId || player.id,
           piv: player.piv,
-          tSidePIV: player.tSidePIV,   // Authentic T-side PIV for chart
-          ctSidePIV: player.ctSidePIV, // Authentic CT-side PIV for chart
+          tSidePIV: player.tSidePIV,
+          ctSidePIV: player.ctSidePIV,
           tRole: player.tRole,
           ctRole: player.ctRole,
           isIGL: player.isIGL,
-          kd: player.kd
+          kd: player.kd || (player.kills / Math.max(player.deaths || 1, 1))
         }))
       };
       
@@ -1100,7 +1090,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       // Calculate team averages (same working logic as individual teams)
-      const teams = Array.from(teamMap.values()).map(team => {
+      const teams = await Promise.all(Array.from(teamMap.values()).map(async team => {
         const avgPIV = team.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / team.players.length;
         
         // For now, return basic team data without complex TIR calculation
@@ -1111,9 +1101,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           piv: player.finalPIV || player.piv
         }));
         
-        // Simple TIR calculation (same as working individual teams)
-        const avgPIV = team.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / team.players.length;
-        const basicTIR = avgPIV * 1.2;
+        // Sophisticated TIR calculation using Economic Synergy system
+        const { loadRoundData } = await import('./roundAnalytics.js');
+        const roundData = await loadRoundData();
+        const { transformToTIRTeamData, calculateLiveTeamTIR } = await import('./liveTIRCalculator.js');
+        
+        const tirTeamData = transformToTIRTeamData(team.name, teamPlayers, roundData);
+        const tirResult = calculateLiveTeamTIR(tirTeamData, roundData);
+        const authenticTIR = tirResult.finalTIRScaled;
         
         // Generate consistent ID from team name hash
         const teamId = Buffer.from(team.name).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 16);
@@ -1123,7 +1118,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: teamId,  // Always include ID for consistency
           players: teamPlayers,
           avgPIV,
-          tir: basicTIR
+          tir: authenticTIR
         };
       });
       
