@@ -215,7 +215,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                       </div>
                     </div>
                     <div className="text-lg font-bold text-blue-400">
-                      {Math.round(team1TopPlayer.piv * 100)}
+                      {team1TopPlayer.piv.toFixed(1)}
                     </div>
                   </div>
                   
@@ -229,7 +229,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                         </div>
                       </div>
                       <div className="text-lg font-bold text-blue-400">
-                        {Math.round(team1AWPer.piv * 100)}
+                        {team1AWPer.piv.toFixed(1)}
                       </div>
                     </div>
                   )}
@@ -244,7 +244,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                         </div>
                       </div>
                       <div className="text-lg font-bold text-blue-400">
-                        {Math.round(team1IGL.piv * 100)}
+                        {team1IGL.piv.toFixed(1)}
                       </div>
                     </div>
                   )}
@@ -265,7 +265,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                       </div>
                     </div>
                     <div className="text-lg font-bold text-red-400">
-                      {Math.round(team2TopPlayer.piv * 100)}
+                      {team2TopPlayer.piv.toFixed(1)}
                     </div>
                   </div>
                   
@@ -279,7 +279,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                         </div>
                       </div>
                       <div className="text-lg font-bold text-red-400">
-                        {Math.round(team2AWPer.piv * 100)}
+                        {team2AWPer.piv.toFixed(1)}
                       </div>
                     </div>
                   )}
@@ -294,7 +294,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                         </div>
                       </div>
                       <div className="text-lg font-bold text-red-400">
-                        {Math.round(team2IGL.piv * 100)}
+                        {team2IGL.piv.toFixed(1)}
                       </div>
                     </div>
                   )}

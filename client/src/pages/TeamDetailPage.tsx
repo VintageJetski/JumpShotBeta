@@ -97,10 +97,10 @@ export default function TeamDetailPage() {
       header: "PIV",
       accessorKey: "piv",
       cell: ({ row }: any) => {
-        // Convert decimal PIV (e.g., 0.798) to display format (80)
-        const scaledPIV = Math.round(row.original.piv * 100);
+        // PIV values are already properly sized (5-7 range) - display directly
+        const pivValue = row.original.piv;
         return (
-          <div className="font-medium text-white">{scaledPIV}</div>
+          <div className="font-medium text-white">{pivValue?.toFixed(1) || '0.0'}</div>
         );
       }
     },
@@ -353,7 +353,7 @@ export default function TeamDetailPage() {
                         icon: "⭐", 
                         text: "Team Anchor", 
                         color: "text-green-400",
-                        desc: `${topPerformer.name} leading with ${Math.round(topPerformer.piv * 100)} PIV`
+                        desc: `${topPerformer.name} leading with ${topPerformer.piv.toFixed(1)} PIV`
                       });
                       
                       return insights.slice(0, 4).map((insight, idx) => (

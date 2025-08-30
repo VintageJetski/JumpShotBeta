@@ -184,7 +184,7 @@ export default function PlayerComparisonsPage() {
     
     // Map for the axes based on metric selection
     const metricMappings = {
-      piv: { label: "PIV Score", accessor: (p: PlayerWithPIV) => p.piv * 100 },
+      piv: { label: "PIV Score", accessor: (p: PlayerWithPIV) => p.piv },
       kd: { label: "K/D Ratio", accessor: (p: PlayerWithPIV) => p.kd },
       role_score: { label: "Role Score", accessor: (p: PlayerWithPIV) => p.metrics.rcs.value * 100 },
       consistency: { label: "Consistency", accessor: (p: PlayerWithPIV) => p.metrics.icf.value * 100 }
@@ -261,7 +261,7 @@ export default function PlayerComparisonsPage() {
     
     // Overall PIV comparison
     const pivDiff = player1.piv - player2.piv;
-    const formattedPivDiff = Math.abs(pivDiff * 100).toFixed(1);
+    const formattedPivDiff = Math.abs(pivDiff).toFixed(1);
     
     insights.push({
       title: `Overall Performance`,
@@ -507,7 +507,7 @@ export default function PlayerComparisonsPage() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-sm">PIV: {Math.round(player1.piv * 100)}</div>
+                        <div className="text-sm">PIV: {player1.piv.toFixed(1)}</div>
                       </div>
                     </div>
                   )}
@@ -568,7 +568,7 @@ export default function PlayerComparisonsPage() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-sm">PIV: {Math.round(player2.piv * 100)}</div>
+                        <div className="text-sm">PIV: {player2.piv.toFixed(1)}</div>
                       </div>
                     </div>
                   )}
@@ -774,11 +774,11 @@ export default function PlayerComparisonsPage() {
                         <span>PIV Rating</span>
                         <div className="flex items-center gap-3">
                           <span className="text-xs font-medium" style={{color: getBarColors.color1}}>
-                            {Math.round(player1.piv * 100)}
+                            {player1.piv.toFixed(1)}
                           </span>
                           <span className="text-xs">vs</span>
                           <span className="text-xs font-medium" style={{color: getBarColors.color2}}>
-                            {Math.round(player2.piv * 100)}
+                            {player2.piv.toFixed(1)}
                           </span>
                         </div>
                       </div>
@@ -786,7 +786,7 @@ export default function PlayerComparisonsPage() {
                         <div 
                           className="h-full rounded-l-full" 
                           style={{
-                            width: `${Math.round(player1.piv * 100)}%`, 
+                            width: `${Math.round(player1.piv * 10)}%`, 
                             backgroundColor: getBarColors.color1,
                             maxWidth: '50%'
                           }} 
@@ -794,7 +794,7 @@ export default function PlayerComparisonsPage() {
                         <div 
                           className="h-full rounded-r-full" 
                           style={{
-                            width: `${Math.round(player2.piv * 100)}%`, 
+                            width: `${Math.round(player2.piv * 10)}%`, 
                             backgroundColor: getBarColors.color2,
                             maxWidth: '50%'
                           }} 

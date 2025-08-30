@@ -677,8 +677,8 @@ function calculateConsistency(player: PlayerWithCurrentData): number {
  * Calculate performance score based on player stats relative to all players
  */
 function calculatePerformance(player: PlayerWithCurrentData, allPlayers: PlayerWithCurrentData[]): number {
-  // Use authentic PIV score as primary performance metric (scale 0-2 PIV to 0-100)
-  const pivScore = Math.min(100, Math.max(0, player.piv * 50));
+  // Use authentic PIV score as primary performance metric (scale 5-7 PIV to 0-100)
+  const pivScore = Math.min(100, Math.max(0, (player.piv / 7.0) * 100));
   
   // Calculate relative PIV ranking among all players
   const sortedByPIV = allPlayers.map(p => p.piv).sort((a, b) => b - a);

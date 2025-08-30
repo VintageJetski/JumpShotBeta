@@ -459,7 +459,7 @@ export default function MatchPredictorPage() {
       const keyPlayer = prediction.keyPlayers.team1[0];
       insights.push({
         title: "Key Player",
-        content: `${keyPlayer.player.name} (${keyPlayer.player.role}) is crucial for ${team1.name}'s success with a PIV of ${Math.round(keyPlayer.player.piv * 100)}.`
+        content: `${keyPlayer.player.name} (${keyPlayer.player.role}) is crucial for ${team1.name}'s success with a PIV of ${keyPlayer.player.piv.toFixed(1)}.`
       });
     }
     
@@ -580,7 +580,7 @@ export default function MatchPredictorPage() {
                                 </div>
                               </div>
                               <div className="text-right">
-                                <div className="font-bold">{Math.round(player.piv * 100)}</div>
+                                <div className="font-bold">{player.piv.toFixed(1)}</div>
                                 <div className="text-gray-400 text-[10px]">
                                   KD: {player.kd.toFixed(2)} | 
                                   <span className="text-primary ml-1">
@@ -658,7 +658,7 @@ export default function MatchPredictorPage() {
                                 </div>
                               </div>
                               <div className="text-right">
-                                <div className="font-bold">{Math.round(player.piv * 100)}</div>
+                                <div className="font-bold">{player.piv.toFixed(1)}</div>
                                 <div className="text-gray-400 text-[10px]">
                                   KD: {player.kd.toFixed(2)} | 
                                   <span className="text-primary ml-1">
@@ -1104,7 +1104,7 @@ export default function MatchPredictorPage() {
                             Role: {prediction.keyPlayers.team1[0].player.role}
                           </div>
                           <div className="text-xs text-gray-400">
-                            PIV: {Math.round(prediction.keyPlayers.team1[0].player.piv * 100)}
+                            PIV: {prediction.keyPlayers.team1[0].player.piv.toFixed(1)}
                           </div>
                         </div>
                       )}
@@ -1122,7 +1122,7 @@ export default function MatchPredictorPage() {
                             Role: {prediction.keyPlayers.team2[0].player.role}
                           </div>
                           <div className="text-xs text-gray-400">
-                            PIV: {Math.round(prediction.keyPlayers.team2[0].player.piv * 100)}
+                            PIV: {prediction.keyPlayers.team2[0].player.piv.toFixed(1)}
                           </div>
                         </div>
                       )}

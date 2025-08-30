@@ -62,7 +62,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
             <span className="text-xs">PIV Rating</span>
             <span className="text-xs font-semibold">{piv.toFixed(2)}</span>
           </div>
-          <Progress value={(piv / 2.0) * 100} className="h-1.5" />
+          <Progress value={(piv / 7.0) * 100} className="h-1.5" />
         </div>
       </CardContent>
     </Card>

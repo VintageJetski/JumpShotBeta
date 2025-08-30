@@ -1107,7 +1107,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                             teams
                           ) : 0}
                       </div>
-                      <div className="font-medium">{(player.piv * 100).toFixed(0)}</div>
+                      <div className="font-medium">{player.piv.toFixed(1)}</div>
                     </div>
                   </div>
                 </div>

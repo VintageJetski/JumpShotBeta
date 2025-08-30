@@ -1120,7 +1120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           avgPIV,
           tir: authenticTIR
         };
-      });
+      }));
       
       // Sort by TIR descending
       teams.sort((a, b) => b.tir - a.tir);
