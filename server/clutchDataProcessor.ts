@@ -271,7 +271,7 @@ export class ClutchDataProcessor {
       multiplier *= 1.03;
     }
 
-    return Math.max(0.8, Math.min(1.2, multiplier));
+    return multiplier;
   }
 }
 
