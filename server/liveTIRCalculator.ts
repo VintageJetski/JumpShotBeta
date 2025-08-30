@@ -65,10 +65,11 @@ export function transformToTIRTeamData(
   roundData: any[]
 ): TIRTeamData {
   // Transform player data
+  console.log(`🔍 transformToTIRTeamData for ${teamName}: ${rawPlayers.length} players`);
   const players: TIRPlayerData[] = rawPlayers.map(player => ({
     id: player.steamId || player.id,
     name: player.name,
-    finalPIV: player.finalPIV || 0,
+    finalPIV: player.finalPIV || player.piv || 0,
     role: player.role || 'Support',
     trade_kills: player.trade_kills || 0,
     trade_deaths: player.trade_deaths || 0,
@@ -81,6 +82,7 @@ export function transformToTIRTeamData(
   
   // Calculate economic performance from round data
   const economicData = calculateTeamEconomicPerformance(teamName, roundData);
+  console.log(`🎯 ${teamName} players PIV: [${players.map(p => `${p.name}=${p.finalPIV}`).slice(0,3).join(', ')}...]`);
   
   return {
     name: teamName,

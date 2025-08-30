@@ -753,12 +753,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const rawPlayers = await loadNewPlayerStats();
       const roleMap = await loadPlayerRoles();
       
-      // Load current PIV weightings (same as POST players)
-      const { getCurrentPIVWeightings } = await import('../shared/pivWeightings');
+      // Load PIV components (same as POST players)
       const { completePivWeightings } = await import('../shared/pivWeightings');
       
-      const weights = getCurrentPIVWeightings();
-      let componentsToUse = {};
+      let componentsToUse: any = {};
       completePivWeightings.forEach(comp => {
         componentsToUse[comp.id] = comp;
       });
@@ -770,7 +768,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const roleAssignment = roleMap.get(rawPlayer.userName);
             const livePIV = await livePIVCalculator.calculatePlayerPIV(
               rawPlayer.steamId, 
-              weights,
+              undefined, // Use default weights
               componentsToUse
             );
             
@@ -782,10 +780,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
               piv: livePIV.overall,
               tSidePIV: livePIV.tSide,    // Authentic T-side PIV
               ctSidePIV: livePIV.ctSide,  // Authentic CT-side PIV
-              role: roleAssignment?.primaryRole || null,
+              role: roleAssignment?.tRole || null,
               tRole: roleAssignment?.tRole || null,
               ctRole: roleAssignment?.ctRole || null,
-              isIGL: roleAssignment?.isIGL || false,
+              isIGL: roleAssignment?.igl || false,
               kd: rawPlayer.kills / Math.max(rawPlayer.deaths, 1)
             };
           } catch (pivError) {
@@ -1101,8 +1099,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         teamMap.get(player.team).players.push(player);
       });
       
-      // Calculate team averages and basic TIR (simplified for now)
-      const teams = Array.from(teamMap.values()).map(team => {
+      // Load round data for authentic TIR calculations
+      const { loadRoundData } = await import('./roundAnalytics.js');
+      const roundData = await loadRoundData();
+      const { transformToTIRTeamData, calculateLiveTeamTIR } = await import('./liveTIRCalculator.js');
+      
+      // Calculate team averages and AUTHENTIC TIR with Economic Synergy
+      const teams = await Promise.all(Array.from(teamMap.values()).map(async team => {
         const avgPIV = team.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / team.players.length;
         
         // For now, return basic team data without complex TIR calculation
@@ -1113,8 +1116,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           piv: player.finalPIV || player.piv
         }));
         
-        // Simple TIR calculation (basic team PIV average)
-        const basicTIR = avgPIV * 1.2; // Basic multiplier
+        // AUTHENTIC TIR calculation using Economic Synergy system
+        const tirTeamData = transformToTIRTeamData(team.name, team.players, roundData);
+        const tirResult = calculateLiveTeamTIR(tirTeamData, roundData);
+        const authenticTIR = tirResult.finalTIRScaled;
         
         // Generate consistent ID from team name hash
         const teamId = Buffer.from(team.name).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 16);
@@ -1124,9 +1129,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: teamId,  // Always include ID for consistency
           players: teamPlayers,
           avgPIV,
-          tir: basicTIR
+          tir: authenticTIR
         };
-      });
+      }));
       
       // Sort by TIR descending
       teams.sort((a, b) => b.tir - a.tir);
