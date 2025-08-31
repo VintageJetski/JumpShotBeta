@@ -99,7 +99,15 @@ export class LivePIVCalculator {
     basicScoreWeight: 0.5,
     icfMultiplier: 1.0,
     scAdditive: 0.0,
-    osmMultiplier: 1.0
+    osmMultiplier: 1.0,
+    roleSpecificWeights: {
+      AWP: { rcsWeight: 0.6, basicScoreWeight: 0.4 },
+      Spacetaker: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
+      Lurker: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
+      Support: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
+      Anchor: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
+      IGL: { rcsWeight: 0.45, basicScoreWeight: 0.55 }
+    }
   };
 
   constructor() {
@@ -363,9 +371,11 @@ export class LivePIVCalculator {
     
     // Flash Assist Efficiency (25%): assisted_flashes / flashes_thrown
     if (!player.flashes_thrown || player.flashes_thrown === 0) missingData.push('flashes_thrown');
+    const flashAssistEfficiency = player.flashes_thrown > 0 ? (player.assisted_flashes || 0) / player.flashes_thrown : 0;
     
     // Trade Support Generation (20%): trade_kills / assists
     if (!player.assists) missingData.push('assists');
+    const tradeSupportGeneration = player.assists > 0 ? player.trade_kills / player.assists : 0;
     
     // KAST Support Foundation (15%): kast_t_side (team utility)
     if (!player.kast_t_side) missingData.push('kast_t_side');
@@ -780,8 +790,8 @@ export class LivePIVCalculator {
       console.log(`   componentWeights keys count:`, componentWeights ? Object.keys(componentWeights).length : 0);
       console.log(`   Role assignment: T="${roleAssignment.tRole}", CT="${roleAssignment.ctRole}", IGL=${roleAssignment.igl}`);
       
-      // Use custom weights if provided, otherwise use defaults
-      const weights = customWeights || this.defaultFormulaWeights;
+      // ALWAYS use default weights with roleSpecificWeights - ignore frontend overrides for role weights
+      const weights = this.defaultFormulaWeights;
 
       // Calculate RCS (Role-Contextual Score) for both sides
       console.log(`🔍 About to call calculateRoleContextualScore for T-side "${roleAssignment.tRole}"`);
@@ -833,7 +843,7 @@ export class LivePIVCalculator {
       }
       const finalPIV = Math.max(0, (coreScore * icf + sc) * osm);
 
-      console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [Weights: R=${rcsWeight} B=${basicScoreWeight} ICF=${weights.icfMultiplier} SC=${weights.scAdditive} OSM=${weights.osmMultiplier}]`);
+      console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [Weights: R=${rcsWeight} B=${basicScoreWeight} ICF=${icf} SC=${sc} OSM=${osm}]`);
 
       // INTEGRATED IGL PIV CALCULATION: Use hybrid formula as actual tPIV/ctPIV for IGLs
       let finalTSidePIV: number;
@@ -848,9 +858,9 @@ export class LivePIVCalculator {
           const tacticalTSidePIV = (tRCS * rcsWeight + basicScore * basicScoreWeight);
           const tacticalCTSidePIV = (ctRCS * rcsWeight + basicScore * basicScoreWeight);
           
-          // Calculate IGL leadership PIV for each side
-          const iglTSideRCS = this.calculateIGLRCS(player, 't');
-          const iglCTSideRCS = this.calculateIGLRCS(player, 'ct');
+          // Calculate IGL leadership PIV for each side using RCS components
+          const iglTSideRCS = await this.calculateRoleContextualScore(player, 'IGL', 't', componentWeights);
+          const iglCTSideRCS = await this.calculateRoleContextualScore(player, 'IGL', 'ct', componentWeights);
           const iglTSidePIV = (iglTSideRCS * rcsWeight + basicScore * basicScoreWeight);
           const iglCTSidePIV = (iglCTSideRCS * rcsWeight + basicScore * basicScoreWeight);
           
