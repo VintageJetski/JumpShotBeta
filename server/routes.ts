@@ -160,6 +160,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/piv-weightings', async (req: Request, res: Response) => {
     try {
       // Return PIV component definitions from shared/pivWeightings.ts
+      // Clear module cache to get latest saved weights
+      const pivWeightingsPath = require.resolve('../shared/pivWeightings.js');
+      delete require.cache[pivWeightingsPath];
+      
       const pivWeightings = {
         formulaWeights: {
           ...pivFormulaWeights,
