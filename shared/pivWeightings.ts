@@ -14,13 +14,34 @@ export const pivFormulaWeights = {
 
 // Role-specific weights for frontend PIV moderation
 export const roleSpecificWeights = {
-  AWP: { rcsWeight: 0.6, basicScoreWeight: 0.4 },
-  Spacetaker: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
-  Lurker: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
-  Support: { rcsWeight: 0.3, basicScoreWeight: 0.7 },
-  Anchor: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
-  Rotator: { rcsWeight: 0.45, basicScoreWeight: 0.55 },
-  IGL: { rcsWeight: 0.2, basicScoreWeight: 0.8 }
+  "AWP": {
+    "rcsWeight": 0.6,
+    "basicScoreWeight": 0.4
+  },
+  "Spacetaker": {
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
+  },
+  "Lurker": {
+    "rcsWeight": 0.4,
+    "basicScoreWeight": 0.6
+  },
+  "Support": {
+    "rcsWeight": 0.3,
+    "basicScoreWeight": 0.7
+  },
+  "Anchor": {
+    "rcsWeight": 0.4,
+    "basicScoreWeight": 0.6
+  },
+  "Rotator": {
+    "rcsWeight": 0.45,
+    "basicScoreWeight": 0.55
+  },
+  "IGL": {
+    "rcsWeight": 0.2,
+    "basicScoreWeight": 0.8
+  }
 };
 
 // Role Context Situational (RCS) Components - Role-specific performance metrics

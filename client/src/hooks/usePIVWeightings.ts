@@ -57,6 +57,7 @@ export function usePIVWeightings() {
         const response = await fetch('/api/piv-weightings');
         if (response.ok) {
           const savedData = await response.json();
+          console.log('🔍 LOAD TRACE: Backend returned role weights:', JSON.stringify(savedData.formulaWeights?.roleSpecificWeights, null, 2));
           setState({
             formulaWeights: savedData.formulaWeights,
             componentWeights: savedData.componentWeights,
@@ -65,6 +66,7 @@ export function usePIVWeightings() {
             lastModified: new Date().toISOString()
           });
           console.log('✅ Loaded saved PIV weightings from backend');
+          console.log('🔍 LOAD TRACE: Applied role weights to state:', JSON.stringify(savedData.formulaWeights?.roleSpecificWeights, null, 2));
         } else {
           // Fallback to defaults if no saved data
           setState(createInitialState());
