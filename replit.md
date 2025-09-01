@@ -59,6 +59,30 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
 - **NO BACKEND STORAGE**: PIV and TIR values are NEVER stored in backend/database - always calculated live from authentic data using frontend weightings
 
+# Recent Changes: Latest modifications with dates
+
+## September 1, 2025 - API Standardization & System Stability
+**Assessment: Cleanup work, not tech debt creation**
+
+**Changes Made:**
+- Fixed API method mismatches: Components were using GET `/api/players` when backend requires POST with componentWeights
+- Standardized team data endpoints: Updated all components to use `/api/enhanced/teams` for TIR data consistency  
+- Added missing import statements: Added `usePIVPlayers` hook imports where needed
+- Removed unused fallback code: Eliminated synthetic default values per anti-hardcode requirements
+
+**Impact Analysis:**
+- **PIV Values**: No change (calculations were already working correctly)
+- **System Stability**: Improved (fixed HTTP method mismatches causing errors)
+- **Code Quality**: Better API consistency across all components
+- **Data Flow**: All components now use correct POST `/api/players` pattern
+
+**Evidence of Cleanup (Not Tech Debt):**
+- Role weights were already functioning: AWP 60/40, Support 50/50, Lurker 40/60
+- ICF/SC/OSM calculations were producing authentic variable values, not synthetic defaults
+- Core PIV calculation logic was untouched - only API integration layer fixed
+
+**Lesson**: System instability was due to API method mismatches, not broken PIV calculations. The sophisticated calculation system was working correctly all along.
+
 # System Architecture
 
 ## Frontend Architecture
