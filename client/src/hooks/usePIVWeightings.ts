@@ -50,10 +50,33 @@ export function usePIVWeightings() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  // Load state from config file on mount - no localStorage
+  // Load saved weightings from backend on mount
   useEffect(() => {
-    // Always load from the config file defaults
-    setState(createInitialState());
+    const loadSavedWeightings = async () => {
+      try {
+        const response = await fetch('/api/piv-weightings');
+        if (response.ok) {
+          const savedData = await response.json();
+          setState({
+            formulaWeights: savedData.formulaWeights,
+            componentWeights: savedData.componentWeights,
+            activePreset: 'balanced',
+            presets: DEFAULT_PRESETS,
+            lastModified: new Date().toISOString()
+          });
+          console.log('✅ Loaded saved PIV weightings from backend');
+        } else {
+          // Fallback to defaults if no saved data
+          setState(createInitialState());
+          console.log('📊 Using default PIV weightings (no saved data found)');
+        }
+      } catch (error) {
+        console.error('Error loading saved weightings, using defaults:', error);
+        setState(createInitialState());
+      }
+    };
+    
+    loadSavedWeightings();
   }, []);
 
   // Update formula weights
