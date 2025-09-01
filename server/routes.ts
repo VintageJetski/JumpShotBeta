@@ -161,7 +161,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Return PIV component definitions from shared/pivWeightings.ts
       const pivWeightings = {
-        formulaWeights: pivFormulaWeights,
+        formulaWeights: {
+          ...pivFormulaWeights,
+          roleSpecificWeights: (await import('../shared/pivWeightings.js')).roleSpecificWeights
+        },
         componentWeights: [
           ...rcsComponents,
           ...basicScoreComponents, 
@@ -185,7 +188,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Save PIV weightings as new global defaults
   app.put('/api/piv-weightings', async (req: Request, res: Response) => {
     try {
-      const { componentWeights } = req.body;
+      const { componentWeights, formulaWeights } = req.body;
       
       if (!componentWeights || Object.keys(componentWeights).length === 0) {
         return res.status(400).json({ message: 'Component weights required' });
@@ -206,6 +209,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Find and update baseline
         const baselineRegex = new RegExp(`(id: '${id}'[^}]*baseline: )([0-9.]+)`);
         fileContent = fileContent.replace(baselineRegex, `$1${component.baseline}`);
+      }
+      
+      // Update role-specific weights if provided
+      if (formulaWeights && formulaWeights.roleSpecificWeights) {
+        const roleWeightsStr = JSON.stringify(formulaWeights.roleSpecificWeights, null, 2);
+        const roleWeightsRegex = /(export const roleSpecificWeights = )([^;]+)(;)/;
+        
+        if (roleWeightsRegex.test(fileContent)) {
+          fileContent = fileContent.replace(roleWeightsRegex, `$1${roleWeightsStr}$3`);
+          console.log('✅ Updated role-specific weights in file');
+        }
       }
       
       // Write the updated file

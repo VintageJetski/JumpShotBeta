@@ -360,7 +360,10 @@ export function usePIVWeightings() {
       const response = await fetch('/api/piv-weightings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ componentWeights: state.componentWeights })
+        body: JSON.stringify({ 
+          componentWeights: state.componentWeights,
+          formulaWeights: state.formulaWeights
+        })
       });
       
       if (!response.ok) {
