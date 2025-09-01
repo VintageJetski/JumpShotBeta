@@ -84,6 +84,7 @@ export function usePIVWeightings() {
 
   // Update formula weights
   const updateFormulaWeights = useCallback((weights: Partial<PIVFormulaWeights>) => {
+    setIsEditing(true); // Enter edit mode
     setState(prev => ({
       ...prev,
       formulaWeights: { ...prev.formulaWeights, ...weights },
@@ -373,6 +374,7 @@ export function usePIVWeightings() {
         throw new Error('Failed to save');
       }
       
+      setIsEditing(false); // Exit edit mode after save
       toast({
         title: "Global Defaults Saved",
         description: "PIV weightings saved as new defaults for all users",
