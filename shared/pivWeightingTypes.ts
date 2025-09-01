@@ -27,6 +27,7 @@ export interface PIVFormulaWeights {
     Lurker: { rcsWeight: number; basicScoreWeight: number };
     Support: { rcsWeight: number; basicScoreWeight: number };
     Anchor: { rcsWeight: number; basicScoreWeight: number };
+    Rotator: { rcsWeight: number; basicScoreWeight: number };
     IGL: { rcsWeight: number; basicScoreWeight: number };
   };
 }

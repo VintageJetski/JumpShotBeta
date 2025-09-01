@@ -106,6 +106,7 @@ export class LivePIVCalculator {
       Lurker: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
       Support: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
       Anchor: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
+      Rotator: { rcsWeight: 0.45, basicScoreWeight: 0.55 },
       IGL: { rcsWeight: 0.45, basicScoreWeight: 0.55 }
     }
   };
@@ -736,16 +737,16 @@ export class LivePIVCalculator {
     const icf = await this.calculateICF(player, componentWeights);
     const sc = await this.calculateSC(player, componentWeights);
     
-    // Apply PIV Formula with predetermined OSM
-    const rcsWeight = 0.5;
-    const basicScoreWeight = 0.5;
-    const coreScore = (avgRCS * rcsWeight + basicScore * basicScoreWeight);
+    // Apply PIV Formula with predetermined OSM - use default weights for this internal method
+    const defaultRCSWeight = 0.5;
+    const defaultBasicWeight = 0.5;
+    const coreScore = (avgRCS * defaultRCSWeight + basicScore * defaultBasicWeight);
     const finalPIV = (coreScore * icf + sc) * osmValue;
     
     return {
       overall: finalPIV,
-      tSide: (tSideRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc,
-      ctSide: (ctSideRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc
+      tSide: (tSideRCS * defaultRCSWeight + basicScore * defaultBasicWeight) * icf + sc,
+      ctSide: (ctSideRCS * defaultRCSWeight + basicScore * defaultBasicWeight) * icf + sc
     };
   }
 
@@ -790,34 +791,48 @@ export class LivePIVCalculator {
       console.log(`   componentWeights keys count:`, componentWeights ? Object.keys(componentWeights).length : 0);
       console.log(`   Role assignment: T="${roleAssignment.tRole}", CT="${roleAssignment.ctRole}", IGL=${roleAssignment.igl}`);
       
-      // ALWAYS use default weights with roleSpecificWeights - ignore frontend overrides for role weights
-      const weights = this.defaultFormulaWeights;
+      // Use frontend customWeights if provided, otherwise fall back to default weights
+      const weights = customWeights || this.defaultFormulaWeights;
 
       // Calculate RCS (Role-Contextual Score) for both sides
       console.log(`🔍 About to call calculateRoleContextualScore for T-side "${roleAssignment.tRole}"`);
       const tRCS = await this.calculateRoleContextualScore(player, roleAssignment.tRole, 't', componentWeights);
       console.log(`🔍 About to call calculateRoleContextualScore for CT-side "${roleAssignment.ctRole}"`);
       const ctRCS = await this.calculateRoleContextualScore(player, roleAssignment.ctRole, 'ct', componentWeights);
-      const avgRCS = (tRCS + ctRCS) / 2;
 
       // Calculate BasicScore (fundamental metrics)
       const basicScore = await this.calculateBasicScore(player, componentWeights);
 
-      // Get role-specific weights if available, otherwise use global weights
-      let rcsWeight = weights.rcsWeight;
-      let basicScoreWeight = weights.basicScoreWeight;
-      
-      if (weights.roleSpecificWeights && roleAssignment?.tRole) {
-        const roleWeights = weights.roleSpecificWeights[roleAssignment.tRole as keyof typeof weights.roleSpecificWeights];
-        if (roleWeights) {
-          rcsWeight = roleWeights.rcsWeight;
-          basicScoreWeight = roleWeights.basicScoreWeight;
-          console.log(`🎯 Using role-specific weights for ${roleAssignment.tRole}: RCS=${rcsWeight}, Basic=${basicScoreWeight}`);
+      // Get side-specific role weights from frontend
+      const getTSideWeights = () => {
+        if (weights.roleSpecificWeights && roleAssignment?.tRole) {
+          const roleWeights = weights.roleSpecificWeights[roleAssignment.tRole as keyof typeof weights.roleSpecificWeights];
+          if (roleWeights) {
+            console.log(`🎯 Using T-side role-specific weights for ${roleAssignment.tRole}: RCS=${roleWeights.rcsWeight}, Basic=${roleWeights.basicScoreWeight}`);
+            return roleWeights;
+          }
         }
-      }
+        return { rcsWeight: weights.rcsWeight, basicScoreWeight: weights.basicScoreWeight };
+      };
+      
+      const getCTSideWeights = () => {
+        if (weights.roleSpecificWeights && roleAssignment?.ctRole) {
+          const roleWeights = weights.roleSpecificWeights[roleAssignment.ctRole as keyof typeof weights.roleSpecificWeights];
+          if (roleWeights) {
+            console.log(`🎯 Using CT-side role-specific weights for ${roleAssignment.ctRole}: RCS=${roleWeights.rcsWeight}, Basic=${roleWeights.basicScoreWeight}`);
+            return roleWeights;
+          }
+        }
+        return { rcsWeight: weights.rcsWeight, basicScoreWeight: weights.basicScoreWeight };
+      };
+      
+      const tSideWeights = getTSideWeights();
+      const ctSideWeights = getCTSideWeights();
 
-      // Apply PIV Formula: PIV = ((RCS × rcsWeight + BasicScore × basicScoreWeight) × ICF + SC) × OSM
-      const coreScore = (avgRCS * rcsWeight + basicScore * basicScoreWeight);
+      // Apply side-specific PIV Formula with individual weights
+      const tSideCoreScore = (tRCS * tSideWeights.rcsWeight + basicScore * tSideWeights.basicScoreWeight);
+      const ctSideCoreScore = (ctRCS * ctSideWeights.rcsWeight + basicScore * ctSideWeights.basicScoreWeight);
+      const coreScore = (tSideCoreScore + ctSideCoreScore) / 2; // For legacy compatibility
       
       // Calculate ICF, SC, OSM from componentWeights or use formula weights
       const icf = await this.calculateICF(player, componentWeights);
@@ -843,7 +858,7 @@ export class LivePIVCalculator {
       }
       const finalPIV = Math.max(0, (coreScore * icf + sc) * osm);
 
-      console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: RCS=${avgRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [Weights: R=${rcsWeight} B=${basicScoreWeight} ICF=${icf} SC=${sc} OSM=${osm}]`);
+      console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: T-RCS=${tRCS.toFixed(3)} CT-RCS=${ctRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [T-Weights: R=${tSideWeights.rcsWeight} B=${tSideWeights.basicScoreWeight}] [CT-Weights: R=${ctSideWeights.rcsWeight} B=${ctSideWeights.basicScoreWeight}] ICF=${icf} SC=${sc} OSM=${osm}]`);
 
       // INTEGRATED IGL PIV CALCULATION: Use hybrid formula as actual tPIV/ctPIV for IGLs
       let finalTSidePIV: number;
@@ -854,15 +869,18 @@ export class LivePIVCalculator {
       
       if (roleAssignment.igl) {
         try {
-          // Calculate tactical role PIV for each side
-          const tacticalTSidePIV = (tRCS * rcsWeight + basicScore * basicScoreWeight);
-          const tacticalCTSidePIV = (ctRCS * rcsWeight + basicScore * basicScoreWeight);
+          // Calculate tactical role PIV for each side using side-specific weights
+          const tacticalTSidePIV = (tRCS * tSideWeights.rcsWeight + basicScore * tSideWeights.basicScoreWeight);
+          const tacticalCTSidePIV = (ctRCS * ctSideWeights.rcsWeight + basicScore * ctSideWeights.basicScoreWeight);
           
-          // Calculate IGL leadership PIV for each side using RCS components
+          // Calculate IGL leadership PIV for each side using IGL-specific weights from frontend
           const iglTSideRCS = await this.calculateRoleContextualScore(player, 'IGL', 't', componentWeights);
           const iglCTSideRCS = await this.calculateRoleContextualScore(player, 'IGL', 'ct', componentWeights);
-          const iglTSidePIV = (iglTSideRCS * rcsWeight + basicScore * basicScoreWeight);
-          const iglCTSidePIV = (iglCTSideRCS * rcsWeight + basicScore * basicScoreWeight);
+          
+          // Get IGL weights from frontend
+          const iglWeights = weights.roleSpecificWeights?.IGL || { rcsWeight: weights.rcsWeight, basicScoreWeight: weights.basicScoreWeight };
+          const iglTSidePIV = (iglTSideRCS * iglWeights.rcsWeight + basicScore * iglWeights.basicScoreWeight);
+          const iglCTSidePIV = (iglCTSideRCS * iglWeights.rcsWeight + basicScore * iglWeights.basicScoreWeight);
           
           // Store raw IGL PIV values for metadata
           tIGLPIV = iglTSidePIV * icf * osm;
@@ -880,15 +898,15 @@ export class LivePIVCalculator {
           console.log(`👑 IGL Weighted PIV for ${player.userName}: Tactical(T=${tacticalTSidePIV.toFixed(3)}, CT=${tacticalCTSidePIV.toFixed(3)}) + IGL(T=${iglTSidePIV.toFixed(3)}, CT=${iglCTSidePIV.toFixed(3)}) = Combined(T=${finalTSidePIV.toFixed(3)}, CT=${finalCTSidePIV.toFixed(3)}, Overall=${finalOverallPIV.toFixed(3)})`);
         } catch (error) {
           console.warn(`⚠️ IGL weighted PIV calculation failed for ${player.userName}:`, error);
-          // Fallback to regular calculation
-          finalTSidePIV = ((tRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc) * osm;
-          finalCTSidePIV = ((ctRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc) * osm;
+          // Fallback to regular calculation with side-specific weights
+          finalTSidePIV = ((tRCS * tSideWeights.rcsWeight + basicScore * tSideWeights.basicScoreWeight) * icf + sc) * osm;
+          finalCTSidePIV = ((ctRCS * ctSideWeights.rcsWeight + basicScore * ctSideWeights.basicScoreWeight) * icf + sc) * osm;
           finalOverallPIV = (finalTSidePIV + finalCTSidePIV) / 2;
         }
       } else {
-        // Regular players: Use tactical role PIV as final values
-        finalTSidePIV = ((tRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc) * osm;
-        finalCTSidePIV = ((ctRCS * rcsWeight + basicScore * basicScoreWeight) * icf + sc) * osm;
+        // Regular players: Use tactical role PIV as final values with side-specific weights
+        finalTSidePIV = ((tRCS * tSideWeights.rcsWeight + basicScore * tSideWeights.basicScoreWeight) * icf + sc) * osm;
+        finalCTSidePIV = ((ctRCS * ctSideWeights.rcsWeight + basicScore * ctSideWeights.basicScoreWeight) * icf + sc) * osm;
         finalOverallPIV = finalPIV;
       }
 
@@ -904,7 +922,7 @@ export class LivePIVCalculator {
 
         role: roleAssignment.tRole, // Primary role
         osm,
-        rcs: avgRCS,
+        rcs: (tRCS + ctRCS) / 2, // Average RCS for legacy compatibility
         basicScore: basicScore,
         icf: icf,
         sc: sc

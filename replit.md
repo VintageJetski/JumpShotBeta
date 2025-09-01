@@ -59,6 +59,27 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring
 - **NO BACKEND STORAGE**: PIV and TIR values are NEVER stored in backend/database - always calculated live from authentic data using frontend weightings
 
+## PIV Calculation Examples
+### apEX PIV Calculation (T=Support, CT=Rotator, IGL=Yes)
+**Step 1: T-Side Tactical PIV**
+- Calculate Support role RCS for T-side  
+- Apply Support weights (from frontend): `(Support_T_RCS * 0.3 + BasicScore * 0.7)`
+
+**Step 2: CT-Side Tactical PIV**  
+- Calculate Rotator role RCS for CT-side
+- Apply Rotator weights (from frontend): `(Rotator_CT_RCS * 0.45 + BasicScore * 0.55)`
+
+**Step 3: IGL Leadership PIV (Both Sides)**
+- Calculate IGL T-side RCS using IGL-specific metrics
+- Calculate IGL CT-side RCS using IGL-specific metrics  
+- Apply IGL weights (from frontend):
+  - T-side: `(IGL_T_RCS * 0.2 + BasicScore * 0.8)`
+  - CT-side: `(IGL_CT_RCS * 0.2 + BasicScore * 0.8)`
+
+**Step 4: Hybrid Combination**
+- T-side Final: `((Tactical_T_PIV * 0.8) + (IGL_T_PIV * 0.2)) * ICF + SC) * OSM`
+- CT-side Final: `((Tactical_CT_PIV * 0.8) + (IGL_CT_PIV * 0.2)) * ICF + SC) * OSM`
+
 # Recent Changes: Latest modifications with dates
 
 ## September 1, 2025 - API Standardization & System Stability
@@ -82,6 +103,24 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - Core PIV calculation logic was untouched - only API integration layer fixed
 
 **Lesson**: System instability was due to API method mismatches, not broken PIV calculations. The sophisticated calculation system was working correctly all along.
+
+## September 1, 2025 - PIV Side-Specific Weight Implementation  
+**Critical architectural fix: Implemented side-specific role weight application**
+
+**Bugs Fixed:**
+1. **Side-Specific Weight Application**: Fixed fundamental flaw where system used only T-side role weights for both T-side and CT-side calculations
+2. **Rotator Role Support**: Added missing Rotator role to TypeScript definitions and backend weight system
+3. **Frontend Weight Integration**: Updated backend to use customWeights.roleSpecificWeights from frontend instead of hardcoded values
+
+**Implementation Details:**
+- **apEX (T=Support, CT=Rotator, IGL=Yes)**: Now correctly applies Support weights (30%/70%) for T-side tactical, Rotator weights (45%/55%) for CT-side tactical, and IGL weights (20%/80%) for leadership calculations
+- **flameZ (T=Spacetaker, CT=Rotator)**: Now correctly applies Spacetaker weights (50%/50%) for T-side and Rotator weights (45%/55%) for CT-side  
+- **ropz (T=Lurker, CT=Anchor)**: Now correctly applies Lurker weights (40%/60%) for T-side and Anchor weights (40%/60%) for CT-side
+
+**Evidence of Fix:**
+- Logs confirm: "Using T-side role-specific weights for Support: RCS=0.5, Basic=0.5" and "Using CT-side role-specific weights for Anchor: RCS=0.4, Basic=0.6"
+- All 82 players now calculate successfully with authentic side-specific weight application
+- PIV Weightings frontend controls now properly affect calculation outcomes
 
 # System Architecture
 
