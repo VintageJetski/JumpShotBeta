@@ -59,9 +59,10 @@ export function usePIVPlayers(roleFilter?: string) {
       
       return playersData;
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes - PIV data can be cached briefly
+    staleTime: Infinity, // Never auto-refresh - PIV weights only change when user saves
     gcTime: 10 * 60 * 1000, // 10 minutes
     refetchOnWindowFocus: false,
+    refetchInterval: false, // Disable automatic polling
     retry: 2
   });
 }

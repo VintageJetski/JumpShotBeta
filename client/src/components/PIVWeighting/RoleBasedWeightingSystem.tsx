@@ -197,7 +197,7 @@ export function RoleBasedWeightingSystem() {
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-2">
-            {console.log('🔍 PRESETS DEBUG: Available presets count:', state.presets.length, 'Names:', state.presets.map(p => p.name))}\n            {state.presets.map((preset) => (
+            {state.presets.map((preset) => (
               <Button
                 key={preset.id}
                 variant="outline"
