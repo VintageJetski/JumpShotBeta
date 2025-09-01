@@ -46,6 +46,7 @@ const createInitialState = (): WeightingSystemState => {
 
 export function usePIVWeightings() {
   const [state, setState] = useState<WeightingSystemState>(createInitialState);
+  const [draftWeights, setDraftWeights] = useState<PIVFormulaWeights | null>(null);
   const [previewPlayers, setPreviewPlayers] = useState<PIVCalculationBreakdown[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -84,14 +85,12 @@ export function usePIVWeightings() {
 
   // Update formula weights
   const updateFormulaWeights = useCallback((weights: Partial<PIVFormulaWeights>) => {
-    setIsEditing(true); // Enter edit mode
-    setState(prev => ({
-      ...prev,
-      formulaWeights: { ...prev.formulaWeights, ...weights },
-      lastModified: new Date().toISOString(),
-      activePreset: null // Clear active preset when manually editing
-    }));
-  }, []);
+    if (!isEditing) {
+      setIsEditing(true);
+      setDraftWeights(state.formulaWeights); // Create draft from current state
+    }
+    setDraftWeights(prev => ({ ...prev!, ...weights }));
+  }, [isEditing, state.formulaWeights]);
 
   // Update individual component weight
   const updateComponentWeight = useCallback((componentId: string, updates: Partial<PIVComponent>) => {
@@ -374,7 +373,17 @@ export function usePIVWeightings() {
         throw new Error('Failed to save');
       }
       
-      setIsEditing(false); // Exit edit mode after save
+      // Commit draft to live state
+      if (draftWeights) {
+        setState(prev => ({
+          ...prev,
+          formulaWeights: draftWeights,
+          lastModified: new Date().toISOString(),
+          activePreset: null
+        }));
+      }
+      setDraftWeights(null);
+      setIsEditing(false);
       toast({
         title: "Global Defaults Saved",
         description: "PIV weightings saved as new defaults for all users",
@@ -391,11 +400,16 @@ export function usePIVWeightings() {
     }
   }, [state.componentWeights, toast]);
 
+  // Return draft weights when editing, live weights otherwise  
+  const currentWeights = isEditing && draftWeights ? draftWeights : state.formulaWeights;
+  const currentState = { ...state, formulaWeights: currentWeights };
+
   return {
     // State
-    state,
+    state: currentState,
     previewPlayers,
     isLoading,
+    isEditing,
     
     // Actions
     updateFormulaWeights,
@@ -408,9 +422,13 @@ export function usePIVWeightings() {
     exportConfiguration,
     importConfiguration,
     saveAsGlobalDefaults,
+    cancelEdit: () => {
+      setDraftWeights(null);
+      setIsEditing(false);
+    },
 
     // Computed values
-    hasUnsavedChanges: state.activePreset === null,
+    hasUnsavedChanges: state.activePreset === null || isEditing,
     totalComponents: Object.keys(state.componentWeights).length
   };
 }

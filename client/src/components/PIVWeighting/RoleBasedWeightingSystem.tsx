@@ -146,7 +146,9 @@ export function RoleBasedWeightingSystem() {
     getPreviewCalculation,
     exportConfiguration,
     importConfiguration,
-    saveAsGlobalDefaults
+    saveAsGlobalDefaults,
+    isEditing,
+    cancelEdit
   } = usePIVWeightings();
 
   const roles = Object.keys(roleIcons) as Array<keyof typeof roleIcons>;
@@ -174,17 +176,37 @@ export function RoleBasedWeightingSystem() {
         </p>
       </div>
 
-      {/* Global Save Button */}
-      <div className="flex justify-end">
-        <Button
-          variant="default"
-          size="sm"
-          onClick={() => saveAsGlobalDefaults()}
-          disabled={isLoading}
-          className="bg-blue-600 hover:bg-blue-700"
-        >
-          Save as Global Defaults
-        </Button>
+      {/* Global Controls */}
+      <div className="flex justify-end gap-2">
+        {isEditing ? (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => cancelEdit()}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => saveAsGlobalDefaults()}
+              disabled={isLoading}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              Save Changes
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => updateFormulaWeights({})}
+            className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
+          >
+            Edit
+          </Button>
+        )}
       </div>
 
       {/* Preset Controls */}

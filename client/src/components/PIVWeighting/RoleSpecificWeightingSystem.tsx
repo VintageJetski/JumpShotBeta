@@ -26,7 +26,7 @@ const ROLE_ICONS = {
 type Role = keyof typeof ROLE_DESCRIPTIONS;
 
 export function RoleSpecificWeightingSystem() {
-  const { state, updateFormulaWeights } = usePIVWeightings();
+  const { state, updateFormulaWeights, isEditing } = usePIVWeightings();
   const { formulaWeights } = state;
 
   const handleRoleWeightChange = (role: Role, type: 'rcsWeight' | 'basicScoreWeight', value: number) => {
@@ -75,10 +75,6 @@ export function RoleSpecificWeightingSystem() {
           const rcsPercentage = Math.round(roleWeights.rcsWeight * 100);
           const basicPercentage = Math.round(roleWeights.basicScoreWeight * 100);
           
-          // Debug trace for lever positions
-          if (role === 'Support' || role === 'IGL' || role === 'AWP') {
-            console.log(`🔍 RENDER TRACE ${role}: Displaying RCS=${rcsPercentage}% Basic=${basicPercentage}% (from state: rcs=${roleWeights.rcsWeight} basic=${roleWeights.basicScoreWeight})`);
-          }
 
           return (
             <div key={role} className="border border-slate-600 rounded p-2 mb-2">
