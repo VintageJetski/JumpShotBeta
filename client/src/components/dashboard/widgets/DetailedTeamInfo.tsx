@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TeamWithTIR, PlayerWithPIV } from '@shared/schema';
+import { usePIVPlayers } from '@/hooks/usePIVPlayers';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Users, Trophy, Shield, Crosshair, Activity, Bomb, Star, HelpCircle } from 'lucide-react';
 import { TeamCombobox } from '@/components/ui/team-combobox';
@@ -23,12 +24,10 @@ const DetailedTeamInfo: React.FC<DetailedTeamInfoProps> = ({ teamId }) => {
   }, [teamId]);
   
   const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/teams'],
+    queryKey: ['/api/enhanced/teams'],
   });
   
-  const { data: players = [], isLoading: isLoadingPlayers } = useQuery<PlayerWithPIV[]>({
-    queryKey: ['/api/players'],
-  });
+  const { data: players = [], isLoading: isLoadingPlayers } = usePIVPlayers();
 
   const isLoading = isLoadingTeams || isLoadingPlayers;
 

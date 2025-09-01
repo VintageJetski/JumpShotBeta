@@ -11,7 +11,7 @@ interface TeamUpcomingMatchesProps {
 
 const TeamUpcomingMatches: React.FC<TeamUpcomingMatchesProps> = ({ teamId, limit = 5 }) => {
   const { data: teams = [], isLoading } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/teams'],
+    queryKey: ['/api/enhanced/teams'],
   });
 
   if (isLoading) {

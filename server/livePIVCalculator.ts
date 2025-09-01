@@ -1321,15 +1321,7 @@ export class LivePIVCalculator {
             }
           }
         } catch (apiError) {
-          // Fallback to team averages if PIV API is not available
-          for (const opponentTeam of Array.from(opponentTeams)) {
-            const opponentAvg = this.teamAverages.get(opponentTeam);
-            if (opponentAvg) {
-              const estimatedPIV = (opponentAvg.rcs * 0.5 + opponentAvg.basicScore * 0.5);
-              totalOpponentPIV += estimatedPIV;
-              validOpponents++;
-            }
-          }
+          throw new Error(`🔴 MISSING DATA: PIV API unavailable for opponent analysis - component ${metricName} requires authentic opponent PIV data`);
         }
         
         if (validOpponents === 0) {
@@ -1347,7 +1339,7 @@ export class LivePIVCalculator {
         );
         
         if (playerTeamRounds.length === 0) {
-          return 1.0; // Neutral if no rounds data
+          throw new Error(`🔴 MISSING DATA: No round data found for player ${player.userName} team ${player.teamName} - component ${metricName} requires authentic round data`);
         }
         
         // Calculate basic opponent strength based on round outcomes (simplified TIR proxy)
@@ -1368,7 +1360,7 @@ export class LivePIVCalculator {
         );
         
         if (playerTeamRounds.length === 0) {
-          return 1.0; // Neutral if no rounds data
+          throw new Error(`🔴 MISSING DATA: No round data found for player ${player.userName} team ${player.teamName} - component ${metricName} requires authentic PIV data`);
         }
         
         // Use equipment values as opponent strength proxy
@@ -1387,7 +1379,7 @@ export class LivePIVCalculator {
         });
         
         if (validRounds === 0) {
-          return 1.0; // Neutral if no equipment data
+          throw new Error(`🔴 MISSING DATA: No valid equipment data found for player ${player.userName} - component ${metricName} requires authentic equipment values`);
         }
         
         const avgEquipValue = avgOpponentEquipValue / validRounds;

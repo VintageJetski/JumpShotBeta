@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PlayerWithPIV, PlayerRole } from "@shared/schema";
+import { usePIVPlayers } from "@/hooks/usePIVPlayers";
 import {
   Card,
   CardContent,
@@ -47,9 +48,7 @@ export default function PlayerComparisonsPage() {
   const [chartType, setChartType] = useState<"radar" | "scatter" | "bar">("radar");
   const [analysisTab, setAnalysisTab] = useState<"overall" | "ct" | "t">("overall");
   
-  const { data: players = [], isLoading } = useQuery<PlayerWithPIV[]>({
-    queryKey: ["/api/players"],
-  });
+  const { data: players = [], isLoading } = usePIVPlayers();
   
   // Debug: Log players data to console
   useEffect(() => {

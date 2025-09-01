@@ -1,6 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PlayerWithPIV } from '@shared/schema';
+import { usePIVPlayers } from '@/hooks/usePIVPlayers';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Users, Award, Shield, Crosshair, Activity, Bomb } from 'lucide-react';
 
@@ -10,9 +11,7 @@ interface TopPlayersByRoleProps {
 }
 
 const TopPlayersByRole: React.FC<TopPlayersByRoleProps> = ({ role = 'AWP', limit = 10 }) => {
-  const { data: players = [], isLoading } = useQuery<PlayerWithPIV[]>({
-    queryKey: ['/api/players'],
-  });
+  const { data: players = [], isLoading } = usePIVPlayers();
 
   if (isLoading) {
     return (

@@ -231,7 +231,7 @@ function getSynergyBetweenRoles(role1: PlayerRole, role2: PlayerRole): number {
     return matrix2[role1];
   }
   
-  return 0.80; // Default neutral synergy
+  throw new Error(`🔴 MISSING DATA: No synergy data found for role pair ${role1}-${role2} - requires authentic synergy matrix data`);
 }
 
 /**

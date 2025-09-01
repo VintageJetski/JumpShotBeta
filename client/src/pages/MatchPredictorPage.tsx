@@ -52,6 +52,7 @@ import {
 import { PlayerWithPIV, TeamWithTIR } from "@shared/schema";
 import ConfidenceRatingSystem from "@/components/match-predictor/ConfidenceRatingSystem";
 import { cn } from "@/lib/utils";
+import { usePIVPlayers } from "@/hooks/usePIVPlayers";
 
 // Helper component for toggle options
 function ToggleOption({ 
@@ -235,15 +236,13 @@ export default function MatchPredictorPage() {
     roleSpecificMatchups: true
   });
   
-  // Fetch teams
+  // Fetch teams with TIR data for predictions
   const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ["/api/teams"],
+    queryKey: ["/api/enhanced/teams"],
   });
   
   // Fetch players for roster display
-  const { data: allPlayers = [], isLoading: isLoadingPlayers } = useQuery<PlayerWithPIV[]>({
-    queryKey: ["/api/players"],
-  });
+  const { data: allPlayers = [], isLoading: isLoadingPlayers } = usePIVPlayers();
   
   // Filter players for selected teams using team names as identifiers
   const team1 = teams.find(t => t.name === team1Id);
