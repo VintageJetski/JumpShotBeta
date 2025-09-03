@@ -60,7 +60,10 @@ export function usePIVWeightings() {
 
   // Load saved weightings from backend on mount
   useEffect(() => {
-    if (isEditing) return; // Don't reload while user is editing
+    if (isEditing || draftWeights) {
+      console.log('🛡️ Prevented weight reload - user has unsaved changes');
+      return; // Don't reload while user is editing or has draft changes
+    }
     
     const loadSavedWeightings = async () => {
       try {
@@ -92,7 +95,7 @@ export function usePIVWeightings() {
     };
     
     loadSavedWeightings();
-  }, []);
+  }, [isEditing, draftWeights]); // Add dependencies to prevent wiping changes
 
   // Update formula weights
   const updateFormulaWeights = useCallback((weights: Partial<PIVFormulaWeights>) => {
