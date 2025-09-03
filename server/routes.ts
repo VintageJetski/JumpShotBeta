@@ -41,7 +41,7 @@ import {
   icfComponents, 
   scComponents, 
   osmComponents,
-  pivFormulaWeights 
+  pivFormulaWeights
 } from '../shared/pivWeightings.js';
 
 // Global cache for processed data
@@ -160,14 +160,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/piv-weightings', async (req: Request, res: Response) => {
     try {
       // Return PIV component definitions from shared/pivWeightings.ts
-      // Clear module cache to get latest saved weights
-      const pivWeightingsPath = require.resolve('../shared/pivWeightings.js');
-      delete require.cache[pivWeightingsPath];
+      // Read role-specific weights directly from file to bypass module cache
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      const filePath = path.join(process.cwd(), 'shared', 'pivWeightings.ts');
+      
+      // Default role weights structure as fallback
+      let savedRoleWeights = {
+        "AWP": { "rcsWeight": 0.6, "basicScoreWeight": 0.4 },
+        "Spacetaker": { "rcsWeight": 0.5, "basicScoreWeight": 0.5 },
+        "Lurker": { "rcsWeight": 0.4, "basicScoreWeight": 0.6 },
+        "Support": { "rcsWeight": 0.3, "basicScoreWeight": 0.7 },
+        "Anchor": { "rcsWeight": 0.4, "basicScoreWeight": 0.6 },
+        "Rotator": { "rcsWeight": 0.45, "basicScoreWeight": 0.55 },
+        "IGL": { "rcsWeight": 0.2, "basicScoreWeight": 0.8 }
+      };
+      try {
+        const fileContent = await fs.readFile(filePath, 'utf-8');
+        const roleWeightsMatch = fileContent.match(/export const roleSpecificWeights = ([^;]+);/);
+        if (roleWeightsMatch) {
+          savedRoleWeights = eval(`(${roleWeightsMatch[1]})`);
+        }
+      } catch (error) {
+        console.log('📊 Using default PIV weightings (no saved data found)');
+      }
       
       const pivWeightings = {
         formulaWeights: {
           ...pivFormulaWeights,
-          roleSpecificWeights: (await import('../shared/pivWeightings.js')).roleSpecificWeights
+          roleSpecificWeights: savedRoleWeights
         },
         componentWeights: [
           ...rcsComponents,

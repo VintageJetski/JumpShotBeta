@@ -15,8 +15,8 @@ export const pivFormulaWeights = {
 // Role-specific weights for frontend PIV moderation
 export const roleSpecificWeights = {
   "AWP": {
-    "rcsWeight": 0.6,
-    "basicScoreWeight": 0.4
+    "rcsWeight": 0.8,
+    "basicScoreWeight": 0.2
   },
   "Spacetaker": {
     "rcsWeight": 0.5,
