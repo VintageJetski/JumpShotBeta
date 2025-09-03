@@ -127,12 +127,17 @@ export function usePIVWeightings() {
     }
     
     console.log('   📝 Updating draftWeights with new weights...');
-    const currentDraft = draftWeightsRef.current;
-    console.log('   📋 Previous draftWeights AWP:', currentDraft?.roleSpecificWeights?.AWP);
+    console.log('   🔍 weights object keys:', Object.keys(weights));
+    console.log('   🔍 weights.roleSpecificWeights exists:', !!weights.roleSpecificWeights);
     
-    // Update ref synchronously
+    const currentDraft = draftWeightsRef.current;
+    console.log('   📋 Previous ref AWP:', currentDraft?.roleSpecificWeights?.AWP);
+    
+    // Update ref synchronously with detailed logging
+    console.log('   🔄 About to update ref...');
     draftWeightsRef.current = { ...currentDraft, ...weights };
-    console.log('   ✅ New draftWeights AWP:', draftWeightsRef.current.roleSpecificWeights?.AWP);
+    console.log('   ✅ NEW REF AWP:', draftWeightsRef.current.roleSpecificWeights?.AWP);
+    console.log('   🔍 Full ref object keys:', Object.keys(draftWeightsRef.current));
     
     // Update state for UI
     setDraftWeights(draftWeightsRef.current);
