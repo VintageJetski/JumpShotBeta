@@ -376,7 +376,7 @@ export function usePIVWeightings() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           componentWeights: state.componentWeights,
-          formulaWeights: state.formulaWeights
+          formulaWeights: draftWeights || state.formulaWeights
         })
       });
       
@@ -415,7 +415,7 @@ export function usePIVWeightings() {
     } finally {
       setIsLoading(false);
     }
-  }, [state.componentWeights, toast]);
+  }, [state.componentWeights, state.formulaWeights, draftWeights, toast]);
 
   // Return draft weights when editing, live weights otherwise  
   const currentWeights = isEditing && draftWeights ? draftWeights : state.formulaWeights;
