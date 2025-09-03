@@ -54,15 +54,63 @@ export function usePIVWeightings() {
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
-  // Refs to track state synchronously - prevents React async state bugs
-  const draftWeightsRef = useRef<PIVFormulaWeights | null>(null);
-  const isEditingRef = useRef<boolean>(false);
+  // Use localStorage to persist drafts across HMR reloads (development issue)
+  const DRAFT_STORAGE_KEY = 'piv-draft-weights';
+  const EDITING_STORAGE_KEY = 'piv-is-editing';
+  
+  // Helper functions for HMR-safe storage
+  const getDraftWeights = (): PIVFormulaWeights | null => {
+    try {
+      const stored = localStorage.getItem(DRAFT_STORAGE_KEY);
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  };
+  
+  const saveDraftWeights = (weights: PIVFormulaWeights | null) => {
+    if (weights) {
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(weights));
+    } else {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+    }
+  };
+  
+  const getStoredIsEditing = (): boolean => {
+    return localStorage.getItem(EDITING_STORAGE_KEY) === 'true';
+  };
+  
+  const saveIsEditing = (editing: boolean) => {
+    if (editing) {
+      localStorage.setItem(EDITING_STORAGE_KEY, 'true');
+    } else {
+      localStorage.removeItem(EDITING_STORAGE_KEY);
+    }
+  };
 
   // Load saved weightings from backend on mount
   useEffect(() => {
-    if (isEditing || draftWeights) {
+    console.log('🔥 usePIVWeightings useEffect TRIGGERED - component remounting!');
+    console.log('   isEditing:', isEditing, 'draftWeights exists:', !!draftWeights);
+    console.log('   stored drafts exist:', !!getDraftWeights());
+    console.log('   stored isEditing:', getStoredIsEditing());
+    console.log('   Stack trace:', new Error().stack?.split('\n').slice(0, 3));
+    
+    // Check both React state and localStorage (for HMR recovery)
+    const storedDrafts = getDraftWeights();
+    const storedEditing = getStoredIsEditing();
+    
+    if (isEditing || draftWeights || storedEditing || storedDrafts) {
       console.log('🛡️ Prevented weight reload - user has unsaved changes');
-      return; // Don't reload while user is editing or has draft changes
+      
+      // Recover from localStorage if React state was lost during HMR
+      if (!isEditing && storedEditing) {
+        setIsEditing(true);
+      }
+      if (!draftWeights && storedDrafts) {
+        setDraftWeights(storedDrafts);
+      }
+      return;
     }
     
     const loadSavedWeightings = async () => {
@@ -79,12 +127,13 @@ export function usePIVWeightings() {
           });
           setDraftWeights(null);     // Clear any draft state
           setIsEditing(false);       // Reset edit mode
-          // Reset refs too - ONLY when actually loading new data
-          draftWeightsRef.current = null;
-          isEditingRef.current = false;
+          // Clear localStorage too - ONLY when actually loading new data
+          saveDraftWeights(null);
+          saveIsEditing(false);
           setIsDataLoaded(true);
           setHasAuthenticData(true);
           console.log('✅ Loaded authentic saved PIV weightings from backend');
+          console.log('💀 DRAFTS CLEARED - localStorage and state reset');
         } else {
           console.error('❌ No saved PIV weightings found - using minimal state');
           setIsDataLoaded(true);
@@ -100,48 +149,48 @@ export function usePIVWeightings() {
     loadSavedWeightings();
   }, []); // Only run on mount - prevent ref corruption from draftWeights changes
 
-  // Update formula weights - USE REFS to prevent React async state issues
+  // Update formula weights - USE localStorage to persist across HMR reloads
   const updateFormulaWeights = useCallback((weights: Partial<PIVFormulaWeights>) => {
     console.log('🔧 updateFormulaWeights called with:', weights.roleSpecificWeights?.AWP);
     console.log('   State exists:', !!state);
-    console.log('   isEditingRef.current:', isEditingRef.current);
-    console.log('   draftWeightsRef.current exists:', !!draftWeightsRef.current);
+    console.log('   isEditing:', isEditing, 'stored editing:', getStoredIsEditing());
+    console.log('   draftWeights exists:', !!draftWeights, 'stored drafts exist:', !!getDraftWeights());
     
     if (!state) {
       console.log('   ❌ No state, returning early');
       return;
     }
     
-    // Initialize draft weights using refs (synchronous)
-    if (!draftWeightsRef.current) {
+    // Initialize draft weights (check both React state and localStorage)
+    let currentDraft = draftWeights || getDraftWeights();
+    if (!currentDraft) {
       console.log('   🎬 Creating initial draftWeights from state');
-      draftWeightsRef.current = { ...state.formulaWeights };
-      setDraftWeights(draftWeightsRef.current);
+      currentDraft = { ...state.formulaWeights };
+      setDraftWeights(currentDraft);
+      saveDraftWeights(currentDraft);
     }
     
-    // Set editing mode using refs (synchronous)
-    if (!isEditingRef.current) {
+    // Set editing mode (sync both React state and localStorage)
+    if (!isEditing && !getStoredIsEditing()) {
       console.log('   🎬 Setting isEditing=true');
-      isEditingRef.current = true;
       setIsEditing(true);
+      saveIsEditing(true);
     }
     
     console.log('   📝 Updating draftWeights with new weights...');
     console.log('   🔍 weights object keys:', Object.keys(weights));
     console.log('   🔍 weights.roleSpecificWeights exists:', !!weights.roleSpecificWeights);
+    console.log('   📋 Previous draft AWP:', currentDraft?.roleSpecificWeights?.AWP);
     
-    const currentDraft = draftWeightsRef.current;
-    console.log('   📋 Previous ref AWP:', currentDraft?.roleSpecificWeights?.AWP);
+    console.log('   🔄 About to update drafts...');
+    const newDraft = { ...currentDraft, ...weights };
+    console.log('   ✅ NEW DRAFT AWP:', newDraft.roleSpecificWeights?.AWP);
+    console.log('   🔍 Full draft object keys:', Object.keys(newDraft));
     
-    // Update ref synchronously with detailed logging
-    console.log('   🔄 About to update ref...');
-    draftWeightsRef.current = { ...currentDraft, ...weights };
-    console.log('   ✅ NEW REF AWP:', draftWeightsRef.current.roleSpecificWeights?.AWP);
-    console.log('   🔍 Full ref object keys:', Object.keys(draftWeightsRef.current));
-    
-    // Update state for UI
-    setDraftWeights(draftWeightsRef.current);
-  }, [state]);
+    // Update both React state and localStorage
+    setDraftWeights(newDraft);
+    saveDraftWeights(newDraft);
+  }, [state, draftWeights, isEditing]);
 
   // Update individual component weight
   const updateComponentWeight = useCallback((componentId: string, updates: Partial<PIVComponent>) => {
@@ -415,13 +464,15 @@ export function usePIVWeightings() {
     setIsLoading(true);
     
     console.log('🔥 SAVE DEBUG:');
-    console.log('   draftWeightsRef.current exists:', !!draftWeightsRef.current);
-    console.log('   draftWeightsRef.current AWP:', draftWeightsRef.current?.roleSpecificWeights?.AWP);
+    console.log('   draftWeights exists:', !!draftWeights);
+    console.log('   stored drafts exist:', !!getDraftWeights());
+    console.log('   draftWeights AWP:', draftWeights?.roleSpecificWeights?.AWP);
+    console.log('   stored drafts AWP:', getDraftWeights()?.roleSpecificWeights?.AWP);
     console.log('   state.formulaWeights AWP:', state.formulaWeights?.roleSpecificWeights?.AWP);
     
-    // ALWAYS use ref for latest changes - this fixes the closure bug
-    const formulaWeightsToSave = draftWeightsRef.current || state.formulaWeights;
-    console.log('   Using:', draftWeightsRef.current ? 'draftWeightsRef.current' : 'state.formulaWeights');
+    // ALWAYS use latest draft - this fixes the HMR reset bug
+    const formulaWeightsToSave = draftWeights || getDraftWeights() || state.formulaWeights;
+    console.log('   Using:', draftWeights ? 'draftWeights' : getDraftWeights() ? 'stored drafts' : 'state.formulaWeights');
     
     if (formulaWeightsToSave && formulaWeightsToSave.roleSpecificWeights) {
       console.log('   AWP weights being sent:', formulaWeightsToSave.roleSpecificWeights.AWP);
@@ -447,18 +498,22 @@ export function usePIVWeightings() {
       }
       
       // Commit draft to live state and clear edit mode
-      if (draftWeightsRef.current) {
+      const finalDrafts = draftWeights || getDraftWeights();
+      if (finalDrafts) {
         setState(prev => ({
           ...prev,
-          formulaWeights: draftWeightsRef.current!,
+          formulaWeights: finalDrafts,
           lastModified: new Date().toISOString(),
           activePreset: null
         }));
       }
       setDraftWeights(null);
       setIsEditing(false);
-      draftWeightsRef.current = null;
-      isEditingRef.current = false;
+      // Clear localStorage and state
+      setDraftWeights(null);
+      setIsEditing(false);
+      saveDraftWeights(null);
+      saveIsEditing(false);
       
       // Invalidate Players page cache to show updated PIV calculations
       queryClient.invalidateQueries({ 
@@ -509,8 +564,11 @@ export function usePIVWeightings() {
       setDraftWeights(null);
       setIsEditing(false);
       // Reset refs too
-      isEditingRef.current = false;
-      draftWeightsRef.current = null;
+      // Clear localStorage and state
+      setIsEditing(false);
+      setDraftWeights(null);
+      saveIsEditing(false);
+      saveDraftWeights(null);
     },
 
     // Computed values

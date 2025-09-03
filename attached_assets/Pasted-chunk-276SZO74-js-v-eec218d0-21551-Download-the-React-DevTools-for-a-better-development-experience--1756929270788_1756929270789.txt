@@ -1,0 +1,483 @@
+chunk-276SZO74.js?v=eec218d0:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+usePIVWeightings.ts:87 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:87 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:105 🔧 updateFormulaWeights called with: undefined
+usePIVWeightings.ts:106    State exists: true
+usePIVWeightings.ts:107    isEditingRef.current: false
+usePIVWeightings.ts:108    draftWeightsRef.current exists: false
+usePIVWeightings.ts:117    🎬 Creating initial draftWeights from state
+usePIVWeightings.ts:124    🎬 Setting isEditing=true
+usePIVWeightings.ts:129    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:130    🔍 weights object keys: []
+usePIVWeightings.ts:131    🔍 weights.roleSpecificWeights exists: false
+usePIVWeightings.ts:134    📋 Previous ref AWP: {rcsWeight: 0.95, basicScoreWeight: 0.05}
+usePIVWeightings.ts:137    🔄 About to update ref...
+usePIVWeightings.ts:139    ✅ NEW REF AWP: {rcsWeight: 0.95, basicScoreWeight: 0.05}
+usePIVWeightings.ts:140    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+piv-weightings:1 Unchecked runtime.lastError: The message port closed before a response was received.
+piv-weightings:1 Unchecked runtime.lastError: The message port closed before a response was received.
+ 🎯 Role weight change: AWP rcsWeight=90% (0.90)
+    New AWP weights: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+    State exists: true
+    isEditingRef.current: false
+    draftWeightsRef.current exists: false
+    🎬 Creating initial draftWeights from state
+    🎬 Setting isEditing=true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.95, basicScoreWeight: 0.05}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=90% (0.90)
+    New AWP weights: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=90% (0.90)
+    New AWP weights: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.9, basicScoreWeight: 0.09999999999999998}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=80% (0.80)
+    New AWP weights: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+    State exists: true
+    isEditingRef.current: true
+    draftWeightsRef.current exists: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous ref AWP: {rcsWeight: 0.85, basicScoreWeight: 0.15000000000000002}
+    🔄 About to update ref...
+    ✅ NEW REF AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=80% (0.80)
+    New AWP weights: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+    State exists: true
+usePIVWeightings.ts:107    isEditingRef.current: true
+usePIVWeightings.ts:108    draftWeightsRef.current exists: true
+usePIVWeightings.ts:129    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:130    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:131    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:134    📋 Previous ref AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:137    🔄 About to update ref...
+usePIVWeightings.ts:139    ✅ NEW REF AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:140    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=80% (0.80)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:105 🔧 updateFormulaWeights called with: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:106    State exists: true
+usePIVWeightings.ts:107    isEditingRef.current: true
+usePIVWeightings.ts:108    draftWeightsRef.current exists: true
+usePIVWeightings.ts:129    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:130    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:131    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:134    📋 Previous ref AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:137    🔄 About to update ref...
+usePIVWeightings.ts:139    ✅ NEW REF AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:140    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=80% (0.80)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:105 🔧 updateFormulaWeights called with: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:106    State exists: true
+usePIVWeightings.ts:107    isEditingRef.current: true
+usePIVWeightings.ts:108    draftWeightsRef.current exists: true
+usePIVWeightings.ts:129    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:130    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:131    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:134    📋 Previous ref AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:137    🔄 About to update ref...
+usePIVWeightings.ts:139    ✅ NEW REF AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:140    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=80% (0.80)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:105 🔧 updateFormulaWeights called with: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:106    State exists: true
+usePIVWeightings.ts:107    isEditingRef.current: true
+usePIVWeightings.ts:108    draftWeightsRef.current exists: true
+usePIVWeightings.ts:129    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:130    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:131    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:134    📋 Previous ref AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:137    🔄 About to update ref...
+usePIVWeightings.ts:139    ✅ NEW REF AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:140    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:105 🔧 updateFormulaWeights called with: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:106    State exists: true
+usePIVWeightings.ts:107    isEditingRef.current: true
+usePIVWeightings.ts:108    draftWeightsRef.current exists: true
+usePIVWeightings.ts:129    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:130    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:131    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:134    📋 Previous ref AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:137    🔄 About to update ref...
+usePIVWeightings.ts:139    ✅ NEW REF AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:140    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=80% (0.80)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:105 🔧 updateFormulaWeights called with: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:106    State exists: true
+usePIVWeightings.ts:107    isEditingRef.current: true
+usePIVWeightings.ts:108    draftWeightsRef.current exists: true
+usePIVWeightings.ts:129    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:130    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:131    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:134    📋 Previous ref AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:137    🔄 About to update ref...
+usePIVWeightings.ts:139    ✅ NEW REF AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:140    🔍 Full ref object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleBasedWeightingSystem.tsx:194 🔥 SAVE BUTTON CLICKED!
+usePIVWeightings.ts:417 🔥 SAVE DEBUG:
+usePIVWeightings.ts:418    draftWeightsRef.current exists: true
+usePIVWeightings.ts:419    draftWeightsRef.current AWP: {rcsWeight: 0.95, basicScoreWeight: 0.05}
+usePIVWeightings.ts:420    state.formulaWeights AWP: {rcsWeight: 0.95, basicScoreWeight: 0.05}
+usePIVWeightings.ts:424    Using: draftWeightsRef.current
+usePIVWeightings.ts:427    AWP weights being sent: {rcsWeight: 0.95, basicScoreWeight: 0.05}
+usePIVWeightings.ts:433 🚀 About to send PUT request to /api/piv-weightings
+usePIVWeightings.ts:443 📡 PUT response status: 200 true
+usePIVWeightings.ts:64 🛡️ Prevented weight reload - user has unsaved changes
+usePIVWeightings.ts:87 ✅ Loaded authentic saved PIV weightings from backend
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: undefined, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:76 ⚠️ No players to filter
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 0, isLoading: true, hasError: false, samplePlayer: 'none'}
+usePIVWeightings.ts:87 ✅ Loaded authentic saved PIV weightings from backend
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:58 ✅ Players loaded: 82 players
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 82, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 82 players
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 82, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756929252333:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14290
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performConcurrentWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18678
+workLoop @ chunk-276SZO74.js?v=eec218d0:197
+flushWork @ chunk-276SZO74.js?v=eec218d0:176
+performWorkUntilDeadline @ chunk-276SZO74.js?v=eec218d0:384
+usePIVWeightings.ts:87 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:87 ✅ Loaded authentic saved PIV weightings from backend
