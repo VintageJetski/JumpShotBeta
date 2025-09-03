@@ -370,13 +370,27 @@ export function usePIVWeightings() {
   // Save current configuration as global defaults
   const saveAsGlobalDefaults = useCallback(async () => {
     setIsLoading(true);
+    
+    console.log('🔥 SAVE DEBUG:');
+    console.log('   draftWeights exists:', !!draftWeights);
+    console.log('   state.formulaWeights exists:', !!state.formulaWeights);
+    
+    const formulaWeightsToSave = draftWeights || state.formulaWeights;
+    console.log('   Using formulaWeights:', formulaWeightsToSave === draftWeights ? 'draftWeights' : 'state.formulaWeights');
+    
+    if (formulaWeightsToSave && formulaWeightsToSave.roleSpecificWeights) {
+      console.log('   AWP weights being sent:', formulaWeightsToSave.roleSpecificWeights.AWP);
+    } else {
+      console.log('   ❌ NO roleSpecificWeights in formulaWeights!');
+    }
+    
     try {
       const response = await fetch('/api/piv-weightings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           componentWeights: state.componentWeights,
-          formulaWeights: draftWeights || state.formulaWeights
+          formulaWeights: formulaWeightsToSave
         })
       });
       
