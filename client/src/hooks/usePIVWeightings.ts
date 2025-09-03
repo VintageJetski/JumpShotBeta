@@ -451,7 +451,7 @@ export function usePIVWeightings() {
     } finally {
       setIsLoading(false);
     }
-  }, [state.componentWeights, state.formulaWeights, draftWeights, toast]);
+  }, [state.componentWeights, state.formulaWeights, draftWeights, toast, queryClient]);
 
   // Return draft weights when editing, live weights otherwise  
   const currentWeights = isEditing && draftWeights ? draftWeights : state.formulaWeights;
