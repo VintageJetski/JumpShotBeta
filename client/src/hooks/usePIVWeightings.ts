@@ -1,6 +1,6 @@
 // PIV Weightings Management Hook - Frontend state management for weighting system
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   WeightingSystemState, 
   PIVFormulaWeights, 
@@ -53,6 +53,10 @@ export function usePIVWeightings() {
   const [isLoading, setIsLoading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
+  
+  // Ref to always get latest draftWeights - fixes React closure bug
+  const draftWeightsRef = useRef<PIVFormulaWeights | null>(null);
+  draftWeightsRef.current = draftWeights;
 
   // Load saved weightings from backend on mount
   useEffect(() => {
@@ -390,11 +394,16 @@ export function usePIVWeightings() {
     console.log('🔥 SAVE DEBUG:');
     console.log('   draftWeights exists:', !!draftWeights);
     console.log('   draftWeights AWP (direct):', draftWeights?.roleSpecificWeights?.AWP);
+    console.log('   draftWeightsRef.current exists:', !!draftWeightsRef.current);
+    console.log('   draftWeightsRef.current AWP:', draftWeightsRef.current?.roleSpecificWeights?.AWP);
     console.log('   state.formulaWeights exists:', !!state.formulaWeights);
     console.log('   state.formulaWeights AWP:', state.formulaWeights?.roleSpecificWeights?.AWP);
     
-    const formulaWeightsToSave = draftWeights || state.formulaWeights;
-    console.log('   Using formulaWeights:', formulaWeightsToSave === draftWeights ? 'draftWeights' : 'state.formulaWeights');
+    // Use ref to get absolutely latest draftWeights - fixes React closure bug
+    const latestDraftWeights = draftWeightsRef.current;
+    const formulaWeightsToSave = latestDraftWeights || state.formulaWeights;
+    
+    console.log('   Using formulaWeights:', formulaWeightsToSave === latestDraftWeights ? 'draftWeights' : 'state.formulaWeights');
     console.log('   formulaWeightsToSave AWP:', formulaWeightsToSave?.roleSpecificWeights?.AWP);
     
     if (formulaWeightsToSave && formulaWeightsToSave.roleSpecificWeights) {
