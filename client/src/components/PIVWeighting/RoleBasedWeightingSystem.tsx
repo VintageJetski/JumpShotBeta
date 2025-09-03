@@ -190,7 +190,10 @@ export function RoleBasedWeightingSystem() {
             <Button
               variant="default"
               size="sm"
-              onClick={() => saveAsGlobalDefaults()}
+              onClick={() => {
+                console.log('🔥 SAVE BUTTON CLICKED!');
+                saveAsGlobalDefaults();
+              }}
               disabled={isLoading}
               className="bg-blue-600 hover:bg-blue-700"
             >
