@@ -99,26 +99,34 @@ export function usePIVWeightings() {
     console.log('🔧 updateFormulaWeights called with:', weights.roleSpecificWeights?.AWP);
     console.log('   State exists:', !!state);
     console.log('   isEditing:', isEditing);
+    console.log('   draftWeights exists:', !!draftWeights);
     
     if (!state) {
       console.log('   ❌ No state, returning early');
       return;
     }
     
+    // Only create draftWeights if it doesn't exist yet (prevents overwriting)
+    if (!draftWeights) {
+      console.log('   🎬 Creating initial draftWeights from state');
+      setDraftWeights(state.formulaWeights);
+    }
+    
+    // Set editing mode if not already set
     if (!isEditing) {
-      console.log('   🎬 First edit - setting isEditing=true and creating draftWeights');
+      console.log('   🎬 Setting isEditing=true');
       setIsEditing(true);
-      setDraftWeights(state.formulaWeights); // Create draft from current state
     }
     
     console.log('   📝 Updating draftWeights with new weights...');
     setDraftWeights(prev => {
-      console.log('   📋 Previous draftWeights AWP:', prev?.roleSpecificWeights?.AWP);
-      const newDraft = { ...prev!, ...weights };
+      const currentDraft = prev || state.formulaWeights;
+      console.log('   📋 Previous draftWeights AWP:', currentDraft?.roleSpecificWeights?.AWP);
+      const newDraft = { ...currentDraft, ...weights };
       console.log('   ✅ New draftWeights AWP:', newDraft.roleSpecificWeights?.AWP);
       return newDraft;
     });
-  }, [isEditing, state?.formulaWeights, state]);
+  }, [isEditing, draftWeights, state?.formulaWeights, state]);
 
   // Update individual component weight
   const updateComponentWeight = useCallback((componentId: string, updates: Partial<PIVComponent>) => {
