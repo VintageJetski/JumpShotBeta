@@ -1,0 +1,312 @@
+chunk-276SZO74.js?v=eec218d0:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+usePIVWeightings.ts:93 🔥 usePIVWeightings useEffect TRIGGERED - component remounting!
+usePIVWeightings.ts:94    isEditing: false draftWeights exists: false
+usePIVWeightings.ts:95    stored drafts exist: true
+usePIVWeightings.ts:96    stored isEditing: true
+usePIVWeightings.ts:97    Stack trace: (3) ['Error', '    at https://825b3c33-bb9c-431f-8e40-f8e25da28bf…c/hooks/usePIVWeightings.ts?t=1756929636925:77:36', '    at commitHookEffectListMount (https://825b3c33….vite/deps/chunk-276SZO74.js?v=eec218d0:16915:34)']
+usePIVWeightings.ts:104 🛡️ Prevented weight reload - user has unsaved changes
+usePIVWeightings.ts:93 🔥 usePIVWeightings useEffect TRIGGERED - component remounting!
+usePIVWeightings.ts:94    isEditing: false draftWeights exists: false
+usePIVWeightings.ts:95    stored drafts exist: true
+usePIVWeightings.ts:96    stored isEditing: true
+usePIVWeightings.ts:97    Stack trace: (3) ['Error', '    at https://825b3c33-bb9c-431f-8e40-f8e25da28bf…c/hooks/usePIVWeightings.ts?t=1756929636925:77:36', '    at commitHookEffectListMount (https://825b3c33….vite/deps/chunk-276SZO74.js?v=eec218d0:16915:34)']
+usePIVWeightings.ts:104 🛡️ Prevented weight reload - user has unsaved changes
+piv-weightings:1 Unchecked runtime.lastError: The message port closed before a response was received.
+piv-weightings:1 Unchecked runtime.lastError: The message port closed before a response was received.
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=80% (0.80)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:154 🔧 updateFormulaWeights called with: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:155    State exists: true
+usePIVWeightings.ts:156    isEditing: true stored editing: true
+usePIVWeightings.ts:157    draftWeights exists: true stored drafts exist: true
+usePIVWeightings.ts:180    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:181    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:182    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:183    📋 Previous draft AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:185    🔄 About to update drafts...
+usePIVWeightings.ts:187    ✅ NEW DRAFT AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:188    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=80% (0.80)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:154 🔧 updateFormulaWeights called with: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:155    State exists: true
+usePIVWeightings.ts:156    isEditing: true stored editing: true
+usePIVWeightings.ts:157    draftWeights exists: true stored drafts exist: true
+usePIVWeightings.ts:180    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:181    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:182    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:183    📋 Previous draft AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:185    🔄 About to update drafts...
+usePIVWeightings.ts:187    ✅ NEW DRAFT AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:188    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleBasedWeightingSystem.tsx:194 🔥 SAVE BUTTON CLICKED!
+usePIVWeightings.ts:466 🔥 SAVE DEBUG:
+usePIVWeightings.ts:467    draftWeights exists: true
+usePIVWeightings.ts:468    stored drafts exist: true
+usePIVWeightings.ts:469    draftWeights AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:470    stored drafts AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:471    state.formulaWeights AWP: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+usePIVWeightings.ts:475    Using: draftWeights
+usePIVWeightings.ts:478    AWP weights being sent: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:484 🚀 About to send PUT request to /api/piv-weightings
+usePIVWeightings.ts:494 📡 PUT response status: 200 true
+usePIVWeightings.ts:93 🔥 usePIVWeightings useEffect TRIGGERED - component remounting!
+usePIVWeightings.ts:94    isEditing: true draftWeights exists: true
+usePIVWeightings.ts:95    stored drafts exist: false
+usePIVWeightings.ts:96    stored isEditing: false
+usePIVWeightings.ts:97    Stack trace: (3) ['Error', '    at https://825b3c33-bb9c-431f-8e40-f8e25da28bf…c/hooks/usePIVWeightings.ts?t=1756929712427:77:36', '    at commitHookEffectListMount (https://825b3c33….vite/deps/chunk-276SZO74.js?v=eec218d0:16915:34)']
+usePIVWeightings.ts:104 🛡️ Prevented weight reload - user has unsaved changes
+usePIVWeightings.ts:93 🔥 usePIVWeightings useEffect TRIGGERED - component remounting!
+usePIVWeightings.ts:94    isEditing: false draftWeights exists: false
+usePIVWeightings.ts:95    stored drafts exist: false
+usePIVWeightings.ts:96    stored isEditing: false
+usePIVWeightings.ts:97    Stack trace: (3) ['Error', '    at https://825b3c33-bb9c-431f-8e40-f8e25da28bf…c/hooks/usePIVWeightings.ts?t=1756929712427:77:36', '    at commitHookEffectListMount (https://825b3c33….vite/deps/chunk-276SZO74.js?v=eec218d0:16915:34)']
+usePIVWeightings.ts:135 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:136 💀 DRAFTS CLEARED - localStorage and state reset
+usePIVWeightings.ts:154 🔧 updateFormulaWeights called with: undefined
+usePIVWeightings.ts:155    State exists: true
+usePIVWeightings.ts:156    isEditing: false stored editing: false
+usePIVWeightings.ts:157    draftWeights exists: false stored drafts exist: false
+usePIVWeightings.ts:167    🎬 Creating initial draftWeights from state
+usePIVWeightings.ts:175    🎬 Setting isEditing=true
+usePIVWeightings.ts:180    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:181    🔍 weights object keys: []
+usePIVWeightings.ts:182    🔍 weights.roleSpecificWeights exists: false
+usePIVWeightings.ts:183    📋 Previous draft AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:185    🔄 About to update drafts...
+usePIVWeightings.ts:187    ✅ NEW DRAFT AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:188    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:154 🔧 updateFormulaWeights called with: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:155    State exists: true
+usePIVWeightings.ts:156    isEditing: true stored editing: true
+usePIVWeightings.ts:157    draftWeights exists: true stored drafts exist: true
+usePIVWeightings.ts:180    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:181    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:182    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:183    📋 Previous draft AWP: {rcsWeight: 0.8, basicScoreWeight: 0.19999999999999996}
+usePIVWeightings.ts:185    🔄 About to update drafts...
+usePIVWeightings.ts:187    ✅ NEW DRAFT AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:188    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=70% (0.70)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+usePIVWeightings.ts:154 🔧 updateFormulaWeights called with: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+usePIVWeightings.ts:155    State exists: true
+usePIVWeightings.ts:156    isEditing: true stored editing: true
+usePIVWeightings.ts:157    draftWeights exists: true stored drafts exist: true
+usePIVWeightings.ts:180    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:181    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:182    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:183    📋 Previous draft AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:185    🔄 About to update drafts...
+usePIVWeightings.ts:187    ✅ NEW DRAFT AWP: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+usePIVWeightings.ts:188    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=70% (0.70)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+usePIVWeightings.ts:154 🔧 updateFormulaWeights called with: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+usePIVWeightings.ts:155    State exists: true
+usePIVWeightings.ts:156    isEditing: true stored editing: true
+usePIVWeightings.ts:157    draftWeights exists: true stored drafts exist: true
+usePIVWeightings.ts:180    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:181    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:182    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:183    📋 Previous draft AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:185    🔄 About to update drafts...
+usePIVWeightings.ts:187    ✅ NEW DRAFT AWP: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+usePIVWeightings.ts:188    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+    State exists: true
+    isEditing: true stored editing: true
+    draftWeights exists: true stored drafts exist: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous draft AWP: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+    🔄 About to update drafts...
+    ✅ NEW DRAFT AWP: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+    State exists: true
+    isEditing: true stored editing: true
+    draftWeights exists: true stored drafts exist: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous draft AWP: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+    🔄 About to update drafts...
+    ✅ NEW DRAFT AWP: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+    State exists: true
+    isEditing: true stored editing: true
+    draftWeights exists: true stored drafts exist: true
+    📝 Updating draftWeights with new weights...
+    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+    🔍 weights.roleSpecificWeights exists: true
+    📋 Previous draft AWP: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+    🔄 About to update drafts...
+    ✅ NEW DRAFT AWP: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+ 🔧 updateFormulaWeights called with: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+    State exists: true
+usePIVWeightings.ts:156    isEditing: true stored editing: true
+usePIVWeightings.ts:157    draftWeights exists: true stored drafts exist: true
+usePIVWeightings.ts:180    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:181    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:182    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:183    📋 Previous draft AWP: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+usePIVWeightings.ts:185    🔄 About to update drafts...
+usePIVWeightings.ts:187    ✅ NEW DRAFT AWP: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+usePIVWeightings.ts:188    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+usePIVWeightings.ts:154 🔧 updateFormulaWeights called with: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+usePIVWeightings.ts:155    State exists: true
+usePIVWeightings.ts:156    isEditing: true stored editing: true
+usePIVWeightings.ts:157    draftWeights exists: true stored drafts exist: true
+usePIVWeightings.ts:180    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:181    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:182    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:183    📋 Previous draft AWP: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+usePIVWeightings.ts:185    🔄 About to update drafts...
+usePIVWeightings.ts:187    ✅ NEW DRAFT AWP: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+usePIVWeightings.ts:188    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+usePIVWeightings.ts:154 🔧 updateFormulaWeights called with: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+usePIVWeightings.ts:155    State exists: true
+usePIVWeightings.ts:156    isEditing: true stored editing: true
+usePIVWeightings.ts:157    draftWeights exists: true stored drafts exist: true
+usePIVWeightings.ts:180    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:181    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:182    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:183    📋 Previous draft AWP: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+usePIVWeightings.ts:185    🔄 About to update drafts...
+usePIVWeightings.ts:187    ✅ NEW DRAFT AWP: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+usePIVWeightings.ts:188    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+usePIVWeightings.ts:154 🔧 updateFormulaWeights called with: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+usePIVWeightings.ts:155    State exists: true
+usePIVWeightings.ts:156    isEditing: true stored editing: true
+usePIVWeightings.ts:157    draftWeights exists: true stored drafts exist: true
+usePIVWeightings.ts:180    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:181    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:182    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:183    📋 Previous draft AWP: {rcsWeight: 0.7, basicScoreWeight: 0.30000000000000004}
+usePIVWeightings.ts:185    🔄 About to update drafts...
+usePIVWeightings.ts:187    ✅ NEW DRAFT AWP: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+usePIVWeightings.ts:188    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=60% (0.60)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.6, basicScoreWeight: 0.4}
+usePIVWeightings.ts:154 🔧 updateFormulaWeights called with: {rcsWeight: 0.6, basicScoreWeight: 0.4}
+usePIVWeightings.ts:155    State exists: true
+usePIVWeightings.ts:156    isEditing: true stored editing: true
+usePIVWeightings.ts:157    draftWeights exists: true stored drafts exist: true
+usePIVWeightings.ts:180    📝 Updating draftWeights with new weights...
+usePIVWeightings.ts:181    🔍 weights object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+usePIVWeightings.ts:182    🔍 weights.roleSpecificWeights exists: true
+usePIVWeightings.ts:183    📋 Previous draft AWP: {rcsWeight: 0.65, basicScoreWeight: 0.35}
+usePIVWeightings.ts:185    🔄 About to update drafts...
+usePIVWeightings.ts:187    ✅ NEW DRAFT AWP: {rcsWeight: 0.6, basicScoreWeight: 0.4}
+usePIVWeightings.ts:188    🔍 Full draft object keys: (6) ['rcsWeight', 'basicScoreWeight', 'icfMultiplier', 'scAdditive', 'osmMultiplier', 'roleSpecificWeights']
+RoleBasedWeightingSystem.tsx:194 🔥 SAVE BUTTON CLICKED!
+usePIVWeightings.ts:466 🔥 SAVE DEBUG:
+usePIVWeightings.ts:467    draftWeights exists: true
+usePIVWeightings.ts:468    stored drafts exist: true
+usePIVWeightings.ts:469    draftWeights AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:470    stored drafts AWP: {rcsWeight: 0.6, basicScoreWeight: 0.4}
+usePIVWeightings.ts:471    state.formulaWeights AWP: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:475    Using: draftWeights
+usePIVWeightings.ts:478    AWP weights being sent: {rcsWeight: 0.75, basicScoreWeight: 0.25}
+usePIVWeightings.ts:484 🚀 About to send PUT request to /api/piv-weightings
+usePIVWeightings.ts:494 📡 PUT response status: 200 true
+usePIVWeightings.ts:93 🔥 usePIVWeightings useEffect TRIGGERED - component remounting!
+usePIVWeightings.ts:94    isEditing: true draftWeights exists: true
+usePIVWeightings.ts:95    stored drafts exist: false
+usePIVWeightings.ts:96    stored isEditing: false
+usePIVWeightings.ts:97    Stack trace: (3) ['Error', '    at https://825b3c33-bb9c-431f-8e40-f8e25da28bf…c/hooks/usePIVWeightings.ts?t=1756929718780:77:36', '    at commitHookEffectListMount (https://825b3c33….vite/deps/chunk-276SZO74.js?v=eec218d0:16915:34)']
+usePIVWeightings.ts:104 🛡️ Prevented weight reload - user has unsaved changes
+usePIVWeightings.ts:93 🔥 usePIVWeightings useEffect TRIGGERED - component remounting!
+usePIVWeightings.ts:94    isEditing: false draftWeights exists: false
+usePIVWeightings.ts:95    stored drafts exist: false
+usePIVWeightings.ts:96    stored isEditing: false
+usePIVWeightings.ts:97    Stack trace: (3) ['Error', '    at https://825b3c33-bb9c-431f-8e40-f8e25da28bf…c/hooks/usePIVWeightings.ts?t=1756929718780:77:36', '    at commitHookEffectListMount (https://825b3c33….vite/deps/chunk-276SZO74.js?v=eec218d0:16915:34)']
+usePIVWeightings.ts:135 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:136 💀 DRAFTS CLEARED - localStorage and state reset
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: undefined, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:76 ⚠️ No players to filter
+usePIVWeightings.ts:93 🔥 usePIVWeightings useEffect TRIGGERED - component remounting!
+usePIVWeightings.ts:94    isEditing: false draftWeights exists: false
+usePIVWeightings.ts:95    stored drafts exist: false
+usePIVWeightings.ts:96    stored isEditing: false
+usePIVWeightings.ts:97    Stack trace: (3) ['Error', '    at https://825b3c33-bb9c-431f-8e40-f8e25da28bf…c/hooks/usePIVWeightings.ts?t=1756929718780:77:36', '    at commitHookEffectListMount (https://825b3c33….vite/deps/chunk-276SZO74.js?v=eec218d0:16915:34)']
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 0, isLoading: true, hasError: false, samplePlayer: 'none'}
+usePIVWeightings.ts:135 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:136 💀 DRAFTS CLEARED - localStorage and state reset
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:58 ✅ Players loaded: 82 players
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 82, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 82 players
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 82, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756929718780:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14290
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performConcurrentWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18678
+workLoop @ chunk-276SZO74.js?v=eec218d0:197
+flushWork @ chunk-276SZO74.js?v=eec218d0:176
+performWorkUntilDeadline @ chunk-276SZO74.js?v=eec218d0:384
+usePIVWeightings.ts:93 🔥 usePIVWeightings useEffect TRIGGERED - component remounting!
+usePIVWeightings.ts:94    isEditing: false draftWeights exists: false
+usePIVWeightings.ts:95    stored drafts exist: false
+usePIVWeightings.ts:96    stored isEditing: false
+usePIVWeightings.ts:97    Stack trace: (3) ['Error', '    at https://825b3c33-bb9c-431f-8e40-f8e25da28bf…c/hooks/usePIVWeightings.ts?t=1756929718780:77:36', '    at commitHookEffectListMount (https://825b3c33….vite/deps/chunk-276SZO74.js?v=eec218d0:16915:34)']
+usePIVWeightings.ts:93 🔥 usePIVWeightings useEffect TRIGGERED - component remounting!
+usePIVWeightings.ts:94    isEditing: false draftWeights exists: false
+usePIVWeightings.ts:95    stored drafts exist: false
+usePIVWeightings.ts:96    stored isEditing: false
+usePIVWeightings.ts:97    Stack trace: (3) ['Error', '    at https://825b3c33-bb9c-431f-8e40-f8e25da28bf…c/hooks/usePIVWeightings.ts?t=1756929718780:77:36', '    at commitHookEffectListMount (https://825b3c33….vite/deps/chunk-276SZO74.js?v=eec218d0:16915:34)']
+usePIVWeightings.ts:135 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:136 💀 DRAFTS CLEARED - localStorage and state reset
+usePIVWeightings.ts:135 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:136 💀 DRAFTS CLEARED - localStorage and state reset
