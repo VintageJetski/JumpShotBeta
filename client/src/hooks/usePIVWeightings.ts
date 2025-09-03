@@ -54,9 +54,9 @@ export function usePIVWeightings() {
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
-  // Ref to always get latest draftWeights - fixes React closure bug
+  // Refs to track state synchronously - prevents React async state bugs
   const draftWeightsRef = useRef<PIVFormulaWeights | null>(null);
-  draftWeightsRef.current = draftWeights;
+  const isEditingRef = useRef<boolean>(false);
 
   // Load saved weightings from backend on mount
   useEffect(() => {
@@ -79,6 +79,9 @@ export function usePIVWeightings() {
           });
           setDraftWeights(null);     // Clear any draft state
           setIsEditing(false);       // Reset edit mode
+          // Reset refs too
+          draftWeightsRef.current = null;
+          isEditingRef.current = false;
           setIsDataLoaded(true);
           setHasAuthenticData(true);
           console.log('✅ Loaded authentic saved PIV weightings from backend');
@@ -97,39 +100,43 @@ export function usePIVWeightings() {
     loadSavedWeightings();
   }, [isEditing, draftWeights]); // Add dependencies to prevent wiping changes
 
-  // Update formula weights
+  // Update formula weights - USE REFS to prevent React async state issues
   const updateFormulaWeights = useCallback((weights: Partial<PIVFormulaWeights>) => {
     console.log('🔧 updateFormulaWeights called with:', weights.roleSpecificWeights?.AWP);
     console.log('   State exists:', !!state);
-    console.log('   isEditing:', isEditing);
-    console.log('   draftWeights exists:', !!draftWeights);
+    console.log('   isEditingRef.current:', isEditingRef.current);
+    console.log('   draftWeightsRef.current exists:', !!draftWeightsRef.current);
     
     if (!state) {
       console.log('   ❌ No state, returning early');
       return;
     }
     
-    // Only create draftWeights if it doesn't exist yet (prevents overwriting)
-    if (!draftWeights) {
+    // Initialize draft weights using refs (synchronous)
+    if (!draftWeightsRef.current) {
       console.log('   🎬 Creating initial draftWeights from state');
-      setDraftWeights(state.formulaWeights);
+      draftWeightsRef.current = { ...state.formulaWeights };
+      setDraftWeights(draftWeightsRef.current);
     }
     
-    // Set editing mode if not already set
-    if (!isEditing) {
+    // Set editing mode using refs (synchronous)
+    if (!isEditingRef.current) {
       console.log('   🎬 Setting isEditing=true');
+      isEditingRef.current = true;
       setIsEditing(true);
     }
     
     console.log('   📝 Updating draftWeights with new weights...');
-    setDraftWeights(prev => {
-      const currentDraft = prev || state.formulaWeights;
-      console.log('   📋 Previous draftWeights AWP:', currentDraft?.roleSpecificWeights?.AWP);
-      const newDraft = { ...currentDraft, ...weights };
-      console.log('   ✅ New draftWeights AWP:', newDraft.roleSpecificWeights?.AWP);
-      return newDraft;
-    });
-  }, [isEditing, draftWeights, state?.formulaWeights, state]);
+    const currentDraft = draftWeightsRef.current;
+    console.log('   📋 Previous draftWeights AWP:', currentDraft?.roleSpecificWeights?.AWP);
+    
+    // Update ref synchronously
+    draftWeightsRef.current = { ...currentDraft, ...weights };
+    console.log('   ✅ New draftWeights AWP:', draftWeightsRef.current.roleSpecificWeights?.AWP);
+    
+    // Update state for UI
+    setDraftWeights(draftWeightsRef.current);
+  }, [state]);
 
   // Update individual component weight
   const updateComponentWeight = useCallback((componentId: string, updates: Partial<PIVComponent>) => {
@@ -403,19 +410,13 @@ export function usePIVWeightings() {
     setIsLoading(true);
     
     console.log('🔥 SAVE DEBUG:');
-    console.log('   draftWeights exists:', !!draftWeights);
-    console.log('   draftWeights AWP (direct):', draftWeights?.roleSpecificWeights?.AWP);
     console.log('   draftWeightsRef.current exists:', !!draftWeightsRef.current);
     console.log('   draftWeightsRef.current AWP:', draftWeightsRef.current?.roleSpecificWeights?.AWP);
-    console.log('   state.formulaWeights exists:', !!state.formulaWeights);
     console.log('   state.formulaWeights AWP:', state.formulaWeights?.roleSpecificWeights?.AWP);
     
-    // Use ref to get absolutely latest draftWeights - fixes React closure bug
-    const latestDraftWeights = draftWeightsRef.current;
-    const formulaWeightsToSave = latestDraftWeights || state.formulaWeights;
-    
-    console.log('   Using formulaWeights:', formulaWeightsToSave === latestDraftWeights ? 'draftWeights' : 'state.formulaWeights');
-    console.log('   formulaWeightsToSave AWP:', formulaWeightsToSave?.roleSpecificWeights?.AWP);
+    // ALWAYS use ref for latest changes - this fixes the closure bug
+    const formulaWeightsToSave = draftWeightsRef.current || state.formulaWeights;
+    console.log('   Using:', draftWeightsRef.current ? 'draftWeightsRef.current' : 'state.formulaWeights');
     
     if (formulaWeightsToSave && formulaWeightsToSave.roleSpecificWeights) {
       console.log('   AWP weights being sent:', formulaWeightsToSave.roleSpecificWeights.AWP);
@@ -440,17 +441,19 @@ export function usePIVWeightings() {
         throw new Error('Failed to save');
       }
       
-      // Commit draft to live state
-      if (draftWeights) {
+      // Commit draft to live state and clear edit mode
+      if (draftWeightsRef.current) {
         setState(prev => ({
           ...prev,
-          formulaWeights: draftWeights,
+          formulaWeights: draftWeightsRef.current!,
           lastModified: new Date().toISOString(),
           activePreset: null
         }));
       }
       setDraftWeights(null);
       setIsEditing(false);
+      draftWeightsRef.current = null;
+      isEditingRef.current = false;
       
       // Invalidate Players page cache to show updated PIV calculations
       queryClient.invalidateQueries({ 
@@ -500,6 +503,9 @@ export function usePIVWeightings() {
     cancelEdit: () => {
       setDraftWeights(null);
       setIsEditing(false);
+      // Reset refs too
+      isEditingRef.current = false;
+      draftWeightsRef.current = null;
     },
 
     // Computed values
