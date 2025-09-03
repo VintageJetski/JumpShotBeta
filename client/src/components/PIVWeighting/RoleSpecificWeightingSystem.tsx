@@ -37,7 +37,7 @@ export function RoleSpecificWeightingSystem() {
     const otherType = type === 'rcsWeight' ? 'basicScoreWeight' : 'rcsWeight';
     const otherValue = 1.0 - newValue; // Auto-balance to sum to 1.0
 
-    updateFormulaWeights({
+    const newWeights = {
       ...formulaWeights,
       roleSpecificWeights: {
         ...formulaWeights.roleSpecificWeights,
@@ -46,7 +46,12 @@ export function RoleSpecificWeightingSystem() {
           basicScoreWeight: type === 'basicScoreWeight' ? newValue : otherValue
         }
       }
-    });
+    };
+    
+    console.log(`🎯 Role weight change: ${role} ${type}=${value}% (${newValue.toFixed(2)})`);
+    console.log(`   New ${role} weights:`, newWeights.roleSpecificWeights[role]);
+    
+    updateFormulaWeights(newWeights);
   };
 
   if (!formulaWeights.roleSpecificWeights) {

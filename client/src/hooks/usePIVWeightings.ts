@@ -385,6 +385,7 @@ export function usePIVWeightings() {
     }
     
     try {
+      console.log('🚀 About to send PUT request to /api/piv-weightings');
       const response = await fetch('/api/piv-weightings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -393,6 +394,8 @@ export function usePIVWeightings() {
           formulaWeights: formulaWeightsToSave
         })
       });
+      
+      console.log('📡 PUT response status:', response.status, response.ok);
       
       if (!response.ok) {
         throw new Error('Failed to save');
