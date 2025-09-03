@@ -92,12 +92,28 @@ export function usePIVWeightings() {
 
   // Update formula weights
   const updateFormulaWeights = useCallback((weights: Partial<PIVFormulaWeights>) => {
-    if (!state) return; // Cannot update if no state loaded
+    console.log('🔧 updateFormulaWeights called with:', weights.roleSpecificWeights?.AWP);
+    console.log('   State exists:', !!state);
+    console.log('   isEditing:', isEditing);
+    
+    if (!state) {
+      console.log('   ❌ No state, returning early');
+      return;
+    }
+    
     if (!isEditing) {
+      console.log('   🎬 First edit - setting isEditing=true and creating draftWeights');
       setIsEditing(true);
       setDraftWeights(state.formulaWeights); // Create draft from current state
     }
-    setDraftWeights(prev => ({ ...prev!, ...weights }));
+    
+    console.log('   📝 Updating draftWeights with new weights...');
+    setDraftWeights(prev => {
+      console.log('   📋 Previous draftWeights AWP:', prev?.roleSpecificWeights?.AWP);
+      const newDraft = { ...prev!, ...weights };
+      console.log('   ✅ New draftWeights AWP:', newDraft.roleSpecificWeights?.AWP);
+      return newDraft;
+    });
   }, [isEditing, state?.formulaWeights, state]);
 
   // Update individual component weight
