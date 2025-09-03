@@ -14,38 +14,10 @@ import { useToast } from '@/hooks/use-toast';
 
 const STORAGE_KEY = 'piv-weighting-system';
 
-// Initial state with default values
-const createInitialState = (): WeightingSystemState => {
-  return {
-    formulaWeights: {
-      rcsWeight: 0.5, // Legacy - use roleSpecificWeights instead
-      basicScoreWeight: 0.5, // Legacy - use roleSpecificWeights instead
-      icfMultiplier: 1.0,
-      scAdditive: 0.0,
-      osmMultiplier: 1.0,
-      // Role-specific RCS vs BasicScore weighting
-      roleSpecificWeights: {
-        AWP: { rcsWeight: 0.6, basicScoreWeight: 0.4 },
-        Spacetaker: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
-        Lurker: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
-        Support: { rcsWeight: 0.3, basicScoreWeight: 0.7 },
-        Anchor: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
-        Rotator: { rcsWeight: 0.45, basicScoreWeight: 0.55 },
-        IGL: { rcsWeight: 0.2, basicScoreWeight: 0.8 }
-      }
-    },
-    componentWeights: completePivWeightings.reduce((acc, comp) => {
-      acc[comp.id] = comp;
-      return acc;
-    }, {} as Record<string, PIVComponent>),
-    activePreset: 'balanced',
-    presets: DEFAULT_PRESETS,
-    lastModified: new Date().toISOString()
-  };
-};
 
 export function usePIVWeightings() {
-  const [state, setState] = useState<WeightingSystemState>(createInitialState);
+  const [state, setState] = useState<WeightingSystemState | null>(null);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [draftWeights, setDraftWeights] = useState<PIVFormulaWeights | null>(null);
   const [previewPlayers, setPreviewPlayers] = useState<PIVCalculationBreakdown[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -70,15 +42,15 @@ export function usePIVWeightings() {
           });
           setDraftWeights(null);     // Clear any draft state
           setIsEditing(false);       // Reset edit mode
+          setIsDataLoaded(true);
           console.log('✅ Loaded saved PIV weightings from backend');
         } else {
-          // Fallback to defaults if no saved data
-          setState(createInitialState());
-          console.log('📊 Using default PIV weightings (no saved data found)');
+          console.error('❌ No saved PIV weightings found - system requires saved data to function');
+          setIsDataLoaded(true);
         }
       } catch (error) {
-        console.error('Error loading saved weightings, using defaults:', error);
-        setState(createInitialState());
+        console.error('Error loading saved weightings:', error);
+        setIsDataLoaded(true);
       }
     };
     
@@ -87,12 +59,13 @@ export function usePIVWeightings() {
 
   // Update formula weights
   const updateFormulaWeights = useCallback((weights: Partial<PIVFormulaWeights>) => {
+    if (!state) return; // Cannot update if no state loaded
     if (!isEditing) {
       setIsEditing(true);
       setDraftWeights(state.formulaWeights); // Create draft from current state
     }
     setDraftWeights(prev => ({ ...prev!, ...weights }));
-  }, [isEditing, state.formulaWeights]);
+  }, [isEditing, state?.formulaWeights, state]);
 
   // Update individual component weight
   const updateComponentWeight = useCallback((componentId: string, updates: Partial<PIVComponent>) => {
