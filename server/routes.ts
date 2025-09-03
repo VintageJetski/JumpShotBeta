@@ -220,6 +220,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { componentWeights, formulaWeights } = req.body;
       
+      console.log('🔍 PUT /api/piv-weightings DEBUG:');
+      console.log('   componentWeights keys count:', Object.keys(componentWeights || {}).length);
+      console.log('   formulaWeights provided:', !!formulaWeights);
+      
+      if (formulaWeights && formulaWeights.roleSpecificWeights) {
+        console.log('   roleSpecificWeights provided:', !!formulaWeights.roleSpecificWeights);
+        console.log('   AWP weights being saved:', formulaWeights.roleSpecificWeights.AWP);
+        console.log('   All role keys:', Object.keys(formulaWeights.roleSpecificWeights));
+      } else {
+        console.log('   ❌ NO roleSpecificWeights in request');
+      }
+      
       if (!componentWeights || Object.keys(componentWeights).length === 0) {
         return res.status(400).json({ message: 'Component weights required' });
       }
@@ -244,11 +256,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update role-specific weights if provided
       if (formulaWeights && formulaWeights.roleSpecificWeights) {
         const roleWeightsStr = JSON.stringify(formulaWeights.roleSpecificWeights, null, 2);
-        const roleWeightsRegex = /(export let roleSpecificWeights: any = )([^;]+)(;)/;
+        console.log('🔧 About to replace roleSpecificWeights with:', roleWeightsStr.substring(0, 100) + '...');
+        
+        // Fixed regex for multiline objects - use dotall flag
+        const roleWeightsRegex = /(export let roleSpecificWeights: any = )([^;]+)(;)/s;
         
         if (roleWeightsRegex.test(fileContent)) {
+          const originalMatch = fileContent.match(roleWeightsRegex);
+          console.log('📝 Original roleSpecificWeights found:', originalMatch && originalMatch[2].substring(0, 100) + '...');
+          
           fileContent = fileContent.replace(roleWeightsRegex, `$1${roleWeightsStr}$3`);
           console.log('✅ Updated role-specific weights in file');
+          
+          // Verify the replacement worked
+          const newMatch = fileContent.match(roleWeightsRegex);
+          if (newMatch && newMatch[2].includes('"AWP"')) {
+            const awpMatch = newMatch[2].match(/"AWP":\s*{[^}]+}/);
+            console.log('🎯 AWP weights after replacement:', awpMatch && awpMatch[0]);
+          }
         } else {
           console.error('❌ roleSpecificWeights pattern not found in file for update');
         }
