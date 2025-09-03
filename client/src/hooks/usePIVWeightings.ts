@@ -397,7 +397,9 @@ export function usePIVWeightings() {
       setIsEditing(false);
       
       // Invalidate Players page cache to show updated PIV calculations
-      queryClient.invalidateQueries({ queryKey: ["/api/players-with-piv"] });
+      queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0] === "/api/players-with-piv"
+      });
       
       toast({
         title: "Global Defaults Saved",
