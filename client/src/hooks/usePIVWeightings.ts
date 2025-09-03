@@ -68,6 +68,8 @@ export function usePIVWeightings() {
             presets: DEFAULT_PRESETS,
             lastModified: new Date().toISOString()
           });
+          setDraftWeights(null);     // Clear any draft state
+          setIsEditing(false);       // Reset edit mode
           console.log('✅ Loaded saved PIV weightings from backend');
         } else {
           // Fallback to defaults if no saved data
