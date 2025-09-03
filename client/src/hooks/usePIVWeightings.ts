@@ -11,6 +11,7 @@ import {
 } from '@shared/pivWeightingTypes';
 import { completePivWeightings } from '@shared/pivWeightings';
 import { useToast } from '@/hooks/use-toast';
+import { queryClient } from '@/lib/queryClient';
 
 const STORAGE_KEY = 'piv-weighting-system';
 
@@ -394,6 +395,10 @@ export function usePIVWeightings() {
       }
       setDraftWeights(null);
       setIsEditing(false);
+      
+      // Invalidate Players page cache to show updated PIV calculations
+      queryClient.invalidateQueries({ queryKey: ["/api/players-with-piv"] });
+      
       toast({
         title: "Global Defaults Saved",
         description: "PIV weightings saved as new defaults for all users",

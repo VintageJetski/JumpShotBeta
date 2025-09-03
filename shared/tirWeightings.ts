@@ -84,13 +84,10 @@ export const DEFAULT_TIR_WEIGHTINGS: TIRComponentWeights = {
 };
 
 // Current TIR Weightings - This gets updated by the frontend
-let currentTIRWeightings: TIRComponentWeights | null = null;
+let currentTIRWeightings: TIRComponentWeights = { ...DEFAULT_TIR_WEIGHTINGS };
 
 // Getter for current TIR weightings
 export function getCurrentTIRWeightings(): TIRComponentWeights {
-  if (!currentTIRWeightings) {
-    throw new Error('No TIR weightings loaded - system requires saved configuration');
-  }
   return { ...currentTIRWeightings };
 }
 
@@ -111,8 +108,7 @@ export function updateTIRWeightings(newWeightings: TIRComponentWeights): void {
 
 // Reset to defaults
 export function resetTIRWeightingsToDefault(): void {
-  console.error('❌ Reset to defaults not allowed - system must use saved TIR weightings');
-  // currentTIRWeightings = null; // No defaults allowed
+  currentTIRWeightings = { ...DEFAULT_TIR_WEIGHTINGS };
   console.log('🔄 TIR Weightings reset to defaults');
 }
 
