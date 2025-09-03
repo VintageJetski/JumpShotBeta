@@ -165,24 +165,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const path = await import('path');
       const filePath = path.join(process.cwd(), 'shared', 'pivWeightings.ts');
       
-      // Default role weights structure as fallback
-      let savedRoleWeights = {
-        "AWP": { "rcsWeight": 0.6, "basicScoreWeight": 0.4 },
-        "Spacetaker": { "rcsWeight": 0.5, "basicScoreWeight": 0.5 },
-        "Lurker": { "rcsWeight": 0.4, "basicScoreWeight": 0.6 },
-        "Support": { "rcsWeight": 0.3, "basicScoreWeight": 0.7 },
-        "Anchor": { "rcsWeight": 0.4, "basicScoreWeight": 0.6 },
-        "Rotator": { "rcsWeight": 0.45, "basicScoreWeight": 0.55 },
-        "IGL": { "rcsWeight": 0.2, "basicScoreWeight": 0.8 }
-      };
+      // Load saved role weights from file - no fallback defaults
+      let savedRoleWeights = null;
       try {
         const fileContent = await fs.readFile(filePath, 'utf-8');
-        const roleWeightsMatch = fileContent.match(/export const roleSpecificWeights = ([^;]+);/);
-        if (roleWeightsMatch) {
+        const roleWeightsMatch = fileContent.match(/export let roleSpecificWeights: any = ([^;]+);/);
+        if (roleWeightsMatch && roleWeightsMatch[1] !== 'null') {
           savedRoleWeights = eval(`(${roleWeightsMatch[1]})`);
+        } else {
+          // No saved data - return error instead of defaults
+          console.error('❌ No saved PIV weightings found in file');
+          return res.status(404).json({ error: 'No saved weightings available' });
         }
       } catch (error) {
-        console.log('📊 Using default PIV weightings (no saved data found)');
+        console.error('❌ Error reading PIV weightings file:', error);
+        return res.status(500).json({ error: 'Failed to load weightings' });
       }
       
       const pivWeightings = {

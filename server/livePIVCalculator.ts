@@ -93,23 +93,7 @@ export class LivePIVCalculator {
   private roleAssignments: Map<string, RoleAssignment> = new Map();
   private teamAverages: Map<string, { rcs: number; basicScore: number }> = new Map();
   
-  // Default weightings (fallback when no custom weights provided)
-  private defaultFormulaWeights: PIVFormulaWeights = {
-    rcsWeight: 0.5, // Legacy - will use roleSpecificWeights when available
-    basicScoreWeight: 0.5,
-    icfMultiplier: 1.0,
-    scAdditive: 0.0,
-    osmMultiplier: 1.0,
-    roleSpecificWeights: {
-      AWP: { rcsWeight: 0.6, basicScoreWeight: 0.4 },
-      Spacetaker: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
-      Lurker: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
-      Support: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
-      Anchor: { rcsWeight: 0.4, basicScoreWeight: 0.6 },
-      Rotator: { rcsWeight: 0.45, basicScoreWeight: 0.55 },
-      IGL: { rcsWeight: 0.45, basicScoreWeight: 0.55 }
-    }
-  };
+  // No default weightings - system must use provided weights or fail gracefully
 
   constructor() {
     this.loadAuthenticData();
@@ -792,7 +776,10 @@ export class LivePIVCalculator {
       console.log(`   Role assignment: T="${roleAssignment.tRole}", CT="${roleAssignment.ctRole}", IGL=${roleAssignment.igl}`);
       
       // Use frontend customWeights if provided, otherwise fall back to default weights
-      const weights = customWeights || this.defaultFormulaWeights;
+      if (!customWeights) {
+        throw new Error('No PIV weights provided - system requires authentic weight configuration');
+      }
+      const weights = customWeights;
 
       // Calculate RCS (Role-Contextual Score) for both sides
       console.log(`🔍 About to call calculateRoleContextualScore for T-side "${roleAssignment.tRole}"`);

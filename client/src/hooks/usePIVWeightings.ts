@@ -14,10 +14,39 @@ import { useToast } from '@/hooks/use-toast';
 
 const STORAGE_KEY = 'piv-weighting-system';
 
+// Temporary minimal initial state - will be replaced by saved data
+const createMinimalInitialState = (): WeightingSystemState => {
+  return {
+    formulaWeights: {
+      rcsWeight: 0.5,
+      basicScoreWeight: 0.5,
+      icfMultiplier: 1.0,
+      scAdditive: 0.0,
+      osmMultiplier: 1.0,
+      roleSpecificWeights: {
+        AWP: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
+        Spacetaker: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
+        Lurker: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
+        Support: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
+        Anchor: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
+        Rotator: { rcsWeight: 0.5, basicScoreWeight: 0.5 },
+        IGL: { rcsWeight: 0.5, basicScoreWeight: 0.5 }
+      }
+    },
+    componentWeights: completePivWeightings.reduce((acc, comp) => {
+      acc[comp.id] = comp;
+      return acc;
+    }, {} as Record<string, PIVComponent>),
+    activePreset: null,
+    presets: DEFAULT_PRESETS,
+    lastModified: new Date().toISOString()
+  };
+};
 
 export function usePIVWeightings() {
-  const [state, setState] = useState<WeightingSystemState | null>(null);
+  const [state, setState] = useState<WeightingSystemState>(createMinimalInitialState);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [hasAuthenticData, setHasAuthenticData] = useState(false);
   const [draftWeights, setDraftWeights] = useState<PIVFormulaWeights | null>(null);
   const [previewPlayers, setPreviewPlayers] = useState<PIVCalculationBreakdown[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -43,14 +72,17 @@ export function usePIVWeightings() {
           setDraftWeights(null);     // Clear any draft state
           setIsEditing(false);       // Reset edit mode
           setIsDataLoaded(true);
-          console.log('✅ Loaded saved PIV weightings from backend');
+          setHasAuthenticData(true);
+          console.log('✅ Loaded authentic saved PIV weightings from backend');
         } else {
-          console.error('❌ No saved PIV weightings found - system requires saved data to function');
+          console.error('❌ No saved PIV weightings found - using minimal state');
           setIsDataLoaded(true);
+          setHasAuthenticData(false);
         }
       } catch (error) {
         console.error('Error loading saved weightings:', error);
         setIsDataLoaded(true);
+        setHasAuthenticData(false);
       }
     };
     
@@ -183,8 +215,11 @@ export function usePIVWeightings() {
       dateCreated: new Date().toISOString()
     };
 
-    // Calculate component overrides compared to defaults
-    const defaultComponents = createInitialState().componentWeights;
+    // Calculate component overrides compared to base components
+    const defaultComponents = completePivWeightings.reduce((acc, comp) => {
+      acc[comp.id] = comp;
+      return acc;
+    }, {} as Record<string, PIVComponent>);
     Object.entries(state.componentWeights).forEach(([id, component]) => {
       const defaultComponent = defaultComponents[id];
       if (defaultComponent && (
@@ -238,12 +273,12 @@ export function usePIVWeightings() {
     });
   }, [state.presets, toast]);
 
-  // Reset to defaults
+  // Reset to minimal state (no hardcoded defaults)
   const resetToDefaults = useCallback(() => {
-    setState(createInitialState());
+    setState(createMinimalInitialState());
     toast({
       title: "Reset Complete",
-      description: "PIV weightings restored to default values",
+      description: "PIV weightings reset to balanced baseline",
     });
   }, [toast]);
 
@@ -312,7 +347,7 @@ export function usePIVWeightings() {
       }
 
       setState({
-        ...createInitialState(),
+        ...createMinimalInitialState(),
         ...importedData,
         lastModified: new Date().toISOString()
       });
@@ -385,6 +420,8 @@ export function usePIVWeightings() {
     previewPlayers,
     isLoading,
     isEditing,
+    isDataLoaded,
+    hasAuthenticData,
     
     // Actions
     updateFormulaWeights,

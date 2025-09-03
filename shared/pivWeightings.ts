@@ -12,37 +12,8 @@ export const pivFormulaWeights = {
   osmMultiplier: 1.0     // Opponent Strength Modifier multiplier
 };
 
-// Role-specific weights for frontend PIV moderation
-export const roleSpecificWeights = {
-  "AWP": {
-    "rcsWeight": 0.8,
-    "basicScoreWeight": 0.2
-  },
-  "Spacetaker": {
-    "rcsWeight": 0.5,
-    "basicScoreWeight": 0.5
-  },
-  "Lurker": {
-    "rcsWeight": 0.4,
-    "basicScoreWeight": 0.6
-  },
-  "Support": {
-    "rcsWeight": 0.3,
-    "basicScoreWeight": 0.7
-  },
-  "Anchor": {
-    "rcsWeight": 0.4,
-    "basicScoreWeight": 0.6
-  },
-  "Rotator": {
-    "rcsWeight": 0.45,
-    "basicScoreWeight": 0.55
-  },
-  "IGL": {
-    "rcsWeight": 0.2,
-    "basicScoreWeight": 0.8
-  }
-};
+// Role-specific weights - dynamically loaded from saved user data
+export let roleSpecificWeights: any = null; // Will be set by file save/load system
 
 // Role Context Situational (RCS) Components - Role-specific performance metrics
 export const rcsComponents: PIVComponent[] = [
