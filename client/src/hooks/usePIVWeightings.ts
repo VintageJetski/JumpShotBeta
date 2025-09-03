@@ -79,7 +79,7 @@ export function usePIVWeightings() {
           });
           setDraftWeights(null);     // Clear any draft state
           setIsEditing(false);       // Reset edit mode
-          // Reset refs too
+          // Reset refs too - ONLY when actually loading new data
           draftWeightsRef.current = null;
           isEditingRef.current = false;
           setIsDataLoaded(true);
@@ -98,7 +98,7 @@ export function usePIVWeightings() {
     };
     
     loadSavedWeightings();
-  }, [isEditing, draftWeights]); // Add dependencies to prevent wiping changes
+  }, []); // Only run on mount - prevent ref corruption from draftWeights changes
 
   // Update formula weights - USE REFS to prevent React async state issues
   const updateFormulaWeights = useCallback((weights: Partial<PIVFormulaWeights>) => {
