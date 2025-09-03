@@ -389,10 +389,13 @@ export function usePIVWeightings() {
     
     console.log('🔥 SAVE DEBUG:');
     console.log('   draftWeights exists:', !!draftWeights);
+    console.log('   draftWeights AWP (direct):', draftWeights?.roleSpecificWeights?.AWP);
     console.log('   state.formulaWeights exists:', !!state.formulaWeights);
+    console.log('   state.formulaWeights AWP:', state.formulaWeights?.roleSpecificWeights?.AWP);
     
     const formulaWeightsToSave = draftWeights || state.formulaWeights;
     console.log('   Using formulaWeights:', formulaWeightsToSave === draftWeights ? 'draftWeights' : 'state.formulaWeights');
+    console.log('   formulaWeightsToSave AWP:', formulaWeightsToSave?.roleSpecificWeights?.AWP);
     
     if (formulaWeightsToSave && formulaWeightsToSave.roleSpecificWeights) {
       console.log('   AWP weights being sent:', formulaWeightsToSave.roleSpecificWeights.AWP);
