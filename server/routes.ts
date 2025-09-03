@@ -172,9 +172,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const roleWeightsMatch = fileContent.match(/export let roleSpecificWeights: any = ([^;]+);/);
         if (roleWeightsMatch && roleWeightsMatch[1] !== 'null') {
           savedRoleWeights = eval(`(${roleWeightsMatch[1]})`);
+          console.log('✅ Loaded saved role weights from file:', Object.keys(savedRoleWeights || {}));
         } else {
           // No saved data - return error instead of defaults
-          console.error('❌ No saved PIV weightings found in file');
+          console.error('❌ No saved PIV weightings found in file - roleSpecificWeights is null');
           return res.status(404).json({ error: 'No saved weightings available' });
         }
       } catch (error) {
@@ -236,11 +237,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update role-specific weights if provided
       if (formulaWeights && formulaWeights.roleSpecificWeights) {
         const roleWeightsStr = JSON.stringify(formulaWeights.roleSpecificWeights, null, 2);
-        const roleWeightsRegex = /(export const roleSpecificWeights = )([^;]+)(;)/;
+        const roleWeightsRegex = /(export let roleSpecificWeights: any = )([^;]+)(;)/;
         
         if (roleWeightsRegex.test(fileContent)) {
           fileContent = fileContent.replace(roleWeightsRegex, `$1${roleWeightsStr}$3`);
           console.log('✅ Updated role-specific weights in file');
+        } else {
+          console.error('❌ roleSpecificWeights pattern not found in file for update');
         }
       }
       

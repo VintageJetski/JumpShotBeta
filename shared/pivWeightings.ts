@@ -13,7 +13,36 @@ export const pivFormulaWeights = {
 };
 
 // Role-specific weights - dynamically loaded from saved user data
-export let roleSpecificWeights: any = null; // Will be set by file save/load system
+export let roleSpecificWeights: any = {
+  "AWP": {
+    "rcsWeight": 0.95,
+    "basicScoreWeight": 0.05
+  },
+  "Spacetaker": {
+    "rcsWeight": 0.7,
+    "basicScoreWeight": 0.3
+  },
+  "Lurker": {
+    "rcsWeight": 0.25,
+    "basicScoreWeight": 0.75
+  },
+  "Support": {
+    "rcsWeight": 0.15,
+    "basicScoreWeight": 0.85
+  },
+  "Anchor": {
+    "rcsWeight": 0.35,
+    "basicScoreWeight": 0.65
+  },
+  "Rotator": {
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
+  },
+  "IGL": {
+    "rcsWeight": 0.05,
+    "basicScoreWeight": 0.95
+  }
+}; // Will be set by file save/load system
 
 // Role Context Situational (RCS) Components - Role-specific performance metrics
 export const rcsComponents: PIVComponent[] = [

@@ -775,11 +775,31 @@ export class LivePIVCalculator {
       console.log(`   componentWeights keys count:`, componentWeights ? Object.keys(componentWeights).length : 0);
       console.log(`   Role assignment: T="${roleAssignment.tRole}", CT="${roleAssignment.ctRole}", IGL=${roleAssignment.igl}`);
       
-      // Use frontend customWeights if provided, otherwise fall back to default weights
-      if (!customWeights) {
-        throw new Error('No PIV weights provided - system requires authentic weight configuration');
+      // Use frontend customWeights if provided, otherwise auto-load saved weights
+      let weights = customWeights;
+      if (!weights) {
+        // Auto-load saved PIV weightings directly from file
+        try {
+          const fs = await import('fs/promises');
+          const path = await import('path');
+          const filePath = path.join(process.cwd(), 'shared', 'pivWeightings.ts');
+          const fileContent = await fs.readFile(filePath, 'utf-8');
+          
+          const roleWeightsMatch = fileContent.match(/export let roleSpecificWeights: any = ([^;]+);/);
+          if (roleWeightsMatch && roleWeightsMatch[1] !== 'null') {
+            const savedRoleWeights = eval(`(${roleWeightsMatch[1]})`);
+            weights = {
+              ...this.defaultFormulaWeights,
+              roleSpecificWeights: savedRoleWeights
+            };
+            console.log('✅ Auto-loaded saved PIV weightings for calculation');
+          } else {
+            throw new Error('No saved PIV weightings available - system requires saved configuration');
+          }
+        } catch (error) {
+          throw new Error(`Failed to auto-load PIV weightings: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
       }
-      const weights = customWeights;
 
       // Calculate RCS (Role-Contextual Score) for both sides
       console.log(`🔍 About to call calculateRoleContextualScore for T-side "${roleAssignment.tRole}"`);
