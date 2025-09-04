@@ -11,6 +11,7 @@ import {
 } from '@shared/pivWeightingTypes';
 import { completePivWeightings } from '@shared/pivWeightings';
 import { useToast } from '@/hooks/use-toast';
+import { useQueryClient } from '@tanstack/react-query';
 
 const STORAGE_KEY = 'piv-weighting-system';
 
@@ -51,6 +52,7 @@ export function usePIVWeightings() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Auto-save function with 300ms debounce
@@ -78,6 +80,11 @@ export function usePIVWeightings() {
         }
         
         console.log('✅ PIV weightings auto-saved');
+        
+        // Invalidate players query to refresh PIV values with new weights
+        await queryClient.invalidateQueries({ queryKey: ['/api/players-with-piv'] });
+        await queryClient.invalidateQueries({ queryKey: ['/api/enhanced/players'] });
+        console.log('🔄 Invalidated player queries - data will refresh');
       } catch (error) {
         console.error('Auto-save failed:', error);
         toast({
@@ -89,7 +96,7 @@ export function usePIVWeightings() {
         setIsSaving(false);
       }
     }, 300);
-  }, [toast]);
+  }, [toast, queryClient]);
 
   // Load saved weightings from backend on mount
   useEffect(() => {

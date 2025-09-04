@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRoute } from "wouter";
+import { usePIVPlayers } from "@/hooks/usePIVPlayers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -155,18 +156,13 @@ export default function PlayerDetailPageEnhanced() {
   const [, params] = useRoute('/players/:id');
   const [, setLocation] = useLocation();
   
-  const { data: player, isLoading, error } = useQuery<PlayerWithPIV>({
-    queryKey: ['/api/enhanced/players', params?.id],
-    queryFn: async () => {
-      const response = await fetch('/api/enhanced/players');
-      if (!response.ok) throw new Error('Failed to fetch players');
-      const players = await response.json();
-      const foundPlayer = players.find((p: PlayerWithPIV) => p.id === params?.id);
-      if (!foundPlayer) throw new Error('Player not found');
-      return foundPlayer;
-    },
-    enabled: !!params?.id,
-  });
+  // Use the same PIV data source as the Players page (dynamic calculation with weights)
+  const { data: players, isLoading: playersLoading } = usePIVPlayers();
+  
+  // Find the specific player from the dynamic PIV data
+  const player = players?.find(p => p.id === params?.id) || null;
+  const isLoading = playersLoading;
+  const error = !playersLoading && !player ? new Error('Player not found') : null;
 
   if (isLoading) {
     return (
@@ -267,7 +263,7 @@ export default function PlayerDetailPageEnhanced() {
             </div>
             <div className="text-right">
               <div className="text-3xl font-bold text-primary">
-                {player.piv.toFixed(1)}
+                {(player.authenticPIV || player.piv || 0).toFixed(1)}
               </div>
               <div className="text-sm text-muted-foreground">PIV Rating</div>
             </div>

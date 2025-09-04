@@ -1,0 +1,84 @@
+chunk-276SZO74.js?v=eec218d0:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+PlayersPage.tsx:74 🔍 Filtering players: Object
+PlayersPage.tsx:76 ⚠️ No players to filter
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+PlayersPage.tsx:64 📊 Players data update: Object
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+videoStreamBlocker.js:1 Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/:1 Unchecked runtime.lastError: The message port closed before a response was received.
+825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/:1 Unchecked runtime.lastError: The message port closed before a response was received.
+usePIVPlayers.ts:58 ✅ Players loaded: 81 players
+PlayersPage.tsx:74 🔍 Filtering players: Object
+PlayersPage.tsx:96 ✅ Filtered players result: 81 players
+PlayersPage.tsx:64 📊 Players data update: Object
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 81, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 81 players
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 81, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 81, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 81 players
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 81, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:80 ✅ PIV weightings auto-saved
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 81, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 81 players
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 81, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+usePIVWeightings.ts:112 ✅ Loaded authentic saved PIV weightings from backend
