@@ -79,7 +79,7 @@ export const DEFAULT_TIR_WEIGHTINGS: TIRComponentWeights = {
   supportSpacetakerSynergy: 1.25,
   
   // TIR Scale
-  finalTIRScaleDivisor: 8.5,
+  finalTIRScaleDivisor: 85,  // Changed from 8.5 to properly scale to 0-100 range
   tirScaleMultiplier: 100,
 };
 
@@ -89,7 +89,9 @@ let currentTIRWeightings: TIRComponentWeights | null = null;
 // Getter for current TIR weightings
 export function getCurrentTIRWeightings(): TIRComponentWeights {
   if (!currentTIRWeightings) {
-    throw new Error('No TIR weightings loaded - system requires saved configuration');
+    // Initialize with defaults on first access
+    currentTIRWeightings = { ...DEFAULT_TIR_WEIGHTINGS };
+    console.log('🔄 Initialized TIR weightings with defaults');
   }
   return { ...currentTIRWeightings };
 }
@@ -111,8 +113,7 @@ export function updateTIRWeightings(newWeightings: TIRComponentWeights): void {
 
 // Reset to defaults
 export function resetTIRWeightingsToDefault(): void {
-  console.error('❌ Reset to defaults not allowed - system must use saved TIR weightings');
-  // currentTIRWeightings = null; // No defaults allowed
+  currentTIRWeightings = { ...DEFAULT_TIR_WEIGHTINGS };
   console.log('🔄 TIR Weightings reset to defaults');
 }
 

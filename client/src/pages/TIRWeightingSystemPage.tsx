@@ -65,9 +65,10 @@ export default function TIRWeightingSystemPage() {
   const [hasChanges, setHasChanges] = useState(false);
 
   // Fetch current TIR weightings
-  const { data: currentWeightings, isLoading } = useQuery({
+  const { data: currentWeightings, isLoading, isError, error } = useQuery({
     queryKey: ['/api/tir-weightings'],
     staleTime: 30000,
+    retry: 1,
   });
 
   // Update weightings mutation
@@ -136,6 +137,25 @@ export default function TIRWeightingSystemPage() {
     localWeightings.roleBalanceWeight : 0;
 
   const isValidWeighting = totalBaseWeight === 100;
+
+  if (isError) {
+    return (
+      <div className="container mx-auto p-8 max-w-6xl">
+        <div className="flex flex-col items-center justify-center h-64">
+          <AlertTriangle className="w-16 h-16 text-red-400 mb-4" />
+          <h2 className="text-xl font-semibold mb-2 text-red-400">Failed to Load TIR Weightings</h2>
+          <p className="text-gray-400 mb-4">Unable to fetch TIR weighting configuration.</p>
+          <Button 
+            onClick={() => window.location.reload()}
+            className="bg-purple-600 hover:bg-purple-700"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading || !localWeightings) {
     return (
