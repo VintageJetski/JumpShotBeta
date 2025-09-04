@@ -124,7 +124,6 @@ export function usePIVWeightings() {
           saveIsEditing(false);
           setIsDataLoaded(true);
           setHasAuthenticData(true);
-          console.log('✅ Loaded authentic saved PIV weightings from backend');
         } else {
           console.error('❌ No saved PIV weightings found - using minimal state');
           setIsDataLoaded(true);
@@ -479,12 +478,10 @@ export function usePIVWeightings() {
       saveDraftWeights(null);
       saveIsEditing(false);
       
-      // Invalidate Players page cache to show updated PIV calculations
-      console.log('🔄 INVALIDATING CACHE: Clearing all player PIV data to force refresh...');
+      // Invalidate ALL Players page cache variants (includes roleFilter variants)
       await queryClient.invalidateQueries({ 
-        queryKey: ["/api/players-with-piv"]
+        predicate: (query) => query.queryKey[0] === "/api/players-with-piv"
       });
-      console.log('✅ CACHE INVALIDATED: Players page will refetch with new weights');
       
       toast({
         title: "Global Defaults Saved",

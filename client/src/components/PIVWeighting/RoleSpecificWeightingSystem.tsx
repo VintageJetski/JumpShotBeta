@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
@@ -29,11 +29,16 @@ export function RoleSpecificWeightingSystem() {
   const { state, updateFormulaWeights, isEditing } = usePIVWeightings();
   const { formulaWeights } = state;
 
-  const handleRoleWeightChange = (role: Role, type: 'rcsWeight' | 'basicScoreWeight', value: number) => {
+  const handleRoleWeightChange = useCallback((role: Role, type: 'rcsWeight' | 'basicScoreWeight', value: number) => {
     if (!formulaWeights.roleSpecificWeights) return;
 
     const currentRoleWeights = formulaWeights.roleSpecificWeights[role];
     const newValue = value / 100; // Convert from 0-100 to 0-1
+    
+    // Prevent feedback loop: only update if value actually changed
+    const currentValue = currentRoleWeights[type];
+    if (Math.abs(currentValue - newValue) < 0.01) return;
+    
     const otherType = type === 'rcsWeight' ? 'basicScoreWeight' : 'rcsWeight';
     const otherValue = 1.0 - newValue; // Auto-balance to sum to 1.0
 
@@ -48,11 +53,8 @@ export function RoleSpecificWeightingSystem() {
       }
     };
     
-    console.log(`🎯 Role weight change: ${role} ${type}=${value}% (${newValue.toFixed(2)})`);
-    console.log(`   New ${role} weights:`, newWeights.roleSpecificWeights[role]);
-    
     updateFormulaWeights(newWeights);
-  };
+  }, [formulaWeights, updateFormulaWeights]);
 
   if (!formulaWeights.roleSpecificWeights) {
     return (
