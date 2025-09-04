@@ -213,8 +213,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { componentWeights, formulaWeights } = req.body;
       
-      if (!componentWeights || Object.keys(componentWeights).length === 0) {
-        return res.status(400).json({ message: 'Component weights required' });
+      // Require either componentWeights OR formulaWeights (not both required)
+      if ((!componentWeights || Object.keys(componentWeights).length === 0) && !formulaWeights) {
+        return res.status(400).json({ message: 'Component weights or formula weights required' });
       }
       
       // Read the current file
@@ -223,8 +224,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const filePath = path.join(process.cwd(), 'shared', 'pivWeightings.ts');
       let fileContent = await fs.readFile(filePath, 'utf-8');
       
-      // Update each component's weight and baseline in the file
-      for (const [id, component] of Object.entries(componentWeights as Record<string, any>)) {
+      // Update each component's weight and baseline in the file (if componentWeights provided)
+      if (componentWeights && Object.keys(componentWeights).length > 0) {
+        for (const [id, component] of Object.entries(componentWeights as Record<string, any>)) {
         // Find and update weight
         const weightRegex = new RegExp(`(id: '${id}'[^}]*weight: )([0-9.]+)`);
         fileContent = fileContent.replace(weightRegex, `$1${component.weight}`);
@@ -232,6 +234,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Find and update baseline
         const baselineRegex = new RegExp(`(id: '${id}'[^}]*baseline: )([0-9.]+)`);
         fileContent = fileContent.replace(baselineRegex, `$1${component.baseline}`);
+        }
       }
       
       // Update role-specific weights if provided
@@ -244,6 +247,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log('✅ Updated role-specific weights in file');
         } else {
           console.error('❌ roleSpecificWeights pattern not found in file for update');
+        }
+      }
+      
+      // Update global formula weights (icfMultiplier, scAdditive, osmMultiplier) if provided
+      if (formulaWeights) {
+        // Update ICF multiplier
+        if (formulaWeights.icfMultiplier !== undefined) {
+          const icfRegex = /(icfMultiplier: )([0-9.]+)/;
+          if (icfRegex.test(fileContent)) {
+            fileContent = fileContent.replace(icfRegex, `$1${formulaWeights.icfMultiplier}`);
+            console.log('✅ Updated ICF multiplier in file');
+          }
+        }
+        
+        // Update SC additive
+        if (formulaWeights.scAdditive !== undefined) {
+          const scRegex = /(scAdditive: )([0-9.-]+)/;
+          if (scRegex.test(fileContent)) {
+            fileContent = fileContent.replace(scRegex, `$1${formulaWeights.scAdditive}`);
+            console.log('✅ Updated SC additive in file');
+          }
+        }
+        
+        // Update OSM multiplier
+        if (formulaWeights.osmMultiplier !== undefined) {
+          const osmRegex = /(osmMultiplier: )([0-9.]+)/;
+          if (osmRegex.test(fileContent)) {
+            fileContent = fileContent.replace(osmRegex, `$1${formulaWeights.osmMultiplier}`);
+            console.log('✅ Updated OSM multiplier in file');
+          }
         }
       }
       

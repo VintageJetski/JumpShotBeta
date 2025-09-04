@@ -7,16 +7,16 @@ import { PIVComponent } from './pivWeightingTypes';
 export const pivFormulaWeights = {
   rcsWeight: 0.5,        // RCS contribution to core calculation
   basicScoreWeight: 0.5, // BasicScore contribution to core calculation
-  icfMultiplier: 1.0,    // Impact Context Factor multiplier
-  scAdditive: 0.0,       // Situational Context additive
-  osmMultiplier: 1.0     // Opponent Strength Modifier multiplier
+  icfMultiplier: 1.5,    // Impact Context Factor multiplier
+  scAdditive: 0.1,       // Situational Context additive
+  osmMultiplier: 1.2     // Opponent Strength Modifier multiplier
 };
 
 // Role-specific weights - dynamically loaded from saved user data
 export let roleSpecificWeights: any = {
   "AWP": {
-    "rcsWeight": 0.95,
-    "basicScoreWeight": 0.050000000000000044
+    "rcsWeight": 0.05,
+    "basicScoreWeight": 0.95
   },
   "Spacetaker": {
     "rcsWeight": 0.95,
@@ -117,9 +117,9 @@ export const basicScoreComponents: PIVComponent[] = [
 
 // Impact Context Factor (ICF) Components - Match context and situational modifiers
 export const icfComponents: PIVComponent[] = [
-  { id: 'icf-round-type', component: 'ICF', metricName: 'Round Type Weight', weight: 0.4, baseline: 1, description: 'Pistol/Eco/Buy round impact modifier', csvDataSource: 'CT_buy_type, T_buy_type' },
-  { id: 'icf-score-context', component: 'ICF', metricName: 'Score Context', weight: 0.35, baseline: 1, description: 'Player vs team average performance differential', csvDataSource: 'player_rcs_basic_vs_team_avg' },
-  { id: 'icf-clutch-situation', component: 'ICF', metricName: 'Clutch Context', weight: 0.25, baseline: 1.2, description: 'Outnumbered situation multiplier from clutch data', csvDataSource: 'opponents_at_start' }
+  { id: 'icf-round-type', component: 'ICF', metricName: 'Round Type Weight', weight: 0.25, baseline: 1, description: 'Pistol/Eco/Buy round impact modifier', csvDataSource: 'CT_buy_type, T_buy_type' },
+  { id: 'icf-score-context', component: 'ICF', metricName: 'Score Context', weight: 0.43749999999999994, baseline: 1, description: 'Player vs team average performance differential', csvDataSource: 'player_rcs_basic_vs_team_avg' },
+  { id: 'icf-clutch-situation', component: 'ICF', metricName: 'Clutch Context', weight: 0.3125, baseline: 1.2, description: 'Outnumbered situation multiplier from clutch data', csvDataSource: 'opponents_at_start' }
 ];
 
 // Situational Context (SC) Components - Additive context factors
@@ -130,8 +130,8 @@ export const scComponents: PIVComponent[] = [
 
 // Opponent Strength Modifier (OSM) Components - Opposition quality impact
 export const osmComponents: PIVComponent[] = [
-  { id: 'osm-opponent-team', component: 'OSM', metricName: 'Opponent Team Strength', weight: 0.45, baseline: 1, description: 'Team TIR rating of faced opponents', csvDataSource: 'opponent_team_tir' },
-  { id: 'osm-opponent-individual', component: 'OSM', metricName: 'Opponent Individual Strength', weight: 0.55, baseline: 1, description: 'Average PIV of individual opponents faced', csvDataSource: 'opponent_average_piv' }
+  { id: 'osm-opponent-team', component: 'OSM', metricName: 'Opponent Team Strength', weight: 0.7, baseline: 1, description: 'Team TIR rating of faced opponents', csvDataSource: 'opponent_team_tir' },
+  { id: 'osm-opponent-individual', component: 'OSM', metricName: 'Opponent Individual Strength', weight: 0.3, baseline: 1, description: 'Average PIV of individual opponents faced', csvDataSource: 'opponent_average_piv' }
 ];
 
 // Complete PIV weightings combining all components
