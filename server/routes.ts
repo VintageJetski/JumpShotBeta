@@ -258,8 +258,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const roleWeightsStr = JSON.stringify(formulaWeights.roleSpecificWeights, null, 2);
         console.log('🔧 About to replace roleSpecificWeights with:', roleWeightsStr.substring(0, 100) + '...');
         
-        // Fixed regex for multiline objects - use explicit character class for cross-line matching
-        const roleWeightsRegex = /(export let roleSpecificWeights: any = )([\s\S]*?)(;)/;
+        // Fixed regex for multiline objects - use dotall flag
+        const roleWeightsRegex = /(export let roleSpecificWeights: any = )([^;]+)(;)/s;
         
         if (roleWeightsRegex.test(fileContent)) {
           const originalMatch = fileContent.match(roleWeightsRegex);
@@ -764,9 +764,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get role assignments from PostgreSQL
       const roleMap = await loadPlayerRoles();
       
-      // Calculate PIV using custom weights from request body
-      console.log('🚀 Calculating PIV with custom weights from frontend...'); 
-      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV(customWeights, componentWeights);
+      // Use FULL 4-STAGE CALCULATION SYSTEM instead of individual player calculations
+      console.log('🚀 Activating FULL 4-STAGE calculation system for POST endpoint...');
+      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
       
       // Apply role filter if specified  
       let filteredPlayers = playersWithLivePIV;

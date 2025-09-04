@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { PlayerWithPIV } from '@/../shared/schema';
+import type { PlayerWithPIV } from '@/types/players';
 
 interface PIVWeightings {
   formulaWeights: {
@@ -21,6 +21,8 @@ export function usePIVPlayers(roleFilter?: string) {
   return useQuery<PlayerWithPIV[]>({
     queryKey: ["/api/players-with-piv", { roleFilter }],
     queryFn: async () => {
+      console.log('🎯 Fetching PIV weightings first...');
+      
       // Step 1: Fetch PIV component weights
       const pivResponse = await fetch('/api/piv-weightings');
       if (!pivResponse.ok) {
@@ -28,6 +30,7 @@ export function usePIVPlayers(roleFilter?: string) {
       }
       
       const pivWeightings: PIVWeightings = await pivResponse.json();
+      console.log('✅ PIV weightings loaded:', Object.keys(pivWeightings.componentWeights).length, 'components');
       
       // Step 2: Call players API with component weights via POST (URL too long for GET)
       const requestBody = {
@@ -35,6 +38,9 @@ export function usePIVPlayers(roleFilter?: string) {
         weights: pivWeightings.formulaWeights,
         role: roleFilter && roleFilter !== "All Roles" ? roleFilter : undefined
       };
+      
+      console.log('🚀 Fetching players with PIV weights via POST...');
+      console.log('📋 Component count:', Object.keys(pivWeightings.componentWeights).length);
       
       const playersResponse = await fetch('/api/players', {
         method: 'POST',
@@ -49,6 +55,7 @@ export function usePIVPlayers(roleFilter?: string) {
       }
       
       const playersData = await playersResponse.json();
+      console.log('✅ Players loaded:', Array.isArray(playersData) ? `${playersData.length} players` : typeof playersData);
       
       return playersData;
     },

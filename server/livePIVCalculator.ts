@@ -495,7 +495,7 @@ export class LivePIVCalculator {
    * 4-STAGE PIV CALCULATION SYSTEM - Breaking OSM Circular Dependency
    * Stage 1: Initial PIV (OSM=1.0) → Stage 2: Team TIR → Stage 3: Authentic OSM → Stage 4: Final PIV
    */
-  async calculateFourStagePIV(customWeights?: any, customComponents?: any): Promise<Array<{
+  async calculateFourStagePIV(): Promise<Array<{
     id: string;
     name: string;
     team: string;
@@ -512,17 +512,14 @@ export class LivePIVCalculator {
   }>> {
     await this.loadRoleAssignments();
     
-    // Use custom components if provided, otherwise load from PIV Weightings
-    let componentWeights = customComponents;
-    if (!componentWeights) {
-      console.log('🎯 4-STAGE CALCULATION: Loading componentWeights from PIV Weightings');
-      const pivWeightingsModule = await import('../shared/pivWeightings');
-      componentWeights = pivWeightingsModule.completePivWeightings.reduce((acc, comp) => {
-        acc[comp.id] = comp;
-        return acc;
-      }, {} as Record<string, any>);
-    }
-    console.log(`✅ Using ${Object.keys(componentWeights).length} components for 4-stage calculation`);
+    // Load componentWeights from PIV Weightings source of truth
+    console.log('🎯 4-STAGE CALCULATION: Loading componentWeights from PIV Weightings');
+    const pivWeightingsModule = await import('../shared/pivWeightings');
+    const componentWeights = pivWeightingsModule.completePivWeightings.reduce((acc, comp) => {
+      acc[comp.id] = comp;
+      return acc;
+    }, {} as Record<string, any>);
+    console.log(`✅ Loaded ${Object.keys(componentWeights).length} components for 4-stage calculation`);
     
     // STAGE 1: Calculate initial PIV with OSM=1.0 to break circular dependency
     console.log('🚀 STAGE 1: Calculating initial PIV values (OSM=1.0)');
@@ -531,7 +528,7 @@ export class LivePIVCalculator {
     for (const steamId of Array.from(this.playerData.keys())) {
       const player = this.playerData.get(steamId)!;
       try {
-        const pivData = await this.calculatePlayerPIV(steamId, customWeights, componentWeights, 'stage1');
+        const pivData = await this.calculatePlayerPIV(steamId, undefined, componentWeights, 'stage1');
         const roleAssignment = this.roleAssignments.get(steamId);
         if (!roleAssignment) {
           throw new Error(`No role assignment found for player ${player.userName}`);
@@ -573,7 +570,7 @@ export class LivePIVCalculator {
       try {
         // Calculate final PIV with authentic OSM
         const finalPIVData = await this.calculatePlayerPIVWithOSM(
-          steamId, componentWeights, authenticOSM, customWeights
+          steamId, componentWeights, authenticOSM
         );
         
         // Get role-specific primary metric
@@ -700,8 +697,7 @@ export class LivePIVCalculator {
   private async calculatePlayerPIVWithOSM(
     steamId: string, 
     componentWeights: Record<string, PIVComponent>, 
-    osmValue: number,
-    customWeights?: any
+    osmValue: number
   ): Promise<{ overall: number; tSide: number; ctSide: number; }> {
     const player = this.playerData.get(steamId);
     if (!player) {
@@ -725,16 +721,16 @@ export class LivePIVCalculator {
     const icf = await this.calculateICF(player, componentWeights);
     const sc = await this.calculateSC(player, componentWeights);
     
-    // Apply PIV Formula with predetermined OSM - use custom weights if provided
-    const rcsWeight = customWeights?.rcsWeight ?? 0.5;
-    const basicWeight = customWeights?.basicScoreWeight ?? 0.5;
-    const coreScore = (avgRCS * rcsWeight + basicScore * basicWeight);
+    // Apply PIV Formula with predetermined OSM - use default weights for this internal method
+    const defaultRCSWeight = 0.5;
+    const defaultBasicWeight = 0.5;
+    const coreScore = (avgRCS * defaultRCSWeight + basicScore * defaultBasicWeight);
     const finalPIV = (coreScore * icf + sc) * osmValue;
     
     return {
       overall: finalPIV,
-      tSide: (tSideRCS * rcsWeight + basicScore * basicWeight) * icf + sc,
-      ctSide: (ctSideRCS * rcsWeight + basicScore * basicWeight) * icf + sc
+      tSide: (tSideRCS * defaultRCSWeight + basicScore * defaultBasicWeight) * icf + sc,
+      ctSide: (ctSideRCS * defaultRCSWeight + basicScore * defaultBasicWeight) * icf + sc
     };
   }
 
