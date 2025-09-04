@@ -438,12 +438,20 @@ export function usePIVWeightings() {
     // ALWAYS use localStorage first - it's immune to HMR resets  
     const formulaWeightsToSave = getDraftWeights() || draftWeights || state.formulaWeights;
     
+    // Include componentWeights from state - backend requires both
+    const componentWeightsToSave = state.componentWeights || {};
+    
+    console.log('🚀 SAVING DEBUG:');
+    console.log('   formulaWeights keys:', Object.keys(formulaWeightsToSave || {}));
+    console.log('   componentWeights count:', Object.keys(componentWeightsToSave).length);
+    console.log('   AWP role weight:', formulaWeightsToSave?.roleSpecificWeights?.AWP);
+    
     try {
       const response = await fetch('/api/piv-weightings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-          componentWeights: state.componentWeights,
+          componentWeights: componentWeightsToSave,
           formulaWeights: formulaWeightsToSave
         })
       });

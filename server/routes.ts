@@ -258,8 +258,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const roleWeightsStr = JSON.stringify(formulaWeights.roleSpecificWeights, null, 2);
         console.log('🔧 About to replace roleSpecificWeights with:', roleWeightsStr.substring(0, 100) + '...');
         
-        // Fixed regex for multiline objects - use dotall flag
-        const roleWeightsRegex = /(export let roleSpecificWeights: any = )([^;]+)(;)/s;
+        // Fixed regex for multiline objects - use explicit character class for cross-line matching
+        const roleWeightsRegex = /(export let roleSpecificWeights: any = )([\s\S]*?)(;)/;
         
         if (roleWeightsRegex.test(fileContent)) {
           const originalMatch = fileContent.match(roleWeightsRegex);
