@@ -480,9 +480,11 @@ export function usePIVWeightings() {
       saveIsEditing(false);
       
       // Invalidate Players page cache to show updated PIV calculations
-      queryClient.invalidateQueries({ 
-        predicate: (query) => query.queryKey[0] === "/api/players-with-piv"
+      console.log('🔄 INVALIDATING CACHE: Clearing all player PIV data to force refresh...');
+      await queryClient.invalidateQueries({ 
+        queryKey: ["/api/players-with-piv"]
       });
+      console.log('✅ CACHE INVALIDATED: Players page will refetch with new weights');
       
       toast({
         title: "Global Defaults Saved",
