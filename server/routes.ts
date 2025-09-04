@@ -165,18 +165,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const path = await import('path');
       const filePath = path.join(process.cwd(), 'shared', 'pivWeightings.ts');
       
-      // Load saved role weights from file - no fallback defaults
+      // Load saved role weights AND formula weights from file - no fallback defaults
       let savedRoleWeights = null;
+      let savedFormulaWeights = null;
       try {
         const fileContent = await fs.readFile(filePath, 'utf-8');
+        
+        // Extract roleSpecificWeights
         const roleWeightsMatch = fileContent.match(/export let roleSpecificWeights: any = ([^;]+);/);
         if (roleWeightsMatch && roleWeightsMatch[1] !== 'null') {
           savedRoleWeights = eval(`(${roleWeightsMatch[1]})`);
           console.log('✅ Loaded saved role weights from file:', Object.keys(savedRoleWeights || {}));
         } else {
-          // No saved data - return error instead of defaults
           console.error('❌ No saved PIV weightings found in file - roleSpecificWeights is null');
           return res.status(404).json({ error: 'No saved weightings available' });
+        }
+        
+        // Extract authentic ICF/SC/OSM values from file content  
+        const icfMatch = fileContent.match(/icfMultiplier: ([0-9.]+)/);
+        const scMatch = fileContent.match(/scAdditive: ([0-9.-]+)/);
+        const osmMatch = fileContent.match(/osmMultiplier: ([0-9.]+)/);
+        
+        if (icfMatch && scMatch && osmMatch) {
+          savedFormulaWeights = {
+            rcsWeight: 0.5,  // Legacy - use roleSpecificWeights instead
+            basicScoreWeight: 0.5,  // Legacy - use roleSpecificWeights instead
+            icfMultiplier: parseFloat(icfMatch[1]),
+            scAdditive: parseFloat(scMatch[1]),
+            osmMultiplier: parseFloat(osmMatch[1]),
+            roleSpecificWeights: savedRoleWeights
+          };
+          console.log('✅ Loaded authentic formula weights from file: ICF=' + icfMatch[1] + ', SC=' + scMatch[1] + ', OSM=' + osmMatch[1]);
+        } else {
+          console.error('❌ Failed to extract ICF/SC/OSM values from file');
+          return res.status(500).json({ error: 'Invalid formula weights in file' });
         }
       } catch (error) {
         console.error('❌ Error reading PIV weightings file:', error);
@@ -184,10 +206,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const pivWeightings = {
-        formulaWeights: {
-          ...pivFormulaWeights,
-          roleSpecificWeights: savedRoleWeights
-        },
+        formulaWeights: savedFormulaWeights,
         componentWeights: [
           ...rcsComponents,
           ...basicScoreComponents, 
