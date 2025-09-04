@@ -239,6 +239,106 @@ export function RoleBasedWeightingSystem() {
       {/* Role-Specific RCS vs BasicScore Weighting */}
       <RoleSpecificWeightingSystem />
 
+      {/* Global Components - Apply to ALL roles */}
+      <Card className="bg-gradient-to-r from-purple-500/5 to-orange-500/5 border-purple-500/20">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="h-5 w-5" />
+            Global PIV Components (ICF, SC, OSM)
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            These components apply equally to all roles and affect the final PIV calculation.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* ICF Components */}
+            <div>
+              <h4 className="font-medium text-purple-300 mb-4 flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white font-bold text-xs">ICF</div>
+                Impact Context Factor
+              </h4>
+              <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded">
+                <strong>Formula Multiplier:</strong> {state.formulaWeights.icfMultiplier?.toFixed(1) || '1.0'} | 
+                <Slider
+                  value={[state.formulaWeights.icfMultiplier || 1.0]}
+                  onValueChange={([value]) => updateFormulaWeights({ icfMultiplier: value })}
+                  min={0.5}
+                  max={2.0}
+                  step={0.1}
+                  className="inline-block w-20 mx-2"
+                />
+              </div>
+              {Object.values(state.componentWeights)
+                .filter(comp => comp.component === 'ICF')
+                .map(component => (
+                  <ComponentEditor 
+                    key={component.id} 
+                    component={component} 
+                    onUpdate={updateComponentWeight}
+                  />
+                ))}
+            </div>
+
+            {/* SC Components */}
+            <div>
+              <h4 className="font-medium text-orange-300 mb-4 flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center text-white font-bold text-xs">SC</div>
+                Situational Context
+              </h4>
+              <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded">
+                <strong>Formula Additive:</strong> {state.formulaWeights.scAdditive?.toFixed(2) || '0.00'} | 
+                <Slider
+                  value={[state.formulaWeights.scAdditive || 0.0]}
+                  onValueChange={([value]) => updateFormulaWeights({ scAdditive: value })}
+                  min={-0.5}
+                  max={0.5}
+                  step={0.05}
+                  className="inline-block w-20 mx-2"
+                />
+              </div>
+              {Object.values(state.componentWeights)
+                .filter(comp => comp.component === 'SC')
+                .map(component => (
+                  <ComponentEditor 
+                    key={component.id} 
+                    component={component} 
+                    onUpdate={updateComponentWeight}
+                  />
+                ))}
+            </div>
+
+            {/* OSM Components */}
+            <div>
+              <h4 className="font-medium text-red-300 mb-4 flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-red-500 flex items-center justify-center text-white font-bold text-xs">OSM</div>
+                Opponent Strength Modifier
+              </h4>
+              <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded">
+                <strong>Formula Multiplier:</strong> {state.formulaWeights.osmMultiplier?.toFixed(1) || '1.0'} | 
+                <Slider
+                  value={[state.formulaWeights.osmMultiplier || 1.0]}
+                  onValueChange={([value]) => updateFormulaWeights({ osmMultiplier: value })}
+                  min={0.5}
+                  max={2.0}
+                  step={0.1}
+                  className="inline-block w-20 mx-2"
+                />
+              </div>
+              {Object.values(state.componentWeights)
+                .filter(comp => comp.component === 'OSM')
+                .map(component => (
+                  <ComponentEditor 
+                    key={component.id} 
+                    component={component} 
+                    onUpdate={updateComponentWeight}
+                  />
+                ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Role-Based Configuration */}
         <div className="lg:col-span-3">
@@ -416,88 +516,10 @@ export function RoleBasedWeightingSystem() {
                           ))}
                       </div>
 
-                      {/* ICF Components - Apply to ALL roles */}
-                      <div>
-                        <h4 className="font-medium text-purple-300 mb-4 flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center text-white font-bold text-xs">ICF</div>
-                          Impact Context Factor
-                        </h4>
-                        <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded">
-                          <strong>Formula Multiplier:</strong> {state.formulaWeights.icfMultiplier.toFixed(1)} | 
-                          <Slider
-                            value={[state.formulaWeights.icfMultiplier]}
-                            onValueChange={([value]) => updateFormulaWeights({ icfMultiplier: value })}
-                            min={0.5}
-                            max={2.0}
-                            step={0.1}
-                            className="inline-block w-20 mx-2"
-                          />
-                        </div>
-                        {Object.values(state.componentWeights)
-                          .filter(comp => comp.component === 'ICF')
-                          .map(component => (
-                            <ComponentEditor 
-                              key={component.id} 
-                              component={component} 
-                              onUpdate={updateComponentWeight}
-                            />
-                          ))}
-                      </div>
-
-                      {/* SC Components - Apply to ALL roles */}
-                      <div>
-                        <h4 className="font-medium text-orange-300 mb-4 flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center text-white font-bold text-xs">SC</div>
-                          Situational Context
-                        </h4>
-                        <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded">
-                          <strong>Formula Additive:</strong> {state.formulaWeights.scAdditive.toFixed(2)} | 
-                          <Slider
-                            value={[state.formulaWeights.scAdditive]}
-                            onValueChange={([value]) => updateFormulaWeights({ scAdditive: value })}
-                            min={-0.5}
-                            max={0.5}
-                            step={0.05}
-                            className="inline-block w-20 mx-2"
-                          />
-                        </div>
-                        {Object.values(state.componentWeights)
-                          .filter(comp => comp.component === 'SC')
-                          .map(component => (
-                            <ComponentEditor 
-                              key={component.id} 
-                              component={component} 
-                              onUpdate={updateComponentWeight}
-                            />
-                          ))}
-                      </div>
-
-                      {/* OSM Components - Apply to ALL roles */}
-                      <div>
-                        <h4 className="font-medium text-red-300 mb-4 flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-red-500 flex items-center justify-center text-white font-bold text-xs">OSM</div>
-                          Opponent Strength Modifier
-                        </h4>
-                        <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded">
-                          <strong>Formula Multiplier:</strong> {state.formulaWeights.osmMultiplier.toFixed(1)} | 
-                          <Slider
-                            value={[state.formulaWeights.osmMultiplier]}
-                            onValueChange={([value]) => updateFormulaWeights({ osmMultiplier: value })}
-                            min={0.5}
-                            max={2.0}
-                            step={0.1}
-                            className="inline-block w-20 mx-2"
-                          />
-                        </div>
-                        {Object.values(state.componentWeights)
-                          .filter(comp => comp.component === 'OSM')
-                          .map(component => (
-                            <ComponentEditor 
-                              key={component.id} 
-                              component={component} 
-                              onUpdate={updateComponentWeight}
-                            />
-                          ))}
+                      {/* Note: ICF, SC, and OSM components are now in the global section above */}
+                      <div className="text-center text-sm text-muted-foreground p-4 bg-slate-800/20 rounded">
+                        <p>ICF, SC, and OSM components are configured in the global section above.</p>
+                        <p>These settings apply to all roles equally.</p>
                       </div>
                     </div>
                   </CardContent>

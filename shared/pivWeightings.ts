@@ -15,12 +15,12 @@ export const pivFormulaWeights = {
 // Role-specific weights - dynamically loaded from saved user data
 export let roleSpecificWeights: any = {
   "AWP": {
-    "rcsWeight": 0.05,
-    "basicScoreWeight": 0.95
+    "rcsWeight": 0.95,
+    "basicScoreWeight": 0.050000000000000044
   },
   "Spacetaker": {
-    "rcsWeight": 0.9,
-    "basicScoreWeight": 0.09999999999999998
+    "rcsWeight": 0.95,
+    "basicScoreWeight": 0.050000000000000044
   },
   "Lurker": {
     "rcsWeight": 0.25,
@@ -130,8 +130,8 @@ export const scComponents: PIVComponent[] = [
 
 // Opponent Strength Modifier (OSM) Components - Opposition quality impact
 export const osmComponents: PIVComponent[] = [
-  { id: 'osm-opponent-team', component: 'OSM', metricName: 'Opponent Team Strength', weight: 0.7, baseline: 1, description: 'Team TIR rating of faced opponents', csvDataSource: 'opponent_team_tir' },
-  { id: 'osm-opponent-individual', component: 'OSM', metricName: 'Opponent Individual Strength', weight: 0.3, baseline: 1, description: 'Average PIV of individual opponents faced', csvDataSource: 'opponent_average_piv' }
+  { id: 'osm-opponent-team', component: 'OSM', metricName: 'Opponent Team Strength', weight: 0.45, baseline: 1, description: 'Team TIR rating of faced opponents', csvDataSource: 'opponent_team_tir' },
+  { id: 'osm-opponent-individual', component: 'OSM', metricName: 'Opponent Individual Strength', weight: 0.55, baseline: 1, description: 'Average PIV of individual opponents faced', csvDataSource: 'opponent_average_piv' }
 ];
 
 // Complete PIV weightings combining all components
