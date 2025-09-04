@@ -1,0 +1,203 @@
+Looking at your detailed notes, I can see you've been dealing with this for 5 days. The core issue is clear: changing PIV role weights doesn't affect the displayed PIV values on the Players page, even though the backend IS calculating correctly with the new weights.
+Let me trace the actual data flow to find where the disconnect happens.
+Investigation Plan
+Let me check the exact sequence when weights are saved and players are fetched:
+
+Opened client/src/hooks/usePIVPlayers.ts
+
+
+Decided on cache invalidation approach
+
+I can see the issue. The usePIVPlayers hook has staleTime: Infinity which means it never refetches automatically. Let me check what happens when weights are saved:
+
+Searched for "Find where cache invalidation happens after saving PIV weights, specifically looking for invalidateQueries calls that target players-with-piv queryKey"
+
+
+Found invalidation code logic
+
+Let me look at the exact invalidation code:
+
+Executed rg -B 5 -A 5 -n 'invalidateQueries.*players-with-piv' client/src/hooks/usePIVWeightings.ts
+
+
+Decided on invalidation scope
+
+Let me find the actual invalidation code:
+
+Executed rg -B 2 -A 5 -n invalidateQueries client/src/hooks/usePIVWeightings.ts
+
+
+Decided on query invalidation strategy
+
+Found it! The invalidation is happening at line 519-520. Now let me check if the Players page is actually using the same query key:
+
+Searched for "Find where usePIVPlayers hook is used in the Players page component"
+
+
+Decided on query key usage
+
+I see the issue now! Let me verify the query key mismatch:
+
+Opened client/src/pages/PlayersPage.tsx
+
+
+Decided on query invalidation logic
+
+Found the Query Key Structure!
+The Players page uses: usePIVPlayers(roleFilter) where roleFilter defaults to "All Roles"
+This creates a query key: ["/api/players-with-piv", { roleFilter: "All Roles" }]
+The invalidation uses: query.queryKey[0] === "/api/players-with-piv" which should match.
+Let me trace the exact issue. When weights are saved, I need to verify:
+1. Does the invalidation actually trigger?
+2. Does the query refetch?
+3. Are the new weights being used in the refetch?
+Let me check what happens in the backend when it receives the weights:
+
+Executed rg -n 'Using.*role-specific weights for AWP' server
+
+
+Found backend weight calculation code
+
+Let me look at the backend calculation to understand the data flow:
+
+Searched for "Find where the backend calculates PIV values using role-specific weights and logs the weight values being applied"
+
+
+Decided on backend weight loading (6 seconds)
+
+Critical Discovery: The Data Flow Issue
+Looking at the backend logs, I can see the weights ARE being applied:
+* AWP: RCS=0.95, Basic=0.05
+* Spacetaker: RCS=0.7, Basic=0.3
+* Anchor: RCS=0.35, Basic=0.65
+But according to your document, you're trying to change AWP from 60/40 to 50/50, yet the backend shows 95/5.
+Let me trace the exact data flow when weights are saved:
+
+Opened shared/pivWeightings.ts
+
+
+Decided on AWP weight configuration (4 seconds)
+
+FOUND THE SMOKING GUN!
+The saved file shows AWP weights as 95/5, not 60/40 as mentioned in your document. This confirms the weights ARE being saved to the file.
+Now let me check the critical issue: when the Players page refetches after save, does it actually use the updated weights?
+Looking at the backend logs from your workflow, when calculating PIV it shows:
+🎯 Using T-side role-specific weights for AWP: RCS=0.95, Basic=0.05
+
+This matches the file! So the backend IS reading and using the saved weights correctly.
+The Real Problem
+Based on the evidence:
+1. ✅ Weights ARE saved to file (AWP = 95/5)
+2. ✅ Backend IS reading from file correctly
+3. ✅ Backend IS applying weights in calculations
+4. ✅ Cache invalidation IS happening
+5. ❓ But PIV values on Players page don't change
+Let me check one critical thing - is there a caching issue at the API response level?
+
+Executed rg -n 'staleTime.*Infinity' client/src
+
+
+Determined global staleTime setting
+
+Let me check the global query client configuration:
+
+Opened client/src/lib/queryClient.ts
+
+
+Decided on invalidation strategy
+
+CRITICAL FINDING: Global staleTime is Infinity!
+The global query client has staleTime: Infinity at line 50, and the usePIVPlayers hook also has staleTime: Infinity. This combination might be preventing refetches even after invalidation.
+But the bigger issue I'm seeing: The Players page data might be correct, but the UI might not be updating!
+Let me check how the PIV values are displayed on the Players page:
+
+Searched for "Find where PlayerCard or EnhancedPlayerCard components display the PIV value from player data"
+
+
+Decided on PIV display format
+
+Let me check what field the Players page is actually using for PIV values:
+
+Executed rg -n 'player\.piv|player\.authenticPIV' client/src/pages/PlayersPage.tsx
+
+
+Found PIV field name
+
+Let me check the player data structure:
+
+Executed rg -n 'interface.*PlayerWithPIV|type.*PlayerWithPIV' client/src
+
+
+Examined PlayerWithPIV interface definition
+
+Let me check the actual PlayerWithPIV interface definition:
+
+Opened client/src/lib/calculations/types.ts
+
+
+Decided on PIV field usage
+
+FOUND THE DATA STRUCTURE!
+The PlayerWithPIV interface shows:
+* piv: number (line 121) - Main PIV value displayed
+* authenticPIV?: number (line 129) - Optional enhanced PIV
+Now let me check what the backend actually returns in the /api/players endpoint:
+
+Executed rg -A 50 -n 'app\.post.*'"'"'/api/players'"'"'' server/routes.ts
+
+
+Decided on API endpoint behavior
+
+I see there are TWO POST /api/players endpoints (lines 331 and 716)! This could be the issue - one might be overriding the other!
+Let me check what each endpoint returns:
+
+Executed rg -B 5 -A 2 -n 'return.*PlayerWithPIV|res\.json.*players' server/routes.ts
+
+
+Analyzed /api/players endpoint response
+
+Let me check what the POST endpoints actually return:
+
+Opened server/routes.ts
+
+
+Analyzed player data response structure
+
+THE CRITICAL ISSUE: DUPLICATE ENDPOINTS!
+There are TWO POST /api/players endpoints:
+1. First one at line 331 (returns at line 452)
+2. Second one at line 716
+This is a major bug! In Express, the first matching route wins. So the second endpoint is never reached.
+Let me verify which endpoint is actually being called by checking the console logs:
+
+Opened server/routes.ts
+
+
+Opened server/routes.ts
+
+
+Found duplicate POST endpoints (4 seconds)
+
+🚨 FOUND THE BUG! DUPLICATE POST ENDPOINTS! 🚨
+THE CRITICAL ISSUE
+There are TWO POST /api/players endpoints:
+* Line 331: First endpoint (THIS ONE IS CALLED)
+* Line 716: Second endpoint (NEVER REACHED - Express uses first match!)
+Both have identical log messages: "🎯 Players POST API called - using LIVE PIV calculations..."
+WHY THIS BREAKS EVERYTHING
+The first endpoint (line 331) doesn't properly extract and pass roleSpecificWeights to the calculation!
+Looking at the code:
+* First endpoint: Basic extraction, might not handle roleSpecificWeights correctly
+* Second endpoint: Properly handles roleSpecificWeights at line 742: roleSpecificWeights: weights.roleSpecificWeights
+But the second endpoint is NEVER reached because Express routing uses the first matching route!
+THE SOLUTION
+You need to:
+1. Delete one of the duplicate endpoints (preferably the first one at line 331)
+2. OR Merge them into a single, correct implementation
+This explains why changing weights doesn't affect PIV values - the endpoint being called might not be passing the role-specific weights correctly to the calculation!
+VERIFICATION
+The backend logs show weights ARE being used:
+🎯 Using T-side role-specific weights for AWP: RCS=0.95, Basic=0.05
+
+But these might be the auto-loaded weights from the file, not the weights sent by the frontend!
+This has been broken for 5 days because of duplicate endpoints where only the first (potentially broken) one is reached!

@@ -301,6 +301,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('🎯 Players POST API called - using LIVE PIV calculations...');
       const { components, weights, role } = req.body || {};
       
+      // Extract roleSpecificWeights properly from weights object
+      let customWeights: PIVFormulaWeights | undefined;
+      if (weights) {
+        customWeights = {
+          rcsWeight: weights.rcsWeight ?? 0.5,
+          basicScoreWeight: weights.basicScoreWeight ?? 0.5,
+          icfMultiplier: weights.icfMultiplier ?? 1.0,
+          scAdditive: weights.scAdditive ?? 0.0,
+          osmMultiplier: weights.osmMultiplier ?? 1.0,
+          roleSpecificWeights: weights.roleSpecificWeights  // Critical fix!
+        };
+        console.log('🎯 Using custom weights with roleSpecificWeights:', customWeights.roleSpecificWeights ? Object.keys(customWeights.roleSpecificWeights) : 'none');
+      }
+      
       if (!dataInitialized) {
         return res.status(202).json({ 
           message: 'Data still loading, please try again shortly',
@@ -347,7 +361,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Calculate live PIV using current weightings from frontend
             const livePIV = await livePIVCalculator.calculatePlayerPIV(
               rawPlayer.steamId, 
-              weights, 
+              customWeights,  // Use properly extracted weights with roleSpecificWeights
               componentsToUse
             );
             
@@ -677,80 +691,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching players with live PIV:', error);
       res.status(500).json({ message: 'Failed to fetch players with live PIV calculations' });
-    }
-  });
-
-  // POST /api/players - Handle large PIV weighting data via request body
-  app.post('/api/players', async (req: Request, res: Response) => {
-    try {
-      console.log('🎯 Players POST API called - using LIVE PIV calculations...');
-      
-      if (!dataInitialized) {
-        return res.status(202).json({ 
-          message: 'Data still loading, please try again shortly',
-          dataInitialized: dataInitialized,
-          dataInitializing: dataInitializing 
-        });
-      }
-      
-      const { role, weights, components } = req.body;
-      
-      // Extract PIV weightings from request body
-      let customWeights: PIVFormulaWeights | undefined;
-      let componentWeights: Record<string, PIVComponent> | undefined;
-      
-      try {
-        if (weights) {
-          customWeights = {
-            rcsWeight: weights.rcsWeight ?? 0.5,
-            basicScoreWeight: weights.basicScoreWeight ?? 0.5,
-            icfMultiplier: weights.icfMultiplier ?? 1.0,
-            scAdditive: weights.scAdditive ?? 0.0,
-            osmMultiplier: weights.osmMultiplier ?? 1.0,
-            roleSpecificWeights: weights.roleSpecificWeights
-          };
-          console.log('🎯 Using custom weights via POST body');
-        }
-        if (components) {
-          componentWeights = components as Record<string, PIVComponent>;
-          console.log('🎯 Using custom components via POST body:', Object.keys(componentWeights || {}).length, 'components');
-        }
-      } catch (error) {
-        console.warn('Failed to parse PIV weights from request body:', error);
-        customWeights = {
-          rcsWeight: 0.5,
-          basicScoreWeight: 0.5,
-          icfMultiplier: 1.0,
-          scAdditive: 0.0,
-          osmMultiplier: 1.0
-        };
-      }
-      
-      // Get raw player data
-      const rawPlayers = await loadNewPlayerStats();
-      
-      // Get role assignments from PostgreSQL
-      const roleMap = await loadPlayerRoles();
-      
-      // Use FULL 4-STAGE CALCULATION SYSTEM instead of individual player calculations
-      console.log('🚀 Activating FULL 4-STAGE calculation system for POST endpoint...');
-      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
-      
-      // Apply role filter if specified  
-      let filteredPlayers = playersWithLivePIV;
-      if (role && role !== "All Roles") {
-        filteredPlayers = playersWithLivePIV.filter(player => {
-          if (role === "IGL") return player.isIGL === true;
-          return player.role === role;
-        });
-        console.log(`🔍 Filtered to ${filteredPlayers.length} ${role} players`);
-      }
-      
-      console.log(`✅ Players POST API response: ${filteredPlayers.length} players calculated successfully`);
-      res.json(filteredPlayers);
-    } catch (error) {
-      console.error('Error in players POST API:', error);
-      res.status(500).json({ message: 'Internal server error' });
     }
   });
   
