@@ -1,0 +1,1511 @@
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+piv-weightings:1 Unchecked runtime.lastError: The message port closed before a response was received.
+piv-weightings:1 Unchecked runtime.lastError: The message port closed before a response was received.
+ 🎯 Role weight change: AWP rcsWeight=80% (0.80)
+    New AWP weights: Object
+ 🔥 SAVE BUTTON CLICKED!
+ ✅ Loaded authentic saved PIV weightings from backend
+ 🔍 Filtering players: Object
+ ⚠️ No players to filter
+ 🎯 Fetching PIV weightings first...
+ 📊 Players data update: Object
+ ✅ Loaded authentic saved PIV weightings from backend
+ ✅ PIV weightings loaded: 53 components
+ 🚀 Fetching players with PIV weights via POST...
+ 📋 Component count: 53
+ ✅ Players loaded: 82 players
+ 🔍 Filtering players: Object
+ ✅ Filtered players result: 82 players
+ 📊 Players data update: Object
+ Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966408266:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+ ✅ Loaded authentic saved PIV weightings from backend
+ ✅ Loaded authentic saved PIV weightings from backend
+ 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=70% (0.70)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=70% (0.70)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=70% (0.70)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=70% (0.70)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=60% (0.60)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=40% (0.40)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=40% (0.40)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=40% (0.40)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=40% (0.40)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=90% (0.90)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=90% (0.90)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=95% (0.95)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=95% (0.95)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=95% (0.95)
+    New AWP weights: Object
+ 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=85% (0.85)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=90% (0.90)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=90% (0.90)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=95% (0.95)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=95% (0.95)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=100% (1.00)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=100% (1.00)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleBasedWeightingSystem.tsx:194 🔥 SAVE BUTTON CLICKED!
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=75% (0.75)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=70% (0.70)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=65% (0.65)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=65% (0.65)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=60% (0.60)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=40% (0.40)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=40% (0.40)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=60% (0.60)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=40% (0.40)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=40% (0.40)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: Object
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 82, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 82 players
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966427557:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14290
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18874
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 82, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966427557:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performConcurrentWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18678
+workLoop @ chunk-276SZO74.js?v=eec218d0:197
+flushWork @ chunk-276SZO74.js?v=eec218d0:176
+performWorkUntilDeadline @ chunk-276SZO74.js?v=eec218d0:384
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:58 ✅ Players loaded: 82 players
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 82, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 82 players
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966427557:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18874
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+setTimeout
+scheduleFn @ @tanstack_react-query.js?v=eec218d0:555
+flush @ @tanstack_react-query.js?v=eec218d0:569
+batch @ @tanstack_react-query.js?v=eec218d0:587
+dispatch_fn @ @tanstack_react-query.js?v=eec218d0:996
+setData @ @tanstack_react-query.js?v=eec218d0:696
+onSuccess @ @tanstack_react-query.js?v=eec218d0:897
+resolve @ @tanstack_react-query.js?v=eec218d0:456
+Promise.then
+run @ @tanstack_react-query.js?v=eec218d0:498
+start @ @tanstack_react-query.js?v=eec218d0:536
+fetch @ @tanstack_react-query.js?v=eec218d0:926
+executeFetch_fn @ @tanstack_react-query.js?v=eec218d0:2211
+onSubscribe @ @tanstack_react-query.js?v=eec218d0:1898
+subscribe @ @tanstack_react-query.js?v=eec218d0:24
+(anonymous) @ @tanstack_react-query.js?v=eec218d0:3022
+subscribeToStore @ chunk-276SZO74.js?v=eec218d0:11984
+commitHookEffectListMount @ chunk-276SZO74.js?v=eec218d0:16915
+commitPassiveMountOnFiber @ chunk-276SZO74.js?v=eec218d0:18156
+commitPassiveMountEffects_complete @ chunk-276SZO74.js?v=eec218d0:18129
+commitPassiveMountEffects_begin @ chunk-276SZO74.js?v=eec218d0:18119
+commitPassiveMountEffects @ chunk-276SZO74.js?v=eec218d0:18109
+flushPassiveEffectsImpl @ chunk-276SZO74.js?v=eec218d0:19490
+flushPassiveEffects @ chunk-276SZO74.js?v=eec218d0:19447
+commitRootImpl @ chunk-276SZO74.js?v=eec218d0:19416
+commitRoot @ chunk-276SZO74.js?v=eec218d0:19277
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18895
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 82, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+RoleBasedWeightingSystem.tsx:194 🔥 SAVE BUTTON CLICKED!
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 82, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 82 players
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966459578:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14290
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18874
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 82, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966459578:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performConcurrentWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18678
+workLoop @ chunk-276SZO74.js?v=eec218d0:197
+flushWork @ chunk-276SZO74.js?v=eec218d0:176
+performWorkUntilDeadline @ chunk-276SZO74.js?v=eec218d0:384
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966459578:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performConcurrentWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18678
+workLoop @ chunk-276SZO74.js?v=eec218d0:197
+flushWork @ chunk-276SZO74.js?v=eec218d0:176
+performWorkUntilDeadline @ chunk-276SZO74.js?v=eec218d0:384
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:58 ✅ Players loaded: 82 players
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 82, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 82 players
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966459578:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18874
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+setTimeout
+scheduleFn @ @tanstack_react-query.js?v=eec218d0:555
+flush @ @tanstack_react-query.js?v=eec218d0:569
+batch @ @tanstack_react-query.js?v=eec218d0:587
+dispatch_fn @ @tanstack_react-query.js?v=eec218d0:996
+setData @ @tanstack_react-query.js?v=eec218d0:696
+onSuccess @ @tanstack_react-query.js?v=eec218d0:897
+resolve @ @tanstack_react-query.js?v=eec218d0:456
+Promise.then
+run @ @tanstack_react-query.js?v=eec218d0:498
+start @ @tanstack_react-query.js?v=eec218d0:536
+fetch @ @tanstack_react-query.js?v=eec218d0:926
+executeFetch_fn @ @tanstack_react-query.js?v=eec218d0:2211
+onSubscribe @ @tanstack_react-query.js?v=eec218d0:1898
+subscribe @ @tanstack_react-query.js?v=eec218d0:24
+(anonymous) @ @tanstack_react-query.js?v=eec218d0:3022
+subscribeToStore @ chunk-276SZO74.js?v=eec218d0:11984
+commitHookEffectListMount @ chunk-276SZO74.js?v=eec218d0:16915
+commitPassiveMountOnFiber @ chunk-276SZO74.js?v=eec218d0:18156
+commitPassiveMountEffects_complete @ chunk-276SZO74.js?v=eec218d0:18129
+commitPassiveMountEffects_begin @ chunk-276SZO74.js?v=eec218d0:18119
+commitPassiveMountEffects @ chunk-276SZO74.js?v=eec218d0:18109
+flushPassiveEffectsImpl @ chunk-276SZO74.js?v=eec218d0:19490
+flushPassiveEffects @ chunk-276SZO74.js?v=eec218d0:19447
+commitRootImpl @ chunk-276SZO74.js?v=eec218d0:19416
+commitRoot @ chunk-276SZO74.js?v=eec218d0:19277
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18895
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 82, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=45% (0.45)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.45, basicScoreWeight: 0.55}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=50% (0.50)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.5, basicScoreWeight: 0.5}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: AWP rcsWeight=55% (0.55)
+RoleSpecificWeightingSystem.tsx:52    New AWP weights: {rcsWeight: 0.55, basicScoreWeight: 0.44999999999999996}
+RoleBasedWeightingSystem.tsx:194 🔥 SAVE BUTTON CLICKED!
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 82, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 82 players
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966475535:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14290
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18874
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 82, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966475535:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performConcurrentWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18678
+workLoop @ chunk-276SZO74.js?v=eec218d0:197
+flushWork @ chunk-276SZO74.js?v=eec218d0:176
+performWorkUntilDeadline @ chunk-276SZO74.js?v=eec218d0:384
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966475535:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performConcurrentWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18678
+workLoop @ chunk-276SZO74.js?v=eec218d0:197
+flushWork @ chunk-276SZO74.js?v=eec218d0:176
+performWorkUntilDeadline @ chunk-276SZO74.js?v=eec218d0:384
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966475535:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performConcurrentWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18678
+workLoop @ chunk-276SZO74.js?v=eec218d0:197
+flushWork @ chunk-276SZO74.js?v=eec218d0:176
+performWorkUntilDeadline @ chunk-276SZO74.js?v=eec218d0:384
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:58 ✅ Players loaded: 82 players
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 82, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 82 players
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966475535:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18874
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+setTimeout
+scheduleFn @ @tanstack_react-query.js?v=eec218d0:555
+flush @ @tanstack_react-query.js?v=eec218d0:569
+batch @ @tanstack_react-query.js?v=eec218d0:587
+dispatch_fn @ @tanstack_react-query.js?v=eec218d0:996
+setData @ @tanstack_react-query.js?v=eec218d0:696
+onSuccess @ @tanstack_react-query.js?v=eec218d0:897
+resolve @ @tanstack_react-query.js?v=eec218d0:456
+Promise.then
+run @ @tanstack_react-query.js?v=eec218d0:498
+start @ @tanstack_react-query.js?v=eec218d0:536
+fetch @ @tanstack_react-query.js?v=eec218d0:926
+executeFetch_fn @ @tanstack_react-query.js?v=eec218d0:2211
+onSubscribe @ @tanstack_react-query.js?v=eec218d0:1898
+subscribe @ @tanstack_react-query.js?v=eec218d0:24
+(anonymous) @ @tanstack_react-query.js?v=eec218d0:3022
+subscribeToStore @ chunk-276SZO74.js?v=eec218d0:11984
+commitHookEffectListMount @ chunk-276SZO74.js?v=eec218d0:16915
+commitPassiveMountOnFiber @ chunk-276SZO74.js?v=eec218d0:18156
+commitPassiveMountEffects_complete @ chunk-276SZO74.js?v=eec218d0:18129
+commitPassiveMountEffects_begin @ chunk-276SZO74.js?v=eec218d0:18119
+commitPassiveMountEffects @ chunk-276SZO74.js?v=eec218d0:18109
+flushPassiveEffectsImpl @ chunk-276SZO74.js?v=eec218d0:19490
+flushPassiveEffects @ chunk-276SZO74.js?v=eec218d0:19447
+commitRootImpl @ chunk-276SZO74.js?v=eec218d0:19416
+commitRoot @ chunk-276SZO74.js?v=eec218d0:19277
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18895
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 82, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=35% (0.35)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.35, basicScoreWeight: 0.65}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=30% (0.30)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.3, basicScoreWeight: 0.7}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=25% (0.25)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.25, basicScoreWeight: 0.75}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=20% (0.20)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.2, basicScoreWeight: 0.8}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleSpecificWeightingSystem.tsx:51 🎯 Role weight change: Spacetaker rcsWeight=15% (0.15)
+RoleSpecificWeightingSystem.tsx:52    New Spacetaker weights: {rcsWeight: 0.15, basicScoreWeight: 0.85}
+RoleBasedWeightingSystem.tsx:194 🔥 SAVE BUTTON CLICKED!
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 82, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 82 players
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966496487:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14290
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18874
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 82, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966496487:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performConcurrentWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18678
+workLoop @ chunk-276SZO74.js?v=eec218d0:197
+flushWork @ chunk-276SZO74.js?v=eec218d0:176
+performWorkUntilDeadline @ chunk-276SZO74.js?v=eec218d0:384
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966496487:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performConcurrentWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18678
+workLoop @ chunk-276SZO74.js?v=eec218d0:197
+flushWork @ chunk-276SZO74.js?v=eec218d0:176
+performWorkUntilDeadline @ chunk-276SZO74.js?v=eec218d0:384
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966496487:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performConcurrentWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18678
+workLoop @ chunk-276SZO74.js?v=eec218d0:197
+flushWork @ chunk-276SZO74.js?v=eec218d0:176
+performWorkUntilDeadline @ chunk-276SZO74.js?v=eec218d0:384
+usePIVPlayers.ts:58 ✅ Players loaded: 82 players
+PlayersPage.tsx:74 🔍 Filtering players: {playersCount: 82, searchQuery: '', roleFilter: 'All Roles'}
+PlayersPage.tsx:96 ✅ Filtered players result: 82 players
+chunk-276SZO74.js?v=eec218d0:521 Warning: Encountered two children with the same key, `76561198081484775`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PresenceChild (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:121:24)
+    at AnimatePresence (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:210:26)
+    at div
+    at div
+    at MotionComponent (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/framer-motion.js?v=eec218d0:945:40)
+    at PlayersPage (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/pages/PlayersPage.tsx?t=1756966496487:34:27)
+    at Route (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:323:16)
+    at Switch (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=eec218d0:379:17)
+    at div
+    at div
+    at main
+    at div
+    at Layout (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/src/components/layout/Layout.tsx:23:34)
+    at Router
+    at QueryClientProvider (https://825b3c33-bb9c-431f-8e40-f8e25da28bfb-00-2pgjdgita3j8v.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=eec218d0:2805:3)
+    at App
+printWarning @ chunk-276SZO74.js?v=eec218d0:521
+error @ chunk-276SZO74.js?v=eec218d0:505
+warnOnInvalidKey @ chunk-276SZO74.js?v=eec218d0:10219
+reconcileChildrenArray @ chunk-276SZO74.js?v=eec218d0:10235
+reconcileChildFibers2 @ chunk-276SZO74.js?v=eec218d0:10559
+reconcileChildren @ chunk-276SZO74.js?v=eec218d0:14292
+updateHostComponent @ chunk-276SZO74.js?v=eec218d0:14807
+beginWork @ chunk-276SZO74.js?v=eec218d0:15935
+beginWork$1 @ chunk-276SZO74.js?v=eec218d0:19753
+performUnitOfWork @ chunk-276SZO74.js?v=eec218d0:19198
+workLoopSync @ chunk-276SZO74.js?v=eec218d0:19137
+renderRootSync @ chunk-276SZO74.js?v=eec218d0:19116
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18874
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+setTimeout
+scheduleFn @ @tanstack_react-query.js?v=eec218d0:555
+flush @ @tanstack_react-query.js?v=eec218d0:569
+batch @ @tanstack_react-query.js?v=eec218d0:587
+dispatch_fn @ @tanstack_react-query.js?v=eec218d0:996
+setData @ @tanstack_react-query.js?v=eec218d0:696
+onSuccess @ @tanstack_react-query.js?v=eec218d0:897
+resolve @ @tanstack_react-query.js?v=eec218d0:456
+Promise.then
+run @ @tanstack_react-query.js?v=eec218d0:498
+start @ @tanstack_react-query.js?v=eec218d0:536
+fetch @ @tanstack_react-query.js?v=eec218d0:926
+executeFetch_fn @ @tanstack_react-query.js?v=eec218d0:2211
+onSubscribe @ @tanstack_react-query.js?v=eec218d0:1898
+subscribe @ @tanstack_react-query.js?v=eec218d0:24
+(anonymous) @ @tanstack_react-query.js?v=eec218d0:3022
+subscribeToStore @ chunk-276SZO74.js?v=eec218d0:11984
+commitHookEffectListMount @ chunk-276SZO74.js?v=eec218d0:16915
+commitPassiveMountOnFiber @ chunk-276SZO74.js?v=eec218d0:18156
+commitPassiveMountEffects_complete @ chunk-276SZO74.js?v=eec218d0:18129
+commitPassiveMountEffects_begin @ chunk-276SZO74.js?v=eec218d0:18119
+commitPassiveMountEffects @ chunk-276SZO74.js?v=eec218d0:18109
+flushPassiveEffectsImpl @ chunk-276SZO74.js?v=eec218d0:19490
+flushPassiveEffects @ chunk-276SZO74.js?v=eec218d0:19447
+commitRootImpl @ chunk-276SZO74.js?v=eec218d0:19416
+commitRoot @ chunk-276SZO74.js?v=eec218d0:19277
+performSyncWorkOnRoot @ chunk-276SZO74.js?v=eec218d0:18895
+flushSyncCallbacks @ chunk-276SZO74.js?v=eec218d0:9119
+(anonymous) @ chunk-276SZO74.js?v=eec218d0:18627
+PlayersPage.tsx:64 📊 Players data update: {playersCount: 82, isLoading: false, hasError: false, samplePlayer: 'FalleN'}
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
+usePIVWeightings.ts:127 ✅ Loaded authentic saved PIV weightings from backend
