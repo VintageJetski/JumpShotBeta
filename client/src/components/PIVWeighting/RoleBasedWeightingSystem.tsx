@@ -38,9 +38,10 @@ const roleDescriptions = {
 interface ComponentEditorProps {
   component: PIVComponent;
   onUpdate: (id: string, updates: Partial<PIVComponent>) => void;
+  isEditing: boolean;
 }
 
-function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
+function ComponentEditor({ component, onUpdate, isEditing }: ComponentEditorProps) {
   const getBaselineExplanation = (component: PIVComponent) => {
     // Define what each baseline represents based on the metric
     const baselineExplanations: Record<string, string> = {
@@ -102,6 +103,7 @@ function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
                 max={1}
                 step={0.05}
                 className="flex-1"
+                disabled={!isEditing}
               />
               <span className="w-8 text-xs font-mono">{component.weight.toFixed(2)}</span>
             </div>
@@ -115,6 +117,7 @@ function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
               onChange={(e) => onUpdate(component.id, { baseline: parseFloat(e.target.value) || 0 })}
               step={0.01}
               className="text-xs h-6"
+              disabled={!isEditing}
             />
           </div>
           
@@ -125,6 +128,7 @@ function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
               onChange={(e) => onUpdate(component.id, { calculationFormula: e.target.value })}
               placeholder="formula"
               className="text-xs h-6 font-mono"
+              disabled={!isEditing}
             />
           </div>
         </div>
@@ -327,6 +331,7 @@ export function RoleBasedWeightingSystem() {
                                     key={component.id} 
                                     component={component} 
                                     onUpdate={updateComponentWeight}
+                                    isEditing={isEditing}
                                   />
                                 ))}
                             </div>
@@ -351,6 +356,7 @@ export function RoleBasedWeightingSystem() {
                                     key={component.id} 
                                     component={component} 
                                     onUpdate={updateComponentWeight}
+                                    isEditing={isEditing}
                                   />
                                 ))}
                             </div>
@@ -377,6 +383,7 @@ export function RoleBasedWeightingSystem() {
                                     key={component.id} 
                                     component={component} 
                                     onUpdate={updateComponentWeight}
+                                    isEditing={isEditing}
                                   />
                                 ))}
                             </div>
@@ -401,6 +408,7 @@ export function RoleBasedWeightingSystem() {
                                     key={component.id} 
                                     component={component} 
                                     onUpdate={updateComponentWeight}
+                                    isEditing={isEditing}
                                   />
                                 ))}
                             </div>
@@ -414,6 +422,7 @@ export function RoleBasedWeightingSystem() {
                                 key={component.id} 
                                 component={component} 
                                 onUpdate={updateComponentWeight}
+                              isEditing={isEditing}
                               />
                             ))
                         )}

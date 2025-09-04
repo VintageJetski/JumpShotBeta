@@ -104,6 +104,7 @@ export function RoleSpecificWeightingSystem() {
                       min={0}
                       step={5}
                       className="flex-1"
+                      disabled={!isEditing}
                     />
                     <span className="w-10 text-xs">{rcsPercentage}%</span>
                   </div>
@@ -119,6 +120,7 @@ export function RoleSpecificWeightingSystem() {
                       min={0}
                       step={5}
                       className="flex-1"
+                      disabled={!isEditing}
                     />
                     <span className="w-10 text-xs">{basicPercentage}%</span>
                   </div>
