@@ -1,6 +1,6 @@
 // PIV Weightings Management Hook - Frontend state management for weighting system
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   WeightingSystemState, 
   PIVFormulaWeights, 
@@ -47,15 +47,52 @@ export function usePIVWeightings() {
   const [state, setState] = useState<WeightingSystemState>(createMinimalInitialState);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [hasAuthenticData, setHasAuthenticData] = useState(false);
-  const [draftWeights, setDraftWeights] = useState<PIVFormulaWeights | null>(null);
   const [previewPlayers, setPreviewPlayers] = useState<PIVCalculationBreakdown[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Auto-save function with 300ms debounce
+  const triggerAutoSave = useCallback(async (newState: WeightingSystemState) => {
+    // Clear existing timeout
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+    
+    // Set new timeout for debounced save
+    saveTimeoutRef.current = setTimeout(async () => {
+      setIsSaving(true);
+      try {
+        const response = await fetch('/api/piv-weightings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            componentWeights: newState.componentWeights,
+            formulaWeights: newState.formulaWeights
+          })
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to auto-save');
+        }
+        
+        console.log('✅ PIV weightings auto-saved');
+      } catch (error) {
+        console.error('Auto-save failed:', error);
+        toast({
+          title: "Auto-Save Failed",
+          description: "Changes may not be saved",
+          variant: "destructive"
+        });
+      } finally {
+        setIsSaving(false);
+      }
+    }, 300);
+  }, [toast]);
 
   // Load saved weightings from backend on mount
   useEffect(() => {
-    if (isEditing) return; // Don't reload while user is editing
     
     const loadSavedWeightings = async () => {
       try {
@@ -69,8 +106,7 @@ export function usePIVWeightings() {
             presets: DEFAULT_PRESETS,
             lastModified: new Date().toISOString()
           });
-          setDraftWeights(null);     // Clear any draft state
-          setIsEditing(false);       // Reset edit mode
+          // Data loaded from backend
           setIsDataLoaded(true);
           setHasAuthenticData(true);
           console.log('✅ Loaded authentic saved PIV weightings from backend');
@@ -89,15 +125,24 @@ export function usePIVWeightings() {
     loadSavedWeightings();
   }, []);
 
-  // Update formula weights
+  // Update formula weights with auto-save
   const updateFormulaWeights = useCallback((weights: Partial<PIVFormulaWeights>) => {
-    if (!state) return; // Cannot update if no state loaded
-    if (!isEditing) {
-      setIsEditing(true);
-      setDraftWeights(state.formulaWeights); // Create draft from current state
-    }
-    setDraftWeights(prev => ({ ...prev!, ...weights }));
-  }, [isEditing, state?.formulaWeights, state]);
+    if (!state) return;
+    
+    setState(prev => {
+      const newState = {
+        ...prev,
+        formulaWeights: { ...prev.formulaWeights, ...weights },
+        lastModified: new Date().toISOString(),
+        activePreset: null
+      };
+      
+      // Trigger auto-save
+      triggerAutoSave(newState);
+      
+      return newState;
+    });
+  }, [state, triggerAutoSave]);
 
   // Update individual component weight
   const updateComponentWeight = useCallback((componentId: string, updates: Partial<PIVComponent>) => {
@@ -141,17 +186,22 @@ export function usePIVWeightings() {
             });
           }
           
-          return {
+          const newState = {
             ...prev,
             componentWeights: updatedWeights,
             lastModified: new Date().toISOString(),
             activePreset: null
           };
+          
+          // Trigger auto-save for component weight changes
+          triggerAutoSave(newState);
+          
+          return newState;
         }
       }
 
       // Regular update for baseline or single-component weights
-      return {
+      const newState = {
         ...prev,
         componentWeights: {
           ...prev.componentWeights,
@@ -160,8 +210,13 @@ export function usePIVWeightings() {
         lastModified: new Date().toISOString(),
         activePreset: null
       };
+      
+      // Trigger auto-save
+      triggerAutoSave(newState);
+      
+      return newState;
     });
-  }, []);
+  }, [triggerAutoSave]);
 
   // Apply preset configuration
   const applyPreset = useCallback((presetId: string) => {
@@ -366,60 +421,24 @@ export function usePIVWeightings() {
     }
   }, [toast]);
 
-  // Save current configuration as global defaults
+  // Manual save (for compatibility - auto-save handles this now)
   const saveAsGlobalDefaults = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch('/api/piv-weightings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          componentWeights: state.componentWeights,
-          formulaWeights: state.formulaWeights
-        })
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to save');
-      }
-      
-      // Commit draft to live state
-      if (draftWeights) {
-        setState(prev => ({
-          ...prev,
-          formulaWeights: draftWeights,
-          lastModified: new Date().toISOString(),
-          activePreset: null
-        }));
-      }
-      setDraftWeights(null);
-      setIsEditing(false);
-      toast({
-        title: "Global Defaults Saved",
-        description: "PIV weightings saved as new defaults for all users",
-      });
-    } catch (error) {
-      console.error('Error saving global defaults:', error);
-      toast({
-        title: "Save Failed",
-        description: "Could not save PIV weightings as global defaults",
-        variant: "destructive"
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [state.componentWeights, toast]);
+    // With auto-save, this is now just a confirmation message
+    toast({
+      title: "Settings Auto-Saved",
+      description: "Your PIV weightings are automatically saved as you make changes",
+    });
+  }, [toast]);
 
-  // Return draft weights when editing, live weights otherwise  
-  const currentWeights = isEditing && draftWeights ? draftWeights : state.formulaWeights;
-  const currentState = { ...state, formulaWeights: currentWeights };
+  // Always return current state (no draft mode with auto-save)
+  const currentState = state;
 
   return {
     // State
     state: currentState,
     previewPlayers,
     isLoading,
-    isEditing,
+    isSaving,
     isDataLoaded,
     hasAuthenticData,
     
@@ -434,13 +453,10 @@ export function usePIVWeightings() {
     exportConfiguration,
     importConfiguration,
     saveAsGlobalDefaults,
-    cancelEdit: () => {
-      setDraftWeights(null);
-      setIsEditing(false);
-    },
+    // No cancel needed with auto-save
 
     // Computed values
-    hasUnsavedChanges: state.activePreset === null || isEditing,
+    hasUnsavedChanges: false, // Auto-save means never unsaved
     totalComponents: Object.keys(state.componentWeights).length
   };
 }

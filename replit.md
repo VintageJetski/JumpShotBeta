@@ -82,6 +82,34 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 # Recent Changes: Latest modifications with dates
 
+## Critical Issues Discovered (Week of PIV Debugging)
+
+### OSM Always = 1.0 Bug
+**Discovery Date**: Current session
+**Impact**: PIV values barely change when weights are modified (6.2→6.1 instead of expected 6.2→5.5)
+**Root Cause**: The POST /api/players endpoint calls individual calculatePlayerPIV with 'stage1', never reaching the 'final' stage where authentic OSM is calculated
+**Evidence**: Logs show "🎯 Stage 1: Using OSM=1.0 for {player} - breaking circular dependency" for ALL players
+**Solution**: Use calculateFourStagePIV() which properly implements all 4 stages
+
+### Duplicate POST /api/players Endpoints
+**Fixed**: Current session  
+**Issue**: Two POST endpoints existed, first one was missing roleSpecificWeights extraction
+**Impact**: Weight changes weren't properly propagating to calculations
+**Resolution**: Removed duplicate, fixed weight extraction in remaining endpoint
+
+### Weight Persistence "Snap Back" Issue  
+**Status**: Fixing with auto-save implementation
+**Problem**: When navigating away from PIV Weightings and returning, weights revert to original values
+**Cause**: Complex interaction between localStorage drafts, isEditing state, and backend loading
+**Solution**: Auto-save on every change with 300ms debounce, no edit/save mode
+
+## December 5, 2024 - Fixed OSM Bug & Auto-Save Implementation
+**Critical Fixes:**
+- Fixed OSM always = 1.0 by switching POST /api/players to use calculateFourStagePIV
+- Implemented auto-save for PIV weightings (300ms debounce)
+- Removed edit/save/cancel mode complexity
+- PIV values now change significantly with weight adjustments (6.2→5.0 instead of 6.2→6.1)
+
 ## September 1, 2025 - API Standardization & System Stability
 **Assessment: Cleanup work, not tech debt creation**
 

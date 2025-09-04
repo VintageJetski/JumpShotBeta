@@ -345,87 +345,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get role assignments from PostgreSQL
       const roleMap = await loadPlayerRoles();
       
-      // Calculate live PIV for each player using current weightings
-      console.log(`🔄 Calculating live PIV for ${rawPlayers.length} players using POST weights...`);
+      // Use the 4-STAGE calculation system for authentic OSM values
+      console.log(`🚀 Calculating live PIV for ${rawPlayers.length} players using 4-STAGE system with authentic OSM...`);
       
-      const playersWithLivePIV: (PlayerWithPIV | null)[] = await Promise.all(
-        rawPlayers.map(async (rawPlayer): Promise<PlayerWithPIV | null> => {
-          try {
-            // Get role assignment
-            const roleInfo = roleMap.get(rawPlayer.userName) || { 
-              tRole: 'Support', 
-              ctRole: 'Anchor', 
-              igl: false 
-            };
-            
-            // Calculate live PIV using current weightings from frontend
-            const livePIV = await livePIVCalculator.calculatePlayerPIV(
-              rawPlayer.steamId, 
-              customWeights,  // Use properly extracted weights with roleSpecificWeights
-              componentsToUse
-            );
-            
-            // Create PlayerWithPIV response with complete side-specific PIV data
-            const playerResponse: PlayerWithPIV = {
-              id: rawPlayer.steamId,
-              steamId: rawPlayer.steamId,
-              userName: rawPlayer.userName,
-              name: rawPlayer.userName,
-              team: rawPlayer.teamName,
-              role: roleInfo.tRole,
-              secondaryRole: roleInfo.ctRole,
-              tRole: roleInfo.tRole,
-              ctRole: roleInfo.ctRole,
-              isIGL: roleInfo.isIGL,
-              isMainAwper: roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP',
-              
-              // PIV Values - Display x100 for frontend
-              piv: parseFloat((livePIV.finalPIV || 0).toFixed(1)),
-              authenticPIV: parseFloat((livePIV.finalPIV || 0).toFixed(1)),
-              tSidePIV: parseFloat((livePIV.tSidePIV || 0).toFixed(1)),
-              ctSidePIV: parseFloat((livePIV.ctSidePIV || 0).toFixed(1)),
-              
-              // Frontend expects primaryMetric object for PlayerCard
-              primaryMetric: {
-                name: 'ADR',
-                value: rawPlayer.adrTotal || 0
-              },
-              
-              // Additional PIV metadata
-              tSide: livePIV.tSide,
-              ctSide: livePIV.ctSide,
-              ...(roleInfo.isIGL && {
-                tIGLPIV: livePIV.tIGLPIV,
-                ctIGLPIV: livePIV.ctIGLPIV
-              }),
-              
-              // Basic stats for display
-              adr: rawPlayer.adrTotal || 0,
-              kast: rawPlayer.kastTotal || 0,
-              kd: rawPlayer.kd || 0,
-              rating: 0 // Not available in PlayerRawStats
-            };
-            
-            return playerResponse;
-          } catch (error) {
-            console.error(`PIV calculation failed for ${rawPlayer.userName}:`, error);
-            
-            // 🔴 BLOCK PIV CALCULATION: If ICF/SC/OSM components are missing, throw error to completely block the API
-            if (error instanceof Error && (error.message.includes('MISSING DATA') || error.message.includes('ICF components') || error.message.includes('SC components') || error.message.includes('OSM components'))) {
-              throw error; // Re-throw to completely block the API response
-            }
-            
-            // For other errors (role assignment, data parsing, etc.), return null to exclude this player
-            return null;
-          }
-        })
-      );
+      // Calculate all players using the 4-stage system
+      const fourStageResults = await livePIVCalculator.calculateFourStagePIV(customWeights, componentsToUse);
       
-      // Filter out null values (failed calculations) and apply role filter if specified  
-      const validPlayers = playersWithLivePIV.filter((player): player is PlayerWithPIV => player !== null);
-      let filteredPlayers = validPlayers;
+      // Map 4-stage results to PlayerWithPIV format
+      const playersWithLivePIV: PlayerWithPIV[] = fourStageResults.map(result => {
+        const roleInfo = roleMap.get(result.name) || { 
+          tRole: result.role, 
+          ctRole: result.ctRole || result.role, 
+          isIGL: result.isIGL,
+          igl: result.isIGL
+        };
+        
+        return {
+          id: result.id,
+          steamId: result.id,
+          userName: result.name,
+          name: result.name,
+          team: result.team,
+          role: result.role,
+          secondaryRole: result.ctRole,
+          tRole: result.tRole,
+          ctRole: result.ctRole,
+          isIGL: result.isIGL,
+          isMainAwper: result.role === 'AWP',
+          
+          // PIV Values with authentic OSM calculations
+          piv: parseFloat(result.piv.toFixed(1)),
+          authenticPIV: parseFloat(result.piv.toFixed(1)),
+          tSidePIV: parseFloat(result.tSidePIV.toFixed(1)),
+          ctSidePIV: parseFloat(result.ctSidePIV.toFixed(1)),
+          
+          // Primary metric from 4-stage calculation
+          primaryMetric: result.primaryMetric,
+          
+          // Basic stats
+          adr: result.rawStats.adrTotal || 0,
+          kast: result.rawStats.kastTotal || 0,
+          kd: result.kd || 0,
+          rating: 0
+        };
+      });
+      
+      // Apply role filter if specified  
+      let filteredPlayers = playersWithLivePIV;
       if (role && role !== 'All Roles') {
-        filteredPlayers = validPlayers.filter(player => 
+        filteredPlayers = playersWithLivePIV.filter(player => 
           player.role === role || player.secondaryRole === role
         );
       }

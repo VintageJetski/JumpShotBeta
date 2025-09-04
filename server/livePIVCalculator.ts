@@ -495,7 +495,10 @@ export class LivePIVCalculator {
    * 4-STAGE PIV CALCULATION SYSTEM - Breaking OSM Circular Dependency
    * Stage 1: Initial PIV (OSM=1.0) → Stage 2: Team TIR → Stage 3: Authentic OSM → Stage 4: Final PIV
    */
-  async calculateFourStagePIV(): Promise<Array<{
+  async calculateFourStagePIV(
+    customWeights?: PIVFormulaWeights,
+    componentWeights?: Record<string, PIVComponent>
+  ): Promise<Array<{
     id: string;
     name: string;
     team: string;
@@ -512,14 +515,18 @@ export class LivePIVCalculator {
   }>> {
     await this.loadRoleAssignments();
     
-    // Load componentWeights from PIV Weightings source of truth
-    console.log('🎯 4-STAGE CALCULATION: Loading componentWeights from PIV Weightings');
-    const pivWeightingsModule = await import('../shared/pivWeightings');
-    const componentWeights = pivWeightingsModule.completePivWeightings.reduce((acc, comp) => {
-      acc[comp.id] = comp;
-      return acc;
-    }, {} as Record<string, any>);
-    console.log(`✅ Loaded ${Object.keys(componentWeights).length} components for 4-stage calculation`);
+    // Use provided componentWeights or load from PIV Weightings source of truth
+    if (!componentWeights || Object.keys(componentWeights).length === 0) {
+      console.log('🎯 4-STAGE CALCULATION: Loading componentWeights from PIV Weightings');
+      const pivWeightingsModule = await import('../shared/pivWeightings');
+      componentWeights = pivWeightingsModule.completePivWeightings.reduce((acc, comp) => {
+        acc[comp.id] = comp;
+        return acc;
+      }, {} as Record<string, any>);
+      console.log(`✅ Loaded ${Object.keys(componentWeights).length} components for 4-stage calculation`);
+    } else {
+      console.log(`🎯 4-STAGE CALCULATION: Using provided ${Object.keys(componentWeights).length} components`);
+    }
     
     // STAGE 1: Calculate initial PIV with OSM=1.0 to break circular dependency
     console.log('🚀 STAGE 1: Calculating initial PIV values (OSM=1.0)');
@@ -528,7 +535,7 @@ export class LivePIVCalculator {
     for (const steamId of Array.from(this.playerData.keys())) {
       const player = this.playerData.get(steamId)!;
       try {
-        const pivData = await this.calculatePlayerPIV(steamId, undefined, componentWeights, 'stage1');
+        const pivData = await this.calculatePlayerPIV(steamId, customWeights, componentWeights, 'stage1');
         const roleAssignment = this.roleAssignments.get(steamId);
         if (!roleAssignment) {
           throw new Error(`No role assignment found for player ${player.userName}`);
@@ -568,9 +575,9 @@ export class LivePIVCalculator {
       }
       
       try {
-        // Calculate final PIV with authentic OSM
-        const finalPIVData = await this.calculatePlayerPIVWithOSM(
-          steamId, componentWeights, authenticOSM
+        // Calculate final PIV with authentic OSM and custom weights
+        const finalPIVData = await this.calculatePlayerPIV(
+          steamId, customWeights, componentWeights, 'final', authenticOSM
         );
         
         // Get role-specific primary metric
@@ -847,13 +854,17 @@ export class LivePIVCalculator {
       
       // STAGE 1: Use OSM = 1.0 to break circular dependency
       let osm = 1.0;
-      if (calculationStage === 'final') {
-        // Only calculate authentic OSM in final stage (after team data is available)
+      if (calculationStage === 'final' && arguments[4] !== undefined) {
+        // Use provided authentic OSM for final stage
+        osm = arguments[4];
+        console.log(`🎯 Stage 4: Using authentic OSM=${osm.toFixed(3)} for ${player.userName}`);
+      } else if (calculationStage === 'final') {
+        // Calculate authentic OSM if not provided
         try {
           osm = await this.calculateOSM(player, componentWeights);
         } catch (error) {
-          console.log(`⚠️ Stage 1: Using OSM=1.0 for ${player.userName} - authentic OSM calculation will be available in future stages`);
-          osm = 1.0; // Fallback to neutral OSM
+          console.log(`⚠️ Using OSM=1.0 for ${player.userName} - OSM calculation failed`);
+          osm = 1.0; 
         }
       } else {
         console.log(`🎯 Stage 1: Using OSM=1.0 for ${player.userName} - breaking circular dependency`);
