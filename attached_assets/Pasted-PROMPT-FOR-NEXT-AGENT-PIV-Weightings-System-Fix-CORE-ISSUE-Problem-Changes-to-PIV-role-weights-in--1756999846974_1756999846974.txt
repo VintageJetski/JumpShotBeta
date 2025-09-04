@@ -1,0 +1,81 @@
+PROMPT FOR NEXT AGENT: PIV Weightings System Fix
+CORE ISSUE
+Problem: Changes to PIV role weights in the PIV Weightings interface do NOT affect PIV values displayed on the Players page. User has been dealing with this for 5 days.
+
+Expected Behavior:
+
+User goes to PIV Weightings → Changes AWP role weights from 60/40 to 50/50 → Saves
+User goes to Players page → PIV values should be different (recalculated with new weights)
+Currently: PIV values remain identical regardless of weight changes
+SYSTEM ARCHITECTURE (VERIFIED WORKING)
+Frontend: PIV Weightings interface saves to localStorage AND sends PUT to /api/piv-weightings
+Backend PUT: Updates shared/pivWeightings.ts file with new weights via regex replacement
+Backend GET: Reads weights directly from file (bypassing Node cache)
+Players Page: usePIVPlayers hook fetches weights from GET /api/piv-weightings, then calls POST /api/players
+FAILED ATTEMPTS LOG (Past 4 Days)
+Day 1-2: Backend Investigation
+Claimed: Backend not receiving custom weights
+Discovery: Backend WAS receiving and applying weights correctly
+Evidence: Logs show "Using T-side role-specific weights for AWP: RCS=0.6, Basic=0.4"
+
+Claimed: Duplicate POST endpoints causing issues
+Discovery: Only one POST endpoint exists, this was false
+
+Claimed: calculatePlayerPIVWithOSM not using custom weights
+Discovery: Fixed this but it didn't solve the issue
+
+Day 3-4: Cache Invalidation Focus
+Claimed: Query key mismatch in cache invalidation
+Discovery: Cache invalidation WAS properly targeting the right queries
+Evidence: queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === "/api/players-with-piv" })
+
+Claimed: staleTime: Infinity preventing refetch
+Discovery: Invalidation should override staleTime, this wasn't the issue
+
+Claimed: Players page using different weight source
+Discovery: Players page correctly uses same /api/piv-weightings endpoint
+
+Day 5: Interface Destruction
+Latest: Spent 6 minutes fixing slider disable states
+Result: Broke the working interface, added unnecessary complexity
+Discovery: The sliders were working fine before
+WHAT ACTUALLY WORKS (VERIFIED)
+✅ PIV Weightings saves weights to backend file
+✅ Backend calculations use the new weights
+✅ Backend logs show different weight values being applied
+✅ POST /api/players returns recalculated PIV values
+✅ Cache invalidation targets correct queries
+THE REAL MYSTERY
+Backend logs prove calculations work with new weights, but frontend PIV values never change.
+
+The issue is NOT:
+
+Backend weight propagation (working)
+Cache invalidation (working)
+File persistence (working)
+API endpoints (working)
+INVESTIGATION PRIORITIES FOR NEXT AGENT
+Data Flow Tracing: Follow exact data from PIV Weightings save → Players page display
+
+Does the Players page actually refetch after save?
+Are the fetched weights actually different?
+Is the POST /api/players using the updated weights?
+Response Comparison: Compare actual API responses before/after weight changes
+
+Log the full /api/piv-weightings response before/after save
+Log the full /api/players response before/after save
+Verify the PIV values in responses are actually different
+React State Investigation: Check if PIV values are cached in React state
+
+Look for any local state that might override fresh API data
+Check if components are reading from old state instead of fresh props
+CRITICAL: DON'T REPEAT THESE MISTAKES
+Don't assume backend isn't working (it is)
+Don't assume cache invalidation is broken (it works)
+Don't break working UI elements
+Don't focus on architecture claims - test actual data flow
+Verify every claim with concrete evidence
+SUCCESS CRITERIA
+User changes AWP weights 60/40 → 50/50 → Saves → Players page shows different PIV values for AWP players.
+
+The issue is subtle - all the infrastructure works, but somewhere in the data flow the new values aren't reaching the display layer.
