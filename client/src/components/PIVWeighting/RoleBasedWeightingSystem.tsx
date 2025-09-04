@@ -278,28 +278,8 @@ export function RoleBasedWeightingSystem() {
                           <div className="w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold text-xs">RCS</div>
                           Role-Contextual Score
                         </h4>
-                        <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded flex items-center gap-4">
-                          <div>
-                            <strong>Formula Weight:</strong> {state.formulaWeights.rcsWeight.toFixed(2)}
-                          </div>
-                          <Slider
-                            value={[state.formulaWeights.rcsWeight]}
-                            onValueChange={([value]) => {
-                              // Auto-balance: adjust BasicScore weight to maintain sum = 1.0
-                              const newBasicWeight = Math.max(0, Math.min(1, 1 - value));
-                              updateFormulaWeights({ 
-                                rcsWeight: value,
-                                basicScoreWeight: newBasicWeight
-                              });
-                            }}
-                            min={0}
-                            max={1}
-                            step={0.05}
-                            className="w-24"
-                          />
-                          <span className="text-amber-200 text-xs">
-                            (Auto-balanced with BasicScore: {(1 - state.formulaWeights.rcsWeight).toFixed(2)})
-                          </span>
+                        <div className="text-xs text-muted-foreground mb-3">
+                          <span className="text-gray-500">Using role-specific weights from above section</span>
                         </div>
                         {/* Side-specific labels for AWP only */}
                         {role === 'AWP' ? (
@@ -422,28 +402,8 @@ export function RoleBasedWeightingSystem() {
                           <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white font-bold text-xs">BS</div>
                           Basic Score (Fundamentals)
                         </h4>
-                        <div className="text-xs text-muted-foreground mb-3 p-2 bg-slate-800/30 rounded flex items-center gap-4">
-                          <div>
-                            <strong>Formula Weight:</strong> {state.formulaWeights.basicScoreWeight.toFixed(2)}
-                          </div>
-                          <Slider
-                            value={[state.formulaWeights.basicScoreWeight]}
-                            onValueChange={([value]) => {
-                              // Auto-balance: adjust RCS weight to maintain sum = 1.0
-                              const newRcsWeight = Math.max(0, Math.min(1, 1 - value));
-                              updateFormulaWeights({ 
-                                basicScoreWeight: value,
-                                rcsWeight: newRcsWeight
-                              });
-                            }}
-                            min={0}
-                            max={1}
-                            step={0.05}
-                            className="w-24"
-                          />
-                          <span className="text-amber-200 text-xs">
-                            (Auto-balanced with RCS: {(1 - state.formulaWeights.basicScoreWeight).toFixed(2)})
-                          </span>
+                        <div className="text-xs text-muted-foreground mb-3">
+                          <span className="text-gray-500">Using role-specific weights from above section</span>
                         </div>
                         {Object.values(state.componentWeights)
                           .filter(comp => comp.component === 'BasicScore')

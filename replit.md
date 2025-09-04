@@ -80,6 +80,11 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - T-side Final: `((Tactical_T_PIV * 0.8) + (IGL_T_PIV * 0.2)) * ICF + SC) * OSM`
 - CT-side Final: `((Tactical_CT_PIV * 0.8) + (IGL_CT_PIV * 0.2)) * ICF + SC) * OSM`
 
+## PIV Calculation Concepts
+
+### Baseline Values
+**Important**: Baselines are NOT for normalization. They are reference points for comparing player performance to average levels. When a player's metric equals the baseline, they are performing at an expected average level for that metric. Values above baseline indicate above-average performance, below baseline indicates below-average performance.
+
 # Recent Changes: Latest modifications with dates
 
 ## Critical Issues Discovered (Week of PIV Debugging)

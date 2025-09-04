@@ -386,7 +386,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           adr: result.rawStats.adrTotal || 0,
           kast: result.rawStats.kastTotal || 0,
           kd: result.kd || 0,
-          rating: 0
+          rating: 0,
+          
+          // Include full rawStats for player detail page
+          rawStats: result.rawStats
         };
       });
       
@@ -591,7 +594,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
               },
               
               // PRIMARY METRIC for PlayerCard compatibility
-              primaryMetric
+              primaryMetric,
+              
+              // Include full rawStats for player detail page
+              rawStats: rawPlayer
             };
           } catch (error) {
             console.error(`Error calculating PIV for ${rawPlayer.userName}:`, error);
@@ -628,7 +634,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
               adr: 0,
               kast: 0,
               multiKills: { '2k': 0, '3k': 0, '4k': 0, '5k': 0 },
-              primaryMetric
+              primaryMetric,
+              
+              // Include full rawStats for player detail page (fallback case)
+              rawStats: rawPlayer
             };
           }
         })
