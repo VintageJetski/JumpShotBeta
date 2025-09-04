@@ -350,8 +350,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // POST endpoint for players with PIV component weights (avoids URL length limits)
   app.post('/api/players', async (req: Request, res: Response) => {
     try {
+      console.log('🔍 DEBUGGING REQUEST BODY:', JSON.stringify(req.body, null, 2));
       console.log('🎯 Players POST API called - using LIVE PIV calculations...');
       const { components, weights, role } = req.body || {};
+      
+      console.log('🔍 EXTRACTED VALUES:');
+      console.log('   components:', components ? `${Object.keys(components).length} keys` : 'null/undefined');
+      console.log('   weights:', weights ? 'PROVIDED' : 'null/undefined');
+      console.log('   role:', role);
+      
+      if (weights) {
+        console.log('🔍 WEIGHTS OBJECT STRUCTURE:', JSON.stringify(weights, null, 2));
+      }
       
       // Extract roleSpecificWeights properly from weights object
       let customWeights: PIVFormulaWeights | undefined;
