@@ -94,15 +94,12 @@ export function usePIVWeightings() {
     const storedDrafts = getDraftWeights();
     const storedEditing = getStoredIsEditing();
     
-    if (isEditing || draftWeights || storedEditing || storedDrafts) {
-      // Recover from localStorage if React state was lost during HMR
-      if (!isEditing && storedEditing) {
-        setIsEditing(true);
-      }
-      if (!draftWeights && storedDrafts) {
-        setDraftWeights(storedDrafts);
-      }
-      return;
+    // Clear any stale editing state on mount - should always start fresh
+    if (storedEditing) {
+      saveIsEditing(false);
+    }
+    if (storedDrafts) {
+      saveDraftWeights(null);
     }
     
     const loadSavedWeightings = async () => {

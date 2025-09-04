@@ -764,9 +764,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get role assignments from PostgreSQL
       const roleMap = await loadPlayerRoles();
       
-      // Use FULL 4-STAGE CALCULATION SYSTEM instead of individual player calculations
-      console.log('🚀 Activating FULL 4-STAGE calculation system for POST endpoint...');
-      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
+      // Calculate PIV using custom weights from request body
+      console.log('🚀 Calculating PIV with custom weights from frontend...'); 
+      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV(customWeights, componentWeights);
       
       // Apply role filter if specified  
       let filteredPlayers = playersWithLivePIV;
