@@ -214,13 +214,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const filePath = path.join(process.cwd(), 'shared', 'pivWeightings.ts');
         const fileContent = await fs.readFile(filePath, 'utf-8');
         
-        // Parse component weights directly from file content using regex - handle single line format
-        const componentRegex = /{\s*id:\s*'([^']+)',\s*component:\s*'([^']+)',\s*metricName:\s*'([^']*)',\s*weight:\s*([0-9.]+),\s*baseline:\s*(undefined|[0-9.]+),\s*description:\s*'([^']*)',\s*csvDataSource:\s*'([^']*)'/g;
+        // Parse component weights directly from file content using two separate regexes 
+        // RCS components (with role and side)
+        const rcsRegex = /{\s*id:\s*'([^']+)',\s*role:\s*'([^']*)',\s*component:\s*'([^']+)',\s*metricName:\s*'([^']*)',\s*weight:\s*([0-9.]+),\s*baseline:\s*(undefined|[0-9.]+),\s*description:\s*'([^']*)',\s*csvDataSource:\s*'([^']*)',\s*side:\s*'([^']*)'/g;
+        // Basic components (without role and side)
+        const basicRegex = /{\s*id:\s*'([^']+)',\s*component:\s*'([^']+)',\s*metricName:\s*'([^']*)',\s*weight:\s*([0-9.]+),\s*baseline:\s*(undefined|[0-9.]+),\s*description:\s*'([^']*)',\s*csvDataSource:\s*'([^']*)'\s*}/g;
         
-        let match;
         let componentCount = 0;
-        while ((match = componentRegex.exec(fileContent)) !== null) {
-          const [, id, component, metricName, weight, baseline, description, csvDataSource] = match;
+        let rcsCount = 0;
+        let basicCount = 0;
+        
+        // Parse RCS components first
+        let rcsMatch;
+        while ((rcsMatch = rcsRegex.exec(fileContent)) !== null) {
+          const [, id, role, component, metricName, weight, baseline, description, csvDataSource, side] = rcsMatch;
+          
+          
+          fileComponentWeights[id] = {
+            id,
+            role,
+            component, 
+            metricName,
+            weight: parseFloat(weight),
+            baseline: baseline === 'undefined' ? undefined : parseFloat(baseline),
+            description,
+            csvDataSource,
+            side
+          };
+          componentCount++;
+          rcsCount++;
+        }
+        
+        // Parse basic components
+        let basicMatch;
+        while ((basicMatch = basicRegex.exec(fileContent)) !== null) {
+          const [, id, component, metricName, weight, baseline, description, csvDataSource] = basicMatch;
+          
+          
           fileComponentWeights[id] = {
             id,
             component, 
@@ -231,9 +261,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             csvDataSource
           };
           componentCount++;
+          basicCount++;
         }
         
-        console.log(`✅ Parsed ${componentCount} componentWeights directly from file content`);
+        console.log(`🎯 Parsed ${rcsCount} RCS components and ${basicCount} basic components (${componentCount} total)`);
         
         // Log specific ICF/SC/OSM weights to verify they're updated
         const icfWeight = fileComponentWeights['icf-clutch-situation']?.weight;
