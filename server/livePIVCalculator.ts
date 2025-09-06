@@ -571,6 +571,8 @@ export class LivePIVCalculator {
       const authenticOSM = authenticOSMValues.get(steamId);
       
       if (!authenticOSM) {
+        console.log(`❌ Stage 4: No OSM found for ${player.userName} (${steamId})`);
+        console.log(`🔍 Available OSM keys: ${Array.from(authenticOSMValues.keys()).slice(0, 5).join(', ')}...`);
         throw new Error(`No authentic OSM calculated for ${player.userName}`);
       }
       
@@ -674,11 +676,13 @@ export class LivePIVCalculator {
     // Calculate OSM for each player based on opponents faced
     for (const [steamId, data] of Array.from(stage1Results)) {
       const playerTeam = data.player.teamName;
+      const playerName = data.player.userName;
       
       // Get opponent teams (simplified - using all other teams)
       const opponentTeams = Object.keys(teamTIRValues).filter(team => team !== playerTeam);
       
       if (opponentTeams.length === 0) {
+        console.log(`🎯 Stage 3: Setting OSM=1.0 for ${playerName} (${steamId}) - no opponents`);
         authenticOSMValues.set(steamId, 1.0);
         continue;
       }
@@ -692,6 +696,7 @@ export class LivePIVCalculator {
       const opponentIndividualStrength = avgOpponentPIV / avgTournamentPIV;
       
       const osm = (opponentTeamStrength * 0.7) + (opponentIndividualStrength * 0.3);
+      console.log(`🎯 Stage 3: Setting OSM=${osm.toFixed(3)} for ${playerName} (${steamId})`);
       authenticOSMValues.set(steamId, osm);
     }
     
