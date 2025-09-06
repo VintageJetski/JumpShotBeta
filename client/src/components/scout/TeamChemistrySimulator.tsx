@@ -390,7 +390,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       setPositions(newPositions);
       calculateTeamChemistry(newPositions);
     }
-  }, [selectedTeam, playersWithScoutMetrics]);
+  }, [selectedTeam, playersWithScoutMetrics, playersWithPIV?.length]);
   
   // Handle selectedPlayerId when it changes
   useEffect(() => {
