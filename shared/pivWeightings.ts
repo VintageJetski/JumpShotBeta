@@ -15,12 +15,12 @@ export const pivFormulaWeights = {
 // Role-specific weights - dynamically loaded from saved user data
 export let roleSpecificWeights: any = {
   "AWP": {
-    "rcsWeight": 0.55,
-    "basicScoreWeight": 0.44999999999999996
+    "rcsWeight": 0.2,
+    "basicScoreWeight": 0.8
   },
   "Spacetaker": {
-    "rcsWeight": 0.3,
-    "basicScoreWeight": 0.7
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
   },
   "Lurker": {
     "rcsWeight": 0.25,
