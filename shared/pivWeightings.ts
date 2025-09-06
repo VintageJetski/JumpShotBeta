@@ -117,20 +117,20 @@ export const basicScoreComponents: PIVComponent[] = [
 
 // Impact Context Factor (ICF) Components - Match context and situational modifiers
 export const icfComponents: PIVComponent[] = [
-  { id: 'icf-round-type', component: 'ICF', metricName: 'Round Type Weight', weight: 0.08888888888888888, baseline: 1, description: 'Pistol/Eco/Buy round impact modifier', csvDataSource: 'CT_buy_type, T_buy_type' },
-  { id: 'icf-score-context', component: 'ICF', metricName: 'Score Context', weight: 0.8, baseline: 1, description: 'Player vs team average performance differential', csvDataSource: 'player_rcs_basic_vs_team_avg' },
-  { id: 'icf-clutch-situation', component: 'ICF', metricName: 'Clutch Context', weight: 1.5, baseline: undefined, description: 'Outnumbered situation multiplier from clutch data', csvDataSource: 'opponents_at_start' }
+  { id: 'icf-round-type', component: 'ICF', metricName: 'Round Type Weight', weight: 0.01999999999999999, baseline: 1, description: 'Pistol/Eco/Buy round impact modifier', csvDataSource: 'CT_buy_type, T_buy_type' },
+  { id: 'icf-score-context', component: 'ICF', metricName: 'Score Context', weight: 0.17999999999999997, baseline: 1, description: 'Player vs team average performance differential', csvDataSource: 'player_rcs_basic_vs_team_avg' },
+  { id: 'icf-clutch-situation', component: 'ICF', metricName: 'Clutch Context', weight: 0.1, baseline: 1, description: 'Outnumbered situation multiplier from clutch data', csvDataSource: 'opponents_at_start' }
 ];
 
 // Situational Context (SC) Components - Additive context factors
 export const scComponents: PIVComponent[] = [
-  { id: 'sc-multi-kill', component: 'SC', metricName: 'Multi-kill Bonus', weight: 2, baseline: undefined, description: 'Additional points for multi-frags', csvDataSource: '2k, 3k, 4k, 5k' },
+  { id: 'sc-multi-kill', component: 'SC', metricName: 'Multi-kill Bonus', weight: 0.1, baseline: undefined, description: 'Additional points for multi-frags', csvDataSource: '2k, 3k, 4k, 5k' },
   { id: 'sc-clutch-bonus', component: 'SC', metricName: 'Clutch Performance Bonus', weight: 1, baseline: 0.15, description: 'Clutch round completion bonus from authentic clutch data', csvDataSource: 'clutch_outcome' }
 ];
 
 // Opponent Strength Modifier (OSM) Components - Opposition quality impact
 export const osmComponents: PIVComponent[] = [
-  { id: 'osm-opponent-team', component: 'OSM', metricName: 'Opponent Team Strength', weight: 1.8, baseline: undefined, description: 'Team TIR rating of faced opponents', csvDataSource: 'opponent_team_tir' },
+  { id: 'osm-opponent-team', component: 'OSM', metricName: 'Opponent Team Strength', weight: 0.1, baseline: undefined, description: 'Team TIR rating of faced opponents', csvDataSource: 'opponent_team_tir' },
   { id: 'osm-opponent-individual', component: 'OSM', metricName: 'Opponent Individual Strength', weight: 0.3, baseline: 1, description: 'Average PIV of individual opponents faced', csvDataSource: 'opponent_average_piv' }
 ];
 

@@ -208,8 +208,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Parse componentWeights directly from file content to get fresh values
       let fileComponentWeights = {};
       try {
-        // Parse component weights directly from file content using regex
-        const componentRegex = /{\s*id:\s*'([^']+)',\s*component:\s*'([^']+)',\s*metricName:\s*'([^']+)',\s*weight:\s*([0-9.]+),\s*baseline:\s*(undefined|[0-9.]+),\s*description:\s*'([^']*)',\s*csvDataSource:\s*'([^']*)'/g;
+        // Re-read the file to parse componentWeights (since fileContent is out of scope)
+        const fs = await import('fs/promises');
+        const path = await import('path');
+        const filePath = path.join(process.cwd(), 'shared', 'pivWeightings.ts');
+        const fileContent = await fs.readFile(filePath, 'utf-8');
+        
+        // Parse component weights directly from file content using regex - handle single line format
+        const componentRegex = /{\s*id:\s*'([^']+)',\s*component:\s*'([^']+)',\s*metricName:\s*'([^']*)',\s*weight:\s*([0-9.]+),\s*baseline:\s*(undefined|[0-9.]+),\s*description:\s*'([^']*)',\s*csvDataSource:\s*'([^']*)'/g;
         
         let match;
         let componentCount = 0;
