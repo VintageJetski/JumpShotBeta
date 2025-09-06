@@ -247,12 +247,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (componentWeights && Object.keys(componentWeights).length > 0) {
         for (const [id, component] of Object.entries(componentWeights as Record<string, any>)) {
         // Find and update weight
-        const weightRegex = new RegExp(`(id: '${id}'[^}]*weight: )([0-9.]+)`);
+        const weightRegex = new RegExp(`(id: '${id}'[^}]*weight: )([0-9.-]+)`);
         fileContent = fileContent.replace(weightRegex, `$1${component.weight}`);
         
-        // Find and update baseline
-        const baselineRegex = new RegExp(`(id: '${id}'[^}]*baseline: )([0-9.]+)`);
-        fileContent = fileContent.replace(baselineRegex, `$1${component.baseline}`);
+        // Find and update baseline (handle both numbers and undefined)
+        if (component.baseline !== undefined) {
+          const baselineRegex = new RegExp(`(id: '${id}'[^}]*baseline: )([0-9.-]+|undefined)`);
+          fileContent = fileContent.replace(baselineRegex, `$1${component.baseline}`);
+        }
         }
       }
       

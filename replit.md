@@ -1,6 +1,6 @@
 # Overview
 
-The CS2 Analytics Platform is a full-stack application designed to analyze Counter-Strike 2 player and team performance. It processes authentic match data to calculate Player Impact Value (PIV) scores and Team Impact Rating (TIR) values. The platform aims to provide detailed analytics for scouting, team composition analysis, and match prediction, offering insights beyond traditional statistics.
+The CS2 Analytics Platform is a full-stack application designed to analyze Counter-Strike 2 player and team performance. It processes authentic match data to calculate Player Impact Value (PIV) scores and Team Impact Rating (TIR) values. The platform aims to provide detailed analytics for scouting, team composition analysis, and match prediction, offering insights beyond traditional statistics, focusing on in-depth analytical data beyond traditional metrics.
 
 # User Preferences
 
@@ -84,76 +84,6 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 ### Baseline Values
 **Important**: Baselines are NOT for normalization. They are reference points for comparing player performance to average levels. When a player's metric equals the baseline, they are performing at an expected average level for that metric. Values above baseline indicate above-average performance, below baseline indicates below-average performance.
-
-# Recent Changes: Latest modifications with dates
-
-## Critical Issues Discovered (Week of PIV Debugging)
-
-### OSM Always = 1.0 Bug
-**Discovery Date**: Current session
-**Impact**: PIV values barely change when weights are modified (6.2→6.1 instead of expected 6.2→5.5)
-**Root Cause**: The POST /api/players endpoint calls individual calculatePlayerPIV with 'stage1', never reaching the 'final' stage where authentic OSM is calculated
-**Evidence**: Logs show "🎯 Stage 1: Using OSM=1.0 for {player} - breaking circular dependency" for ALL players
-**Solution**: Use calculateFourStagePIV() which properly implements all 4 stages
-
-### Duplicate POST /api/players Endpoints
-**Fixed**: Current session  
-**Issue**: Two POST endpoints existed, first one was missing roleSpecificWeights extraction
-**Impact**: Weight changes weren't properly propagating to calculations
-**Resolution**: Removed duplicate, fixed weight extraction in remaining endpoint
-
-### Weight Persistence "Snap Back" Issue  
-**Status**: Fixing with auto-save implementation
-**Problem**: When navigating away from PIV Weightings and returning, weights revert to original values
-**Cause**: Complex interaction between localStorage drafts, isEditing state, and backend loading
-**Solution**: Auto-save on every change with 300ms debounce, no edit/save mode
-
-## December 5, 2024 - Fixed OSM Bug & Auto-Save Implementation
-**Critical Fixes:**
-- Fixed OSM always = 1.0 by switching POST /api/players to use calculateFourStagePIV
-- Implemented auto-save for PIV weightings (300ms debounce)
-- Removed edit/save/cancel mode complexity
-- PIV values now change significantly with weight adjustments (6.2→5.0 instead of 6.2→6.1)
-
-## September 1, 2025 - API Standardization & System Stability
-**Assessment: Cleanup work, not tech debt creation**
-
-**Changes Made:**
-- Fixed API method mismatches: Components were using GET `/api/players` when backend requires POST with componentWeights
-- Standardized team data endpoints: Updated all components to use `/api/enhanced/teams` for TIR data consistency  
-- Added missing import statements: Added `usePIVPlayers` hook imports where needed
-- Removed unused fallback code: Eliminated synthetic default values per anti-hardcode requirements
-
-**Impact Analysis:**
-- **PIV Values**: No change (calculations were already working correctly)
-- **System Stability**: Improved (fixed HTTP method mismatches causing errors)
-- **Code Quality**: Better API consistency across all components
-- **Data Flow**: All components now use correct POST `/api/players` pattern
-
-**Evidence of Cleanup (Not Tech Debt):**
-- Role weights were already functioning: AWP 60/40, Support 50/50, Lurker 40/60
-- ICF/SC/OSM calculations were producing authentic variable values, not synthetic defaults
-- Core PIV calculation logic was untouched - only API integration layer fixed
-
-**Lesson**: System instability was due to API method mismatches, not broken PIV calculations. The sophisticated calculation system was working correctly all along.
-
-## September 1, 2025 - PIV Side-Specific Weight Implementation  
-**Critical architectural fix: Implemented side-specific role weight application**
-
-**Bugs Fixed:**
-1. **Side-Specific Weight Application**: Fixed fundamental flaw where system used only T-side role weights for both T-side and CT-side calculations
-2. **Rotator Role Support**: Added missing Rotator role to TypeScript definitions and backend weight system
-3. **Frontend Weight Integration**: Updated backend to use customWeights.roleSpecificWeights from frontend instead of hardcoded values
-
-**Implementation Details:**
-- **apEX (T=Support, CT=Rotator, IGL=Yes)**: Now correctly applies Support weights (30%/70%) for T-side tactical, Rotator weights (45%/55%) for CT-side tactical, and IGL weights (20%/80%) for leadership calculations
-- **flameZ (T=Spacetaker, CT=Rotator)**: Now correctly applies Spacetaker weights (50%/50%) for T-side and Rotator weights (45%/55%) for CT-side  
-- **ropz (T=Lurker, CT=Anchor)**: Now correctly applies Lurker weights (40%/60%) for T-side and Anchor weights (40%/60%) for CT-side
-
-**Evidence of Fix:**
-- Logs confirm: "Using T-side role-specific weights for Support: RCS=0.5, Basic=0.5" and "Using CT-side role-specific weights for Anchor: RCS=0.4, Basic=0.6"
-- All 82 players now calculate successfully with authentic side-specific weight application
-- PIV Weightings frontend controls now properly affect calculation outcomes
 
 # System Architecture
 
