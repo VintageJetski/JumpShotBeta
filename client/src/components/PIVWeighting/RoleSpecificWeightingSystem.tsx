@@ -11,6 +11,7 @@ const ROLE_DESCRIPTIONS = {
   Lurker: 'Flanking specialist - Higher BasicScore weight for consistent impact',
   Support: 'Team enabler - High BasicScore weight for utility and fundamentals',
   Anchor: 'Site defender - Balanced weight for holding and fragging',
+  Rotator: 'CT rotator - High RCS weight for site rotations and trade efficiency',
   IGL: 'Team leader - Very high BasicScore weight for fundamentals and calls'
 } as const;
 
@@ -20,6 +21,7 @@ const ROLE_ICONS = {
   Lurker: '👤',
   Support: '🛡️',
   Anchor: '🏰',
+  Rotator: '🔄',
   IGL: '👑'
 } as const;
 
