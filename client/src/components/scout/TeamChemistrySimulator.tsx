@@ -41,6 +41,7 @@ import {
   PlayerWithCurrentData, 
   TeamWithCurrentData 
 } from "@/lib/scoutCalculator";
+import { usePIVPlayers } from "@/hooks/usePIVPlayers";
 
 // Define player with scout data interface
 interface PlayerWithScout extends PlayerWithCurrentData, PlayerScoutData {}
@@ -247,11 +248,8 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     queryKey: ['/api/enhanced/players'],
   });
 
-  // Get authentic PIV data from the correct API endpoint
-  const { data: playersWithPIV = [] } = useQuery<any[]>({
-    queryKey: ['/api/players'],
-    enabled: true,
-  });
+  // Get authentic PIV data using the working hook
+  const { data: playersWithPIV = [] } = usePIVPlayers();
   
   // Manual refresh function for scout data
   const handleRefreshData = async () => {
@@ -275,7 +273,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
 
   // Calculate scout metrics for all players using current data structure
   const playersWithScoutMetrics = useMemo(() => {
-    if (!players || !selectedTeam || !playersWithPIV.length) return [];
+    if (!players || !selectedTeam || !playersWithPIV?.length) return [];
     
     return players.map((player) => {
       // Merge with authentic PIV data
@@ -295,7 +293,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
         ctRole: pivData?.ctRole || player.ctRole
       } as PlayerWithScout;
     });
-  }, [players, selectedTeam, playersWithPIV]);
+  }, [players, selectedTeam, playersWithPIV?.length]);
 
   // Filter players based on search and filters for replacement
   const filteredPlayers = useMemo(() => {
@@ -390,7 +388,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       setPositions(newPositions);
       calculateTeamChemistry(newPositions);
     }
-  }, [selectedTeam, playersWithScoutMetrics, playersWithPIV?.length]);
+  }, [selectedTeam, playersWithScoutMetrics]);
   
   // Handle selectedPlayerId when it changes
   useEffect(() => {
