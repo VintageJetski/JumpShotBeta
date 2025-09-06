@@ -60,12 +60,15 @@ const calculateAuthenticFitScore = (
   currentTeamPlayers: PlayerWithScout[],
   teams: TeamWithCurrentData[]
 ): number => {
-  // Player already has PIV data from team API
-  if (!player.tPIV || !player.ctPIV) {
+  // Check for PIV data in correct fields (teams API uses tSidePIV/ctSidePIV)
+  const tPIV = player.tPIV || player.tSidePIV || 0;
+  const ctPIV = player.ctPIV || player.ctSidePIV || 0;
+  
+  if (!tPIV || !ctPIV) {
     return 0; // No score without PIV data
   }
 
-  const playerOverallPIV = (player.tPIV + player.ctPIV) / 2;
+  const playerOverallPIV = (tPIV + ctPIV) / 2;
   const positionRole = position.role;
   
   // 1. Role-Specific Base Scaling (Dynamic baselines based on role impact)
@@ -83,33 +86,33 @@ const calculateAuthenticFitScore = (
   } else {
     // Regular role calculations
     switch (positionRole) {
-      case 'AWP':
+      case PlayerRole.AWP:
         roleMultiplier = 50; // High impact role
         if (player.tRole === PlayerRole.AWP || player.ctRole === PlayerRole.AWP) roleBonus += 8;
         break;
-      case 'IGL':
+      case PlayerRole.IGL:
         roleMultiplier = 60;
         // No special bonus - IGL value comes from integrated PIV
         break;
-      case 'Spacetaker':
+      case PlayerRole.Spacetaker:
         roleMultiplier = 40;
         if (player.tRole === PlayerRole.Spacetaker) roleBonus += 6;
         break;
-      case 'Support':
+      case PlayerRole.Support:
         roleMultiplier = 35;
         // Utility bonus based on authentic utility damage
         const utilityBonus = Math.min(8, Math.floor((player.rawStats?.totalUtilityDamage || 0) / 200));
         roleBonus += utilityBonus + (player.ctRole === PlayerRole.Support ? 5 : 0);
         break;
-      case 'Anchor':
+      case PlayerRole.Anchor:
         roleMultiplier = 38;
         if (player.ctRole === PlayerRole.Anchor) roleBonus += 7;
         break;
-      case 'Rotator':
+      case PlayerRole.Support: // Rotator role
         roleMultiplier = 37;
         if (player.ctRole === PlayerRole.Support) roleBonus += 5;
         break;
-      case 'Lurker':
+      case PlayerRole.Lurker:
         roleMultiplier = 42;
         if (player.tRole === PlayerRole.Lurker) roleBonus += 6;
         break;
@@ -176,18 +179,18 @@ const calculateAuthenticFitScore = (
     });
     
     // Complementary role bonuses
-    if (positionRole === 'Support' && currentRoles.includes('AWP')) chemistryBonus += 5;
-    if (positionRole === 'Anchor' && currentRoles.includes('IGL')) chemistryBonus += 4;
-    if (positionRole === 'Spacetaker' && currentRoles.includes('Support')) chemistryBonus += 3;
+    if (positionRole === PlayerRole.Support && currentRoles.includes(PlayerRole.AWP)) chemistryBonus += 5;
+    if (positionRole === PlayerRole.Anchor && currentRoles.includes(PlayerRole.IGL)) chemistryBonus += 4;
+    if (positionRole === PlayerRole.Spacetaker && currentRoles.includes(PlayerRole.Support)) chemistryBonus += 3;
     
     // Role conflict penalties
-    if (positionRole === 'IGL' && currentRoles.includes('IGL')) chemistryBonus -= 8;
-    if (positionRole === 'AWP' && currentRoles.filter(r => r === 'AWP').length >= 1) chemistryBonus -= 6;
+    if (positionRole === PlayerRole.IGL && currentRoles.includes(PlayerRole.IGL)) chemistryBonus -= 8;
+    if (positionRole === PlayerRole.AWP && currentRoles.filter(r => r === PlayerRole.AWP).length >= 1) chemistryBonus -= 6;
   }
   
   // 5. Side Balance Bonus
   let balanceBonus = 0;
-  const sideBalance = Math.abs(player.tPIV - player.ctPIV);
+  const sideBalance = Math.abs(tPIV - ctPIV);
   if (sideBalance < 0.1) balanceBonus = 4; // Well-balanced players
   else if (sideBalance > 0.25) balanceBonus = -3; // One-sided players
   
@@ -272,12 +275,20 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     if (!players || !selectedTeam) return [];
     
     return players.map((player) => {
+      // Ensure player has required PIV fields for scout calculation
+      const playerWithCorrectFields = {
+        ...player,
+        tPIV: player.tPIV || player.tSidePIV || 0,
+        ctPIV: player.ctPIV || player.ctSidePIV || 0,
+        piv: player.piv || ((player.tPIV || player.tSidePIV || 0) + (player.ctPIV || player.ctSidePIV || 0)) / 2,
+      };
+      
       // Use the updated scout calculator with authentic data
-      const scoutData = calculatePlayerScoutData(player, selectedTeam, players);
+      const scoutData = calculatePlayerScoutData(playerWithCorrectFields, selectedTeam, players);
       
       // Return player with calculated scout data 
       return {
-        ...player,
+        ...playerWithCorrectFields,
         ...scoutData,
       } as PlayerWithScout;
     });
