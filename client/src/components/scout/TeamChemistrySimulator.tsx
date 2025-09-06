@@ -41,7 +41,6 @@ import {
   PlayerWithCurrentData, 
   TeamWithCurrentData 
 } from "@/lib/scoutCalculator";
-import { usePIVPlayers } from "@/hooks/usePIVPlayers";
 
 // Define player with scout data interface
 interface PlayerWithScout extends PlayerWithCurrentData, PlayerScoutData {}
@@ -59,16 +58,14 @@ const calculateAuthenticFitScore = (
   player: PlayerWithScout, 
   position: Position, 
   currentTeamPlayers: PlayerWithScout[],
-  playersWithPIV: any[],
   teams: TeamWithCurrentData[]
 ): number => {
-  // Get authentic PIV data for this player
-  const pivPlayer = playersWithPIV.find(p => p.name === player.name || p.id === player.id);
-  if (!pivPlayer || !pivPlayer.tPIV || !pivPlayer.ctPIV) {
-    return 0; // No score without authentic PIV data
+  // Player already has PIV data from team API
+  if (!player.tPIV || !player.ctPIV) {
+    return 0; // No score without PIV data
   }
 
-  const playerOverallPIV = (pivPlayer.tPIV + pivPlayer.ctPIV) / 2;
+  const playerOverallPIV = (player.tPIV + player.ctPIV) / 2;
   const positionRole = position.role;
   
   // 1. Role-Specific Base Scaling (Dynamic baselines based on role impact)
@@ -80,7 +77,7 @@ const calculateAuthenticFitScore = (
   
   // IGLs now have integrated PIV values (tactical + leadership already combined)
   // Use integrated PIV calculation without special IGL bonuses
-  if (positionRole === 'IGL' && pivPlayer.isIGL) {
+  if (positionRole === PlayerRole.IGL && player.isIGL) {
     roleMultiplier = 60; // IGL role multiplier
     baseFIT = Math.round(playerOverallPIV * roleMultiplier);
   } else {
@@ -88,7 +85,7 @@ const calculateAuthenticFitScore = (
     switch (positionRole) {
       case 'AWP':
         roleMultiplier = 50; // High impact role
-        if (pivPlayer.tRole === 'AWP' || pivPlayer.ctRole === 'AWP') roleBonus += 8;
+        if (player.tRole === PlayerRole.AWP || player.ctRole === PlayerRole.AWP) roleBonus += 8;
         break;
       case 'IGL':
         roleMultiplier = 60;
@@ -96,25 +93,25 @@ const calculateAuthenticFitScore = (
         break;
       case 'Spacetaker':
         roleMultiplier = 40;
-        if (pivPlayer.tRole === 'Spacetaker') roleBonus += 6;
+        if (player.tRole === PlayerRole.Spacetaker) roleBonus += 6;
         break;
       case 'Support':
         roleMultiplier = 35;
         // Utility bonus based on authentic utility damage
-        const utilityBonus = Math.min(8, Math.floor((pivPlayer.utilityDamage || 0) / 200));
-        roleBonus += utilityBonus + (pivPlayer.ctRole === 'Support' ? 5 : 0);
+        const utilityBonus = Math.min(8, Math.floor((player.rawStats?.totalUtilityDamage || 0) / 200));
+        roleBonus += utilityBonus + (player.ctRole === PlayerRole.Support ? 5 : 0);
         break;
       case 'Anchor':
         roleMultiplier = 38;
-        if (pivPlayer.ctRole === 'Anchor') roleBonus += 7;
+        if (player.ctRole === PlayerRole.Anchor) roleBonus += 7;
         break;
       case 'Rotator':
         roleMultiplier = 37;
-        if (pivPlayer.ctRole === 'Rotator') roleBonus += 5;
+        if (player.ctRole === PlayerRole.Support) roleBonus += 5;
         break;
       case 'Lurker':
         roleMultiplier = 42;
-        if (pivPlayer.tRole === 'Lurker') roleBonus += 6;
+        if (player.tRole === PlayerRole.Lurker) roleBonus += 6;
         break;
     }
     
@@ -174,8 +171,8 @@ const calculateAuthenticFitScore = (
   let chemistryBonus = 0;
   if (currentTeamPlayers.length > 0) {
     const currentRoles = currentTeamPlayers.map(p => {
-      const piv = playersWithPIV.find(pp => pp.name === p.name);
-      return piv?.role || 'Unknown';
+      // Player already has PIV data from team API
+      return p.role || 'Unknown';
     });
     
     // Complementary role bonuses
@@ -190,7 +187,7 @@ const calculateAuthenticFitScore = (
   
   // 5. Side Balance Bonus
   let balanceBonus = 0;
-  const sideBalance = Math.abs(pivPlayer.tPIV - pivPlayer.ctPIV);
+  const sideBalance = Math.abs(player.tPIV - player.ctPIV);
   if (sideBalance < 0.1) balanceBonus = 4; // Well-balanced players
   else if (sideBalance > 0.25) balanceBonus = -3; // One-sided players
   
@@ -198,10 +195,10 @@ const calculateAuthenticFitScore = (
   const finalScore = Math.round(baseFIT + roleBonus + performanceBonus + chemistryBonus + balanceBonus);
   
   // Debug logging for IGL calculations
-  if (positionRole === 'IGL' || pivPlayer.role === 'IGL') {
+  if (positionRole === PlayerRole.IGL || player.role === PlayerRole.IGL) {
     console.log(`🎯 IGL FIT Debug for ${player.name}:`, {
       positionRole,
-      playerRole: pivPlayer.role,
+      playerRole: player.role,
       roleMultiplier,
       baseFIT,
       roleBonus,
@@ -248,8 +245,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     queryKey: ['/api/enhanced/players'],
   });
 
-  // Get authentic PIV data using the working hook
-  const { data: playersWithPIV = [] } = usePIVPlayers();
+  // Teams already include PlayerWithPIV data - no separate PIV fetch needed
   
   // Manual refresh function for scout data
   const handleRefreshData = async () => {
@@ -271,29 +267,21 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     }
   };
 
-  // Calculate scout metrics for all players using current data structure
+  // Calculate scout metrics using team players (already have PIV data)
   const playersWithScoutMetrics = useMemo(() => {
-    if (!players || !selectedTeam || !playersWithPIV?.length) return [];
+    if (!players || !selectedTeam) return [];
     
     return players.map((player) => {
-      // Merge with authentic PIV data
-      const pivData = playersWithPIV.find(p => p.name === player.name || p.id === player.id);
-      
       // Use the updated scout calculator with authentic data
       const scoutData = calculatePlayerScoutData(player, selectedTeam, players);
       
-      // Return player with calculated scout data and authentic PIV values
+      // Return player with calculated scout data 
       return {
         ...player,
         ...scoutData,
-        // Override with authentic PIV values
-        tPIV: pivData?.tPIV || player.tPIV,
-        ctPIV: pivData?.ctPIV || player.ctPIV,
-        tRole: pivData?.tRole || player.tRole,
-        ctRole: pivData?.ctRole || player.ctRole
       } as PlayerWithScout;
     });
-  }, [players, selectedTeam, playersWithPIV?.length]);
+  }, [players, selectedTeam]);
 
   // Filter players based on search and filters for replacement
   const filteredPlayers = useMemo(() => {
@@ -349,36 +337,21 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       newPositions.push({ id: "pos-4", name: "Support", role: PlayerRole.Support, player: null });
       newPositions.push({ id: "pos-5", name: "Lurker", role: PlayerRole.Lurker, player: null });
       
-      // Try to populate with current team players using steamId and name matching
-      if (selectedTeam.players && playersWithScoutMetrics.length > 0) {
+      // Populate with current team players (already have PIV data)
+      if (selectedTeam.players && selectedTeam.players.length > 0) {
         selectedTeam.players.forEach((teamPlayer, index) => {
           if (index < newPositions.length) {
-            // Match by name (most reliable) or steamId via id field
+            // Find scout metrics for this player
             const playerWithScout = playersWithScoutMetrics.find(p => 
-              p.name === teamPlayer.name ||
-              p.id === teamPlayer.steamId
+              p.name === teamPlayer.name || p.id === teamPlayer.id
             );
+            
             if (playerWithScout) {
-              // Merge with authentic PIV data from /api/players
-              const pivData = playersWithPIV.find(p => p.name === teamPlayer.name || p.id === teamPlayer.steamId);
-              newPositions[index].player = {
-                ...playerWithScout,
-                // Override with authentic PIV values if available
-                tPIV: pivData?.tPIV || playerWithScout.tPIV,
-                ctPIV: pivData?.ctPIV || playerWithScout.ctPIV,
-                tRole: pivData?.tRole || playerWithScout.tRole,
-                ctRole: pivData?.ctRole || playerWithScout.ctRole
-              };
-              // Use the player's actual role assignments from the database
-              if (teamPlayer.tRole && teamPlayer.ctRole) {
-                // Determine best role match for the position
-                const positionRole = newPositions[index].role;
-                if (teamPlayer.tRole === positionRole || teamPlayer.ctRole === positionRole) {
-                  newPositions[index].role = positionRole;
-                } else {
-                  // Use T-side role as primary
-                  newPositions[index].role = teamPlayer.tRole as PlayerRole;
-                }
+              newPositions[index].player = playerWithScout;
+              
+              // Set position role based on player's primary role
+              if (teamPlayer.role) {
+                newPositions[index].role = teamPlayer.role as PlayerRole;
               }
             }
           }
@@ -914,7 +887,6 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                                   position.player, 
                                                   position, 
                                                   positions.filter(p => p.player !== null).map(p => p.player!),
-                                                  playersWithPIV,
                                                   teams || []
                                                 )}
                                               </span>
@@ -1096,12 +1068,11 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                       <div>POT</div>
                       <div>PIV</div>
                       <div className="font-medium">
-                        {selectedPosition && playersWithPIV && teams ? 
+                        {selectedPosition && teams ? 
                           calculateAuthenticFitScore(
                             player, 
-                            positions.find(p => p.id === selectedPosition) || { id: '', name: '', role: 'Support', player: null },
+                            positions.find(p => p.id === selectedPosition) || { id: '', name: '', role: PlayerRole.Support, player: null },
                             positions.filter(p => p.player !== null).map(p => p.player!),
-                            playersWithPIV,
                             teams
                           ) : 0}
                       </div>
