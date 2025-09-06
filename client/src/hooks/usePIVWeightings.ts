@@ -157,11 +157,14 @@ export function usePIVWeightings() {
       const component = prev.componentWeights[componentId];
       if (!component) return prev;
 
-      // Auto-balance weights within the same component group when weight is updated
+      // Auto-balance weights within the same role/side/component group when weight is updated
       if (updates.weight !== undefined) {
-        const sameComponentIds = Object.keys(prev.componentWeights).filter(id => 
-          prev.componentWeights[id].component === component.component
-        );
+        const sameComponentIds = Object.keys(prev.componentWeights).filter(id => {
+          const comp = prev.componentWeights[id];
+          return comp.component === component.component && 
+                 comp.role === component.role && 
+                 comp.side === component.side;
+        });
         
         if (sameComponentIds.length > 1) {
           // Calculate remaining weight to distribute among other components  
