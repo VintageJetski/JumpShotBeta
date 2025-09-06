@@ -35,8 +35,8 @@ export let roleSpecificWeights: any = {
     "basicScoreWeight": 0.85
   },
   "Rotator": {
-    "rcsWeight": 0.5,
-    "basicScoreWeight": 0.5
+    "rcsWeight": 0.3,
+    "basicScoreWeight": 0.7
   },
   "IGL": {
     "rcsWeight": 0.75,
