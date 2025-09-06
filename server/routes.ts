@@ -205,9 +205,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: 'Failed to load weightings' });
       }
       
-      const pivWeightings = {
-        formulaWeights: savedFormulaWeights,
-        componentWeights: [
+      // Parse componentWeights directly from file content to get fresh values
+      let fileComponentWeights = {};
+      try {
+        // Parse component weights directly from file content using regex
+        const componentRegex = /{\s*id:\s*'([^']+)',\s*component:\s*'([^']+)',\s*metricName:\s*'([^']+)',\s*weight:\s*([0-9.]+),\s*baseline:\s*(undefined|[0-9.]+),\s*description:\s*'([^']*)',\s*csvDataSource:\s*'([^']*)'/g;
+        
+        let match;
+        let componentCount = 0;
+        while ((match = componentRegex.exec(fileContent)) !== null) {
+          const [, id, component, metricName, weight, baseline, description, csvDataSource] = match;
+          fileComponentWeights[id] = {
+            id,
+            component, 
+            metricName,
+            weight: parseFloat(weight),
+            baseline: baseline === 'undefined' ? undefined : parseFloat(baseline),
+            description,
+            csvDataSource
+          };
+          componentCount++;
+        }
+        
+        console.log(`✅ Parsed ${componentCount} componentWeights directly from file content`);
+        
+        // Log specific ICF/SC/OSM weights to verify they're updated
+        const icfWeight = fileComponentWeights['icf-clutch-situation']?.weight;
+        const scWeight = fileComponentWeights['sc-multi-kill']?.weight;
+        const osmWeight = fileComponentWeights['osm-opponent-team']?.weight;
+        console.log(`🔍 File-parsed weights: ICF=${icfWeight}, SC=${scWeight}, OSM=${osmWeight}`);
+        
+      } catch (error) {
+        console.error('❌ Error parsing componentWeights from file:', error);
+        // Fallback to imported constants if file parsing fails
+        fileComponentWeights = [
           ...rcsComponents,
           ...basicScoreComponents, 
           ...icfComponents,
@@ -216,7 +247,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ].reduce((acc, comp) => {
           acc[comp.id] = comp;
           return acc;
-        }, {} as Record<string, any>)
+        }, {} as Record<string, any>);
+      }
+
+      const pivWeightings = {
+        formulaWeights: savedFormulaWeights,
+        componentWeights: fileComponentWeights
       };
       
       console.log('📊 GET /api/piv-weightings: Returning PIV calculation formulas');
