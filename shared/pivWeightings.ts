@@ -15,12 +15,12 @@ export const pivFormulaWeights = {
 // Role-specific weights - dynamically loaded from saved user data
 export let roleSpecificWeights: any = {
   "AWP": {
-    "rcsWeight": 0.3,
-    "basicScoreWeight": 0.7
+    "rcsWeight": 0.25,
+    "basicScoreWeight": 0.75
   },
   "Spacetaker": {
-    "rcsWeight": 0.5,
-    "basicScoreWeight": 0.5
+    "rcsWeight": 0.3,
+    "basicScoreWeight": 0.7
   },
   "Lurker": {
     "rcsWeight": 0.25,
@@ -67,10 +67,10 @@ export const rcsComponents: PIVComponent[] = [
   { id: 'awp-ct-kast-consistency', role: 'AWP', component: 'RCS', metricName: 'KAST Consistency', weight: 0.0959247648902821, baseline: 0.7, description: 'kast_ct_side (foundation metric)', csvDataSource: 'kast_ct_side', side: 'ct' },
 
   // Spacetaker RCS Components - T-Side Only
-  { id: 'spacetaker-rcs-adr', role: 'Spacetaker', component: 'RCS', metricName: 'T-Side ADR', weight: 0.17753164556962026, baseline: 80, description: 'adr_t_side / baseline', csvDataSource: 'adr_t_side', side: 't' },
-  { id: 'spacetaker-rcs-entry', role: 'Spacetaker', component: 'RCS', metricName: 'Entry Success', weight: 0.45, baseline: 0.5, description: 't_first_kills / (t_first_kills + t_first_deaths)', csvDataSource: 't_first_kills, t_first_deaths', side: 't' },
-  { id: 'spacetaker-rcs-multi', role: 'Spacetaker', component: 'RCS', metricName: 'Multi-kill Context', weight: 0.2367088607594937, baseline: 0.15, description: 'Multi-kill with Spacetaker multipliers', csvDataSource: '2k, 3k, 4k, 5k', side: 't' },
-  { id: 'spacetaker-rcs-kast', role: 'Spacetaker', component: 'RCS', metricName: 'KAST T-Side', weight: 0.1357594936708861, baseline: 0.7, description: 'kast_t_side baseline', csvDataSource: 'kast_t_side', side: 't' },
+  { id: 'spacetaker-rcs-adr', role: 'Spacetaker', component: 'RCS', metricName: 'T-Side ADR', weight: 0.11297468354430378, baseline: 80, description: 'adr_t_side / baseline', csvDataSource: 'adr_t_side', side: 't' },
+  { id: 'spacetaker-rcs-entry', role: 'Spacetaker', component: 'RCS', metricName: 'Entry Success', weight: 0.65, baseline: 0.5, description: 't_first_kills / (t_first_kills + t_first_deaths)', csvDataSource: 't_first_kills, t_first_deaths', side: 't' },
+  { id: 'spacetaker-rcs-multi', role: 'Spacetaker', component: 'RCS', metricName: 'Multi-kill Context', weight: 0.15063291139240503, baseline: 0.15, description: 'Multi-kill with Spacetaker multipliers', csvDataSource: '2k, 3k, 4k, 5k', side: 't' },
+  { id: 'spacetaker-rcs-kast', role: 'Spacetaker', component: 'RCS', metricName: 'KAST T-Side', weight: 0.08639240506329114, baseline: 0.7, description: 'kast_t_side baseline', csvDataSource: 'kast_t_side', side: 't' },
 
   // Lurker RCS Components - T-Side Only
   { id: 'lurker-rcs-adr', role: 'Lurker', component: 'RCS', metricName: 'T-Side ADR', weight: 0.2925549915397631, baseline: 75, description: 'adr_t_side / baseline', csvDataSource: 'adr_t_side', side: 't' },

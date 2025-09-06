@@ -19,7 +19,7 @@ interface PIVWeightings {
  */
 export function usePIVPlayers(roleFilter?: string) {
   return useQuery<PlayerWithPIV[]>({
-    queryKey: ["/api/players-with-piv", { roleFilter }],
+    queryKey: ["/api/players-with-piv"],
     queryFn: async () => {
       console.log('🎯 Fetching PIV weightings first...');
       
@@ -35,8 +35,7 @@ export function usePIVPlayers(roleFilter?: string) {
       // Step 2: Call players API with component weights via POST (URL too long for GET)
       const requestBody = {
         components: pivWeightings.componentWeights,
-        weights: pivWeightings.formulaWeights,
-        role: roleFilter && roleFilter !== "All Roles" ? roleFilter : undefined
+        weights: pivWeightings.formulaWeights
       };
       
       console.log('🚀 Fetching players with PIV weights via POST...');
