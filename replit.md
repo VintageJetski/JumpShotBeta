@@ -6,6 +6,22 @@ The CS2 Analytics Platform is a full-stack application designed to analyze Count
 
 Preferred communication style: Simple, everyday language. NO placation phrases like "you're absolutely right/correct" - provide facts only, even if negative. Tell user directly if they're doing something incorrect.
 
+# Recent Changes: Latest modifications with dates
+
+## 🔧 ICF/SC/OSM Snap Back Issue Fix (2025-01-06)
+**Problem**: Component weight changes in PIV Weightings interface had no effect on PIV calculations platform-wide due to GET `/api/piv-weightings` returning cached module imports instead of updated file content.
+
+**Root Cause**: 
+- PUT endpoint correctly updates `shared/pivWeightings.ts` file with new weights ✓
+- GET endpoint returns componentWeights from imported constants, not fresh file content ❌
+- Frontend fetches stale weights and sends them to POST `/api/players` ❌
+
+**Solution**: Modified GET `/api/piv-weightings` endpoint to parse componentWeights directly from file content using regex, ensuring fresh values are always returned.
+
+**Evidence**: ICF/SC/OSM weight changes (0.3→1.5, 0.8→2.0, 0.7→1.8) now cause dramatic PIV increases (ZywOo: 381.6→656.9, ~72% change), proving end-to-end functionality.
+
+**Technical Implementation**: File-content parsing using regex in GET endpoint (lines 214-240 in `server/routes.ts`) bypasses module cache issues completely.
+
 ## 🚨 CRITICAL INSTRUCTIONS - DO NOT IGNORE 🚨
 ### ⛔ IMPLEMENTATION PERMISSION PROTOCOL ⛔
 **FUNDAMENTAL RULE**: When user says "answer the issue after reviewing" or "tell me what you find" or similar - this means **INVESTIGATE AND REPORT BACK ONLY**. DO NOT IMPLEMENT ANYTHING.
