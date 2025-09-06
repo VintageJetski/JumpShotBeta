@@ -93,11 +93,11 @@ export const rcsComponents: PIVComponent[] = [
   { id: 'rotator-rcs-utility', role: 'Rotator', component: 'RCS', metricName: 'Utility Damage', weight: 0.01, baseline: 1200, description: 'ct_total_util_dmg / baseline', csvDataSource: 'ct_total_util_dmg', side: 'ct' },
 
   // IGL RCS Components - T-Side
-  { id: 'igl-t-strategic-adr', role: 'IGL', component: 'RCS', metricName: 'Strategic ADR Leadership', weight: 0.2042319604307241, baseline: 70, description: 'adr_t_side / tournament_avg', csvDataSource: 'adr_t_side', side: 't' },
-  { id: 'igl-t-trade-command', role: 'IGL', component: 'RCS', metricName: 'Trade Command Efficiency', weight: 0.25, baseline: 1, description: 'trade_kills / (trade_kills + trade_deaths)', csvDataSource: 'trade_kills, trade_deaths', side: 't' },
-  { id: 'igl-t-team-coordination', role: 'IGL', component: 'RCS', metricName: 'Team Coordination', weight: 0.06580900163084367, baseline: 1, description: '(assists + assisted_flashes) / t_rounds_won', csvDataSource: 'assists, assisted_flashes, t_rounds_won', side: 't' },
-  { id: 'igl-t-kast-leadership', role: 'IGL', component: 'RCS', metricName: 'KAST Leadership', weight: 0.11312583966330013, baseline: 0.7, description: 'kast_t_side as baseline', csvDataSource: 'kast_t_side', side: 't' },
-  { id: 'igl-t-economic-discipline', role: 'IGL', component: 'RCS', metricName: 'Economic Discipline', weight: 0.034066171324820406, baseline: 0.5, description: 'pistol_kills / eco_rounds', csvDataSource: 'pistol_kills, eco_rounds', side: 't' },
+  { id: 'igl-t-strategic-adr', role: 'IGL', component: 'RCS', metricName: 'Strategic ADR Leadership', weight: 0.43060196947651774, baseline: 70, description: 'adr_t_side / tournament_avg', csvDataSource: 'adr_t_side', side: 't' },
+  { id: 'igl-t-trade-command', role: 'IGL', component: 'RCS', metricName: 'Trade Command Efficiency', weight: 0.23250595449069245, baseline: 1, description: 'trade_kills / (trade_kills + trade_deaths)', csvDataSource: 'trade_kills, trade_deaths', side: 't' },
+  { id: 'igl-t-team-coordination', role: 'IGL', component: 'RCS', metricName: 'Team Coordination', weight: 0.2, baseline: 1, description: '(assists + assisted_flashes) / t_rounds_won', csvDataSource: 'assists, assisted_flashes, t_rounds_won', side: 't' },
+  { id: 'igl-t-kast-leadership', role: 'IGL', component: 'RCS', metricName: 'KAST Leadership', weight: 0.10520972531390654, baseline: 0.7, description: 'kast_t_side as baseline', csvDataSource: 'kast_t_side', side: 't' },
+  { id: 'igl-t-economic-discipline', role: 'IGL', component: 'RCS', metricName: 'Economic Discipline', weight: 0.031682350718883305, baseline: 0.5, description: 'pistol_kills / eco_rounds', csvDataSource: 'pistol_kills, eco_rounds', side: 't' },
   
   // IGL RCS Components - CT-Side
   { id: 'igl-ct-defensive-adr', role: 'IGL', component: 'RCS', metricName: 'Defensive ADR', weight: 0.01, baseline: 70, description: 'adr_ct_side / tournament_avg', csvDataSource: 'adr_ct_side', side: 'ct' },
@@ -124,8 +124,8 @@ export const icfComponents: PIVComponent[] = [
 
 // Situational Context (SC) Components - Additive context factors
 export const scComponents: PIVComponent[] = [
-  { id: 'sc-multi-kill', component: 'SC', metricName: 'Multi-kill Bonus', weight: 0.9, baseline: undefined, description: 'Additional points for multi-frags', csvDataSource: '2k, 3k, 4k, 5k' },
-  { id: 'sc-clutch-bonus', component: 'SC', metricName: 'Clutch Performance Bonus', weight: 0.09999999999999998, baseline: 0.15, description: 'Clutch round completion bonus from authentic clutch data', csvDataSource: 'clutch_outcome' }
+  { id: 'sc-multi-kill', component: 'SC', metricName: 'Multi-kill Bonus', weight: 0.6, baseline: undefined, description: 'Additional points for multi-frags', csvDataSource: '2k, 3k, 4k, 5k' },
+  { id: 'sc-clutch-bonus', component: 'SC', metricName: 'Clutch Performance Bonus', weight: 0.4, baseline: 0.15, description: 'Clutch round completion bonus from authentic clutch data', csvDataSource: 'clutch_outcome' }
 ];
 
 // Opponent Strength Modifier (OSM) Components - Opposition quality impact
