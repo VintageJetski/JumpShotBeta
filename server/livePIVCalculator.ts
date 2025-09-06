@@ -1098,6 +1098,12 @@ export class LivePIVCalculator {
     if (!csvDataSource || typeof csvDataSource !== 'string') {
       throw new Error(`🔴 MISSING DATA: No csvDataSource specified for component ${metricName}`);
     }
+    
+    // Null safety check for baseline
+    if (baseline === null || baseline === undefined) {
+      console.log(`⚠️ Component ${metricName} has null/undefined baseline, using weight only: ${weight}`);
+      return weight; // For components without baselines, just return the weight
+    }
       
       // Parse CSV data source to determine which player field to use
       if (csvDataSource.includes('adr_t_side') && side === 't') {
