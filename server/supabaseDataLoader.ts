@@ -1,0 +1,263 @@
+import { createClient } from '@supabase/supabase-js';
+import { PlayerRawStats } from '@shared/schema';
+
+/**
+ * Supabase Data Loader - Replaces CSV file loading
+ * 
+ * Connects to Supabase database and fetches normalized data from multiple tables,
+ * then combines them into the flat structure expected by PIV calculations.
+ */
+
+// Initialize Supabase client
+const supabaseUrl = process.env.SUPABASE_URL!;
+const supabaseKey = process.env.SUPABASE_SERVICE_KEY!;
+
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error('SUPABASE_URL and SUPABASE_SERVICE_KEY must be set');
+}
+
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+export class SupabaseDataLoader {
+  private isInitialized = false;
+
+  async initialize(): Promise<void> {
+    if (this.isInitialized) {
+      console.log("✅ Supabase data loader already initialized");
+      return;
+    }
+
+    console.log("🔄 Connecting to Supabase database...");
+    
+    try {
+      // Test connection
+      const { data, error } = await supabase.from('events').select('*').limit(1);
+      if (error) throw error;
+      
+      console.log("✅ Supabase connection successful");
+      this.isInitialized = true;
+    } catch (error) {
+      console.error("❌ Supabase connection failed:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Load player statistics by joining normalized Supabase tables
+   * Maps to the flat PlayerRawStats structure expected by PIV calculations
+   */
+  async loadPlayerStats(): Promise<PlayerRawStats[]> {
+    console.log("🔄 Loading player stats from Supabase...");
+
+    try {
+      // Get the latest event (IEM Katowice 2025)
+      const { data: events, error: eventsError } = await supabase
+        .from('events')
+        .select('event_id, event_name')
+        .ilike('event_name', '%katowice%')
+        .order('event_id', { ascending: false })
+        .limit(1);
+
+      if (eventsError) throw eventsError;
+      if (!events || events.length === 0) {
+        throw new Error('No Katowice event found in database');
+      }
+
+      const eventId = events[0].event_id;
+      console.log(`🎯 Using event: ${events[0].event_name} (ID: ${eventId})`);
+
+      // Fetch player data with team information
+      const { data: playerTeamData, error: playerTeamError } = await supabase
+        .from('player_match_summary')
+        .select(`
+          steam_id,
+          players!inner(user_name),
+          teams!inner(team_clan_name)
+        `)
+        .eq('event_id', eventId);
+
+      if (playerTeamError) throw playerTeamError;
+
+      // Fetch general stats
+      const { data: generalStats, error: generalError } = await supabase
+        .from('general_stats')
+        .select('*')
+        .eq('event_id', eventId);
+
+      if (generalError) throw generalError;
+
+      // Fetch kill stats
+      const { data: killStats, error: killError } = await supabase
+        .from('kill_stats')
+        .select('*')
+        .eq('event_id', eventId);
+
+      if (killError) throw killError;
+
+      // Fetch utility stats
+      const { data: utilityStats, error: utilityError } = await supabase
+        .from('utility_stats')
+        .select('*')
+        .eq('event_id', eventId);
+
+      if (utilityError) throw utilityError;
+
+      // Create maps for efficient lookup
+      const generalStatsMap = new Map(generalStats.map(s => [s.steam_id, s]));
+      const killStatsMap = new Map(killStats.map(s => [s.steam_id, s]));
+      const utilityStatsMap = new Map(utilityStats.map(s => [s.steam_id, s]));
+
+      // Combine data into flat PlayerRawStats structure
+      const players: PlayerRawStats[] = playerTeamData.map(player => {
+        const steamId = player.steam_id.toString();
+        const general = generalStatsMap.get(player.steam_id);
+        const kills = killStatsMap.get(player.steam_id);
+        const utility = utilityStatsMap.get(player.steam_id);
+
+        // Map normalized data back to flat structure expected by PIV calculator
+        return {
+          steamId,
+          userName: (player.players as any).user_name,
+          teamName: (player.teams as any).team_clan_name,
+          
+          // Kill stats
+          kills: kills?.kills || 0,
+          headshots: kills?.headshots || 0,
+          wallbangKills: kills?.wallbang_kills || 0,
+          noScope: kills?.no_scope || 0,
+          throughSmoke: kills?.through_smoke || 0,
+          blindKills: kills?.blind_kills || 0,
+          victimBlindKills: kills?.victim_blind_kills || 0,
+          awpKills: kills?.awp_kills || 0,
+          pistolKills: kills?.pistol_kills || 0,
+          firstKills: kills?.first_kills || 0,
+          ctFirstKills: kills?.ct_first_kills || 0,
+          tFirstKills: kills?.t_first_kills || 0,
+          firstDeaths: kills?.first_deaths || 0,
+          ctFirstDeaths: kills?.ct_first_deaths || 0,
+          tFirstDeaths: kills?.t_first_deaths || 0,
+
+          // General stats
+          assists: general?.assists || 0,
+          deaths: general?.deaths || 0,
+          kd: general?.kd || 0,
+          tradeKills: general?.trade_kills || 0,
+          tradeDeaths: general?.trade_deaths || 0,
+          
+          // Side-specific ADR and KAST (critical for PIV)
+          adr_t_side: general?.adr_t_side || 0,
+          adr_ct_side: general?.adr_ct_side || 0,
+          kast_t_side: general?.kast_t_side || 0,
+          kast_ct_side: general?.kast_ct_side || 0,
+          
+          // Rounds won
+          totalRoundsWon: general?.total_rounds_won || 0,
+          tRoundsWon: general?.t_rounds_won || 0,
+          ctRoundsWon: general?.ct_rounds_won || 0,
+
+          // Utility stats
+          assistedFlashes: utility?.assisted_flashes || 0,
+          flashesThrown: utility?.flahes_thrown || 0,
+          ctFlashesThrown: utility?.ct_flahes_thrown || 0,
+          tFlashesThrown: utility?.t_flahes_thrown || 0,
+          flashesThrownInPistolRound: utility?.flahes_thrown_in_pistol_round || 0,
+          heThrown: utility?.he_thrown || 0,
+          ctHeThrown: utility?.ct_he_thrown || 0,
+          tHeThrown: utility?.t_he_thrown || 0,
+          heThrownInPistolRound: utility?.he_thrown_in_pistol_round || 0,
+          infernosThrown: utility?.infernos_thrown || 0,
+          ctInfernosThrown: utility?.ct_infernos_thrown || 0,
+          tInfernosThrown: utility?.t_infernos_thrown || 0,
+          infernosThrownInPistolRound: utility?.infernos_thrown_in_pistol_round || 0,
+          smokesThrown: utility?.smokes_thrown || 0,
+          ctSmokesThrown: utility?.ct_smokes_thrown || 0,
+          tSmokesThrown: utility?.t_smokes_thrown || 0,
+          smokesThrownInPistolRound: utility?.smokes_thrown_in_pistol_round || 0,
+          totalUtilityThrown: utility?.total_util_thrown || 0,
+
+          // Critical: Utility damage (used in PIV calculations)
+          total_util_dmg: utility?.total_util_dmg || 0,
+          ct_total_util_dmg: utility?.ct_total_util_dmg || 0,
+          t_total_util_dmg: utility?.t_total_util_dmg || 0,
+
+          // Multi-kill stats (essential for PIV)
+          "2k": 0, // TODO: Need to check if this exists in kill_stats
+          "3k": 0,
+          "4k": 0,
+          "5k": 0,
+
+          // Additional fields that may be needed
+          role: undefined,
+          secondaryRole: undefined,
+          isMainAwper: false,
+          isIGL: false,
+        };
+      });
+
+      console.log(`✅ Loaded ${players.length} players from Supabase`);
+      return players;
+
+    } catch (error) {
+      console.error("❌ Failed to load player stats from Supabase:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Load round data from Supabase
+   */
+  async loadRoundData(): Promise<any[]> {
+    console.log("🔄 Loading round data from Supabase...");
+
+    try {
+      // Get the latest event
+      const { data: events, error: eventsError } = await supabase
+        .from('events')
+        .select('event_id, event_name')
+        .ilike('event_name', '%katowice%')
+        .order('event_id', { ascending: false })
+        .limit(1);
+
+      if (eventsError) throw eventsError;
+      if (!events || events.length === 0) {
+        throw new Error('No Katowice event found in database');
+      }
+
+      const eventId = events[0].event_id;
+
+      // Fetch round data
+      const { data: rounds, error: roundsError } = await supabase
+        .from('rounds')
+        .select('*')
+        .eq('event_id', eventId)
+        .order('round_num');
+
+      if (roundsError) throw roundsError;
+
+      console.log(`✅ Loaded ${rounds.length} rounds from Supabase`);
+      return rounds;
+
+    } catch (error) {
+      console.error("❌ Failed to load round data from Supabase:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Test database connectivity
+   */
+  async testConnection(): Promise<boolean> {
+    try {
+      const { data, error } = await supabase.from('events').select('count').single();
+      if (error) throw error;
+      console.log("✅ Supabase connection test successful");
+      return true;
+    } catch (error) {
+      console.error("❌ Supabase connection test failed:", error);
+      return false;
+    }
+  }
+}
+
+// Export singleton instance
+export const supabaseDataLoader = new SupabaseDataLoader();
