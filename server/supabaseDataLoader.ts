@@ -28,16 +28,22 @@ export class SupabaseDataLoader {
     }
 
     console.log("🔄 Connecting to Supabase database...");
+    console.log(`🔗 Supabase URL: ${supabaseUrl?.substring(0, 50)}...`);
+    console.log(`🔑 Supabase Key exists: ${!!supabaseKey}`);
     
     try {
-      // Test connection
-      const { data, error } = await supabase.from('events').select('*').limit(1);
-      if (error) throw error;
+      // Test connection with simpler query
+      const { data, error } = await supabase.from('events').select('event_id').limit(1);
+      if (error) {
+        console.error("❌ Supabase query error:", error);
+        throw error;
+      }
       
-      console.log("✅ Supabase connection successful");
+      console.log("✅ Supabase connection successful, events table accessible");
       this.isInitialized = true;
     } catch (error) {
       console.error("❌ Supabase connection failed:", error);
+      console.log("🔄 Falling back to existing system...");
       throw error;
     }
   }
@@ -180,8 +186,8 @@ export class SupabaseDataLoader {
           ct_total_util_dmg: utility?.ct_total_util_dmg || 0,
           t_total_util_dmg: utility?.t_total_util_dmg || 0,
 
-          // Multi-kill stats (essential for PIV)
-          "2k": 0, // TODO: Need to check if this exists in kill_stats
+          // Multi-kill stats (essential for PIV) - Note: Need clutch data integration
+          "2k": 0, // TODO: Query clutch data table for multi-kill stats
           "3k": 0,
           "4k": 0,
           "5k": 0,
@@ -239,6 +245,24 @@ export class SupabaseDataLoader {
 
     } catch (error) {
       console.error("❌ Failed to load round data from Supabase:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Load clutch data from Supabase (if it exists as a separate table)
+   * TODO: Implement once clutch data table structure is confirmed
+   */
+  async loadClutchData(): Promise<any[]> {
+    console.log("🔄 Loading clutch data from Supabase...");
+    
+    try {
+      // NOTE: Clutch data may be derived from rounds or stored separately
+      // This is a placeholder for future clutch data integration
+      console.log("⚠️ Clutch data loading from Supabase not yet implemented");
+      return [];
+    } catch (error) {
+      console.error("❌ Failed to load clutch data from Supabase:", error);
       throw error;
     }
   }

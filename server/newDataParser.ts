@@ -102,12 +102,18 @@ export async function parsePlayerStatsCSV(filePath: string): Promise<PlayerRawSt
  */
 export async function loadNewPlayerStats(): Promise<PlayerRawStats[]> {
   try {
-    const filePath = path.join(process.cwd(), 'attached_assets', 'CS Data Points (IEM_Katowice_2025) - player_stats (IEM_Katowice_2025).csv');
-    console.log(`Loading new player stats from: ${filePath}`);
-    return await parsePlayerStatsCSV(filePath);
+    // Try Supabase first, fall back to CSV if connection fails
+    const { supabaseDataLoader } = await import('./supabaseDataLoader');
+    await supabaseDataLoader.initialize();
+    console.log(`Loading new player stats from Supabase database...`);
+    return await supabaseDataLoader.loadPlayerStats();
   } catch (error) {
-    console.error('Error loading player stats:', error);
-    throw error;
+    console.error('Error loading player stats from Supabase, falling back to CSV:', error);
+    
+    // Fallback to CSV loading
+    const filePath = path.join(process.cwd(), 'attached_assets', 'CS Data Points (IEM_Katowice_2025) - player_stats (IEM_Katowice_2025).csv');
+    console.log(`🔄 Fallback: Loading from CSV file: ${filePath}`);
+    return await parsePlayerStatsCSV(filePath);
   }
 }
 
@@ -117,6 +123,15 @@ export async function loadNewPlayerStats(): Promise<PlayerRawStats[]> {
  */
 export async function parseRoundsCSV(filePath: string): Promise<any[]> {
   try {
+    // Try Supabase first, fall back to CSV if connection fails
+    const { supabaseDataLoader } = await import('./supabaseDataLoader');
+    await supabaseDataLoader.initialize();
+    console.log(`Loading round data from Supabase database...`);
+    return await supabaseDataLoader.loadRoundData();
+  } catch (error) {
+    console.error('Error loading rounds from Supabase, falling back to CSV:', error);
+    
+    // Fallback to CSV loading
     const fileContent = await fs.promises.readFile(filePath, { encoding: 'utf-8' });
     const records = parse(fileContent, {
       columns: true,
@@ -124,9 +139,7 @@ export async function parseRoundsCSV(filePath: string): Promise<any[]> {
       trim: true,
     });
     
+    console.log(`🔄 Fallback: Loaded ${records.length} rounds from CSV`);
     return records;
-  } catch (error) {
-    console.error(`Error parsing rounds CSV file ${filePath}:`, error);
-    throw error;
   }
 }

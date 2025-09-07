@@ -1,7 +1,8 @@
 import { storage } from "./storage";
-import { calculateAuthenticPIV, calculateSidePIV } from "./authenticPIVCalculator";
+// Note: Authentic PIV calculation imports - verify these exist
+// import { calculateAuthenticPIV, calculateSidePIV } from "./authenticPIVCalculator";
 import { PlayerWithPIV, PlayerRole } from "@shared/schema";
-import type { PlayerRawStats, PlayerMetrics } from "@shared/types";
+import type { PlayerMetrics } from "@shared/types";
 import { db } from "./db";
 import { playerStats, teams, managedPlayers } from "@shared/schema";
 import fs from "fs";
@@ -308,63 +309,49 @@ export class CleanDataLoader {
   }
 
   /**
-   * Load raw player data from new CSV
+   * Load raw player data from Supabase database
    */
   private async loadRawPlayerData(): Promise<any[]> {
-    const csvPath = path.join(process.cwd(), 'attached_assets', 'CS Data Points (IEM_Katowice_2025) - player_stats (IEM_Katowice_2025).csv');
-    
-    return new Promise((resolve, reject) => {
-      const results: any[] = [];
-      
-      fs.createReadStream(csvPath)
-        .pipe(parse({ 
-          columns: true, 
-          skip_empty_lines: true,
-          trim: true 
-        }))
-        .on('data', (row) => {
-          results.push(row);
-        })
-        .on('end', () => {
-          console.log(`📁 Loaded ${results.length} raw player records`);
-          resolve(results);
-        })
-        .on('error', reject);
-    });
+    try {
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      await supabaseDataLoader.initialize();
+      const players = await supabaseDataLoader.loadPlayerStats();
+      console.log(`📁 Loaded ${players.length} raw player records from Supabase`);
+      return players;
+    } catch (error) {
+      console.error('❌ Failed to load player data from Supabase:', error);
+      throw error;
+    }
   }
 
   /**
-   * Load role assignments from CSV
+   * Load role assignments from existing managed_players table (since roles are handled in frontend)
+   * TODO: When ready, replace with Supabase role data which has more consistent steam_id allocation
    */
   private async loadRoleAssignments(): Promise<Map<string, any>> {
-    const csvPath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles.csv');
-    
-    return new Promise((resolve, reject) => {
+    try {
+      // For now, load from PostgreSQL managed_players table
+      const managedPlayersData = await db.select().from(managedPlayers);
       const roleMap = new Map<string, any>();
       
-      fs.createReadStream(csvPath)
-        .pipe(parse({ 
-          columns: true, 
-          skip_empty_lines: true,
-          trim: true 
-        }))
-        .on('data', (row) => {
-          const playerName = row['Player'];
-          if (playerName) {
-            roleMap.set(playerName, {
-              role: row['T Role'] || row['CT Role'] || 'Support', // Use actual CSV column names
-              team: row['Team'],
-              isIGL: row['In-Game Leader?'] === 'Yes',
-              isMainAwper: row['T Role'] === 'AWP' || row['CT Role'] === 'AWP'
-            });
-          }
-        })
-        .on('end', () => {
-          console.log(`👥 Loaded ${roleMap.size} role assignments`);
-          resolve(roleMap);
-        })
-        .on('error', reject);
-    });
+      managedPlayersData.forEach(player => {
+        roleMap.set(player.name, {
+          role: player.tRole || player.ctRole || 'Support',
+          tRole: player.tRole,
+          ctRole: player.ctRole, 
+          team: player.team,
+          isIGL: player.igl,
+          isMainAwper: player.tRole === 'AWP' || player.ctRole === 'AWP'
+        });
+      });
+      
+      console.log(`👥 Loaded ${roleMap.size} role assignments from managed_players table`);
+      return roleMap;
+      
+    } catch (error) {
+      console.error('❌ Failed to load role assignments, falling back to empty map:', error);
+      return new Map();
+    }
   }
 
   /**
