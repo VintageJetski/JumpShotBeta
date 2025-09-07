@@ -44,7 +44,8 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Runtime**: Node.js with Express.js.
 - **Language**: TypeScript with ES modules.
 - **Data Processing**: Live calculation from raw data, no stored metrics.
-- **File Processing**: CSV parsing.
+- **Data Sources**: **Supabase Integration**: Primary data source via `@supabase/supabase-js` client with automatic CSV fallback.
+- **Fallback System**: Seamless transition to CSV parsing when Supabase connection fails, ensuring zero data loss.
 - **API Design**: RESTful endpoints with JSON responses.
 
 ## Core Analytics Features
@@ -56,9 +57,10 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 ## Data Flow
 - **PIV Calculation Architecture**:
     - **Configuration Layer**: `shared/pivWeightings.ts` defines PIV components, weights, baselines, and data sources, shared between frontend and backend.
-    - **Calculation Engine**: `server/livePIVCalculator.ts` implements hardcoded formulas based on CSV data patterns.
-    - **Data Sources**: Currently IEM Katowice 2025 CSV files; transitioning to a live database connection with the same data format.
-    - **Database Layer**: PostgreSQL with Drizzle ORM, using `playerStats` and `managedPlayers` tables.
+    - **Calculation Engine**: `server/livePIVCalculator.ts` implements hardcoded formulas based on authentic tournament data patterns.
+    - **Data Sources**: **SUPABASE-FIRST ARCHITECTURE**: All data loading now attempts Supabase database connection first, with automatic CSV fallback for reliability. IEM Katowice 2025 tournament data available via both sources.
+    - **Supabase Integration**: `server/supabaseDataLoader.ts` handles normalized database queries (players, general_stats, kill_stats, utility_stats, rounds tables) with CSV fallback.
+    - **Database Layer**: PostgreSQL with Drizzle ORM, using `playerStats` and `managedPlayers` tables for local development.
     - **Calculation System**: `LivePIVCalculator` class processes authentic data, calculates Role-Contextual Score (RCS) + BasicScore + ICF/SC/OSM. IGLs use a hybrid calculation combining Tactical PIV and IGL Leadership PIV.
     - **API Endpoints**: `POST /api/players` for live PIV calculations, `GET /api/enhanced/players` for PIV data display, `GET /api/enhanced/teams` for team data with TIR.
     - **Frontend Integration**: PIV Weightings tab sends weights to backend; players view fetches calculated PIV data.
@@ -81,9 +83,10 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 # External Dependencies
 
 ## Core Dependencies
-- `@neondatabase/serverless`: PostgreSQL database connectivity.
+- **`@supabase/supabase-js`**: **PRIMARY**: Supabase database client for tournament data access.
+- `@neondatabase/serverless`: PostgreSQL database connectivity (for local dev database).
 - `drizzle-orm`: Type-safe database ORM.
-- `csv-parse`: CSV file processing.
+- `csv-parse`: CSV file processing (fallback data source).
 - `@tanstack/react-query`: Server state management and caching.
 - `@radix-ui/*`: Accessible UI component primitives.
 - `recharts`: Data visualization and charting library.
