@@ -1,0 +1,181 @@
+Those are the definition for the tables:
+kill_stats:
+
+create table public.kill_stats (
+  steam_id bigint not null,
+  kills integer null,
+  headshots integer null,
+  wallbang_kills integer null,
+  no_scope integer null,
+  through_smoke integer null,
+  airbone_kills integer null,
+  blind_kills integer null,
+  victim_blind_kills integer null,
+  awp_kills integer null,
+  pistol_kills integer null,
+  first_kills integer null,
+  ct_first_kills integer null,
+  t_first_kills integer null,
+  first_deaths integer null,
+  ct_first_deaths integer null,
+  t_first_deaths integer null,
+  event_id integer not null,
+  constraint kill_stats_pkey primary key (steam_id, event_id),
+  constraint unique_kill_event unique (steam_id, event_id),
+  constraint unique_steam_event_kill_stats unique (steam_id, event_id),
+  constraint fk_kill_stats_event foreign KEY (event_id) references events (event_id),
+  constraint kill_stats_steam_id_fkey foreign KEY (steam_id) references players (steam_id)
+) TABLESPACE pg_default;
+
+genral_stats:
+
+create table public.general_stats (
+  steam_id bigint not null,
+  assists double precision null,
+  deaths double precision null,
+  trade_kills double precision null,
+  trade_deaths double precision null,
+  kd double precision null,
+  k_d_diff double precision null,
+  adr_total double precision null,
+  adr_ct_side double precision null,
+  adr_t_side double precision null,
+  kast_total double precision null,
+  kast_ct_side double precision null,
+  kast_t_side double precision null,
+  total_rounds_won double precision null,
+  t_rounds_won double precision null,
+  ct_rounds_won double precision null,
+  event_id integer not null,
+  constraint general_stats_pkey primary key (steam_id, event_id),
+  constraint unique_general_event unique (steam_id, event_id),
+  constraint unique_steam_event_general_stats unique (steam_id, event_id),
+  constraint fk_general_stats_event foreign KEY (event_id) references events (event_id),
+  constraint general_stats_steam_id_fkey foreign KEY (steam_id) references players (steam_id)
+) TABLESPACE pg_default;
+
+utility_stats:
+
+create table public.utility_stats (
+  steam_id bigint not null,
+  assisted_flashes integer null,
+  flahes_thrown integer null,
+  ct_flahes_thrown integer null,
+  t_flahes_thrown integer null,
+  flahes_thrown_in_pistol_round integer null,
+  he_thrown integer null,
+  ct_he_thrown integer null,
+  t_he_thrown integer null,
+  he_thrown_in_pistol_round integer null,
+  infernos_thrown integer null,
+  ct_infernos_thrown integer null,
+  t_infernos_thrown integer null,
+  infernos_thrown_in_pistol_round integer null,
+  smokes_thrown integer null,
+  ct_smokes_thrown integer null,
+  t_smokes_thrown integer null,
+  smokes_thrown_in_pistol_round integer null,
+  util_in_pistol_round integer null,
+  total_util_thrown integer null,
+  total_util_dmg integer null,
+  ct_total_util_dmg integer null,
+  t_total_util_dmg integer null,
+  event_id integer not null,
+  constraint utility_stats_pkey primary key (steam_id, event_id),
+  constraint unique_steam_event_utility_stats unique (steam_id, event_id),
+  constraint unique_utility_event unique (steam_id, event_id),
+  constraint fk_utility_stats_event foreign KEY (event_id) references events (event_id),
+  constraint utility_stats_steam_id_fkey foreign KEY (steam_id) references players (steam_id)
+) TABLESPACE pg_default;
+
+teams:
+
+create table public.teams (
+  id serial not null,
+  team_clan_name text not null,
+  constraint teams_pkey primary key (id),
+  constraint teams_team_clan_name_key unique (team_clan_name)
+) TABLESPACE pg_default;
+
+players:
+create table public.players (
+  steam_id bigint not null,
+  user_name text null,
+  constraint players_pkey primary key (steam_id)
+) TABLESPACE pg_default;
+
+player_match_summary:
+
+create table public.player_match_summary (
+  steam_id bigint not null,
+  file_id integer not null,
+  team_id integer null,
+  event_id integer not null,
+  constraint player_match_summary_pkey primary key (steam_id, file_id, event_id),
+  constraint unique_steam_file_event unique (steam_id, file_id, event_id),
+  constraint fk_player_match_summary_event foreign KEY (event_id) references events (event_id),
+  constraint player_match_summary_event_id_fkey foreign KEY (event_id) references events (event_id),
+  constraint player_match_summary_file_id_fkey foreign KEY (file_id) references matches (file_id),
+  constraint player_match_summary_steam_id_fkey foreign KEY (steam_id) references players (steam_id)
+) TABLESPACE pg_default;
+
+rounds:
+create table public.rounds (
+  id serial not null,
+  round_num integer null,
+  start integer null,
+  freeze_end integer null,
+  "end" integer null,
+  official_end integer null,
+  winner text null,
+  reason text null,
+  bomb_plant double precision null,
+  bomb_site text null,
+  ct_team_clan_name text null,
+  t_team_clan_name text null,
+  winner_clan_name text null,
+  ct_team_current_equip_value double precision null,
+  t_team_current_equip_value double precision null,
+  ct_losing_streak integer null,
+  t_losing_streak integer null,
+  ct_buy_type text null,
+  t_buy_type text null,
+  advantage_5v4 text null,
+  file_id integer null,
+  event_id integer null,
+  match_name text null,
+  constraint rounds_pkey primary key (id),
+  constraint unique_round_per_match unique (round_num, match_name),
+  constraint rounds_file_id_fkey foreign KEY (file_id) references matches (file_id)
+) TABLESPACE pg_default;
+
+matches:
+
+create table public.matches (
+  file_id integer not null default nextval('matches_file_id_seq'::regclass),
+  match_name text not null,
+  event_id integer null,
+  constraint matches_pkey primary key (file_id),
+  constraint unique_file_per_event unique (match_name, event_id),
+  constraint matches_event_id_fkey foreign KEY (event_id) references events (event_id)
+) TABLESPACE pg_default;
+
+events:
+
+create table public.events (
+  event_id integer not null,
+  event_name text not null,
+  constraint events_pkey primary key (event_id)
+) TABLESPACE pg_default;
+
+player_history:
+
+create table public.player_history (
+  id serial not null,
+  steam_id bigint not null,
+  team_id integer not null,
+  constraint player_history_pkey primary key (id),
+  constraint unique_steam_team unique (steam_id, team_id),
+  constraint fk_steam foreign KEY (steam_id) references players (steam_id),
+  constraint fk_team foreign KEY (team_id) references teams (id)
+) TABLESPACE pg_default;

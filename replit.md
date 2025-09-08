@@ -1,3 +1,12 @@
+# 🚨 CRITICAL DATABASE SAFETY RULE 🚨
+
+**NEVER ALTER, MODIFY, DELETE OR ADD TO THE SUPABASE DATABASE**
+- READ-ONLY ACCESS ONLY - SELECT statements exclusively
+- NO INSERT, UPDATE, DELETE, CREATE, DROP operations  
+- NO schema modifications
+- NO data modifications
+- We are ONLY using Supabase to ingest raw data
+
 # Overview
 
 The CS2 Analytics Platform is a full-stack application designed to analyze Counter-Strike 2 player and team performance. It processes authentic match data to calculate Player Impact Value (PIV) scores and Team Impact Rating (TIR) values. The platform aims to provide detailed analytics for scouting, team composition analysis, and match prediction, offering insights beyond traditional statistics.
