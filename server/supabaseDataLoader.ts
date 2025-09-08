@@ -72,17 +72,31 @@ export class SupabaseDataLoader {
       const eventId = events[0].event_id;
       console.log(`🎯 Using event: ${events[0].event_name} (ID: ${eventId})`);
 
-      // Fetch player data with team information
-      const { data: playerTeamData, error: playerTeamError } = await supabase
+      // Fetch player match summary with correct relationships
+      const { data: playerMatchData, error: playerMatchError } = await supabase
         .from('player_match_summary')
-        .select(`
-          steam_id,
-          players!inner(user_name),
-          teams!inner(team_clan_name)
-        `)
+        .select('steam_id, team_id')
         .eq('event_id', eventId);
 
-      if (playerTeamError) throw playerTeamError;
+      if (playerMatchError) throw playerMatchError;
+
+      // Fetch players table
+      const steamIds = playerMatchData.map(p => p.steam_id);
+      const { data: playersData, error: playersError } = await supabase
+        .from('players')
+        .select('steam_id, user_name')
+        .in('steam_id', steamIds);
+
+      if (playersError) throw playersError;
+
+      // Fetch teams table  
+      const teamIds = [...new Set(playerMatchData.map(p => p.team_id).filter(Boolean))];
+      const { data: teamsData, error: teamsError } = await supabase
+        .from('teams')
+        .select('id, team_clan_name')
+        .in('id', teamIds);
+
+      if (teamsError) throw teamsError;
 
       // Fetch general stats
       const { data: generalStats, error: generalError } = await supabase
@@ -112,19 +126,23 @@ export class SupabaseDataLoader {
       const generalStatsMap = new Map(generalStats.map(s => [s.steam_id, s]));
       const killStatsMap = new Map(killStats.map(s => [s.steam_id, s]));
       const utilityStatsMap = new Map(utilityStats.map(s => [s.steam_id, s]));
+      const playersMap = new Map(playersData.map(p => [p.steam_id, p]));
+      const teamsMap = new Map(teamsData.map(t => [t.id, t]));
 
       // Combine data into flat PlayerRawStats structure
-      const players: PlayerRawStats[] = playerTeamData.map(player => {
-        const steamId = player.steam_id.toString();
-        const general = generalStatsMap.get(player.steam_id);
-        const kills = killStatsMap.get(player.steam_id);
-        const utility = utilityStatsMap.get(player.steam_id);
+      const players: PlayerRawStats[] = playerMatchData.map(playerMatch => {
+        const steamId = playerMatch.steam_id.toString();
+        const playerInfo = playersMap.get(playerMatch.steam_id);
+        const teamInfo = teamsMap.get(playerMatch.team_id);
+        const general = generalStatsMap.get(playerMatch.steam_id);
+        const kills = killStatsMap.get(playerMatch.steam_id);
+        const utility = utilityStatsMap.get(playerMatch.steam_id);
 
         // Map normalized data back to flat structure expected by PIV calculator
         return {
           steamId,
-          userName: (player.players as any).user_name,
-          teamName: (player.teams as any).team_clan_name,
+          userName: playerInfo?.user_name || 'Unknown Player',
+          teamName: teamInfo?.team_clan_name || 'Unknown Team',
           
           // Kill stats
           kills: kills?.kills || 0,
@@ -147,8 +165,8 @@ export class SupabaseDataLoader {
           assists: general?.assists || 0,
           deaths: general?.deaths || 0,
           kd: general?.kd || 0,
-          tradeKills: general?.trade_kills || 0,
-          tradeDeaths: general?.trade_deaths || 0,
+          trade_kills: general?.trade_kills || 0,
+          trade_deaths: general?.trade_deaths || 0,
           
           // Side-specific ADR and KAST (critical for PIV)
           adr_t_side: general?.adr_t_side || 0,
