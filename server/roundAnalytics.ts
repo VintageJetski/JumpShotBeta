@@ -362,8 +362,8 @@ export function calculateTeamRoundMetrics(rounds: RoundData[], teamName: string)
   const mapPerformance = calculateMapPerformance(rounds, teamName);
   
   return {
-    id: teamName.toLowerCase().replace(/\s+/g, '-'),
-    name: teamName,
+    id: (teamName || 'unknown-team').toLowerCase().replace(/\s+/g, '-'),
+    name: teamName || 'Unknown Team',
     ...economyMetrics,
     ...strategicMetrics,
     ...momentumMetrics,

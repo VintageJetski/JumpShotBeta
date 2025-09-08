@@ -276,7 +276,7 @@ export class SupabaseDataLoader {
           bombPlant: round.bomb_plant !== null && round.bomb_plant !== '',
           bombSite: round.bomb_site as 'bombsite_a' | 'bombsite_b' | 'not_planted',
           ctTeam: (round.ct_team as any)?.team_clan_name || 'Unknown CT Team',
-          tTeam: (round.t_team as any)?.team_clan_name || 'Unknown T Team',
+          tTeam: (round.t_team as any)?.team_clan_name || 'Unknown T Team', 
           winnerTeam: (round.winner_team as any)?.team_clan_name || 'Unknown Winner',
           ctEquipValue: parseFloat(round.ct_team_current_equip_value?.toString().replace(/,/g, '') || '0'),
           tEquipValue: parseFloat(round.t_team_current_equip_value?.toString().replace(/,/g, '') || '0'),
