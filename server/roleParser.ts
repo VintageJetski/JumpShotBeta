@@ -1,7 +1,9 @@
 import { parse } from 'csv-parse/sync';
 import fs from 'fs';
 import path from 'path';
-import { PlayerRole } from '@shared/schema';
+import { PlayerRole, managedPlayers } from '@shared/schema';
+import { db } from './db';
+import { eq } from 'drizzle-orm';
 
 /**
  * Interface for player role data from CSV
@@ -78,21 +80,52 @@ function mapToPlayerRole(roleString: string): PlayerRole {
 }
 
 /**
- * Load player roles from the CSV file in attached_assets
+ * Load player roles from the Teams & Players management table (PostgreSQL)
  */
 export async function loadPlayerRoles(): Promise<Map<string, PlayerRoleInfo>> {
-  const filePath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1754400004221.csv');
-  const playerRoles = await parsePlayerRolesFromCSV(filePath);
-  
-  // Create a map with player name as key for easy lookup
-  const playerRoleMap = new Map<string, PlayerRoleInfo>();
-  playerRoles.forEach(role => {
-    // Remove any parenthetical additions to player names for better matching
-    const cleanName = role.player.replace(/\s*\([^)]*\)\s*/g, '').trim();
-    playerRoleMap.set(cleanName, role);
-  });
-  
-  return playerRoleMap;
+  try {
+    console.log('🔄 Loading role assignments from Teams & Players (managed_players table)...');
+    
+    // Query the managed_players table
+    const managedPlayersData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+    
+    // Create a map with player name as key for easy lookup
+    const playerRoleMap = new Map<string, PlayerRoleInfo>();
+    
+    managedPlayersData.forEach(player => {
+      // Remove any parenthetical additions to player names for better matching
+      const cleanName = player.name.replace(/\s*\([^)]*\)\s*/g, '').trim();
+      
+      const roleInfo: PlayerRoleInfo = {
+        team: player.team,
+        player: player.name,
+        isIGL: player.igl,
+        tRole: mapToPlayerRole(player.tRole),
+        ctRole: mapToPlayerRole(player.ctRole),
+      };
+      
+      playerRoleMap.set(cleanName, roleInfo);
+    });
+    
+    console.log(`👥 Loaded ${playerRoleMap.size} role assignments from Teams & Players feature`);
+    return playerRoleMap;
+    
+  } catch (error) {
+    console.error('❌ Error loading from Teams & Players table, falling back to CSV:', error);
+    
+    // Fallback to CSV if database query fails
+    const filePath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1754400004221.csv');
+    const playerRoles = await parsePlayerRolesFromCSV(filePath);
+    
+    const playerRoleMap = new Map<string, PlayerRoleInfo>();
+    playerRoles.forEach(role => {
+      const cleanName = role.player.replace(/\s*\([^)]*\)\s*/g, '').trim();
+      playerRoleMap.set(cleanName, role);
+    });
+    
+    console.log(`🔄 Fallback: Loaded ${playerRoleMap.size} role assignments from CSV`);
+    return playerRoleMap;
+  }
 }
 
 /**
@@ -126,7 +159,7 @@ export function findPlayerRoleInfo(playerName: string, roleMap: Map<string, Play
   
   // Check if player name matches content inside parentheses
   // For cases like "SH1R0" matching "sh1ro (SH1R0)"
-  for (const [key, roleInfo] of roleMap.entries()) {
+  for (const [key, roleInfo] of Array.from(roleMap.entries())) {
     const originalPlayer = roleInfo.player;
     
     // Extract content from parentheses
