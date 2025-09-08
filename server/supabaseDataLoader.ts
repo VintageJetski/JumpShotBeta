@@ -304,17 +304,58 @@ export class SupabaseDataLoader {
   }
 
   /**
-   * Load clutch data from Supabase (if it exists as a separate table)
-   * TODO: Implement once clutch data table structure is confirmed
+   * Load clutch data from Supabase clutches_data table
    */
   async loadClutchData(): Promise<any[]> {
     console.log("🔄 Loading clutch data from Supabase...");
     
     try {
-      // NOTE: Clutch data may be derived from rounds or stored separately
-      // This is a placeholder for future clutch data integration
-      console.log("⚠️ Clutch data loading from Supabase not yet implemented");
-      return [];
+      // Get the latest event
+      const { data: events, error: eventsError } = await supabase
+        .from('events')
+        .select('event_id, event_name')
+        .ilike('event_name', '%katowice%')
+        .order('event_id', { ascending: false })
+        .limit(1);
+
+      if (eventsError) throw eventsError;
+      if (!events || events.length === 0) {
+        throw new Error('No Katowice event found in database');
+      }
+
+      const eventId = events[0].event_id;
+
+      // Fetch clutch data with player and round information
+      const { data: clutchData, error: clutchError } = await supabase
+        .from('clutches_data')
+        .select(`
+          *,
+          clutcher:players!clutches_data_clutcher_steamid_fkey(user_name),
+          round:rounds!clutches_data_round_id_fkey(round_num, demo_file_name)
+        `)
+        .eq('event_id', eventId);
+
+      if (clutchError) throw clutchError;
+
+      // Transform normalized clutch data to flat structure expected by PIV calculations
+      const mappedClutchData = clutchData.map(clutch => ({
+        clutcher_steamid: clutch.clutcher_steamid,
+        clutcher_name: (clutch.clutcher as any)?.user_name || 'Unknown Player',
+        round_num: (clutch.round as any)?.round_num || 0,
+        demo_file_name: (clutch.round as any)?.demo_file_name || '',
+        opponents_at_start: clutch.opponents_at_start,
+        clutch_kills: clutch.clutch_kills,
+        clutch_outcome: clutch.clutch_outcome, // 'won' or 'lost'
+        round_won: clutch.round_won,
+        clutcher_survived_round: clutch.clutcher_survived_round,
+        event_id: clutch.event_id,
+        match_id: clutch.match_id,
+        round_id: clutch.round_id
+      }));
+
+      console.log(`✅ Loaded ${mappedClutchData.length} clutch situations from Supabase`);
+      return mappedClutchData;
+      
     } catch (error) {
       console.error("❌ Failed to load clutch data from Supabase:", error);
       throw error;
