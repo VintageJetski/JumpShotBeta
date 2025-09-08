@@ -249,17 +249,53 @@ export class SupabaseDataLoader {
 
       const eventId = events[0].event_id;
 
-      // Fetch round data
-      const { data: rounds, error: roundsError } = await supabase
+      // Fetch round data with team information
+      const { data: roundsData, error: roundsError } = await supabase
         .from('rounds')
-        .select('*')
+        .select(`
+          *,
+          ct_team:teams!rounds_ct_team_id_fkey(team_clan_name),
+          t_team:teams!rounds_t_team_id_fkey(team_clan_name),
+          winner_team:teams!rounds_winner_team_id_fkey(team_clan_name)
+        `)
         .eq('event_id', eventId)
         .order('round_num');
 
       if (roundsError) throw roundsError;
 
-      console.log(`✅ Loaded ${rounds.length} rounds from Supabase`);
-      return rounds;
+      // Transform Supabase normalized data to flat RoundData structure
+      const mappedRounds = roundsData.map(round => {
+        // Extract map name from demo filename if available
+        const demoName = round.demo_file_name || '';
+        const mapName = demoName.split('-').pop()?.split('.')[0] || '';
+
+        return {
+          roundNum: round.round_num,
+          winner: round.winner as 'ct' | 't',
+          reason: round.reason as 'ct_killed' | 't_killed' | 'bomb_exploded' | 'bomb_defused',
+          bombPlant: round.bomb_plant !== null && round.bomb_plant !== '',
+          bombSite: round.bomb_site as 'bombsite_a' | 'bombsite_b' | 'not_planted',
+          ctTeam: (round.ct_team as any)?.team_clan_name || 'Unknown CT Team',
+          tTeam: (round.t_team as any)?.team_clan_name || 'Unknown T Team',
+          winnerTeam: (round.winner_team as any)?.team_clan_name || 'Unknown Winner',
+          ctEquipValue: parseFloat(round.ct_team_current_equip_value?.toString().replace(/,/g, '') || '0'),
+          tEquipValue: parseFloat(round.t_team_current_equip_value?.toString().replace(/,/g, '') || '0'),
+          ctLosingStreak: round.ct_losing_streak || 0,
+          tLosingStreak: round.t_losing_streak || 0,
+          ctBuyType: round.ct_buy_type || '',
+          tBuyType: round.t_buy_type || '',
+          firstAdvantage: round['5v4_advantage'] as 'ct' | 't',
+          demoFileName: round.demo_file_name || '',
+          map: mapName,
+          start: round.start || '',
+          freeze_end: round.freeze_end || '',
+          end: round.end || '',
+          bomb_plant: round.bomb_plant !== null && round.bomb_plant !== '' ? round.bomb_plant : undefined
+        };
+      });
+
+      console.log(`✅ Loaded ${mappedRounds.length} rounds from Supabase with proper mapping`);
+      return mappedRounds;
 
     } catch (error) {
       console.error("❌ Failed to load round data from Supabase:", error);
