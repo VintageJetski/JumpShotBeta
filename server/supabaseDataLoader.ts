@@ -249,19 +249,24 @@ export class SupabaseDataLoader {
 
       const eventId = events[0].event_id;
 
-      // Fetch round data with team information
+      // Fetch round data without foreign key joins (manually join after)
       const { data: roundsData, error: roundsError } = await supabase
         .from('rounds')
-        .select(`
-          *,
-          ct_team:teams!rounds_ct_team_id_fkey(team_clan_name),
-          t_team:teams!rounds_t_team_id_fkey(team_clan_name),
-          winner_team:teams!rounds_winner_team_id_fkey(team_clan_name)
-        `)
+        .select('*')
         .eq('event_id', eventId)
         .order('round_num');
 
       if (roundsError) throw roundsError;
+
+      // Fetch all teams for manual joining
+      const { data: teamsData, error: teamsError } = await supabase
+        .from('teams')
+        .select('id, team_clan_name');
+
+      if (teamsError) throw teamsError;
+
+      // Create teams lookup map
+      const teamsMap = new Map(teamsData.map(t => [t.id, t.team_clan_name]));
 
       // Transform Supabase normalized data to flat RoundData structure
       const mappedRounds = roundsData.map(round => {
@@ -275,9 +280,9 @@ export class SupabaseDataLoader {
           reason: round.reason as 'ct_killed' | 't_killed' | 'bomb_exploded' | 'bomb_defused',
           bombPlant: round.bomb_plant !== null && round.bomb_plant !== '',
           bombSite: round.bomb_site as 'bombsite_a' | 'bombsite_b' | 'not_planted',
-          ctTeam: (round.ct_team as any)?.team_clan_name || 'Unknown CT Team',
-          tTeam: (round.t_team as any)?.team_clan_name || 'Unknown T Team', 
-          winnerTeam: (round.winner_team as any)?.team_clan_name || 'Unknown Winner',
+          ctTeam: teamsMap.get(round.ct_team_id) || 'Unknown CT Team',
+          tTeam: teamsMap.get(round.t_team_id) || 'Unknown T Team',
+          winnerTeam: teamsMap.get(round.winner_team_id) || 'Unknown Winner',
           ctEquipValue: parseFloat(round.ct_team_current_equip_value?.toString().replace(/,/g, '') || '0'),
           tEquipValue: parseFloat(round.t_team_current_equip_value?.toString().replace(/,/g, '') || '0'),
           ctLosingStreak: round.ct_losing_streak || 0,

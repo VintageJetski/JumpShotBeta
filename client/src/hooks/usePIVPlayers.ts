@@ -48,6 +48,13 @@ export function usePIVPlayers(roleFilter?: string) {
         },
         body: JSON.stringify(requestBody)
       });
+      
+      // Handle 202 "still loading" response
+      if (playersResponse.status === 202) {
+        const statusData = await playersResponse.json().catch(() => ({}));
+        throw new Error(`Data still loading: ${statusData.message || 'Please wait...'}`);
+      }
+      
       if (!playersResponse.ok) {
         const errorData = await playersResponse.json().catch(() => ({}));
         throw new Error(`Players API failed: ${playersResponse.status} - ${errorData.message || playersResponse.statusText}`);
@@ -56,12 +63,19 @@ export function usePIVPlayers(roleFilter?: string) {
       const playersData = await playersResponse.json();
       console.log('✅ Players loaded:', Array.isArray(playersData) ? `${playersData.length} players` : typeof playersData);
       
+      // Ensure we always return an array
+      if (!Array.isArray(playersData)) {
+        console.error('⚠️ Expected array but got:', typeof playersData, playersData);
+        throw new Error('Invalid data format: expected array of players');
+      }
+      
       return playersData;
     },
     staleTime: Infinity, // Never auto-refresh - PIV weights only change when user saves
     gcTime: 10 * 60 * 1000, // 10 minutes
     refetchOnWindowFocus: false,
     refetchInterval: false, // Disable automatic polling
-    retry: 2
+    retry: 3, // Retry 3 times for 202 "still loading" responses
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000) // Exponential backoff: 1s, 2s, 4s
   });
 }
