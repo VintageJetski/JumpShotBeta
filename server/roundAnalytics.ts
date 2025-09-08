@@ -11,36 +11,9 @@ export async function loadRoundData(): Promise<RoundData[]> {
     console.log(`Loading round data from: ${filePath}`);
     const roundsData = await parseRoundsCSV(filePath);
     
-    // Transform raw CSV data to our RoundData interface
-    return roundsData.map(round => {
-      // Extract map name from demo filename
-      const demoName = round.demo_file_name;
-      const mapName = demoName.split('-').pop()?.split('.')[0] || '';
-      
-      return {
-        roundNum: parseInt(round.round_num),
-        winner: round.winner as 'ct' | 't',
-        reason: round.reason as 'ct_killed' | 't_killed' | 'bomb_exploded' | 'bomb_defused',
-        bombPlant: round.bomb_plant !== '',
-        bombSite: round.bomb_site as 'bombsite_a' | 'bombsite_b' | 'not_planted',
-        ctTeam: round.CT_team_clan_name,
-        tTeam: round.T_team_clan_name,
-        winnerTeam: round.winner_clan_name,
-        ctEquipValue: parseFloat(round.CT_team_current_equip_value.replace(/,/g, '')),
-        tEquipValue: parseFloat(round.T_team_current_equip_value.replace(/,/g, '')),
-        ctLosingStreak: parseInt(round.ct_losing_streak),
-        tLosingStreak: parseInt(round.t_losing_streak),
-        ctBuyType: round.CT_buy_type,
-        tBuyType: round.T_buy_type,
-        firstAdvantage: round['5v4_advantage'] as 'ct' | 't',
-        demoFileName: round.demo_file_name,
-        map: mapName,
-        start: round.start,
-        freeze_end: round.freeze_end,
-        end: round.end,
-        bomb_plant: round.bomb_plant !== '' ? round.bomb_plant : undefined
-      };
-    });
+    // parseRoundsCSV now uses Supabase mapping layer that returns RoundData directly
+    // No additional transformation needed - mapping layer handles the structure conversion
+    return roundsData as RoundData[];
   } catch (error) {
     console.error('Error loading round data:', error);
     throw error;
