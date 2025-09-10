@@ -1,0 +1,118 @@
+index-DcAF3B3-.js:543 🔍 Filtering players: {playersCount: undefined, searchQuery: '', roleFilter: 'All Roles'}
+index-DcAF3B3-.js:543 ⚠️ No players to filter
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+index-DcAF3B3-.js:543 📊 Players data update: {playersCount: 0, isLoading: true, hasError: false, samplePlayer: 'none'}
+index-DcAF3B3-.js:543 ✅ Loaded authentic saved PIV weightings from backend
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+players:1 Unchecked runtime.lastError: The message port closed before a response was received.
+players:1 Unchecked runtime.lastError: The message port closed before a response was received.
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+index-DcAF3B3-.js:528  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-DcAF3B3-.js:528
+await in queryFn
+a @ index-DcAF3B3-.js:48
+p @ index-DcAF3B3-.js:48
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.then
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.catch
+p @ index-DcAF3B3-.js:48
+start @ index-DcAF3B3-.js:48
+fetch @ index-DcAF3B3-.js:48
+Yf @ index-DcAF3B3-.js:48
+onSubscribe @ index-DcAF3B3-.js:48
+subscribe @ index-DcAF3B3-.js:48
+(anonymous) @ index-DcAF3B3-.js:48
+WB @ index-DcAF3B3-.js:38
+h0 @ index-DcAF3B3-.js:40
+du @ index-DcAF3B3-.js:40
+Dk @ index-DcAF3B3-.js:40
+Zo @ index-DcAF3B3-.js:38
+bJ @ index-DcAF3B3-.js:40
+pl @ index-DcAF3B3-.js:40
+bV @ index-DcAF3B3-.js:40
+b @ index-DcAF3B3-.js:25
+E @ index-DcAF3B3-.js:25
+index-DcAF3B3-.js:543 📊 Players data update: {playersCount: 0, isLoading: false, hasError: false, samplePlayer: 'none'}
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+index-DcAF3B3-.js:543 📊 Players data update: {playersCount: 0, isLoading: true, hasError: false, samplePlayer: 'none'}
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+index-DcAF3B3-.js:528  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-DcAF3B3-.js:528
+await in queryFn
+a @ index-DcAF3B3-.js:48
+p @ index-DcAF3B3-.js:48
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.then
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.catch
+p @ index-DcAF3B3-.js:48
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.then
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.catch
+p @ index-DcAF3B3-.js:48
+start @ index-DcAF3B3-.js:48
+fetch @ index-DcAF3B3-.js:48
+Yf @ index-DcAF3B3-.js:48
+onSubscribe @ index-DcAF3B3-.js:48
+subscribe @ index-DcAF3B3-.js:48
+(anonymous) @ index-DcAF3B3-.js:48
+WB @ index-DcAF3B3-.js:38
+h0 @ index-DcAF3B3-.js:40
+du @ index-DcAF3B3-.js:40
+Dk @ index-DcAF3B3-.js:40
+Zo @ index-DcAF3B3-.js:38
+bJ @ index-DcAF3B3-.js:40
+pl @ index-DcAF3B3-.js:40
+bV @ index-DcAF3B3-.js:40
+b @ index-DcAF3B3-.js:25
+E @ index-DcAF3B3-.js:25
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+index-DcAF3B3-.js:528  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-DcAF3B3-.js:528
+await in queryFn
+a @ index-DcAF3B3-.js:48
+p @ index-DcAF3B3-.js:48
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.then
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.catch
+p @ index-DcAF3B3-.js:48
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.then
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.catch
+p @ index-DcAF3B3-.js:48
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.then
+(anonymous) @ index-DcAF3B3-.js:48
+Promise.catch
+p @ index-DcAF3B3-.js:48
+start @ index-DcAF3B3-.js:48
+fetch @ index-DcAF3B3-.js:48
+Yf @ index-DcAF3B3-.js:48
+onSubscribe @ index-DcAF3B3-.js:48
+subscribe @ index-DcAF3B3-.js:48
+(anonymous) @ index-DcAF3B3-.js:48
+WB @ index-DcAF3B3-.js:38
+h0 @ index-DcAF3B3-.js:40
+du @ index-DcAF3B3-.js:40
+Dk @ index-DcAF3B3-.js:40
+Zo @ index-DcAF3B3-.js:38
+bJ @ index-DcAF3B3-.js:40
+pl @ index-DcAF3B3-.js:40
+bV @ index-DcAF3B3-.js:40
+b @ index-DcAF3B3-.js:25
+E @ index-DcAF3B3-.js:25
+index-DcAF3B3-.js:543 📊 Players data update: {playersCount: 0, isLoading: false, hasError: true, samplePlayer: 'none'}
