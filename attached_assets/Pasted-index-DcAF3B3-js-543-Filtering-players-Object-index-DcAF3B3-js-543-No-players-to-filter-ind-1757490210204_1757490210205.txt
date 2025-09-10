@@ -1,0 +1,58 @@
+index-DcAF3B3-.js:543 🔍 Filtering players: Object
+index-DcAF3B3-.js:543 ⚠️ No players to filter
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+index-DcAF3B3-.js:543 📊 Players data update: Object
+index-DcAF3B3-.js:543 ✅ Loaded authentic saved PIV weightings from backend
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+jumpshotbeta.replit.app/:1 Unchecked runtime.lastError: The message port closed before a response was received.
+jumpshotbeta.replit.app/:1 Unchecked runtime.lastError: The message port closed before a response was received.
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-DcAF3B3-.js:543 📊 Players data update: Object
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+index-DcAF3B3-.js:543 📊 Players data update: Object
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-DcAF3B3-.js:543 📊 Players data update: Object
+api/enhanced/teams:1  Failed to load resource: the server responded with a status of 500 ()
+index-DcAF3B3-.js:543 🔍 Filtering players: Object
+index-DcAF3B3-.js:543 ⚠️ No players to filter
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+index-DcAF3B3-.js:543 📊 Players data update: Object
+index-DcAF3B3-.js:543 ✅ Loaded authentic saved PIV weightings from backend
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-DcAF3B3-.js:543 📊 Players data update: Object
+videoStreamBlocker.js:1 Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+index-DcAF3B3-.js:543 📊 Players data update: Object
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-DcAF3B3-.js:528 🎯 Fetching PIV weightings first...
+index-DcAF3B3-.js:528 ✅ PIV weightings loaded: 53 components
+index-DcAF3B3-.js:528 🚀 Fetching players with PIV weights via POST...
+index-DcAF3B3-.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-DcAF3B3-.js:543 📊 Players data update: Object

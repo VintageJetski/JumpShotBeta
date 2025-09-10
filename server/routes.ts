@@ -57,6 +57,18 @@ async function initializeDataIfNeeded() {
     console.log('Loading raw player data...');
     rawPlayerStats = await loadNewPlayerStats();
     
+    console.log('Ensuring Teams & Players data exists...');
+    // Check if managed_players table has data, migrate from CSV if needed
+    const migrationStatus = await csvMigrator.checkMigrationStatus();
+    if (!migrationStatus.hasData) {
+      console.log('🔄 No data in managed_players table, running migration...');
+      await csvMigrator.initialize();
+      await csvMigrator.migrateFromCSV();
+      console.log('✅ Teams & Players migration completed');
+    } else {
+      console.log(`✅ Teams & Players data exists: ${migrationStatus.teamCount} teams, ${migrationStatus.playerCount} players`);
+    }
+    
     console.log('Loading player roles from PostgreSQL...');
     // Player roles now come from PostgreSQL managed_players table, not CSV
     
