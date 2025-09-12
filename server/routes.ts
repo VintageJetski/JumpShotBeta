@@ -454,6 +454,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // POST endpoint for players with PIV component weights (avoids URL length limits)
   app.post('/api/players', async (req: Request, res: Response) => {
     try {
+      console.log('🔧 PRODUCTION DEBUG - Environment:', {
+        nodeEnv: process.env.NODE_ENV,
+        isDev: process.env.NODE_ENV !== 'production',
+        hasDB: !!process.env.DATABASE_URL,
+        workingDir: process.cwd(),
+        timestamp: new Date().toISOString()
+      });
       console.log('🔍 DEBUGGING REQUEST BODY:', JSON.stringify(req.body, null, 2));
       console.log('🎯 Players POST API called - using LIVE PIV calculations...');
       const { components, weights, role } = req.body || {};
@@ -505,17 +512,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log('🎯 POST: Received', Object.keys(components || {}).length, 'components');
       
-      // Get raw player data
-      const rawPlayers = await loadNewPlayerStats();
+      // Get raw player data with production timeout protection
+      console.log('🔄 Loading player data with 30s timeout...');
+      const rawPlayers = await Promise.race([
+        loadNewPlayerStats(),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Player data loading timeout after 30s')), 30000)
+        )
+      ]) as any[];
+      console.log(`✅ Loaded ${rawPlayers.length} players`);
       
-      // Get role assignments from PostgreSQL
-      const roleMap = await loadPlayerRoles();
+      // Get role assignments from PostgreSQL with timeout protection
+      console.log('🔄 Loading player roles with 10s timeout...');
+      const roleMap = await Promise.race([
+        loadPlayerRoles(),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Role data loading timeout after 10s')), 10000)
+        )
+      ]) as Map<string, any>;
       
       // Use the 4-STAGE calculation system for authentic OSM values
       console.log(`🚀 Calculating live PIV for ${rawPlayers.length} players using 4-STAGE system with authentic OSM...`);
       
-      // Calculate all players using the 4-stage system
-      const fourStageResults = await livePIVCalculator.calculateFourStagePIV(customWeights, componentsToUse);
+      // Calculate all players using the 4-stage system with timeout protection
+      console.log('🔄 PIV calculation with 45s timeout protection...');
+      const fourStageResults = await Promise.race([
+        livePIVCalculator.calculateFourStagePIV(customWeights, componentsToUse),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('PIV calculation timeout after 45s')), 45000)
+        )
+      ]) as any[];
       
       // Map 4-stage results to PlayerWithPIV format
       const playersWithLivePIV: PlayerWithPIV[] = fourStageResults.map(result => {
