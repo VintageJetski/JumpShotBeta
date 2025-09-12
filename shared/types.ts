@@ -1,5 +1,5 @@
-// Re-export authoritative types from schema.ts
-export { 
+// Re-export authoritative types from schema.ts (type-only exports)
+export type { 
   PlayerRole, 
   PlayerWithPIV, 
   PlayerMetrics, 

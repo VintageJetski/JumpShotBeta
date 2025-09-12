@@ -235,7 +235,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Parse componentWeights directly from file content to get fresh values
-      let fileComponentWeights = {};
+      let fileComponentWeights: Record<string, any> = {};
       try {
         // Re-read the file to parse componentWeights (since fileContent is out of scope)
         const fs = await import('fs/promises');
@@ -259,7 +259,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const [, id, role, component, metricName, weight, baseline, description, csvDataSource, side] = rcsMatch;
           
           
-          fileComponentWeights[id] = {
+          (fileComponentWeights as Record<string, any>)[id] = {
             id,
             role,
             component, 
@@ -280,7 +280,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const [, id, component, metricName, weight, baseline, description, csvDataSource] = basicMatch;
           
           
-          fileComponentWeights[id] = {
+          (fileComponentWeights as Record<string, any>)[id] = {
             id,
             component, 
             metricName,
@@ -296,9 +296,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`🎯 Parsed ${rcsCount} RCS components and ${basicCount} basic components (${componentCount} total)`);
         
         // Log specific ICF/SC/OSM weights to verify they're updated
-        const icfWeight = fileComponentWeights['icf-clutch-situation']?.weight;
-        const scWeight = fileComponentWeights['sc-multi-kill']?.weight;
-        const osmWeight = fileComponentWeights['osm-opponent-team']?.weight;
+        const icfWeight = (fileComponentWeights as Record<string, any>)['icf-clutch-situation']?.weight;
+        const scWeight = (fileComponentWeights as Record<string, any>)['sc-multi-kill']?.weight;
+        const osmWeight = (fileComponentWeights as Record<string, any>)['osm-opponent-team']?.weight;
         console.log(`🔍 File-parsed weights: ICF=${icfWeight}, SC=${scWeight}, OSM=${osmWeight}`);
         
       } catch (error) {
@@ -495,9 +495,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('🔄 Loading ALL components from pivWeightings...');
         const { completePivWeightings } = await import('../shared/pivWeightings');
         
-        componentsToUse = {};
+        componentsToUse = {} as Record<string, any>;
         completePivWeightings.forEach(comp => {
-          componentsToUse[comp.id] = comp;
+          (componentsToUse as Record<string, any>)[comp.id] = comp;
         });
         
         console.log(`✅ Loaded ${Object.keys(componentsToUse).length} components from pivWeightings`);
@@ -532,10 +532,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userName: result.name,
           name: result.name,
           team: result.team,
-          role: result.role,
-          secondaryRole: result.ctRole,
-          tRole: result.tRole,
-          ctRole: result.ctRole,
+          role: result.role as PlayerRole,
+          secondaryRole: result.ctRole as PlayerRole,
+          tRole: result.tRole as PlayerRole,
+          ctRole: result.ctRole as PlayerRole,
           isIGL: result.isIGL,
           isMainAwper: result.role === 'AWP',
           
@@ -548,14 +548,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Primary metric from 4-stage calculation
           primaryMetric: result.primaryMetric,
           
-          // Basic stats
-          adr: result.rawStats.adrTotal || 0,
-          kast: result.rawStats.kastTotal || 0,
+          // Basic stats - accessing optional properties safely
+          adr: (result.rawStats as any).adrTotal || (result.rawStats as any).adr || 0,
+          kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
           kd: result.kd || 0,
           rating: 0,
           
           // Include full rawStats for player detail page
-          rawStats: result.rawStats
+          rawStats: result.rawStats as any, // Type compatibility fix
+          
+          // Add required metrics property
+          metrics: {
+            role: result.role as PlayerRole,
+            roleScores: {},
+            topMetrics: {},
+            roleMetrics: {},
+            rcs: {
+              value: (result as any).metrics?.rcs || 0,
+              metrics: {}
+            },
+            icf: {
+              value: (result as any).metrics?.icf || 0,
+              sigma: 0
+            },
+            sc: {
+              value: (result as any).metrics?.sc || 0,
+              metric: ''
+            },
+            osm: (result as any).metrics?.osm || 0,
+            piv: result.piv
+          }
         };
       });
       
@@ -650,7 +672,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const roleInfo = roleMap.get(rawPlayer.userName) || { 
               tRole: 'Support', 
               ctRole: 'Anchor', 
-              igl: false 
+              isIGL: false 
             };
             
             // Calculate live PIV using current weightings from frontend
@@ -666,9 +688,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               ctSide: livePIV.ctSide,
               tSidePIV: livePIV.tSidePIV,
               ctSidePIV: livePIV.ctSidePIV,
-              isIGL: livePIV.isIGL, // FIXED: Debug IGL detection
-              tIGLPIV: livePIV.tIGLPIV, // FIXED: Debug IGL PIV values
-              ctIGLPIV: livePIV.ctIGLPIV
+              isIGL: (livePIV as any).isIGL, // FIXED: Debug IGL detection
+              tIGLPIV: (livePIV as any).tIGLPIV, // FIXED: Debug IGL PIV values
+              ctIGLPIV: (livePIV as any).ctIGLPIV
             });
             
             // Generate role-specific primary metric
@@ -676,7 +698,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
             switch (roleInfo.tRole) {
               case 'Lurker':
-                const totalMultiKills = (rawPlayer.multiKills?.['2k'] || 0) + (rawPlayer.multiKills?.['3k'] || 0) + (rawPlayer.multiKills?.['4k'] || 0) + (rawPlayer.multiKills?.['5k'] || 0);
+                const multiKillsObj = rawPlayer.multiKills as any || {};
+                const totalMultiKills = (multiKillsObj['2k'] || 0) + (multiKillsObj['3k'] || 0) + (multiKillsObj['4k'] || 0) + (multiKillsObj['5k'] || 0);
                 primaryMetric = {
                   name: 'Multi-Kill Rate',
                   value: (totalMultiKills / Math.max(rawPlayer.kills, 1)) * 100
@@ -725,11 +748,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
               secondaryRole: roleInfo.ctRole as PlayerRole,
               tRole: roleInfo.tRole as PlayerRole,
               ctRole: roleInfo.ctRole as PlayerRole,
-              isIGL: livePIV.isIGL, // FIXED: Use IGL flag from PIV calculation
+              isIGL: (livePIV as any).isIGL, // FIXED: Use IGL flag from PIV calculation
               isMainAwper: (roleInfo.tRole === 'AWP' || roleInfo.ctRole === 'AWP'),
               
               // LIVE PIV CALCULATIONS - Uses current weightings
-              piv: livePIV.finalPIV,
+              piv: livePIV.finalPIV || 0,
               authenticPIV: livePIV.finalPIV, // Authentic PIV without scaling
               
               // Side-specific calculations - Fixed to use proper values from PIV calculator
@@ -737,8 +760,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               ctSide: livePIV.ctSide,
               tSidePIV: livePIV.tSidePIV,
               ctSidePIV: livePIV.ctSidePIV,
-              tIGLPIV: livePIV.tIGLPIV, // FIXED: Include IGL PIV metadata
-              ctIGLPIV: livePIV.ctIGLPIV, // FIXED: Include IGL PIV metadata
+              tIGLPIV: (livePIV as any).tIGLPIV, // FIXED: Include IGL PIV metadata
+              ctIGLPIV: (livePIV as any).ctIGLPIV, // FIXED: Include IGL PIV metadata
               
               // Legacy fields for compatibility
               ctPIV: livePIV.ctSidePIV,
@@ -748,22 +771,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
               kills: rawPlayer.kills,
               deaths: rawPlayer.deaths,
               kd: rawPlayer.kd,
-              adr: (rawPlayer.adr || 0),
-              kast: (rawPlayer.kast || 0),
+              adr: ((rawPlayer as any).adr || (rawPlayer as any).adrTotal || 0),
+              kast: ((rawPlayer as any).kast || (rawPlayer as any).kastTotal || 0),
               
               // Multi-kill metrics
               multiKills: {
-                '2k': rawPlayer.multiKills?.['2k'] || 0,
-                '3k': rawPlayer.multiKills?.['3k'] || 0, 
-                '4k': rawPlayer.multiKills?.['4k'] || 0,
-                '5k': rawPlayer.multiKills?.['5k'] || 0
+                '2k': (rawPlayer.multiKills as any)?.['2k'] || 0,
+                '3k': (rawPlayer.multiKills as any)?.['3k'] || 0, 
+                '4k': (rawPlayer.multiKills as any)?.['4k'] || 0,
+                '5k': (rawPlayer.multiKills as any)?.['5k'] || 0
               },
               
               // PRIMARY METRIC for PlayerCard compatibility
               primaryMetric,
               
               // Include full rawStats for player detail page
-              rawStats: rawPlayer
+              rawStats: rawPlayer,
+              
+              // Add required metrics property
+              metrics: {
+                role: roleInfo.tRole as PlayerRole,
+                roleScores: {},
+                topMetrics: {},
+                roleMetrics: {},
+                rcs: {
+                  value: (livePIV as any).rcs || 0,
+                  metrics: {}
+                },
+                icf: {
+                  value: (livePIV as any).icf || 0,
+                  sigma: 0
+                },
+                sc: {
+                  value: (livePIV as any).sc || 0,
+                  metric: ''
+                },
+                osm: (livePIV as any).osm || 0,
+                piv: livePIV.finalPIV || 0
+              }
             };
           } catch (error) {
             console.error(`Error calculating PIV for ${rawPlayer.userName}:`, error);
@@ -772,7 +817,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const roleInfo = roleMap.get(rawPlayer.userName) || { 
               tRole: 'Support', 
               ctRole: 'Anchor', 
-              igl: false 
+              isIGL: false 
             };
             
             // Default primary metric for fallback cases
@@ -803,7 +848,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
               primaryMetric,
               
               // Include full rawStats for player detail page (fallback case)
-              rawStats: rawPlayer
+              rawStats: rawPlayer,
+              
+              // Add required metrics property (fallback case)
+              metrics: {
+                role: roleInfo.tRole as PlayerRole,
+                roleScores: {},
+                topMetrics: {},
+                roleMetrics: {},
+                rcs: {
+                  value: 0,
+                  metrics: {}
+                },
+                icf: {
+                  value: 0,
+                  sigma: 0
+                },
+                sc: {
+                  value: 0,
+                  metric: ''
+                },
+                osm: 0,
+                piv: 0.5
+              }
             };
           }
         })
@@ -904,7 +971,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               role: roleAssignment?.tRole || null,
               tRole: roleAssignment?.tRole || null,
               ctRole: roleAssignment?.ctRole || null,
-              isIGL: roleAssignment?.igl || false,
+              isIGL: roleAssignment?.isIGL || false,
               kills: rawPlayer.kills,
               deaths: rawPlayer.deaths,
               kd: rawPlayer.kills / Math.max(rawPlayer.deaths, 1)
@@ -928,7 +995,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Calculate team metrics from authentic data
-      const validPIVs = teamPlayers.filter(p => p.piv !== null).map(p => p.piv);
+      const validPIVs = teamPlayers.filter(p => p && p.piv !== null).map(p => p!.piv);
       const avgPIV = validPIVs.length > 0 ? validPIVs.reduce((sum, piv) => sum + piv, 0) / validPIVs.length : 0;
       
       const team = {
@@ -979,7 +1046,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (metrics) {
         console.log(`Found processed round metrics for ${teamName}:`, {
-          roundsPlayed: metrics.roundsPlayed,
+          roundsPlayed: (metrics as any).roundsPlayed,
           pistolRoundWinRate: metrics.pistolRoundWinRate,
           ecoRoundWinRate: metrics.ecoRoundWinRate
         });
@@ -1420,7 +1487,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let selectedPlayers;
       if (playerNames?.length > 0) {
         selectedPlayers = rawPlayers.filter(p => 
-          playerNames.some(name => 
+          playerNames.some((name: string) => 
             p.userName.toLowerCase().includes(name.toLowerCase())
           )
         ).slice(0, 5);

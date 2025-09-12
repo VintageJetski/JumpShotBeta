@@ -1,0 +1,67 @@
+ 🔍 Filtering players: Object
+ ⚠️ No players to filter
+ 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:543 📊 Players data update: Object
+index-CtWtWpWJ.js:543 ✅ Loaded authentic saved PIV weightings from backend
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+jumpshotbeta.replit.app/:1 Unchecked runtime.lastError: The message port closed before a response was received.
+jumpshotbeta.replit.app/:1 Unchecked runtime.lastError: The message port closed before a response was received.
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-CtWtWpWJ.js:543 📊 Players data update: Object
+api/enhanced/teams:1  Failed to load resource: the server responded with a status of 500 ()
+index-CtWtWpWJ.js:543 ✅ Loaded authentic saved PIV weightings from backend
+index-CtWtWpWJ.js:543 ✅ Loaded authentic saved PIV weightings from backend
+index-CtWtWpWJ.js:543 ✅ PIV weightings auto-saved
+index-CtWtWpWJ.js:543 🔄 Invalidated player queries - data will refresh
+index-CtWtWpWJ.js:543 ✅ PIV weightings auto-saved
+index-CtWtWpWJ.js:543 🔄 Invalidated player queries - data will refresh
+index-CtWtWpWJ.js:543 ✅ PIV weightings auto-saved
+index-CtWtWpWJ.js:543 🔄 Invalidated player queries - data will refresh
+index-CtWtWpWJ.js:543 ✅ PIV weightings auto-saved
+index-CtWtWpWJ.js:543 🔄 Invalidated player queries - data will refresh
+index-CtWtWpWJ.js:543 ✅ PIV weightings auto-saved
+index-CtWtWpWJ.js:543 🔄 Invalidated player queries - data will refresh
+index-CtWtWpWJ.js:543 🔍 Filtering players: Object
+index-CtWtWpWJ.js:543 ⚠️ No players to filter
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:543 📊 Players data update: Object
+index-CtWtWpWJ.js:543 ✅ Loaded authentic saved PIV weightings from backend
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-CtWtWpWJ.js:543 📊 Players data update: Object
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:543 📊 Players data update: Object
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-CtWtWpWJ.js:543 📊 Players data update: Object
