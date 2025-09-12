@@ -619,8 +619,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(filteredPlayers);
       
     } catch (error) {
-      console.error('Failed to load players with live PIV:', error);
-      res.status(500).json({ message: 'Failed to load player data', error: error });
+      console.error('❌ Failed to load players with live PIV:', error);
+      
+      // Return specific error codes with standardized schema
+      if (error instanceof Error) {
+        if (error.message.includes('timeout')) {
+          if (error.message.includes('Player data loading')) {
+            res.set('Retry-After', '30');
+            return res.status(503).json({
+              code: 'SERVICE_UNAVAILABLE',
+              error: 'Player data source temporarily unavailable',
+              detail: 'Database connection timed out. Please try again shortly.',
+              suggestion: 'Wait 30 seconds and try again',
+              retryAfter: 30,
+              timestamp: new Date().toISOString()
+            });
+          } else if (error.message.includes('PIV calculation')) {
+            res.set('Retry-After', '45');
+            return res.status(504).json({
+              code: 'CALCULATION_TIMEOUT', 
+              error: 'PIV calculation exceeded time limit',
+              detail: 'Complex analytics calculation timed out. Try with fewer players or contact support.',
+              suggestion: 'Reduce calculation complexity or try again later',
+              retryAfter: 45,
+              timestamp: new Date().toISOString()
+            });
+          } else if (error.message.includes('Role data loading')) {
+            return res.status(424).json({
+              code: 'DEPENDENCY_FAILED',
+              error: 'Player role data unavailable', 
+              detail: 'Role assignment data could not be loaded',
+              suggestion: 'Using default role assignments - results may be incomplete',
+              retryAfter: null,
+              timestamp: new Date().toISOString()
+            });
+          }
+        }
+        
+        // Specific database/connection errors
+        if (error.message.includes('connection') || error.message.includes('ECONNREFUSED')) {
+          res.set('Retry-After', '15');
+          return res.status(503).json({
+            code: 'DATABASE_UNAVAILABLE',
+            error: 'Database service temporarily unavailable',
+            detail: 'Unable to connect to data source. Trying again shortly.',
+            suggestion: 'Wait 15 seconds and try again',
+            retryAfter: 15,
+            timestamp: new Date().toISOString()
+          });
+        }
+      }
+      
+      // Generic fallback for unexpected errors
+      res.status(500).json({ 
+        code: 'INTERNAL_ERROR',
+        error: 'Unexpected server error',
+        detail: error instanceof Error ? error.message : 'Unknown error',
+        suggestion: 'Contact support if this persists',
+        retryAfter: null,
+        timestamp: new Date().toISOString()
+      });
     }
   });
 
