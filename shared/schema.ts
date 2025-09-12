@@ -291,6 +291,22 @@ export interface PlayerRawStats {
   tSmokesThrown: number;
   smokesThrownInPistolRound: number;
   totalUtilityThrown: number;
+  
+  // Additional properties for compatibility with calculation code
+  adrTotal?: number;
+  adrTSide?: number;
+  adrCtSide?: number;
+  kastTotal?: number;
+  kastTSide?: number;
+  kastCtSide?: number;
+  multiKills?: number;
+  tradeKills?: number;
+  tradeDeaths?: number;
+  awpKills?: number;
+  totalUtilDmg?: number;
+  tTotalUtilDmg?: number;
+  ctTotalUtilDmg?: number;
+  utilityDamage?: number; // Alias for totalUtilDmg for compatibility
 }
 
 // Player metrics for PIV calculation
@@ -324,6 +340,9 @@ export interface PlayerMetrics {
   piv: number;
   side?: 'CT' | 'T' | 'Overall'; // Indicates which side these metrics are for
 }
+
+// Type alias for compatibility with existing calculation code
+export type AuthenticPlayerData = PlayerWithPIV;
 
 // Teams table
 export const teams = pgTable("teams", {

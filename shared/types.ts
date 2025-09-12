@@ -1,71 +1,14 @@
-export enum PlayerRole {
-  IGL = "IGL",
-  AWP = "AWP",
-  Lurker = "Lurker",
-  Spacetaker = "Spacetaker",
-  Support = "Support",
-  Anchor = "Anchor",
-  Rotator = "Rotator"
-}
+// Re-export authoritative types from schema.ts
+export { 
+  PlayerRole, 
+  PlayerWithPIV, 
+  PlayerMetrics, 
+  PlayerRawStats,
+  TeamWithTIR,
+  AuthenticPlayerData
+} from './schema';
 
-export interface RawStats {
-  teamClanName: string;
-  kills: number;
-  deaths: number;
-  assists: number;
-  kd: number;
-  adrTotal: number;
-  adrTSide: number;
-  adrCtSide: number;
-  firstKills: number;
-  firstDeaths: number;
-  flashesThrown: number;
-  tFlashesThrown: number;
-  ctFlashesThrown: number;
-  smokesThrown: number;
-  tSmokesThrown: number;
-  ctSmokesThrown: number;
-  totalUtilityThrown: number;
-  tTotalUtilityThrown: number;
-  ctTotalUtilityThrown: number;
-  totalUtilDmg: number;
-  tTotalUtilDmg: number;
-  ctTotalUtilDmg: number;
-  assistedFlashes: number;
-  headshots: number;
-  kastTotal: number;
-  kastTSide: number;
-  kastCtSide: number;
-  tRoundsWon: number;
-  ctRoundsWon: number;
-  awpKills: number;
-  tradeKills: number;
-  tradeDeaths: number;
-  // Additional fields for visualization
-  heThrown?: number;
-  infernosThrown?: number;
-  multiKills?: number;
-  wallbangKills?: number;
-  noScope?: number;
-  throughSmoke?: number;
-  blindKills?: number;
-  victimBlindKills?: number;
-  steamId?: string;
-  userName?: string;
-  teamName?: string;
-  totalRoundsWon?: number;
-  ctFirstKills?: number;
-  tFirstDeaths?: number;
-  flashesThrownInPistolRound?: number;
-  heThrownInPistolRound?: number;
-  ctHeThrown?: number;
-  tHeThrown?: number;
-  infernosThrownInPistolRound?: number;
-  ctInfernosThrown?: number;
-  tInfernosThrown?: number;
-  smokesThrownInPistolRound?: number;
-}
-
+// Legacy UI utility interfaces (kept for compatibility)
 export interface ICFMetric {
   value: number;
   sigma?: number;
@@ -76,59 +19,7 @@ export interface SCMetric {
   metric?: string;
 }
 
-export interface PlayerMetrics {
-  rcs: number | { value: number; metrics?: Record<string, number> };
-  icf: number | ICFMetric;
-  sc: number | SCMetric;
-  osm: number;
-}
-
-export interface PlayerWithPIV {
-  id: string;
-  name: string;
-  team: string;
-  role: PlayerRole;
-  tRole: PlayerRole;
-  ctRole: PlayerRole;
-  isIGL: boolean;
-  piv: number;
-  tPIV: number; // For IGLs: integrated tactical + leadership PIV
-  ctPIV: number; // For IGLs: integrated tactical + leadership PIV
-  tSidePIV?: number; // Same as tPIV (for compatibility)
-  ctSidePIV?: number; // Same as ctPIV (for compatibility)
-  tIGLPIV?: number; // T-side IGL leadership component (breakdown only)
-  ctIGLPIV?: number; // CT-side IGL leadership component (breakdown only)
-  kd: number;
-  primaryMetric: {
-    name: string;
-    value: number;
-  };
-  rawStats?: RawStats;
-  metrics?: PlayerMetrics;
-}
-
-export interface TeamWithTIR {
-  id: string;  // Always required - generated from name hash for consistency
-  name: string;
-  tir: number;
-  players: PlayerWithPIV[];
-  synergyFactor: number;
-  
-  // Additional fields for visualization
-  matchesWon?: number;
-  matchesLost?: number;
-  matchesPlayed?: number;
-  roundsWon?: number;
-  roundsPlayed?: number;
-  tRoundsWon?: number;
-  tRoundsPlayed?: number;
-  ctRoundsWon?: number;
-  ctRoundsPlayed?: number;
-  averagePIV?: number;
-  teamSynergy?: number;
-  mapPool?: string[];
-}
-
+// Round and Team metrics interfaces (kept separate as they're UI-specific)
 export interface RoundData {
   roundNumber: number;
   teamWon: string;
@@ -177,4 +68,5 @@ export interface TeamRoundMetrics {
     overallWinRate: number;
     preferredBombsite: string;
   }>;
+  roundsPlayed?: number; // Added missing property
 }
