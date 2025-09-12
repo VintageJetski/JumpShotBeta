@@ -348,6 +348,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'Component weights or formula weights required' });
       }
       
+      // SECURITY: Validate all inputs to prevent injection attacks
+      if (componentWeights) {
+        for (const [id, component] of Object.entries(componentWeights as Record<string, any>)) {
+          // Validate component ID - only alphanumeric, hyphens, underscores
+          if (!/^[a-zA-Z0-9_-]+$/.test(id)) {
+            return res.status(400).json({ message: `Invalid component ID: ${id}` });
+          }
+          
+          // Validate weight is a valid number between 0 and 1
+          if (typeof component.weight !== 'number' || component.weight < 0 || component.weight > 1) {
+            return res.status(400).json({ message: `Invalid weight for ${id}: must be number between 0-1` });
+          }
+          
+          // Validate baseline if provided
+          if (component.baseline !== undefined && (typeof component.baseline !== 'number' || component.baseline < 0)) {
+            return res.status(400).json({ message: `Invalid baseline for ${id}: must be positive number` });
+          }
+        }
+      }
+      
+      // SECURITY: Validate formula weights
+      if (formulaWeights) {
+        if (formulaWeights.icfMultiplier !== undefined && 
+            (typeof formulaWeights.icfMultiplier !== 'number' || formulaWeights.icfMultiplier < 0)) {
+          return res.status(400).json({ message: 'ICF multiplier must be positive number' });
+        }
+        
+        if (formulaWeights.scAdditive !== undefined && 
+            (typeof formulaWeights.scAdditive !== 'number')) {
+          return res.status(400).json({ message: 'SC additive must be number' });
+        }
+        
+        if (formulaWeights.osmMultiplier !== undefined && 
+            (typeof formulaWeights.osmMultiplier !== 'number' || formulaWeights.osmMultiplier < 0)) {
+          return res.status(400).json({ message: 'OSM multiplier must be positive number' });
+        }
+        
+        // Validate role-specific weights structure
+        if (formulaWeights.roleSpecificWeights) {
+          const allowedRoles = ['AWP', 'Spacetaker', 'Lurker', 'Support', 'Anchor', 'Rotator', 'IGL'];
+          for (const [role, weights] of Object.entries(formulaWeights.roleSpecificWeights)) {
+            if (!allowedRoles.includes(role)) {
+              return res.status(400).json({ message: `Invalid role: ${role}` });
+            }
+            
+            if (typeof weights !== 'object' || 
+                typeof weights.rcsWeight !== 'number' || weights.rcsWeight < 0 || weights.rcsWeight > 1 ||
+                typeof weights.basicScoreWeight !== 'number' || weights.basicScoreWeight < 0 || weights.basicScoreWeight > 1) {
+              return res.status(400).json({ message: `Invalid weights for role ${role}` });
+            }
+          }
+        }
+      }
+      
       // Read the current file
       const fs = await import('fs/promises');
       const path = await import('path');
@@ -357,15 +411,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update each component's weight and baseline in the file (if componentWeights provided)
       if (componentWeights && Object.keys(componentWeights).length > 0) {
         for (const [id, component] of Object.entries(componentWeights as Record<string, any>)) {
-        // Find and update weight
-        const weightRegex = new RegExp(`(id: '${id}'[^}]*weight: )([0-9.-]+)`);
-        fileContent = fileContent.replace(weightRegex, `$1${component.weight}`);
-        
-        // Find and update baseline (handle both numbers and undefined)
-        if (component.baseline !== undefined) {
-          const baselineRegex = new RegExp(`(id: '${id}'[^}]*baseline: )([0-9.-]+|undefined)`);
-          fileContent = fileContent.replace(baselineRegex, `$1${component.baseline}`);
-        }
+          // SECURITY: Escape component ID for safe regex usage
+          const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          
+          // Find and update weight with safe, validated values
+          const weightRegex = new RegExp(`(id: '${escapedId}'[^}]*weight: )([0-9.-]+)`);
+          const weightReplacement = `$1${component.weight.toFixed(10)}`; // Ensure precise number format
+          fileContent = fileContent.replace(weightRegex, weightReplacement);
+          
+          // Find and update baseline (handle both numbers and undefined)
+          if (component.baseline !== undefined) {
+            const baselineRegex = new RegExp(`(id: '${escapedId}'[^}]*baseline: )([0-9.-]+|undefined)`);
+            const baselineReplacement = `$1${component.baseline.toFixed(10)}`;
+            fileContent = fileContent.replace(baselineRegex, baselineReplacement);
+          }
         }
       }
       
@@ -384,39 +443,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Update global formula weights (icfMultiplier, scAdditive, osmMultiplier) if provided
       if (formulaWeights) {
-        // Update ICF multiplier
+        // Update ICF multiplier with safe formatting
         if (formulaWeights.icfMultiplier !== undefined) {
           const icfRegex = /(icfMultiplier: )([0-9.]+)/;
           if (icfRegex.test(fileContent)) {
-            fileContent = fileContent.replace(icfRegex, `$1${formulaWeights.icfMultiplier}`);
+            fileContent = fileContent.replace(icfRegex, `$1${formulaWeights.icfMultiplier.toFixed(10)}`);
             console.log('✅ Updated ICF multiplier in file');
           }
         }
         
-        // Update SC additive
+        // Update SC additive with safe formatting
         if (formulaWeights.scAdditive !== undefined) {
           const scRegex = /(scAdditive: )([0-9.-]+)/;
           if (scRegex.test(fileContent)) {
-            fileContent = fileContent.replace(scRegex, `$1${formulaWeights.scAdditive}`);
+            fileContent = fileContent.replace(scRegex, `$1${formulaWeights.scAdditive.toFixed(10)}`);
             console.log('✅ Updated SC additive in file');
           }
         }
         
-        // Update OSM multiplier
+        // Update OSM multiplier with safe formatting
         if (formulaWeights.osmMultiplier !== undefined) {
           const osmRegex = /(osmMultiplier: )([0-9.]+)/;
           if (osmRegex.test(fileContent)) {
-            fileContent = fileContent.replace(osmRegex, `$1${formulaWeights.osmMultiplier}`);
+            fileContent = fileContent.replace(osmRegex, `$1${formulaWeights.osmMultiplier.toFixed(10)}`);
             console.log('✅ Updated OSM multiplier in file');
           }
         }
       }
       
-      // Write the updated file
-      await fs.writeFile(filePath, fileContent);
+      // SECURITY: Create backup before writing
+      const backupPath = filePath + '.backup';
+      await fs.copyFile(filePath, backupPath);
       
-      console.log('✅ PIV weightings saved as new global defaults');
-      res.json({ message: 'PIV weightings saved successfully' });
+      try {
+        // Write the updated file
+        await fs.writeFile(filePath, fileContent);
+        
+        // Verify the file can still be parsed (basic integrity check)
+        const testContent = await fs.readFile(filePath, 'utf-8');
+        if (!testContent.includes('export let roleSpecificWeights') || 
+            !testContent.includes('export const pivFormulaWeights')) {
+          throw new Error('File integrity check failed - required exports missing');
+        }
+        
+        console.log('✅ PIV weightings saved as new global defaults');
+        res.json({ message: 'PIV weightings saved successfully' });
+      } catch (writeError) {
+        // SECURITY: Rollback on failure
+        console.error('❌ File write failed, rolling back:', writeError);
+        await fs.copyFile(backupPath, filePath);
+        throw writeError;
+      } finally {
+        // Clean up backup
+        try {
+          await fs.unlink(backupPath);
+        } catch (unlinkError) {
+          console.warn('⚠️ Failed to cleanup backup file:', unlinkError);
+        }
+      }
     } catch (error) {
       console.error('Error saving PIV weightings:', error);
       res.status(500).json({ message: 'Failed to save PIV weightings' });
