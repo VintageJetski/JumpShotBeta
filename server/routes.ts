@@ -53,20 +53,37 @@ async function initializeDataIfNeeded() {
   if (dataInitialized || dataInitializing) return;
   
   dataInitializing = true;
+  
+  // Production environment detection for debugging
+  const isProduction = process.env.REPLIT_DEPLOYMENT === '1';
+  const databaseUrl = process.env.DATABASE_URL;
+  
+  console.log(`🚀 ENVIRONMENT CHECK: ${isProduction ? 'PRODUCTION' : 'DEVELOPMENT'}`);
+  console.log(`🔗 DATABASE_URL: ${databaseUrl ? 'AVAILABLE' : 'MISSING'}`);
+  console.log(`📂 Working Directory: ${process.cwd()}`);
+  
   try {
     console.log('Loading raw player data...');
     rawPlayerStats = await loadNewPlayerStats();
+    console.log(`✅ Loaded ${rawPlayerStats.length} raw player records`);
     
     console.log('Ensuring Teams & Players data exists...');
     // Check if managed_players table has data, migrate from CSV if needed
-    const migrationStatus = await csvMigrator.checkMigrationStatus();
-    if (!migrationStatus.hasData) {
-      console.log('🔄 No data in managed_players table, running migration...');
-      await csvMigrator.initialize();
-      await csvMigrator.migrateFromCSV();
-      console.log('✅ Teams & Players migration completed');
-    } else {
-      console.log(`✅ Teams & Players data exists: ${migrationStatus.teamCount} teams, ${migrationStatus.playerCount} players`);
+    try {
+      const migrationStatus = await csvMigrator.checkMigrationStatus();
+      if (!migrationStatus.hasData) {
+        console.log('🔄 No data in managed_players table, running migration...');
+        console.log(`🔍 PRODUCTION DEBUG: About to initialize migration in ${isProduction ? 'PRODUCTION' : 'DEVELOPMENT'}`);
+        await csvMigrator.initialize();
+        await csvMigrator.migrateFromCSV();
+        console.log('✅ Teams & Players migration completed');
+      } else {
+        console.log(`✅ Teams & Players data exists: ${migrationStatus.teamCount} teams, ${migrationStatus.playerCount} players`);
+      }
+    } catch (migrationError) {
+      console.error('❌ MIGRATION ERROR:', migrationError);
+      console.error('💡 This might be a production database connectivity issue');
+      throw migrationError;
     }
     
     console.log('Loading player roles from PostgreSQL...');
