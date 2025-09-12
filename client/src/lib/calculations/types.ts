@@ -76,15 +76,8 @@ export interface RoundData {
   demoFileName: string;
 }
 
-export enum PlayerRole {
-  IGL = "IGL",
-  AWP = "AWP",
-  Spacetaker = "Spacetaker",
-  Lurker = "Lurker",
-  Anchor = "Anchor",
-  Rotator = "Rotator",
-  Support = "Support"
-}
+// Import PlayerRole from authoritative source
+import { PlayerRole } from '@shared/schema';
 
 export interface PlayerRoleInfo {
   team: string;

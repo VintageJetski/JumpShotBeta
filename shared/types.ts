@@ -1,6 +1,9 @@
-// Re-export authoritative types from schema.ts (type-only exports)
+// Re-export authoritative types from schema.ts
+// Enums need value exports (runtime usage)
+export { PlayerRole } from './schema';
+
+// Interfaces need type-only exports (compile-time only)  
 export type { 
-  PlayerRole, 
   PlayerWithPIV, 
   PlayerMetrics, 
   PlayerRawStats,

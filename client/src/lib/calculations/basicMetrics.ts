@@ -1,4 +1,5 @@
-import { PlayerRawStats, PlayerRole, RoundData } from './types';
+import { PlayerRawStats, RoundData } from './types';
+import { PlayerRole } from '@shared/schema';
 import { calculateEcoForceConversion, calculate5v4Conversion, calculateRifleRoundWinRate } from './economicMetrics';
 
 /**
