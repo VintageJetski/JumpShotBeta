@@ -799,12 +799,20 @@ export class LivePIVCalculator {
           
           const roleWeightsMatch = fileContent.match(/export let roleSpecificWeights: any = ([^;]+);/);
           if (roleWeightsMatch && roleWeightsMatch[1] !== 'null') {
-            const savedRoleWeights = eval(`(${roleWeightsMatch[1]})`);
-            weights = {
-              ...this.defaultFormulaWeights,
-              roleSpecificWeights: savedRoleWeights
-            };
-            console.log('✅ Auto-loaded saved PIV weightings for calculation');
+            try {
+              // Convert JavaScript object literal to JSON and parse safely
+              const jsObjectLiteral = roleWeightsMatch[1].trim();
+              // Replace single quotes with double quotes and parse as JSON
+              const jsonString = jsObjectLiteral.replace(/'/g, '"');
+              const savedRoleWeights = JSON.parse(jsonString);
+              weights = {
+                ...this.defaultFormulaWeights,
+                roleSpecificWeights: savedRoleWeights
+              };
+              console.log('✅ Auto-loaded saved PIV weightings for calculation');
+            } catch (parseError) {
+              throw new Error(`Failed to parse roleSpecificWeights: ${parseError instanceof Error ? parseError.message : 'Invalid JSON format'}`);
+            }
           } else {
             throw new Error('No saved PIV weightings available - system requires saved configuration');
           }

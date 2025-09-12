@@ -200,11 +200,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const fileContent = await fs.readFile(filePath, 'utf-8');
         
-        // Extract roleSpecificWeights
+        // Extract roleSpecificWeights safely without eval()
         const roleWeightsMatch = fileContent.match(/export let roleSpecificWeights: any = ([^;]+);/);
         if (roleWeightsMatch && roleWeightsMatch[1] !== 'null') {
-          savedRoleWeights = eval(`(${roleWeightsMatch[1]})`);
-          console.log('✅ Loaded saved role weights from file:', Object.keys(savedRoleWeights || {}));
+          try {
+            // Convert JavaScript object literal to JSON and parse safely
+            const jsObjectLiteral = roleWeightsMatch[1].trim();
+            // Replace single quotes with double quotes and parse as JSON
+            const jsonString = jsObjectLiteral.replace(/'/g, '"');
+            savedRoleWeights = JSON.parse(jsonString);
+            console.log('✅ Loaded saved role weights from file:', Object.keys(savedRoleWeights || {}));
+          } catch (parseError) {
+            console.error('❌ Failed to parse roleSpecificWeights as JSON:', parseError);
+            return res.status(500).json({ error: 'Invalid role weights format in file' });
+          }
         } else {
           console.error('❌ No saved PIV weightings found in file - roleSpecificWeights is null');
           return res.status(404).json({ error: 'No saved weightings available' });
