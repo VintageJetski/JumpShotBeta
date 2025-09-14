@@ -97,7 +97,7 @@ export class LivePIVCalculator {
 
   constructor() {
     this.loadAuthenticData();
-    this.loadRoleAssignments(); // Load role assignments on initialization
+    // Role assignments will be loaded on-demand after database initialization
   }
 
   private loadAuthenticData() {
@@ -316,8 +316,11 @@ export class LivePIVCalculator {
     }
   }
 
-  async loadRoleAssignments() {
+  public async loadRoleAssignments() {
     try {
+      // Clear existing cache first to ensure fresh data
+      this.roleAssignments.clear();
+      
       const { db } = await import('./db');
       const { managedPlayers } = await import('@shared/schema');
       
@@ -334,8 +337,51 @@ export class LivePIVCalculator {
       
       console.log(`🎯 Loaded ${this.roleAssignments.size} role assignments`);
     } catch (error) {
-      throw new Error(`Failed to load role assignments: ${error}`);
+      console.error('Failed to load role assignments from database:', error);
+      // Fallback: load from CSV
+      const { parsePlayerRoles } = await import('./roleParser');
+      const csvPath = path.join(process.cwd(), 'attached_assets', 'CS Teams & Players - List of Players (IEM_Katowice_2025).csv');
+      const playerRoleMap = await parsePlayerRoles(csvPath);
+      
+      // Convert player name-based roles to steamId-based for calculator
+      for (const [playerName, roleInfo] of playerRoleMap.entries()) {
+        // Find player by name in our playerData
+        for (const [steamId, playerData] of this.playerData.entries()) {
+          if (playerData.userName.toLowerCase() === playerName.toLowerCase()) {
+            this.roleAssignments.set(steamId, {
+              steamId: steamId,
+              tRole: roleInfo.tRole,
+              ctRole: roleInfo.ctRole,
+              igl: roleInfo.isIGL
+            });
+            break;
+          }
+        }
+      }
+      console.log(`🔄 Fallback: Loaded ${playerRoleMap.size} role assignments from CSV`);
     }
+  }
+
+  /**
+   * Find role assignment by steamId with name-based fallback
+   */
+  private async findRoleAssignment(steamId: string, playerName: string): Promise<RoleAssignment | null> {
+    // First try steamId lookup
+    let roleAssignment = this.roleAssignments.get(steamId);
+    if (roleAssignment) {
+      return roleAssignment;
+    }
+
+    // Fallback: try name-based lookup
+    for (const [id, assignment] of this.roleAssignments.entries()) {
+      const playerData = this.playerData.get(id);
+      if (playerData && playerData.userName.toLowerCase() === playerName.toLowerCase()) {
+        console.log(`🔄 Found role assignment for ${playerName} via name fallback (steamId mismatch: ${steamId} vs ${id})`);
+        return assignment;
+      }
+    }
+
+    return null;
   }
 
 
@@ -768,14 +814,17 @@ export class LivePIVCalculator {
     await this.loadRoleAssignments();
     
     const player = this.playerData.get(steamId);
-    const roleAssignment = this.roleAssignments.get(steamId);
-    
     if (!player) {
       throw new Error(`Player not found: ${steamId}`);
     }
     
+    let roleAssignment = this.roleAssignments.get(steamId);
     if (!roleAssignment) {
-      throw new Error(`Role assignment not found for: ${player.userName}`);
+      // Try name-based fallback before failing
+      roleAssignment = await this.findRoleAssignment(steamId, player.userName);
+      if (!roleAssignment) {
+        throw new Error(`Role assignment not found for: ${player.userName}`);
+      }
     }
     
     try {

@@ -48,6 +48,7 @@ import {
 let dataInitialized = false;
 let dataInitializing = false;
 let rawPlayerStats: any[] = [];
+let globalLivePIVCalculator: any = null;
 
 async function initializeDataIfNeeded() {
   if (dataInitialized || dataInitializing) return;
@@ -88,6 +89,18 @@ async function initializeDataIfNeeded() {
     
     console.log('Loading player roles from PostgreSQL...');
     // Player roles now come from PostgreSQL managed_players table, not CSV
+    
+    // CRITICAL FIX: Refresh role assignments cache after database migration
+    console.log('🔄 Refreshing role assignments cache after database migration...');
+    try {
+      const { livePIVCalculator } = await import('./livePIVCalculator');
+      if (livePIVCalculator) {
+        await livePIVCalculator.loadRoleAssignments();
+        console.log('✅ Role assignments cache refreshed successfully');
+      }
+    } catch (roleRefreshError) {
+      console.error('⚠️ Failed to refresh role assignments cache:', roleRefreshError);
+    }
     
     console.log('Loading round data...');
     await initializeRoundData();
