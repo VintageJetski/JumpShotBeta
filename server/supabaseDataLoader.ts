@@ -90,7 +90,7 @@ export class SupabaseDataLoader {
       if (playersError) throw playersError;
 
       // Fetch teams table  
-      const teamIds = [...new Set(playerMatchData.map(p => p.team_id).filter(Boolean))];
+      const teamIds = Array.from(new Set(playerMatchData.map(p => p.team_id).filter(Boolean)));
       const { data: teamsData, error: teamsError } = await supabase
         .from('teams')
         .select('id, team_clan_name')
