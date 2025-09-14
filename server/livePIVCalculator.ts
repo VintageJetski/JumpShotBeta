@@ -718,20 +718,7 @@ export class LivePIVCalculator {
     
     const roleAssignment = this.roleAssignments.get(steamId);
     if (!roleAssignment) {
-      console.warn(`⚠️ Role assignment not found for: ${player.userName}, using default Support/Anchor roles`);
-      // Provide default role assignment for players without explicit roles
-      const defaultRoleAssignment = {
-        team: 'Unknown',
-        player: player.userName,
-        isIGL: false,
-        tRole: 'Support' as const,
-        ctRole: 'Anchor' as const
-      };
-      
-      // Cache the default assignment for consistency
-      this.roleAssignments.set(steamId, defaultRoleAssignment);
-      
-      // Continue with normal calculation using default role assignment
+      throw new Error(`Role assignment not found for: ${player.userName}`);
     }
     
     // Calculate RCS for both sides
@@ -781,26 +768,14 @@ export class LivePIVCalculator {
     await this.loadRoleAssignments();
     
     const player = this.playerData.get(steamId);
-    let roleAssignment = this.roleAssignments.get(steamId);
+    const roleAssignment = this.roleAssignments.get(steamId);
     
     if (!player) {
       throw new Error(`Player not found: ${steamId}`);
     }
     
     if (!roleAssignment) {
-      console.warn(`⚠️ Role assignment not found for: ${player.userName}, using default Support/Anchor roles`);
-      // Provide default role assignment for players without explicit roles
-      const defaultRoleAssignment = {
-        steamId: steamId,
-        team: 'Unknown',
-        player: player.userName,
-        igl: false,
-        tRole: 'Support' as const,
-        ctRole: 'Anchor' as const
-      };
-      // Cache the default assignment for consistency
-      this.roleAssignments.set(steamId, defaultRoleAssignment);
-      roleAssignment = defaultRoleAssignment;
+      throw new Error(`Role assignment not found for: ${player.userName}`);
     }
     
     try {
