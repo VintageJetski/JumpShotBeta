@@ -101,19 +101,47 @@ export async function parsePlayerStatsCSV(filePath: string): Promise<PlayerRawSt
  * Load player stats from the new IEM Katowice 2025 dataset
  */
 export async function loadNewPlayerStats(): Promise<PlayerRawStats[]> {
+  console.log('🔄 loadNewPlayerStats called - trying Supabase first...');
+  
   try {
     // Try Supabase first, fall back to CSV if connection fails
     const { supabaseDataLoader } = await import('./supabaseDataLoader');
+    console.log('🔄 Attempting Supabase connection...');
     await supabaseDataLoader.initialize();
-    console.log(`Loading new player stats from Supabase database...`);
-    return await supabaseDataLoader.loadPlayerStats();
+    console.log(`✅ Loading new player stats from Supabase database...`);
+    const result = await supabaseDataLoader.loadPlayerStats();
+    console.log(`✅ Successfully loaded ${result.length} players from Supabase`);
+    return result;
   } catch (error) {
-    console.error('Error loading player stats from Supabase, falling back to CSV:', error);
+    console.error('❌ Error loading player stats from Supabase:', error?.message || error);
+    console.error('🔧 Full error stack:', error?.stack);
     
-    // Fallback to CSV loading
-    const filePath = path.join(process.cwd(), 'attached_assets', 'CS Data Points (IEM_Katowice_2025) - player_stats (IEM_Katowice_2025).csv');
-    console.log(`🔄 Fallback: Loading from CSV file: ${filePath}`);
-    return await parsePlayerStatsCSV(filePath);
+    try {
+      // Fallback to CSV loading with multiple path attempts
+      const possiblePaths = [
+        path.join(process.cwd(), 'attached_assets', 'CS Data Points (IEM_Katowice_2025) - player_stats (IEM_Katowice_2025).csv'),
+        path.join(process.cwd(), 'server', 'attached_assets', 'CS Data Points (IEM_Katowice_2025) - player_stats (IEM_Katowice_2025).csv'),
+        path.join(__dirname, '..', 'attached_assets', 'CS Data Points (IEM_Katowice_2025) - player_stats (IEM_Katowice_2025).csv')
+      ];
+      
+      for (const filePath of possiblePaths) {
+        try {
+          console.log(`🔄 Trying CSV fallback at: ${filePath}`);
+          const csvResult = await parsePlayerStatsCSV(filePath);
+          console.log(`✅ Successfully loaded ${csvResult.length} players from CSV fallback`);
+          return csvResult;
+        } catch (csvError) {
+          console.log(`❌ CSV path failed: ${filePath} - ${csvError?.message}`);
+        }
+      }
+      
+      // If all CSV paths fail, throw a comprehensive error
+      throw new Error(`Failed to load player data from both Supabase and CSV fallback. Supabase error: ${error?.message}. CSV paths tried: ${possiblePaths.join(', ')}`);
+      
+    } catch (fallbackError) {
+      console.error('❌ All fallback attempts failed:', fallbackError?.message);
+      throw fallbackError;
+    }
   }
 }
 
