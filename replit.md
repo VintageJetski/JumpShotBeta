@@ -11,6 +11,13 @@
 
 The CS2 Analytics Platform is a full-stack application designed to analyze Counter-Strike 2 player and team performance. It processes authentic match data to calculate Player Impact Value (PIV) scores and Team Impact Rating (TIR) values. The platform aims to provide detailed analytics for scouting, team composition analysis, and match prediction, offering insights beyond traditional statistics.
 
+## Environment Definitions
+
+**PRODUCTION**: Published site at https://jumpshotbeta.replit.app/ - Live application accessible to users
+**STAGING**: Development environment in Replit interface (*.riker.replit.dev) - Active development workspace
+
+Both environments use the same codebase but may have different data loading behaviors, caching, or configuration states.
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language. NO placation phrases like "you're absolutely right/correct" - provide facts only, even if negative. Tell user directly if they're doing something incorrect.
