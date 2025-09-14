@@ -1,0 +1,179 @@
+index-CtWtWpWJ.js:543 🔍 Filtering players: Object
+index-CtWtWpWJ.js:543 ⚠️ No players to filter
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:543 📊 Players data update: Object
+index-CtWtWpWJ.js:543 ✅ Loaded authentic saved PIV weightings from backend
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+(index):1 Unchecked runtime.lastError: The message port closed before a response was received.
+(index):1 Unchecked runtime.lastError: The message port closed before a response was received.
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+index-CtWtWpWJ.js:528  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-CtWtWpWJ.js:528
+index-CtWtWpWJ.js:543 📊 Players data update: {playersCount: 0, isLoading: false, hasError: true, samplePlayer: 'none'}
+index-CtWtWpWJ.js:543 🔍 Filtering players: {playersCount: undefined, searchQuery: '', roleFilter: 'All Roles'}
+index-CtWtWpWJ.js:543 ⚠️ No players to filter
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:543 📊 Players data update: {playersCount: 0, isLoading: true, hasError: false, samplePlayer: 'none'}
+index-CtWtWpWJ.js:543 ✅ Loaded authentic saved PIV weightings from backend
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+index-CtWtWpWJ.js:528  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-CtWtWpWJ.js:528
+await in queryFn
+a @ index-CtWtWpWJ.js:48
+p @ index-CtWtWpWJ.js:48
+start @ index-CtWtWpWJ.js:48
+fetch @ index-CtWtWpWJ.js:48
+qf @ index-CtWtWpWJ.js:48
+onSubscribe @ index-CtWtWpWJ.js:48
+subscribe @ index-CtWtWpWJ.js:48
+(anonymous) @ index-CtWtWpWJ.js:48
+VB @ index-CtWtWpWJ.js:38
+f0 @ index-CtWtWpWJ.js:40
+uu @ index-CtWtWpWJ.js:40
+yJ @ index-CtWtWpWJ.js:40
+ml @ index-CtWtWpWJ.js:40
+Mk @ index-CtWtWpWJ.js:40
+Xo @ index-CtWtWpWJ.js:38
+(anonymous) @ index-CtWtWpWJ.js:40
+index-CtWtWpWJ.js:543 🔍 Filtering players: {playersCount: undefined, searchQuery: '', roleFilter: 'All Roles'}
+index-CtWtWpWJ.js:543 ⚠️ No players to filter
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:543 📊 Players data update: {playersCount: 0, isLoading: true, hasError: false, samplePlayer: 'none'}
+index-CtWtWpWJ.js:543 ✅ Loaded authentic saved PIV weightings from backend
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+index-CtWtWpWJ.js:528  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-CtWtWpWJ.js:528
+await in queryFn
+a @ index-CtWtWpWJ.js:48
+p @ index-CtWtWpWJ.js:48
+start @ index-CtWtWpWJ.js:48
+fetch @ index-CtWtWpWJ.js:48
+qf @ index-CtWtWpWJ.js:48
+onSubscribe @ index-CtWtWpWJ.js:48
+subscribe @ index-CtWtWpWJ.js:48
+(anonymous) @ index-CtWtWpWJ.js:48
+VB @ index-CtWtWpWJ.js:38
+f0 @ index-CtWtWpWJ.js:40
+uu @ index-CtWtWpWJ.js:40
+yJ @ index-CtWtWpWJ.js:40
+ml @ index-CtWtWpWJ.js:40
+Mk @ index-CtWtWpWJ.js:40
+Xo @ index-CtWtWpWJ.js:38
+(anonymous) @ index-CtWtWpWJ.js:40
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+index-CtWtWpWJ.js:528  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-CtWtWpWJ.js:528
+await in queryFn
+a @ index-CtWtWpWJ.js:48
+p @ index-CtWtWpWJ.js:48
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.then
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.catch
+p @ index-CtWtWpWJ.js:48
+start @ index-CtWtWpWJ.js:48
+fetch @ index-CtWtWpWJ.js:48
+qf @ index-CtWtWpWJ.js:48
+onSubscribe @ index-CtWtWpWJ.js:48
+subscribe @ index-CtWtWpWJ.js:48
+(anonymous) @ index-CtWtWpWJ.js:48
+VB @ index-CtWtWpWJ.js:38
+f0 @ index-CtWtWpWJ.js:40
+uu @ index-CtWtWpWJ.js:40
+yJ @ index-CtWtWpWJ.js:40
+ml @ index-CtWtWpWJ.js:40
+Mk @ index-CtWtWpWJ.js:40
+Xo @ index-CtWtWpWJ.js:38
+(anonymous) @ index-CtWtWpWJ.js:40
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+index-CtWtWpWJ.js:528  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-CtWtWpWJ.js:528
+await in queryFn
+a @ index-CtWtWpWJ.js:48
+p @ index-CtWtWpWJ.js:48
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.then
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.catch
+p @ index-CtWtWpWJ.js:48
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.then
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.catch
+p @ index-CtWtWpWJ.js:48
+start @ index-CtWtWpWJ.js:48
+fetch @ index-CtWtWpWJ.js:48
+qf @ index-CtWtWpWJ.js:48
+onSubscribe @ index-CtWtWpWJ.js:48
+subscribe @ index-CtWtWpWJ.js:48
+(anonymous) @ index-CtWtWpWJ.js:48
+VB @ index-CtWtWpWJ.js:38
+f0 @ index-CtWtWpWJ.js:40
+uu @ index-CtWtWpWJ.js:40
+yJ @ index-CtWtWpWJ.js:40
+ml @ index-CtWtWpWJ.js:40
+Mk @ index-CtWtWpWJ.js:40
+Xo @ index-CtWtWpWJ.js:38
+(anonymous) @ index-CtWtWpWJ.js:40
+index-CtWtWpWJ.js:528 🎯 Fetching PIV weightings first...
+index-CtWtWpWJ.js:528 ✅ PIV weightings loaded: 53 components
+index-CtWtWpWJ.js:528 🚀 Fetching players with PIV weights via POST...
+index-CtWtWpWJ.js:528 📋 Component count: 53
+index-CtWtWpWJ.js:528  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-CtWtWpWJ.js:528
+await in queryFn
+a @ index-CtWtWpWJ.js:48
+p @ index-CtWtWpWJ.js:48
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.then
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.catch
+p @ index-CtWtWpWJ.js:48
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.then
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.catch
+p @ index-CtWtWpWJ.js:48
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.then
+(anonymous) @ index-CtWtWpWJ.js:48
+Promise.catch
+p @ index-CtWtWpWJ.js:48
+start @ index-CtWtWpWJ.js:48
+fetch @ index-CtWtWpWJ.js:48
+qf @ index-CtWtWpWJ.js:48
+onSubscribe @ index-CtWtWpWJ.js:48
+subscribe @ index-CtWtWpWJ.js:48
+(anonymous) @ index-CtWtWpWJ.js:48
+VB @ index-CtWtWpWJ.js:38
+f0 @ index-CtWtWpWJ.js:40
+uu @ index-CtWtWpWJ.js:40
+yJ @ index-CtWtWpWJ.js:40
+ml @ index-CtWtWpWJ.js:40
+Mk @ index-CtWtWpWJ.js:40
+Xo @ index-CtWtWpWJ.js:38
+(anonymous) @ index-CtWtWpWJ.js:40
+index-CtWtWpWJ.js:543 📊 Players data update: {playersCount: 0, isLoading: false, hasError: true, samplePlayer: 'none'}
