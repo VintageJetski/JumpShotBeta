@@ -96,6 +96,54 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - Presence in zones without combat still provides tactical advantage.
 - Display priority: Sort zones by contest intensity to highlight tactical decisions.
 
+# 🚨 PRODUCTION DATA LOADING ISSUE - 4 DAYS ONGOING 🚨
+
+## Current Investigation Status (September 15, 2025)
+
+**STAGING STATUS**: ✅ WORKING PERFECTLY
+- 81 players loaded successfully
+- 53 PIV components functioning  
+- Full PIV calculations: "🎯 4-STAGE CALCULATION COMPLETE: 81 players with authentic OSM"
+- Frontend flow: "✅ Players loaded: 81 players"
+
+**PRODUCTION STATUS**: ❌ DATA LOADING FAILURE
+- Users unable to load player data
+- 4+ days ongoing issue
+
+**VERIFIED WORKING IN PRODUCTION**:
+- ✅ Supabase connection confirmed working
+- ✅ DATABASE_URL secrets synced (but didn't fix issue)
+
+**ROOT CAUSE HYPOTHESIS**:
+Since staging works perfectly with identical code, this is an **ENVIRONMENT/DEPLOYMENT DIFFERENCE** issue, not a code bug.
+
+**POSSIBLE CAUSES TO INVESTIGATE**:
+1. **Deployment State**: Production running older code version
+2. **Build Artifacts**: Corrupted/incomplete production build
+3. **File System**: Missing files in production deployment
+4. **Environment State**: Different caching/initialization state
+5. **Network/Connectivity**: Production-specific connection issues
+
+**BREAKTHROUGH DISCOVERY (September 15, 2025 - 4:40 AM)**:
+✅ **STAGING CONFIRMED WORKING**: Latest logs show "🎯 4-STAGE CALCULATION COMPLETE: 81 players" and "GET /api/enhanced/players 200" returning 81 players successfully
+
+❌ **PRODUCTION DEPLOYMENT OUTDATED**: Testing confirms production only returns 1-6 players while staging returns full 81 players
+
+**ROOT CAUSE CONFIRMED**: **DEPLOYMENT SYNCHRONIZATION ISSUE**
+- Staging: Running latest working code (81 players)
+- Production: Running older version (1-6 players only)
+- Solution: **REPUBLISH PRODUCTION** to sync with working staging code
+
+**ENDPOINT COMPARISON**:
+| Endpoint | Staging | Production | Issue |
+|----------|---------|------------|-------|
+| Enhanced Players | 81 players ✅ | 1 player ❌ | **CRITICAL** |
+| POST Players | 81 players ✅ | 6 players ❌ | **CRITICAL** |
+| PIV Weightings | 53 components ✅ | 53 components ✅ | Working |
+| Status | Working ✅ | Working ✅ | Working |
+
+**NEXT ACTION**: **REPUBLISH PRODUCTION** to deploy working staging code
+
 # External Dependencies
 
 ## Core Dependencies
