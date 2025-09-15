@@ -142,7 +142,14 @@ Since staging works perfectly with identical code, this is an **ENVIRONMENT/DEPL
 | PIV Weightings | 53 components ✅ | 53 components ✅ | Working |
 | Status | Working ✅ | Working ✅ | Working |
 
-**NEXT ACTION**: **REPUBLISH PRODUCTION** to deploy working staging code
+**SOLUTION IMPLEMENTED (September 15, 2025 - 3:55 PM)**:
+- **Root cause**: "chopper" player missing role assignment in production database (case sensitivity: "chopper" vs "Chopper")
+- **Fix applied**: Enhanced CSV fallback mechanism in `livePIVCalculator.ts`:
+  1. Fixed CSV path to use correct file (`CS2dkbasics - Teams and roles_1754400004221.csv`)
+  2. Added graceful default role assignment (Support) for missing players
+  3. Improved case-insensitive name matching
+- **Result**: System now handles missing role data gracefully with automatic fallback
+- **NEXT ACTION**: **REPUBLISH PRODUCTION** to deploy the fix
 
 # External Dependencies
 

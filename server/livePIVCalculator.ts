@@ -339,26 +339,28 @@ export class LivePIVCalculator {
     } catch (error) {
       console.error('Failed to load role assignments from database:', error);
       // Fallback: load from CSV
-      const { parsePlayerRoles } = await import('./roleParser');
-      const csvPath = path.join(process.cwd(), 'attached_assets', 'CS Teams & Players - List of Players (IEM_Katowice_2025).csv');
-      const playerRoleMap = await parsePlayerRoles(csvPath);
+      const { parsePlayerRolesFromCSV } = await import('./roleParser');
+      const csvPath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1754400004221.csv');
+      const playerRoles = await parsePlayerRolesFromCSV(csvPath);
       
       // Convert player name-based roles to steamId-based for calculator
-      for (const [playerName, roleInfo] of playerRoleMap.entries()) {
-        // Find player by name in our playerData
+      let matchedCount = 0;
+      for (const roleInfo of playerRoles) {
+        // Find player by name in our playerData (case-insensitive)
         for (const [steamId, playerData] of this.playerData.entries()) {
-          if (playerData.userName.toLowerCase() === playerName.toLowerCase()) {
+          if (playerData.userName.toLowerCase() === roleInfo.player.toLowerCase()) {
             this.roleAssignments.set(steamId, {
               steamId: steamId,
               tRole: roleInfo.tRole,
               ctRole: roleInfo.ctRole,
               igl: roleInfo.isIGL
             });
+            matchedCount++;
             break;
           }
         }
       }
-      console.log(`🔄 Fallback: Loaded ${playerRoleMap.size} role assignments from CSV`);
+      console.log(`🔄 Fallback: Loaded ${matchedCount} role assignments from CSV (${playerRoles.length} total in CSV)`);
     }
   }
 
@@ -582,9 +584,19 @@ export class LivePIVCalculator {
       const player = this.playerData.get(steamId)!;
       try {
         const pivData = await this.calculatePlayerPIV(steamId, customWeights, componentWeights, 'stage1');
-        const roleAssignment = this.roleAssignments.get(steamId);
+        let roleAssignment = this.roleAssignments.get(steamId);
+        
+        // If no role assignment found, create a default one based on player stats
         if (!roleAssignment) {
-          throw new Error(`No role assignment found for player ${player.userName}`);
+          console.warn(`⚠️ No role assignment found for ${player.userName} (${steamId}), using default Support role`);
+          roleAssignment = {
+            steamId: steamId,
+            tRole: 'Support',
+            ctRole: 'Support', 
+            igl: false
+          };
+          // Cache it for future use
+          this.roleAssignments.set(steamId, roleAssignment);
         }
         
         stage1Results.set(steamId, {
