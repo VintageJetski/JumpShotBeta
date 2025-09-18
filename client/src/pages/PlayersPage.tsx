@@ -39,8 +39,11 @@ export default function PlayersPage() {
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      // Invalidate the players cache to force a fresh fetch from Supabase
-      await queryClient.invalidateQueries({ queryKey: ['/api/players-with-piv'] });
+      // Refetch the players cache to force a fresh fetch from Supabase
+      await queryClient.refetchQueries({ 
+        queryKey: ['/api/players-with-piv'],
+        type: 'active'
+      });
     } catch (error) {
       console.error('Failed to refresh player data:', error);
     } finally {
@@ -52,18 +55,21 @@ export default function PlayersPage() {
   const [teams, setTeams] = useState<{[key: string]: PlayerWithPIV[]}>({});
   
   useEffect(() => {
-    if (players && players.length > 0) {
-      // Group players by team
-      const teamGroups: {[key: string]: PlayerWithPIV[]} = {};
-      players.forEach((player: PlayerWithPIV) => {
-        if (!teamGroups[player.team]) {
-          teamGroups[player.team] = [];
-        }
-        teamGroups[player.team].push(player);
-      });
-      setTeams(teamGroups);
+    if (!players || players.length === 0) {
+      setTeams({});
+      return;
     }
-  }, [players?.length]);
+    
+    // Group players by team
+    const teamGroups: {[key: string]: PlayerWithPIV[]} = {};
+    players.forEach((player: PlayerWithPIV) => {
+      if (!teamGroups[player.team]) {
+        teamGroups[player.team] = [];
+      }
+      teamGroups[player.team].push(player);
+    });
+    setTeams(teamGroups);
+  }, [players]);
 
   // Helper function to check if a player has a specific role
   const hasRole = (player: PlayerWithPIV, role: string): boolean => {
