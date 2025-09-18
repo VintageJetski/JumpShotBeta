@@ -56,25 +56,27 @@ export class SupabaseDataLoader {
     console.log("🔄 Loading player stats from Supabase...");
 
     try {
-      // Get ALL events to aggregate data from all tournaments
+      // Get the latest event (IEM Katowice 2025)
       const { data: events, error: eventsError } = await supabase
         .from('events')
         .select('event_id, event_name')
-        .order('event_id', { ascending: false });
+        .ilike('event_name', '%katowice%')
+        .order('event_id', { ascending: false })
+        .limit(1);
 
       if (eventsError) throw eventsError;
       if (!events || events.length === 0) {
-        throw new Error('No events found in database');
+        throw new Error('No Katowice event found in database');
       }
 
-      const eventIds = events.map(e => e.event_id);
-      console.log(`🎯 Loading data from ALL events: ${events.map(e => e.event_name).join(', ')} (${eventIds.length} events total)`);
+      const eventId = events[0].event_id;
+      console.log(`🎯 Using event: ${events[0].event_name} (ID: ${eventId})`);
 
-      // Fetch player match summary with correct relationships - from ALL events
+      // Fetch player match summary with correct relationships
       const { data: playerMatchData, error: playerMatchError } = await supabase
         .from('player_match_summary')
-        .select('steam_id, team_id, event_id')
-        .in('event_id', eventIds);
+        .select('steam_id, team_id')
+        .eq('event_id', eventId);
 
       if (playerMatchError) throw playerMatchError;
 
@@ -96,183 +98,111 @@ export class SupabaseDataLoader {
 
       if (teamsError) throw teamsError;
 
-      // Fetch general stats from ALL events
+      // Fetch general stats
       const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
         .select('*')
-        .in('event_id', eventIds);
+        .eq('event_id', eventId);
 
       if (generalError) throw generalError;
 
-      // Fetch kill stats from ALL events
+      // Fetch kill stats
       const { data: killStats, error: killError } = await supabase
         .from('kill_stats')
         .select('*')
-        .in('event_id', eventIds);
+        .eq('event_id', eventId);
 
       if (killError) throw killError;
 
-      // Fetch utility stats from ALL events
+      // Fetch utility stats
       const { data: utilityStats, error: utilityError } = await supabase
         .from('utility_stats')
         .select('*')
-        .in('event_id', eventIds);
+        .eq('event_id', eventId);
 
       if (utilityError) throw utilityError;
 
-      // Group and aggregate stats by steam_id across all events
-      const aggregatedStats = new Map<string, any>();
+      // Create maps for efficient lookup
+      const generalStatsMap = new Map(generalStats.map(s => [s.steam_id, s]));
+      const killStatsMap = new Map(killStats.map(s => [s.steam_id, s]));
+      const utilityStatsMap = new Map(utilityStats.map(s => [s.steam_id, s]));
       const playersMap = new Map(playersData.map(p => [p.steam_id, p]));
       const teamsMap = new Map(teamsData.map(t => [t.id, t]));
 
-      // Group stats by steam_id and aggregate
-      generalStats.forEach(stat => {
-        const steamId = stat.steam_id.toString();
-        if (!aggregatedStats.has(steamId)) {
-          aggregatedStats.set(steamId, { 
-            general: [], 
-            kills: [], 
-            utility: [],
-            playerInfo: playersMap.get(stat.steam_id),
-            teamInfo: null // Will be set from playerMatchData
-          });
-        }
-        aggregatedStats.get(steamId).general.push(stat);
-      });
-
-      killStats.forEach(stat => {
-        const steamId = stat.steam_id.toString();
-        if (!aggregatedStats.has(steamId)) {
-          aggregatedStats.set(steamId, { 
-            general: [], 
-            kills: [], 
-            utility: [],
-            playerInfo: playersMap.get(stat.steam_id),
-            teamInfo: null
-          });
-        }
-        aggregatedStats.get(steamId).kills.push(stat);
-      });
-
-      utilityStats.forEach(stat => {
-        const steamId = stat.steam_id.toString();
-        if (!aggregatedStats.has(steamId)) {
-          aggregatedStats.set(steamId, { 
-            general: [], 
-            kills: [], 
-            utility: [],
-            playerInfo: playersMap.get(stat.steam_id),
-            teamInfo: null
-          });
-        }
-        aggregatedStats.get(steamId).utility.push(stat);
-      });
-
-      // Set team info from player match data
-      playerMatchData.forEach(playerMatch => {
+      // Combine data into flat PlayerRawStats structure
+      const players: PlayerRawStats[] = playerMatchData.map(playerMatch => {
         const steamId = playerMatch.steam_id.toString();
-        if (aggregatedStats.has(steamId)) {
-          aggregatedStats.get(steamId).teamInfo = teamsMap.get(playerMatch.team_id);
-        }
-      });
+        const playerInfo = playersMap.get(playerMatch.steam_id);
+        const teamInfo = teamsMap.get(playerMatch.team_id);
+        const general = generalStatsMap.get(playerMatch.steam_id);
+        const kills = killStatsMap.get(playerMatch.steam_id);
+        const utility = utilityStatsMap.get(playerMatch.steam_id);
 
-      // Combine data into flat PlayerRawStats structure with aggregation
-      const players: PlayerRawStats[] = Array.from(aggregatedStats.entries()).map(([steamId, data]) => {
-        const { general, kills, utility, playerInfo, teamInfo } = data;
-        
-        // Sum all numeric stats across events
-        const sumGeneral = general.reduce((acc: any, curr: any) => {
-          Object.keys(curr).forEach(key => {
-            if (typeof curr[key] === 'number' && key !== 'steam_id' && key !== 'event_id') {
-              acc[key] = (acc[key] || 0) + curr[key];
-            }
-          });
-          return acc;
-        }, {});
-
-        const sumKills = kills.reduce((acc: any, curr: any) => {
-          Object.keys(curr).forEach(key => {
-            if (typeof curr[key] === 'number' && key !== 'steam_id' && key !== 'event_id') {
-              acc[key] = (acc[key] || 0) + curr[key];
-            }
-          });
-          return acc;
-        }, {});
-
-        const sumUtility = utility.reduce((acc: any, curr: any) => {
-          Object.keys(curr).forEach(key => {
-            if (typeof curr[key] === 'number' && key !== 'steam_id' && key !== 'event_id') {
-              acc[key] = (acc[key] || 0) + curr[key];
-            }
-          });
-          return acc;
-        }, {});
-
-        // Map aggregated data back to flat structure expected by PIV calculator
+        // Map normalized data back to flat structure expected by PIV calculator
         return {
           steamId,
           userName: playerInfo?.user_name || 'Unknown Player',
           teamName: teamInfo?.team_clan_name || 'Unknown Team',
           
-          // Kill stats (aggregated across all events)
-          kills: sumKills.kills || 0,
-          headshots: sumKills.headshots || 0,
-          wallbangKills: sumKills.wallbang_kills || 0,
-          noScope: sumKills.no_scope || 0,
-          throughSmoke: sumKills.through_smoke || 0,
-          blindKills: sumKills.blind_kills || 0,
-          victimBlindKills: sumKills.victim_blind_kills || 0,
-          awpKills: sumKills.awp_kills || 0,
-          pistolKills: sumKills.pistol_kills || 0,
-          firstKills: sumKills.first_kills || 0,
-          ctFirstKills: sumKills.ct_first_kills || 0,
-          tFirstKills: sumKills.t_first_kills || 0,
-          firstDeaths: sumKills.first_deaths || 0,
-          ctFirstDeaths: sumKills.ct_first_deaths || 0,
-          tFirstDeaths: sumKills.t_first_deaths || 0,
+          // Kill stats
+          kills: kills?.kills || 0,
+          headshots: kills?.headshots || 0,
+          wallbangKills: kills?.wallbang_kills || 0,
+          noScope: kills?.no_scope || 0,
+          throughSmoke: kills?.through_smoke || 0,
+          blindKills: kills?.blind_kills || 0,
+          victimBlindKills: kills?.victim_blind_kills || 0,
+          awpKills: kills?.awp_kills || 0,
+          pistolKills: kills?.pistol_kills || 0,
+          firstKills: kills?.first_kills || 0,
+          ctFirstKills: kills?.ct_first_kills || 0,
+          tFirstKills: kills?.t_first_kills || 0,
+          firstDeaths: kills?.first_deaths || 0,
+          ctFirstDeaths: kills?.ct_first_deaths || 0,
+          tFirstDeaths: kills?.t_first_deaths || 0,
 
-          // General stats (aggregated across all events)
-          assists: sumGeneral.assists || 0,
-          deaths: sumGeneral.deaths || 0,
-          kd: sumGeneral.kd || 0,
-          trade_kills: sumGeneral.trade_kills || 0,
-          trade_deaths: sumGeneral.trade_deaths || 0,
+          // General stats
+          assists: general?.assists || 0,
+          deaths: general?.deaths || 0,
+          kd: general?.kd || 0,
+          trade_kills: general?.trade_kills || 0,
+          trade_deaths: general?.trade_deaths || 0,
           
-          // Side-specific ADR and KAST (critical for PIV) - aggregated
-          adr_t_side: sumGeneral.adr_t_side || 0,
-          adr_ct_side: sumGeneral.adr_ct_side || 0,
-          kast_t_side: sumGeneral.kast_t_side || 0,
-          kast_ct_side: sumGeneral.kast_ct_side || 0,
+          // Side-specific ADR and KAST (critical for PIV)
+          adr_t_side: general?.adr_t_side || 0,
+          adr_ct_side: general?.adr_ct_side || 0,
+          kast_t_side: general?.kast_t_side || 0,
+          kast_ct_side: general?.kast_ct_side || 0,
           
-          // Rounds won (aggregated)
-          totalRoundsWon: sumGeneral.total_rounds_won || 0,
-          tRoundsWon: sumGeneral.t_rounds_won || 0,
-          ctRoundsWon: sumGeneral.ct_rounds_won || 0,
+          // Rounds won
+          totalRoundsWon: general?.total_rounds_won || 0,
+          tRoundsWon: general?.t_rounds_won || 0,
+          ctRoundsWon: general?.ct_rounds_won || 0,
 
-          // Utility stats (aggregated across all events)
-          assistedFlashes: sumUtility.assisted_flashes || 0,
-          flashesThrown: sumUtility.flahes_thrown || 0,
-          ctFlashesThrown: sumUtility.ct_flahes_thrown || 0,
-          tFlashesThrown: sumUtility.t_flahes_thrown || 0,
-          flashesThrownInPistolRound: sumUtility.flahes_thrown_in_pistol_round || 0,
-          heThrown: sumUtility.he_thrown || 0,
-          ctHeThrown: sumUtility.ct_he_thrown || 0,
-          tHeThrown: sumUtility.t_he_thrown || 0,
-          heThrownInPistolRound: sumUtility.he_thrown_in_pistol_round || 0,
-          infernosThrown: sumUtility.infernos_thrown || 0,
-          ctInfernosThrown: sumUtility.ct_infernos_thrown || 0,
-          tInfernosThrown: sumUtility.t_infernos_thrown || 0,
-          infernosThrownInPistolRound: sumUtility.infernos_thrown_in_pistol_round || 0,
-          smokesThrown: sumUtility.smokes_thrown || 0,
-          ctSmokesThrown: sumUtility.ct_smokes_thrown || 0,
-          tSmokesThrown: sumUtility.t_smokes_thrown || 0,
-          smokesThrownInPistolRound: sumUtility.smokes_thrown_in_pistol_round || 0,
-          totalUtilityThrown: sumUtility.total_util_thrown || 0,
+          // Utility stats
+          assistedFlashes: utility?.assisted_flashes || 0,
+          flashesThrown: utility?.flahes_thrown || 0,
+          ctFlashesThrown: utility?.ct_flahes_thrown || 0,
+          tFlashesThrown: utility?.t_flahes_thrown || 0,
+          flashesThrownInPistolRound: utility?.flahes_thrown_in_pistol_round || 0,
+          heThrown: utility?.he_thrown || 0,
+          ctHeThrown: utility?.ct_he_thrown || 0,
+          tHeThrown: utility?.t_he_thrown || 0,
+          heThrownInPistolRound: utility?.he_thrown_in_pistol_round || 0,
+          infernosThrown: utility?.infernos_thrown || 0,
+          ctInfernosThrown: utility?.ct_infernos_thrown || 0,
+          tInfernosThrown: utility?.t_infernos_thrown || 0,
+          infernosThrownInPistolRound: utility?.infernos_thrown_in_pistol_round || 0,
+          smokesThrown: utility?.smokes_thrown || 0,
+          ctSmokesThrown: utility?.ct_smokes_thrown || 0,
+          tSmokesThrown: utility?.t_smokes_thrown || 0,
+          smokesThrownInPistolRound: utility?.smokes_thrown_in_pistol_round || 0,
+          totalUtilityThrown: utility?.total_util_thrown || 0,
 
-          // Critical: Utility damage (used in PIV calculations) - aggregated
-          total_util_dmg: sumUtility.total_util_dmg || 0,
-          ct_total_util_dmg: sumUtility.ct_total_util_dmg || 0,
-          t_total_util_dmg: sumUtility.t_total_util_dmg || 0,
+          // Critical: Utility damage (used in PIV calculations)
+          total_util_dmg: utility?.total_util_dmg || 0,
+          ct_total_util_dmg: utility?.ct_total_util_dmg || 0,
+          t_total_util_dmg: utility?.t_total_util_dmg || 0,
 
           // Multi-kill stats (essential for PIV) - Note: Need clutch data integration
           "2k": 0, // TODO: Query clutch data table for multi-kill stats
@@ -304,25 +234,26 @@ export class SupabaseDataLoader {
     console.log("🔄 Loading round data from Supabase...");
 
     try {
-      // Get ALL events for round data aggregation
+      // Get the latest event
       const { data: events, error: eventsError } = await supabase
         .from('events')
         .select('event_id, event_name')
-        .order('event_id', { ascending: false });
+        .ilike('event_name', '%katowice%')
+        .order('event_id', { ascending: false })
+        .limit(1);
 
       if (eventsError) throw eventsError;
       if (!events || events.length === 0) {
-        throw new Error('No events found in database');
+        throw new Error('No Katowice event found in database');
       }
 
-      const eventIds = events.map(e => e.event_id);
-      console.log(`🎯 Loading round data from ALL events: ${events.map(e => e.event_name).join(', ')} (${eventIds.length} events total)`);
+      const eventId = events[0].event_id;
 
-      // Fetch round data from ALL events
+      // Fetch round data without foreign key joins (manually join after)
       const { data: roundsData, error: roundsError } = await supabase
         .from('rounds')
         .select('*')
-        .in('event_id', eventIds)
+        .eq('event_id', eventId)
         .order('round_num');
 
       if (roundsError) throw roundsError;
@@ -384,21 +315,22 @@ export class SupabaseDataLoader {
     console.log("🔄 Loading clutch data from Supabase...");
     
     try {
-      // Get ALL events for clutch data aggregation
+      // Get the latest event
       const { data: events, error: eventsError } = await supabase
         .from('events')
         .select('event_id, event_name')
-        .order('event_id', { ascending: false });
+        .ilike('event_name', '%katowice%')
+        .order('event_id', { ascending: false })
+        .limit(1);
 
       if (eventsError) throw eventsError;
       if (!events || events.length === 0) {
-        throw new Error('No events found in database');
+        throw new Error('No Katowice event found in database');
       }
 
-      const eventIds = events.map(e => e.event_id);
-      console.log(`🎯 Loading clutch data from ALL events: ${events.map(e => e.event_name).join(', ')} (${eventIds.length} events total)`);
+      const eventId = events[0].event_id;
 
-      // Fetch clutch data from ALL events with player and round information
+      // Fetch clutch data with player and round information
       const { data: clutchData, error: clutchError } = await supabase
         .from('clutches_data')
         .select(`
@@ -406,7 +338,7 @@ export class SupabaseDataLoader {
           clutcher:players!clutches_data_clutcher_steamid_fkey(user_name),
           round:rounds!clutches_data_round_id_fkey(round_num, demo_file_name)
         `)
-        .in('event_id', eventIds);
+        .eq('event_id', eventId);
 
       if (clutchError) throw clutchError;
 

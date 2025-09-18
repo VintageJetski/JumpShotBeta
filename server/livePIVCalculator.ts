@@ -96,211 +96,22 @@ export class LivePIVCalculator {
   // No default weightings - system must use provided weights or fail gracefully
 
   constructor() {
-    // Load data asynchronously in the background
-    this.loadAuthenticData().catch(error => {
-      console.error('❌ Failed to load authentic data:', error);
-      console.log('🔄 Falling back to empty data - PIV calculations will fail gracefully');
-    });
+    this.loadAuthenticData();
     // Role assignments will be loaded on-demand after database initialization
   }
 
-  /**
-   * Clear all cached data and force reload from Supabase
-   */
-  async clearCacheAndReload(): Promise<void> {
-    console.log('🔄 Clearing PIV calculator cache and reloading from Supabase...');
-    
-    // Clear all cached data
-    this.playerData.clear();
-    this.clutchData.clear();
-    this.roundData = [];
-    this.roleAssignments.clear();
-    this.teamAverages.clear();
-    
-    // Force reload from Supabase
-    await this.loadAuthenticData();
-    console.log('✅ PIV calculator cache cleared and reloaded successfully');
-  }
-
-  private async loadAuthenticData(): Promise<void> {
-    console.log('🔄 Loading data from Supabase for live PIV calculations (ALL TOURNAMENTS)...');
-    
-    try {
-      // Load player stats from Supabase (ALL events including PGL Bucharest)
-      const { loadNewPlayerStats } = await import('./newDataParser');
-      const supabasePlayerRecords = await loadNewPlayerStats();
-      console.log(`✅ Loaded ${supabasePlayerRecords.length} players from Supabase (all tournaments)`);
-
-      // Convert Supabase PlayerRawStats to AuthenticPlayerData format with deduplication
-      const deduplicatedPlayers = new Map<string, AuthenticPlayerData>();
-      const duplicateLog = new Map<string, string[]>();
-      
-      for (const record of supabasePlayerRecords) {
-        const playerData: AuthenticPlayerData = {
-          steamId: record.steamId,
-          userName: record.userName,
-          teamName: record.teamName,
-          kills: record.kills,
-          deaths: record.deaths,
-          assists: record.assists,
-          kd: record.deaths > 0 ? record.kills / record.deaths : record.kills,
-          
-          adr_t_side: record.adrTSide || 0,
-          adr_ct_side: record.adrCtSide || 0,
-          kast_t_side: record.kastTSide || 0,
-          kast_ct_side: record.kastCtSide || 0,
-          
-          trade_kills: record.tradeKills || 0,
-          trade_deaths: record.tradeDeaths || 0,
-          t_first_kills: record.tFirstKills || 0,
-          ct_first_kills: record.ctFirstKills || 0,
-          t_first_deaths: record.tFirstDeaths || 0,
-          ct_first_deaths: record.ctFirstDeaths || 0,
-          
-          "2k": (record as any)["2k"] || 0,
-          "3k": (record as any)["3k"] || 0,
-          "4k": (record as any)["4k"] || 0,
-          "5k": (record as any)["5k"] || 0,
-          
-          total_util_dmg: record.totalUtilDmg || 0,
-          t_total_util_dmg: record.tTotalUtilDmg || 0,
-          ct_total_util_dmg: record.ctTotalUtilDmg || 0,
-          assisted_flashes: record.assistedFlashes || 0,
-          victim_blind_kills: record.victimBlindKills || 0,
-          pistol_kills: record.pistolKills || 0,
-          flashes_thrown: record.flashesThrown || 0,
-          t_flashes_thrown: record.tFlashesThrown || 0,
-          ct_flashes_thrown: record.ctFlashesThrown || 0,
-          
-          t_rounds_won: record.tRoundsWon || 0,
-          ct_rounds_won: record.ctRoundsWon || 0,
-          total_rounds_won: record.totalRoundsWon || 0,
-          
-          // Initialize eco round data - will be calculated after loading round data
-          eco_rounds: 0,
-        };
-        
-        // Handle duplicates by steamId
-        if (deduplicatedPlayers.has(record.steamId)) {
-          // Log duplicate for debugging
-          if (!duplicateLog.has(record.steamId)) {
-            duplicateLog.set(record.steamId, [deduplicatedPlayers.get(record.steamId)!.userName]);
-          }
-          duplicateLog.get(record.steamId)!.push(playerData.userName);
-          
-          // Keep the player with the normalized name (lowercase, shorter version typically preferred)
-          const existing = deduplicatedPlayers.get(record.steamId)!;
-          if (playerData.userName.toLowerCase().length < existing.userName.toLowerCase().length || 
-              playerData.userName.toLowerCase() === playerData.userName) {
-            console.log(`🔄 Replacing duplicate player: "${existing.userName}" → "${playerData.userName}" (steamId: ${record.steamId})`);
-            deduplicatedPlayers.set(record.steamId, playerData);
-          } else {
-            console.log(`🔄 Skipping duplicate player: "${playerData.userName}" (keeping "${existing.userName}", steamId: ${record.steamId})`);
-          }
-        } else {
-          deduplicatedPlayers.set(record.steamId, playerData);
-        }
-      }
-      
-      // Log duplicate summary and store deduplicated data
-      if (duplicateLog.size > 0) {
-        console.log(`🎯 Deduplicated ${duplicateLog.size} duplicate steamIds:`);
-        for (const [steamId, names] of duplicateLog) {
-          console.log(`   steamId ${steamId}: ${names.join(' vs ')}`);
-        }
-      }
-      
-      // Store deduplicated data by steamId for fast lookup
-      for (const [steamId, playerData] of deduplicatedPlayers) {
-        this.playerData.set(steamId, playerData);
-      }
-      
-      console.log(`✅ Final player count after deduplication: ${this.playerData.size} players`);
-
-      // Load clutch data from Supabase (ALL events) - gracefully handle schema errors
-      const { supabaseDataLoader } = await import('./supabaseDataLoader');
-      await supabaseDataLoader.initialize();
-      
-      let clutchCount = 0;
-      try {
-        const clutchRecords = await supabaseDataLoader.loadClutchData();
-        clutchCount = clutchRecords.length;
-        console.log(`✅ Loaded ${clutchRecords.length} clutch situations from Supabase (all tournaments)`);
-
-        for (const record of clutchRecords) {
-          const clutchData: ClutchData = {
-            clutcher_steamid: record.clutcher_steamid,
-            opponents_at_start: record.opponents_at_start,
-            clutch_kills: record.clutch_kills,
-            clutch_outcome: record.clutch_outcome,
-            clutcher_survived_round: record.clutcher_survived_round,
-          };
-
-          if (!this.clutchData.has(record.clutcher_steamid)) {
-            this.clutchData.set(record.clutcher_steamid, []);
-          }
-          this.clutchData.get(record.clutcher_steamid)!.push(clutchData);
-        }
-      } catch (clutchError) {
-        console.error('⚠️ Failed to load clutch data from Supabase:', clutchError);
-        console.log('🔄 PIV calculator will continue without clutch data - clutch bonuses will be minimal');
-        // Continue without clutch data rather than falling back to CSV
-      }
-
-      // Load rounds data from Supabase (ALL events) - gracefully handle schema errors
-      try {
-        const roundsRecords = await supabaseDataLoader.loadRoundData();
-        console.log(`✅ Loaded ${roundsRecords.length} rounds from Supabase (all tournaments)`);
-
-        for (const record of roundsRecords) {
-          const roundData: RoundData = {
-            round_num: record.round_num,
-          CT_team_clan_name: record.CT_team_clan_name,
-          T_team_clan_name: record.T_team_clan_name,
-          winner_clan_name: record.winner_clan_name,
-          CT_team_current_equip_value: record.CT_team_current_equip_value,
-          T_team_current_equip_value: record.T_team_current_equip_value,
-          CT_buy_type: record.CT_buy_type,
-          T_buy_type: record.T_buy_type,
-          demo_file_name: record.demo_file_name,
-          winner: record.winner
-        };
-        this.roundData.push(roundData);
-        }
-      } catch (roundsError) {
-        console.error('⚠️ Failed to load rounds data from Supabase:', roundsError);
-        console.log('🔄 PIV calculator will continue without rounds data - eco calculations will be simplified');
-        // Continue without rounds data rather than falling back to CSV
-      }
-
-      // Calculate eco round data for each player after all data is loaded
-      this.calculatePlayerEcoRounds();
-      
-      console.log(`📊 Loaded ${this.playerData.size} player records, ${clutchCount} clutch situations, and ${this.roundData.length} rounds`);
-
-    } catch (error) {
-      console.error('❌ Failed to load data from Supabase:', error);
-      console.log('🔄 Attempting CSV fallback for PIV calculator...');
-      
-      try {
-        // Fallback to original CSV loading if Supabase fails
-        await this.loadCSVFallback();
-      } catch (csvError) {
-        console.error('❌ CSV fallback also failed:', csvError);
-        console.log('⚠️ PIV calculator will operate with empty data');
-      }
-    }
-  }
-
-  private async loadCSVFallback(): Promise<void> {
-    console.log('🔄 Loading CSV fallback data for PIV calculations...');
+  private loadAuthenticData() {
+    console.log('🔄 Loading authentic CSV data for live PIV calculations...');
     
     // Load player stats (using the correct current file with multi-kill data)
     const playerStatsPath = path.join(process.cwd(), 'attached_assets', 'CS Data Points - player_stats (IEM_Katowice_2025)_1754428200836.csv');
     const playerStatsContent = fs.readFileSync(playerStatsPath, 'utf-8');
     const playerRecords = parse(playerStatsContent, { columns: true, skip_empty_lines: true });
 
-    // Convert CSV records to AuthenticPlayerData format (simplified)
+    // DEDUPLICATION: Handle duplicate players by steamId (e.g., SH1R0 vs sh1ro)
+    const deduplicatedPlayers = new Map<string, AuthenticPlayerData>();
+    const duplicateLog = new Map<string, string[]>();
+    
     for (const record of playerRecords) {
       const playerData: AuthenticPlayerData = {
         steamId: record.steam_id,
@@ -342,13 +153,92 @@ export class LivePIVCalculator {
         ct_rounds_won: parseInt(record.ct_rounds_won, 10) || 0,
         total_rounds_won: parseInt(record.total_rounds_won, 10) || 0,
         
+        // Initialize eco round data - will be calculated after loading round data
         eco_rounds: 0,
       };
       
-      this.playerData.set(record.steam_id, playerData);
+      // Handle duplicates by steamId
+      if (deduplicatedPlayers.has(record.steam_id)) {
+        // Log duplicate for debugging
+        if (!duplicateLog.has(record.steam_id)) {
+          duplicateLog.set(record.steam_id, [deduplicatedPlayers.get(record.steam_id)!.userName]);
+        }
+        duplicateLog.get(record.steam_id)!.push(playerData.userName);
+        
+        // Keep the player with the normalized name (lowercase, shorter version typically preferred)
+        const existing = deduplicatedPlayers.get(record.steam_id)!;
+        if (playerData.userName.toLowerCase().length < existing.userName.toLowerCase().length || 
+            playerData.userName.toLowerCase() === playerData.userName) {
+          console.log(`🔄 Replacing duplicate player: "${existing.userName}" → "${playerData.userName}" (steamId: ${record.steam_id})`);
+          deduplicatedPlayers.set(record.steam_id, playerData);
+        } else {
+          console.log(`🔄 Skipping duplicate player: "${playerData.userName}" (keeping "${existing.userName}", steamId: ${record.steam_id})`);
+        }
+      } else {
+        deduplicatedPlayers.set(record.steam_id, playerData);
+      }
+    }
+    
+    // Log duplicate summary and store deduplicated data
+    if (duplicateLog.size > 0) {
+      console.log(`🎯 Deduplicated ${duplicateLog.size} duplicate steamIds:`);
+      for (const [steamId, names] of duplicateLog) {
+        console.log(`   steamId ${steamId}: ${names.join(' vs ')}`);
+      }
+    }
+    
+    // Store deduplicated data by steamId for fast lookup
+    for (const [steamId, playerData] of deduplicatedPlayers) {
+      this.playerData.set(steamId, playerData);
+    }
+    
+    console.log(`✅ Final player count after deduplication: ${this.playerData.size} players`);
+
+    // Load clutch data
+    const clutchPath = path.join(process.cwd(), 'attached_assets', 'CS Data Points - clutches (IEM_Katowice_2025)_1754428200836.csv');
+    const clutchContent = fs.readFileSync(clutchPath, 'utf-8');
+    const clutchRecords = parse(clutchContent, { columns: true, skip_empty_lines: true });
+
+    for (const record of clutchRecords) {
+      const clutchData: ClutchData = {
+        clutcher_steamid: record.clutcher_steamid,
+        opponents_at_start: parseInt(record.opponents_at_start, 10),
+        clutch_kills: parseInt(record.clutch_kills, 10),
+        clutch_outcome: parseInt(record.clutch_outcome, 10),
+        clutcher_survived_round: parseInt(record.clutcher_survived_round, 10),
+      };
+
+      if (!this.clutchData.has(record.clutcher_steamid)) {
+        this.clutchData.set(record.clutcher_steamid, []);
+      }
+      this.clutchData.get(record.clutcher_steamid)!.push(clutchData);
     }
 
-    console.log(`✅ CSV fallback loaded ${this.playerData.size} players`);
+    // Load rounds data
+    const roundsPath = path.join(process.cwd(), 'attached_assets', 'CS Data Points (IEM_Katowice_2025) - rounds (IEM_Katowice_2025).csv');
+    const roundsContent = fs.readFileSync(roundsPath, 'utf-8');
+    const roundsRecords = parse(roundsContent, { columns: true, skip_empty_lines: true });
+
+    for (const record of roundsRecords) {
+      const roundData: RoundData = {
+        round_num: parseInt(record.round_num, 10),
+        CT_team_clan_name: record.CT_team_clan_name,
+        T_team_clan_name: record.T_team_clan_name,
+        winner_clan_name: record.winner_clan_name,
+        CT_team_current_equip_value: record.CT_team_current_equip_value,
+        T_team_current_equip_value: record.T_team_current_equip_value,
+        CT_buy_type: record.CT_buy_type,
+        T_buy_type: record.T_buy_type,
+        demo_file_name: record.demo_file_name,
+        winner: record.winner
+      };
+      this.roundData.push(roundData);
+    }
+
+    // Calculate eco round data for each player after all data is loaded
+    this.calculatePlayerEcoRounds();
+    
+    console.log(`📊 Loaded ${this.playerData.size} player records, ${clutchRecords.length} clutch situations, and ${this.roundData.length} rounds`);
   }
 
   /**
@@ -658,14 +548,9 @@ export class LivePIVCalculator {
         let roleAssignment = this.roleAssignments.get(cleanName);
         
         if (!roleAssignment) {
-          // Assign default role fallback instead of skipping player
-          roleAssignment = {
-            t_side_role: 'Support' as PlayerRole,
-            ct_side_role: 'Support' as PlayerRole,
-            is_igl: false
-          };
-          console.warn(`⚠️ Assigning default role (Support, IGL=false) to ${player.userName}: No role found in managed_players table`);
+          console.warn(`⚠️ Skipping ${player.userName}: No role assignment found in managed_players table`);
           missingRoles.push(player.userName);
+          continue; // Skip this player instead of failing entire calculation
         }
         
         const pivData = await this.calculatePlayerPIV(steamId, customWeights, componentWeights, 'stage1');
@@ -1360,10 +1245,7 @@ export class LivePIVCalculator {
         );
         
         if (playerTeamRounds.length === 0) {
-          // Fallback: Use neutral round type modifier when team-specific rounds data is missing
-          console.warn(`⚠️ Using neutral round type fallback for ${player.teamName} (${player.userName}) - no rounds data found`);
-          const neutralRoundTypeModifier = 0.85; // Average of typical round types (0.6 + 0.8 + 0.9 + 1.0) / 4 = 0.825
-          return (neutralRoundTypeModifier / baseline) * weight;
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
         }
         
         // Calculate round type difficulty modifier
@@ -1436,10 +1318,7 @@ export class LivePIVCalculator {
         );
         
         if (playerTeamRounds.length === 0) {
-          // Fallback: Use neutral round type modifier when team-specific rounds data is missing
-          console.warn(`⚠️ Using neutral round type fallback for ${player.teamName} (${player.userName}) - no rounds data found`);
-          const neutralRoundTypeModifier = 0.85; // Average of typical round types (0.6 + 0.8 + 0.9 + 1.0) / 4 = 0.825
-          return (neutralRoundTypeModifier / baseline) * weight;
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
         }
         
         // Get opponent teams from rounds data
@@ -1492,10 +1371,7 @@ export class LivePIVCalculator {
         );
         
         if (playerTeamRounds.length === 0) {
-          // Fallback: Use neutral round type modifier when team-specific rounds data is missing
-          console.warn(`⚠️ Using neutral round type fallback for ${player.teamName} (${player.userName}) - no rounds data found`);
-          const neutralRoundTypeModifier = 0.85; // Average of typical round types (0.6 + 0.8 + 0.9 + 1.0) / 4 = 0.825
-          return (neutralRoundTypeModifier / baseline) * weight;
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
         }
         
         // Get opponent teams from rounds data
@@ -1600,10 +1476,7 @@ export class LivePIVCalculator {
         );
         
         if (playerTeamRounds.length === 0) {
-          // Fallback: Use neutral round type modifier when team-specific rounds data is missing
-          console.warn(`⚠️ Using neutral round type fallback for ${player.teamName} (${player.userName}) - no rounds data found`);
-          const neutralRoundTypeModifier = 0.85; // Average of typical round types (0.6 + 0.8 + 0.9 + 1.0) / 4 = 0.825
-          return (neutralRoundTypeModifier / baseline) * weight;
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
         }
         
         // Extract maps from demo file names using authentic rounds data

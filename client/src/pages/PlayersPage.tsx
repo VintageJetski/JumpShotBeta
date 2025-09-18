@@ -410,7 +410,7 @@ export default function PlayersPage() {
               disabled={isRefreshing || isLoading}
               variant="outline"
               size="sm"
-              className="glassmorphism border-blue-500/30 hover:bg-blue-900/40 text-blue-300 hover:text-white transition-all duration-300 p-2 min-w-0"
+              className="glassmorphism border-blue-500/30 hover:bg-blue-900/40 text-blue-300 hover:text-white transition-all duration-300"
               data-testid="button-refresh-players"
             >
               <motion.div
@@ -423,8 +423,9 @@ export default function PlayersPage() {
                   ease: "linear"
                 }}
               >
-                <RefreshCw className="h-4 w-4" />
+                <RefreshCw className="h-4 w-4 mr-2" />
               </motion.div>
+              {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
             </Button>
           </motion.div>
         </motion.div>
