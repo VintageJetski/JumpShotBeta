@@ -56,27 +56,26 @@ export class SupabaseDataLoader {
     console.log("🔄 Loading player stats from Supabase...");
 
     try {
-      // Get the latest event (IEM Katowice 2025)
+      // Get all tournament events (PGL Bucharest 2025 + IEM Katowice 2025)
       const { data: events, error: eventsError } = await supabase
         .from('events')
         .select('event_id, event_name')
-        .ilike('event_name', '%katowice%')
-        .order('event_id', { ascending: false })
-        .limit(1);
+        .in('event_name', ['PGL_Bucharest_2025', 'IEM_Katowice_2025'])
+        .order('event_id', { ascending: false });
 
       if (eventsError) throw eventsError;
       if (!events || events.length === 0) {
-        throw new Error('No Katowice event found in database');
+        throw new Error('No tournament events found in database');
       }
 
-      const eventId = events[0].event_id;
-      console.log(`🎯 Using event: ${events[0].event_name} (ID: ${eventId})`);
+      const eventIds = events.map(e => e.event_id);
+      console.log(`🎯 Loading data from ALL events: ${events.map(e => e.event_name).join(', ')} (${events.length} events total)`);
 
       // Fetch player match summary with correct relationships
       const { data: playerMatchData, error: playerMatchError } = await supabase
         .from('player_match_summary')
         .select('steam_id, team_id')
-        .eq('event_id', eventId);
+        .in('event_id', eventIds);
 
       if (playerMatchError) throw playerMatchError;
 
@@ -102,7 +101,7 @@ export class SupabaseDataLoader {
       const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
         .select('*')
-        .eq('event_id', eventId);
+        .in('event_id', eventIds);
 
       if (generalError) throw generalError;
 
@@ -110,7 +109,7 @@ export class SupabaseDataLoader {
       const { data: killStats, error: killError } = await supabase
         .from('kill_stats')
         .select('*')
-        .eq('event_id', eventId);
+        .in('event_id', eventIds);
 
       if (killError) throw killError;
 
@@ -118,25 +117,36 @@ export class SupabaseDataLoader {
       const { data: utilityStats, error: utilityError } = await supabase
         .from('utility_stats')
         .select('*')
-        .eq('event_id', eventId);
+        .in('event_id', eventIds);
 
       if (utilityError) throw utilityError;
 
-      // Create maps for efficient lookup
-      const generalStatsMap = new Map(generalStats.map(s => [s.steam_id, s]));
-      const killStatsMap = new Map(killStats.map(s => [s.steam_id, s]));
-      const utilityStatsMap = new Map(utilityStats.map(s => [s.steam_id, s]));
-      const playersMap = new Map(playersData.map(p => [p.steam_id, p]));
-      const teamsMap = new Map(teamsData.map(t => [t.id, t]));
+      // Create maps for efficient lookup - convert all IDs to strings for consistent type matching
+      const generalStatsMap = new Map(generalStats.map(s => [s.steam_id.toString(), s]));
+      const killStatsMap = new Map(killStats.map(s => [s.steam_id.toString(), s]));
+      const utilityStatsMap = new Map(utilityStats.map(s => [s.steam_id.toString(), s]));
+      const playersMap = new Map(playersData.map(p => [p.steam_id.toString(), p]));
+      const teamsMap = new Map(teamsData.map(t => [t.id.toString(), t]));
+
+      // Deduplicate players by steam_id (player_match_summary has multiple rows per player)
+      const uniquePlayerMatches = new Map<string, any>();
+      playerMatchData.forEach(playerMatch => {
+        const steamIdStr = playerMatch.steam_id.toString();
+        if (!uniquePlayerMatches.has(steamIdStr)) {
+          uniquePlayerMatches.set(steamIdStr, playerMatch);
+        }
+      });
+      
+      console.log(`🔄 Deduplicated from ${playerMatchData.length} entries to ${uniquePlayerMatches.size} unique players`);
 
       // Combine data into flat PlayerRawStats structure
-      const players: PlayerRawStats[] = playerMatchData.map(playerMatch => {
+      const players: PlayerRawStats[] = Array.from(uniquePlayerMatches.values()).map(playerMatch => {
         const steamId = playerMatch.steam_id.toString();
-        const playerInfo = playersMap.get(playerMatch.steam_id);
-        const teamInfo = teamsMap.get(playerMatch.team_id);
-        const general = generalStatsMap.get(playerMatch.steam_id);
-        const kills = killStatsMap.get(playerMatch.steam_id);
-        const utility = utilityStatsMap.get(playerMatch.steam_id);
+        const playerInfo = playersMap.get(steamId);
+        const teamInfo = teamsMap.get(playerMatch.team_id?.toString() || '');
+        const general = generalStatsMap.get(steamId);
+        const kills = killStatsMap.get(steamId);
+        const utility = utilityStatsMap.get(steamId);
 
         // Map normalized data back to flat structure expected by PIV calculator
         return {
