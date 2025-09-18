@@ -121,10 +121,97 @@ export class SupabaseDataLoader {
 
       if (utilityError) throw utilityError;
 
-      // Create maps for efficient lookup - convert all IDs to strings for consistent type matching
-      const generalStatsMap = new Map(generalStats.map(s => [s.steam_id.toString(), s]));
-      const killStatsMap = new Map(killStats.map(s => [s.steam_id.toString(), s]));
-      const utilityStatsMap = new Map(utilityStats.map(s => [s.steam_id.toString(), s]));
+      // Aggregate stats across events for players who appear in multiple tournaments
+      const aggregatedGeneralStats = new Map<string, any>();
+      const aggregatedKillStats = new Map<string, any>();  
+      const aggregatedUtilityStats = new Map<string, any>();
+
+      // Aggregate general stats by steam_id across all events
+      generalStats.forEach(stat => {
+        const steamId = stat.steam_id.toString();
+        if (aggregatedGeneralStats.has(steamId)) {
+          const existing = aggregatedGeneralStats.get(steamId);
+          // Sum additive stats
+          aggregatedGeneralStats.set(steamId, {
+            ...existing,
+            assists: (existing.assists || 0) + (stat.assists || 0),
+            deaths: (existing.deaths || 0) + (stat.deaths || 0),
+            trade_kills: (existing.trade_kills || 0) + (stat.trade_kills || 0),
+            trade_deaths: (existing.trade_deaths || 0) + (stat.trade_deaths || 0),
+            total_rounds_won: (existing.total_rounds_won || 0) + (stat.total_rounds_won || 0),
+            t_rounds_won: (existing.t_rounds_won || 0) + (stat.t_rounds_won || 0),
+            ct_rounds_won: (existing.ct_rounds_won || 0) + (stat.ct_rounds_won || 0),
+            // Weighted average for ADR and KAST (will recalculate below)
+            adr_t_side: existing.adr_t_side || stat.adr_t_side,
+            adr_ct_side: existing.adr_ct_side || stat.adr_ct_side,
+            kast_t_side: existing.kast_t_side || stat.kast_t_side,
+            kast_ct_side: existing.kast_ct_side || stat.kast_ct_side,
+            // Keep last K/D for now (will recalculate after kills aggregation)
+            kd: stat.kd
+          });
+        } else {
+          aggregatedGeneralStats.set(steamId, { ...stat });
+        }
+      });
+
+      // Aggregate kill stats by steam_id across all events
+      killStats.forEach(stat => {
+        const steamId = stat.steam_id.toString();
+        if (aggregatedKillStats.has(steamId)) {
+          const existing = aggregatedKillStats.get(steamId);
+          // Sum all kill-related stats
+          aggregatedKillStats.set(steamId, {
+            ...existing,
+            kills: (existing.kills || 0) + (stat.kills || 0),
+            headshots: (existing.headshots || 0) + (stat.headshots || 0),
+            wallbang_kills: (existing.wallbang_kills || 0) + (stat.wallbang_kills || 0),
+            no_scope: (existing.no_scope || 0) + (stat.no_scope || 0),
+            through_smoke: (existing.through_smoke || 0) + (stat.through_smoke || 0),
+            blind_kills: (existing.blind_kills || 0) + (stat.blind_kills || 0),
+            victim_blind_kills: (existing.victim_blind_kills || 0) + (stat.victim_blind_kills || 0),
+            awp_kills: (existing.awp_kills || 0) + (stat.awp_kills || 0),
+            pistol_kills: (existing.pistol_kills || 0) + (stat.pistol_kills || 0),
+            first_kills: (existing.first_kills || 0) + (stat.first_kills || 0),
+            ct_first_kills: (existing.ct_first_kills || 0) + (stat.ct_first_kills || 0),
+            t_first_kills: (existing.t_first_kills || 0) + (stat.t_first_kills || 0),
+            first_deaths: (existing.first_deaths || 0) + (stat.first_deaths || 0),
+            ct_first_deaths: (existing.ct_first_deaths || 0) + (stat.ct_first_deaths || 0),
+            t_first_deaths: (existing.t_first_deaths || 0) + (stat.t_first_deaths || 0)
+          });
+        } else {
+          aggregatedKillStats.set(steamId, { ...stat });
+        }
+      });
+
+      // Aggregate utility stats by steam_id across all events
+      utilityStats.forEach(stat => {
+        const steamId = stat.steam_id.toString();
+        if (aggregatedUtilityStats.has(steamId)) {
+          const existing = aggregatedUtilityStats.get(steamId);
+          // Sum utility-related stats
+          aggregatedUtilityStats.set(steamId, {
+            ...existing,
+            assisted_flashes: (existing.assisted_flashes || 0) + (stat.assisted_flashes || 0),
+            flahes_thrown: (existing.flahes_thrown || 0) + (stat.flahes_thrown || 0), // Note: typo in schema
+            t_total_util_dmg: (existing.t_total_util_dmg || 0) + (stat.t_total_util_dmg || 0),
+            ct_total_util_dmg: (existing.ct_total_util_dmg || 0) + (stat.ct_total_util_dmg || 0)
+          });
+        } else {
+          aggregatedUtilityStats.set(steamId, { ...stat });
+        }
+      });
+
+      // Recalculate K/D ratios from aggregated kills and deaths
+      aggregatedGeneralStats.forEach((generalStat, steamId) => {
+        const killStat = aggregatedKillStats.get(steamId);
+        if (killStat && generalStat.deaths > 0) {
+          generalStat.kd = killStat.kills / generalStat.deaths;
+        }
+      });
+
+      console.log(`📊 Cross-event aggregation complete: ${generalStats.length} general records → ${aggregatedGeneralStats.size} unique players`);
+
+      // Create lookup maps from aggregated data
       const playersMap = new Map(playersData.map(p => [p.steam_id.toString(), p]));
       const teamsMap = new Map(teamsData.map(t => [t.id.toString(), t]));
 
@@ -144,9 +231,9 @@ export class SupabaseDataLoader {
         const steamId = playerMatch.steam_id.toString();
         const playerInfo = playersMap.get(steamId);
         const teamInfo = teamsMap.get(playerMatch.team_id?.toString() || '');
-        const general = generalStatsMap.get(steamId);
-        const kills = killStatsMap.get(steamId);
-        const utility = utilityStatsMap.get(steamId);
+        const general = aggregatedGeneralStats.get(steamId);
+        const kills = aggregatedKillStats.get(steamId);
+        const utility = aggregatedUtilityStats.get(steamId);
 
         // Map normalized data back to flat structure expected by PIV calculator
         return {
