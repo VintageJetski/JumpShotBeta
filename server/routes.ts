@@ -569,12 +569,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       console.log('🔍 DEBUGGING REQUEST BODY:', JSON.stringify(req.body, null, 2));
       console.log('🎯 Players POST API called - using LIVE PIV calculations...');
-      const { components, weights, role } = req.body || {};
+      const { components, weights, role, eventFilter } = req.body || {};
       
       console.log('🔍 EXTRACTED VALUES:');
       console.log('   components:', components ? `${Object.keys(components).length} keys` : 'null/undefined');
       console.log('   weights:', weights ? 'PROVIDED' : 'null/undefined');
       console.log('   role:', role);
+      console.log('   eventFilter:', eventFilter || 'All Events');
       
       if (weights) {
         console.log('🔍 WEIGHTS OBJECT STRUCTURE:', JSON.stringify(weights, null, 2));
@@ -618,10 +619,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log('🎯 POST: Received', Object.keys(components || {}).length, 'components');
       
-      // Get raw player data with production timeout protection
-      console.log('🔄 Loading player data with 30s timeout...');
+      // Get raw player data with production timeout protection and event filtering
+      console.log('🔄 Loading player data with 30s timeout and event filter:', eventFilter || 'All Events');
       const rawPlayers = await Promise.race([
-        loadNewPlayerStats(),
+        loadNewPlayerStats(eventFilter),
         new Promise((_, reject) => 
           setTimeout(() => reject(new Error('Player data loading timeout after 30s')), 30000)
         )

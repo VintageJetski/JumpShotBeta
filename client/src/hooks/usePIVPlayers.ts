@@ -17,9 +17,9 @@ interface PIVWeightings {
  * Custom hook that fetches PIV component weights and then loads player data
  * This ensures the frontend always sends component weights to avoid fallbacks
  */
-export function usePIVPlayers(roleFilter?: string) {
+export function usePIVPlayers(roleFilter?: string, eventFilter?: string) {
   return useQuery<PlayerWithPIV[]>({
-    queryKey: ["/api/players-with-piv"],
+    queryKey: ["/api/players-with-piv", eventFilter],
     queryFn: async () => {
       console.log('🎯 Fetching PIV weightings first...');
       
@@ -32,10 +32,11 @@ export function usePIVPlayers(roleFilter?: string) {
       const pivWeightings: PIVWeightings = await pivResponse.json();
       console.log('✅ PIV weightings loaded:', Object.keys(pivWeightings.componentWeights).length, 'components');
       
-      // Step 2: Call players API with component weights via POST (URL too long for GET)
+      // Step 2: Call players API with component weights and event filter via POST
       const requestBody = {
         components: pivWeightings.componentWeights,
-        weights: pivWeightings.formulaWeights
+        weights: pivWeightings.formulaWeights,
+        eventFilter: eventFilter || 'All Events'
       };
       
       console.log('🚀 Fetching players with PIV weights via POST...');

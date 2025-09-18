@@ -100,7 +100,7 @@ export async function parsePlayerStatsCSV(filePath: string): Promise<PlayerRawSt
 /**
  * Load player stats from the new IEM Katowice 2025 dataset
  */
-export async function loadNewPlayerStats(): Promise<PlayerRawStats[]> {
+export async function loadNewPlayerStats(eventFilter?: string): Promise<PlayerRawStats[]> {
   console.log('🔄 loadNewPlayerStats called - trying Supabase first...');
   
   try {
@@ -109,7 +109,7 @@ export async function loadNewPlayerStats(): Promise<PlayerRawStats[]> {
     console.log('🔄 Attempting Supabase connection...');
     await supabaseDataLoader.initialize();
     console.log(`✅ Loading new player stats from Supabase database...`);
-    const result = await supabaseDataLoader.loadPlayerStats();
+    const result = await supabaseDataLoader.loadPlayerStats(eventFilter);
     console.log(`✅ Successfully loaded ${result.length} players from Supabase`);
     return result;
   } catch (error) {

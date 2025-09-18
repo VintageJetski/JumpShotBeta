@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, Filter, Users, Medal, User2, Target, Lightbulb, Shield, CircleDot, RefreshCw } from "lucide-react";
 import { PlayerRole } from "@shared/schema";
 import { PlayerWithPIV } from "@/lib/calculations/types";
@@ -22,6 +23,7 @@ export default function PlayersPage() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("All Roles");
+  const [eventFilter, setEventFilter] = useState<string>("All Events");
   const [viewMode, setViewMode] = useState<"cards" | "table" | "teams">("cards");
   const [isRefreshing, setIsRefreshing] = useState(false);
   
@@ -33,7 +35,7 @@ export default function PlayersPage() {
   const queryClient = useQueryClient();
   
   // Use custom hook that automatically fetches PIV weightings and player data
-  const { data: players, isLoading, error } = usePIVPlayers(roleFilter);
+  const { data: players, isLoading, error } = usePIVPlayers(roleFilter, eventFilter);
 
   // Refresh handler to invalidate cache and fetch fresh data
   const handleRefresh = async () => {
@@ -346,6 +348,34 @@ export default function PlayersPage() {
             >
               <Search className="h-5 w-5 text-blue-400" />
             </motion.div>
+          </motion.div>
+          
+          {/* Event Selector */}
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.25 }}
+            whileHover={{ scale: 1.02 }}
+          >
+            <Select value={eventFilter} onValueChange={setEventFilter}>
+              <SelectTrigger 
+                className="w-48 rounded-lg bg-blue-900/20 border-blue-500/30 text-blue-300 hover:border-blue-500 transition-all duration-300"
+                data-testid="select-event-filter"
+              >
+                <SelectValue placeholder="Select Event" />
+              </SelectTrigger>
+              <SelectContent className="bg-slate-900 border-blue-500/30">
+                <SelectItem value="All Events" className="text-blue-300 hover:bg-blue-800/30">
+                  All Events (Combined)
+                </SelectItem>
+                <SelectItem value="PGL_Bucharest_2025" className="text-blue-300 hover:bg-blue-800/30">
+                  PGL Bucharest 2025
+                </SelectItem>
+                <SelectItem value="IEM_Katowice_2025" className="text-blue-300 hover:bg-blue-800/30">
+                  IEM Katowice 2025
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </motion.div>
           
           {/* View Mode Selector */}

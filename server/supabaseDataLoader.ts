@@ -52,16 +52,24 @@ export class SupabaseDataLoader {
    * Load player statistics by joining normalized Supabase tables
    * Maps to the flat PlayerRawStats structure expected by PIV calculations
    */
-  async loadPlayerStats(): Promise<PlayerRawStats[]> {
+  async loadPlayerStats(eventFilter?: string): Promise<PlayerRawStats[]> {
     console.log("🔄 Loading player stats from Supabase...");
 
     try {
-      // Get all tournament events (PGL Bucharest 2025 + IEM Katowice 2025)
-      const { data: events, error: eventsError } = await supabase
-        .from('events')
-        .select('event_id, event_name')
-        .in('event_name', ['PGL_Bucharest_2025', 'IEM_Katowice_2025'])
-        .order('event_id', { ascending: false });
+      // Apply event filtering based on user selection
+      let eventsQuery = supabase.from('events').select('event_id, event_name');
+      
+      if (!eventFilter || eventFilter === 'All Events') {
+        // Load from both tournaments for amalgamated data
+        eventsQuery = eventsQuery.in('event_name', ['PGL_Bucharest_2025', 'IEM_Katowice_2025']);
+        console.log(`🎯 Event filter: Loading from ALL events (combined data)`);
+      } else {
+        // Load from specific tournament only
+        eventsQuery = eventsQuery.eq('event_name', eventFilter);
+        console.log(`🎯 Event filter: Loading from specific event: ${eventFilter}`);
+      }
+      
+      const { data: events, error: eventsError } = await eventsQuery.order('event_id', { ascending: false });
 
       if (eventsError) throw eventsError;
       if (!events || events.length === 0) {
@@ -141,11 +149,12 @@ export class SupabaseDataLoader {
             total_rounds_won: (existing.total_rounds_won || 0) + (stat.total_rounds_won || 0),
             t_rounds_won: (existing.t_rounds_won || 0) + (stat.t_rounds_won || 0),
             ct_rounds_won: (existing.ct_rounds_won || 0) + (stat.ct_rounds_won || 0),
-            // Weighted average for ADR and KAST (will recalculate below)
-            adr_t_side: existing.adr_t_side || stat.adr_t_side,
-            adr_ct_side: existing.adr_ct_side || stat.adr_ct_side,
-            kast_t_side: existing.kast_t_side || stat.kast_t_side,
-            kast_ct_side: existing.kast_ct_side || stat.kast_ct_side,
+            // Store raw data for ADR/KAST recalculation (need damage and rounds played)
+            // These will be recalculated after aggregation
+            total_damage_t: (existing.total_damage_t || 0) + (stat.total_damage_t || 0),
+            total_damage_ct: (existing.total_damage_ct || 0) + (stat.total_damage_ct || 0),
+            t_rounds_played: (existing.t_rounds_played || 0) + (stat.t_rounds_played || 0),
+            ct_rounds_played: (existing.ct_rounds_played || 0) + (stat.ct_rounds_played || 0),
             // Keep last K/D for now (will recalculate after kills aggregation)
             kd: stat.kd
           });
@@ -188,24 +197,50 @@ export class SupabaseDataLoader {
         const steamId = stat.steam_id.toString();
         if (aggregatedUtilityStats.has(steamId)) {
           const existing = aggregatedUtilityStats.get(steamId);
-          // Sum utility-related stats
+          // Sum all utility-related stats
           aggregatedUtilityStats.set(steamId, {
             ...existing,
             assisted_flashes: (existing.assisted_flashes || 0) + (stat.assisted_flashes || 0),
             flahes_thrown: (existing.flahes_thrown || 0) + (stat.flahes_thrown || 0), // Note: typo in schema
+            t_flahes_thrown: (existing.t_flahes_thrown || 0) + (stat.t_flahes_thrown || 0),
+            ct_flahes_thrown: (existing.ct_flahes_thrown || 0) + (stat.ct_flahes_thrown || 0),
             t_total_util_dmg: (existing.t_total_util_dmg || 0) + (stat.t_total_util_dmg || 0),
-            ct_total_util_dmg: (existing.ct_total_util_dmg || 0) + (stat.ct_total_util_dmg || 0)
+            ct_total_util_dmg: (existing.ct_total_util_dmg || 0) + (stat.ct_total_util_dmg || 0),
+            he_thrown: (existing.he_thrown || 0) + (stat.he_thrown || 0),
+            infernos_thrown: (existing.infernos_thrown || 0) + (stat.infernos_thrown || 0),
+            smokes_thrown: (existing.smokes_thrown || 0) + (stat.smokes_thrown || 0),
+            total_util_thrown: (existing.total_util_thrown || 0) + (stat.total_util_thrown || 0)
           });
         } else {
           aggregatedUtilityStats.set(steamId, { ...stat });
         }
       });
 
-      // Recalculate K/D ratios from aggregated kills and deaths
+      // Recalculate ratios from aggregated data
       aggregatedGeneralStats.forEach((generalStat, steamId) => {
         const killStat = aggregatedKillStats.get(steamId);
+        const utilityStat = aggregatedUtilityStats.get(steamId);
+
+        // Recalculate K/D ratio
         if (killStat && generalStat.deaths > 0) {
           generalStat.kd = killStat.kills / generalStat.deaths;
+        }
+
+        // Recalculate ADR (Average Damage per Round)
+        if (generalStat.total_damage_t && generalStat.t_rounds_played > 0) {
+          generalStat.adr_t_side = generalStat.total_damage_t / generalStat.t_rounds_played;
+        }
+        if (generalStat.total_damage_ct && generalStat.ct_rounds_played > 0) {
+          generalStat.adr_ct_side = generalStat.total_damage_ct / generalStat.ct_rounds_played;
+        }
+
+        // Recalculate KAST - need per-round data which may not be available in general_stats
+        // Keep existing KAST values for now as they require detailed round-by-round data
+        // TODO: Implement proper KAST aggregation when round-level data is available
+
+        // Recalculate total utility damage
+        if (utilityStat) {
+          utilityStat.total_util_dmg = (utilityStat.t_total_util_dmg || 0) + (utilityStat.ct_total_util_dmg || 0);
         }
       });
 
