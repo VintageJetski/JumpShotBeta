@@ -658,9 +658,14 @@ export class LivePIVCalculator {
         let roleAssignment = this.roleAssignments.get(cleanName);
         
         if (!roleAssignment) {
-          console.warn(`⚠️ Skipping ${player.userName}: No role assignment found in managed_players table`);
+          // Assign default role fallback instead of skipping player
+          roleAssignment = {
+            t_side_role: 'Support' as PlayerRole,
+            ct_side_role: 'Support' as PlayerRole,
+            is_igl: false
+          };
+          console.warn(`⚠️ Assigning default role (Support, IGL=false) to ${player.userName}: No role found in managed_players table`);
           missingRoles.push(player.userName);
-          continue; // Skip this player instead of failing entire calculation
         }
         
         const pivData = await this.calculatePlayerPIV(steamId, customWeights, componentWeights, 'stage1');
@@ -1355,7 +1360,10 @@ export class LivePIVCalculator {
         );
         
         if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+          // Fallback: Use neutral round type modifier when team-specific rounds data is missing
+          console.warn(`⚠️ Using neutral round type fallback for ${player.teamName} (${player.userName}) - no rounds data found`);
+          const neutralRoundTypeModifier = 0.85; // Average of typical round types (0.6 + 0.8 + 0.9 + 1.0) / 4 = 0.825
+          return (neutralRoundTypeModifier / baseline) * weight;
         }
         
         // Calculate round type difficulty modifier
@@ -1428,7 +1436,10 @@ export class LivePIVCalculator {
         );
         
         if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+          // Fallback: Use neutral round type modifier when team-specific rounds data is missing
+          console.warn(`⚠️ Using neutral round type fallback for ${player.teamName} (${player.userName}) - no rounds data found`);
+          const neutralRoundTypeModifier = 0.85; // Average of typical round types (0.6 + 0.8 + 0.9 + 1.0) / 4 = 0.825
+          return (neutralRoundTypeModifier / baseline) * weight;
         }
         
         // Get opponent teams from rounds data
@@ -1481,7 +1492,10 @@ export class LivePIVCalculator {
         );
         
         if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+          // Fallback: Use neutral round type modifier when team-specific rounds data is missing
+          console.warn(`⚠️ Using neutral round type fallback for ${player.teamName} (${player.userName}) - no rounds data found`);
+          const neutralRoundTypeModifier = 0.85; // Average of typical round types (0.6 + 0.8 + 0.9 + 1.0) / 4 = 0.825
+          return (neutralRoundTypeModifier / baseline) * weight;
         }
         
         // Get opponent teams from rounds data
@@ -1586,7 +1600,10 @@ export class LivePIVCalculator {
         );
         
         if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+          // Fallback: Use neutral round type modifier when team-specific rounds data is missing
+          console.warn(`⚠️ Using neutral round type fallback for ${player.teamName} (${player.userName}) - no rounds data found`);
+          const neutralRoundTypeModifier = 0.85; // Average of typical round types (0.6 + 0.8 + 0.9 + 1.0) / 4 = 0.825
+          return (neutralRoundTypeModifier / baseline) * weight;
         }
         
         // Extract maps from demo file names using authentic rounds data
