@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Search, Filter, Users, Medal, User2, Target, Lightbulb, Shield, CircleDot } from "lucide-react";
+import { Search, Filter, Users, Medal, User2, Target, Lightbulb, Shield, CircleDot, RefreshCw } from "lucide-react";
 import { PlayerRole } from "@shared/schema";
 import { PlayerWithPIV } from "@/lib/calculations/types";
 import { DataTable } from "@/components/ui/data-table";
@@ -16,19 +16,37 @@ import EnhancedStatsCard from "@/components/stats/EnhancedStatsCard";
 import StatisticalOutliers from "@/components/players/StatisticalOutliers";
 import EnhancedPlayerCard from "@/components/enhanced/EnhancedPlayerCard";
 import { usePIVWeightings } from "@/hooks/usePIVWeightings";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function PlayersPage() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("All Roles");
   const [viewMode, setViewMode] = useState<"cards" | "table" | "teams">("cards");
+  const [isRefreshing, setIsRefreshing] = useState(false);
   
   // Get current PIV weightings from localStorage
   const { state } = usePIVWeightings();
   const { formulaWeights, componentWeights } = state;
   
+  // Query client for manual cache invalidation
+  const queryClient = useQueryClient();
+  
   // Use custom hook that automatically fetches PIV weightings and player data
   const { data: players, isLoading, error } = usePIVPlayers(roleFilter);
+
+  // Refresh handler to invalidate cache and fetch fresh data
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      // Invalidate the players cache to force a fresh fetch from Supabase
+      await queryClient.invalidateQueries({ queryKey: ['/api/players-with-piv'] });
+    } catch (error) {
+      console.error('Failed to refresh player data:', error);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   // Generate teams data from players
   const [teams, setTeams] = useState<{[key: string]: PlayerWithPIV[]}>({});
@@ -374,6 +392,36 @@ export default function PlayersPage() {
               </motion.span>
             </Button>
           </div>
+          
+          {/* Refresh Button */}
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+          >
+            <Button
+              onClick={handleRefresh}
+              disabled={isRefreshing || isLoading}
+              variant="outline"
+              size="sm"
+              className="glassmorphism border-blue-500/30 hover:bg-blue-900/40 text-blue-300 hover:text-white transition-all duration-300"
+              data-testid="button-refresh-players"
+            >
+              <motion.div
+                animate={{ 
+                  rotate: isRefreshing ? 360 : 0 
+                }}
+                transition={{ 
+                  duration: 1, 
+                  repeat: isRefreshing ? Infinity : 0,
+                  ease: "linear"
+                }}
+              >
+                <RefreshCw className="h-4 w-4 mr-2" />
+              </motion.div>
+              {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
+            </Button>
+          </motion.div>
         </motion.div>
       </div>
       
