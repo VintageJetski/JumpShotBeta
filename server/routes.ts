@@ -619,15 +619,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log('🎯 POST: Received', Object.keys(components || {}).length, 'components');
       
-      // Get raw player data with production timeout protection and event filtering
-      console.log('🔄 Loading player data with 30s timeout and event filter:', eventFilter || 'All Events');
-      const rawPlayers = await Promise.race([
-        loadNewPlayerStats(eventFilter),
+      // CRITICAL FIX: Load event-filtered data from Supabase and use adapter for PIV calculations
+      console.log('🔄 Loading Supabase data with event filter:', eventFilter || 'All Events');
+      
+      // Load all required data from Supabase with event filtering
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
+      const { LivePIVCalculator } = await import('./livePIVCalculator');
+      
+      // Load player data from Supabase (respects event filtering)
+      const supabasePlayerData = await Promise.race([
+        supabaseDataLoader.loadPlayerStats(eventFilter),
         new Promise((_, reject) => 
-          setTimeout(() => reject(new Error('Player data loading timeout after 30s')), 30000)
+          setTimeout(() => reject(new Error('Supabase player data loading timeout after 30s')), 30000)
         )
       ]) as any[];
-      console.log(`✅ Loaded ${rawPlayers.length} players`);
+      
+      // Load clutch and round data from Supabase (with event filtering)
+      const [supabaseClutchData, supabaseRoundData] = await Promise.all([
+        Promise.race([
+          supabaseDataLoader.loadClutchData(eventFilter),
+          new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('Supabase clutch data loading timeout after 20s')), 20000)
+          )
+        ]),
+        Promise.race([
+          supabaseDataLoader.loadRoundData(eventFilter),
+          new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('Supabase round data loading timeout after 20s')), 20000)
+          )
+        ])
+      ]);
+      
+      console.log(`✅ Loaded from Supabase: ${supabasePlayerData.length} players, ${supabaseClutchData.length} clutches, ${supabaseRoundData.length} rounds`);
+      
+      // Convert Supabase data to PIV calculator format using adapter
+      const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData);
+      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData);
+      
+      SupabaseDataAdapter.logConversionDetails(supabasePlayerData.length, adaptedPlayerData.length, 'player');
+      SupabaseDataAdapter.logConversionDetails(supabaseClutchData.length, adaptedClutchData.length, 'clutch');
+      SupabaseDataAdapter.logConversionDetails(supabaseRoundData.length, adaptedRoundData.length, 'round');
+      
+      // Create new PIV calculator instance with Supabase data
+      const eventFilteredPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
       
       // Get role assignments from PostgreSQL with timeout protection
       console.log('🔄 Loading player roles with 10s timeout...');
@@ -638,13 +674,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         )
       ]) as Map<string, any>;
       
-      // Use the 4-STAGE calculation system for authentic OSM values
-      console.log(`🚀 Calculating live PIV for ${rawPlayers.length} players using 4-STAGE system with authentic OSM...`);
+      // Load role assignments into the new calculator instance
+      await eventFilteredPIVCalculator.loadRoleAssignments();
       
-      // Calculate all players using the 4-stage system with timeout protection
+      // Use the 4-STAGE calculation system with Supabase data
+      console.log(`🚀 Calculating live PIV for ${adaptedPlayerData.length} players using 4-STAGE system with Supabase data and authentic OSM...`);
+      
+      // Calculate all players using the 4-stage system with event-filtered data
       console.log('🔄 PIV calculation with 45s timeout protection...');
       const fourStageResults = await Promise.race([
-        livePIVCalculator.calculateFourStagePIV(customWeights, componentsToUse),
+        eventFilteredPIVCalculator.calculateFourStagePIV(customWeights, componentsToUse),
         new Promise((_, reject) => 
           setTimeout(() => reject(new Error('PIV calculation timeout after 45s')), 45000)
         )
