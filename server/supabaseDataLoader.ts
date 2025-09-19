@@ -462,32 +462,28 @@ export class SupabaseDataLoader {
 
       const eventId = events[0].event_id;
 
-      // Fetch clutch data with player and round information
+      // Fetch clutch data without foreign key joins and event filtering (column doesn't exist)
+      console.log("⚠️ Loading all clutch data (no event filtering due to missing event_id column)");
       const { data: clutchData, error: clutchError } = await supabase
         .from('clutches_data')
-        .select(`
-          *,
-          clutcher:players!clutches_data_clutcher_steamid_fkey(user_name),
-          round:rounds!clutches_data_round_id_fkey(round_num, demo_file_name)
-        `)
-        .eq('event_id', eventId);
+        .select('*');
 
       if (clutchError) throw clutchError;
 
-      // Transform normalized clutch data to flat structure expected by PIV calculations
+      // Transform clutch data to flat structure (no joins needed)
       const mappedClutchData = clutchData.map(clutch => ({
         clutcher_steamid: clutch.clutcher_steamid,
-        clutcher_name: (clutch.clutcher as any)?.user_name || 'Unknown Player',
-        round_num: (clutch.round as any)?.round_num || 0,
-        demo_file_name: (clutch.round as any)?.demo_file_name || '',
+        clutcher_name: 'Unknown Player', // Will be resolved by PIV calculator
+        round_num: 0, // Will be resolved if needed
+        demo_file_name: '',
         opponents_at_start: clutch.opponents_at_start,
         clutch_kills: clutch.clutch_kills,
-        clutch_outcome: clutch.clutch_outcome, // 'won' or 'lost'
+        clutch_outcome: clutch.clutch_outcome === 'won' ? 1 : 0, // Convert to number for PIV calculator
         round_won: clutch.round_won,
         clutcher_survived_round: clutch.clutcher_survived_round,
-        event_id: clutch.event_id,
-        match_id: clutch.match_id,
-        round_id: clutch.round_id
+        event_id: clutch.event_id || 0, // Default if column doesn't exist
+        match_id: clutch.match_id || 0,
+        round_id: clutch.round_id || 0
       }));
 
       console.log(`✅ Loaded ${mappedClutchData.length} clutch situations from Supabase`);

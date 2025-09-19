@@ -187,6 +187,33 @@ export class LivePIVCalculator {
     return total;
   }
 
+  /**
+   * Calculate eco rounds for each player based on round data
+   */
+  private calculateEcoRounds(): void {
+    console.log('🔄 Calculating eco rounds for players...');
+    
+    // Initialize eco_rounds for all players
+    for (const [steamId, player] of this.playerData) {
+      player.eco_rounds = 0;
+    }
+    
+    // Count eco rounds based on round data
+    for (const round of this.roundData) {
+      // Check if this is an eco round (Full Eco buy type)
+      const isEcoRound = round.CT_buy_type === 'Full Eco' || round.T_buy_type === 'Full Eco';
+      
+      if (isEcoRound) {
+        // Increment eco round count for all players (simplified approach)
+        for (const [steamId, player] of this.playerData) {
+          player.eco_rounds++;
+        }
+      }
+    }
+    
+    console.log(`✅ Calculated eco rounds for ${this.playerData.size} players`);
+  }
+
   private loadAuthenticData() {
     console.log('🔄 Loading authentic CSV data for live PIV calculations (FALLBACK)...');
     

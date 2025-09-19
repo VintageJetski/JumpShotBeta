@@ -635,32 +635,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         )
       ]) as any[];
       
-      // Load clutch and round data from Supabase (with event filtering)
+      // Load clutch and round data from Supabase (note: these methods don't support event filtering yet)
       const [supabaseClutchData, supabaseRoundData] = await Promise.all([
         Promise.race([
-          supabaseDataLoader.loadClutchData(eventFilter),
+          supabaseDataLoader.loadClutchData() as Promise<any[]>,
           new Promise((_, reject) => 
             setTimeout(() => reject(new Error('Supabase clutch data loading timeout after 20s')), 20000)
           )
-        ]),
+        ]) as Promise<any[]>,
         Promise.race([
-          supabaseDataLoader.loadRoundData(eventFilter),
+          supabaseDataLoader.loadRoundData() as Promise<any[]>,
           new Promise((_, reject) => 
             setTimeout(() => reject(new Error('Supabase round data loading timeout after 20s')), 20000)
           )
-        ])
+        ]) as Promise<any[]>
       ]);
       
-      console.log(`✅ Loaded from Supabase: ${supabasePlayerData.length} players, ${supabaseClutchData.length} clutches, ${supabaseRoundData.length} rounds`);
+      console.log(`✅ Loaded from Supabase: ${supabasePlayerData.length} players, ${(supabaseClutchData as any[]).length} clutches, ${(supabaseRoundData as any[]).length} rounds`);
       
       // Convert Supabase data to PIV calculator format using adapter
       const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
-      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData);
-      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData);
+      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
       
       SupabaseDataAdapter.logConversionDetails(supabasePlayerData.length, adaptedPlayerData.length, 'player');
-      SupabaseDataAdapter.logConversionDetails(supabaseClutchData.length, adaptedClutchData.length, 'clutch');
-      SupabaseDataAdapter.logConversionDetails(supabaseRoundData.length, adaptedRoundData.length, 'round');
+      SupabaseDataAdapter.logConversionDetails((supabaseClutchData as any[]).length, adaptedClutchData.length, 'clutch');
+      SupabaseDataAdapter.logConversionDetails((supabaseRoundData as any[]).length, adaptedRoundData.length, 'round');
       
       // Create new PIV calculator instance with Supabase data
       const eventFilteredPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
