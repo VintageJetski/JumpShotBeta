@@ -96,6 +96,17 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - Presence in zones without combat still provides tactical advantage.
 - Display priority: Sort zones by contest intensity to highlight tactical decisions.
 
+# 🚨 CRITICAL PIV CALCULATOR DISCONNECTION ISSUE - SEPTEMBER 19, 2025
+
+**MAJOR ARCHITECTURAL DISCONNECT IDENTIFIED**:
+- **Issue**: `livePIVCalculator.ts` completely ignores Supabase data pipeline and uses hardcoded CSV file loading
+- **Impact**: Event filtering appears to work but always shows same data (only Katowice) because PIV calculations bypass Supabase entirely
+- **Root Cause**: PIV calculator constructor calls `this.loadAuthenticData()` which hardcodes CSV paths, never receiving Supabase data
+- **Required Fix**: Rewire PIV calculator to accept data from `supabaseDataLoader` instead of direct file loading
+- **Evidence**: Lines 107-219 in `livePIVCalculator.ts` show hardcoded file paths for player stats, clutch data, and round data
+
+**STATUS**: CRITICAL - Event filtering system non-functional due to PIV calculation layer architectural disconnect
+
 # ✅ DATA LOADING ARCHITECTURE - RESOLVED SEPTEMBER 2025
 
 ## Current System Status (September 18, 2025)
