@@ -95,13 +95,100 @@ export class LivePIVCalculator {
   
   // No default weightings - system must use provided weights or fail gracefully
 
-  constructor() {
-    this.loadAuthenticData();
+  constructor(providedPlayerData?: AuthenticPlayerData[], providedClutchData?: ClutchData[], providedRoundData?: RoundData[]) {
+    if (providedPlayerData && providedClutchData && providedRoundData) {
+      console.log('🎯 LivePIVCalculator: Using provided Supabase data');
+      this.loadProvidedData(providedPlayerData, providedClutchData, providedRoundData);
+    } else {
+      console.log('🔄 LivePIVCalculator: Falling back to CSV data loading');
+      this.loadAuthenticData();
+    }
     // Role assignments will be loaded on-demand after database initialization
   }
 
+  /**
+   * Load data provided from Supabase adapter (preferred method)
+   */
+  private loadProvidedData(playerData: AuthenticPlayerData[], clutchData: ClutchData[], roundData: RoundData[]) {
+    console.log('📊 Loading Supabase data via adapter for live PIV calculations...');
+    
+    // Load player data
+    const deduplicatedPlayers = new Map<string, AuthenticPlayerData>();
+    const duplicateLog = new Map<string, string[]>();
+    
+    for (const player of playerData) {
+      if (deduplicatedPlayers.has(player.steamId)) {
+        const existingName = deduplicatedPlayers.get(player.steamId)?.userName;
+        if (!duplicateLog.has(player.steamId)) {
+          duplicateLog.set(player.steamId, []);
+        }
+        duplicateLog.get(player.steamId)?.push(`${existingName} vs ${player.userName}`);
+        console.log(`🔄 Skipping duplicate player: "${player.userName}" (keeping "${existingName}", steamId: ${player.steamId})`);
+        continue;
+      }
+      deduplicatedPlayers.set(player.steamId, player);
+    }
+
+    // Log deduplication summary
+    if (duplicateLog.size > 0) {
+      console.log(`🎯 Deduplicated ${duplicateLog.size} duplicate steamIds:`);
+      for (const [steamId, names] of duplicateLog) {
+        console.log(`   steamId ${steamId}: ${names.join(' vs ')}`);
+      }
+    }
+
+    this.playerData = deduplicatedPlayers;
+    console.log(`✅ Final player count after deduplication: ${this.playerData.size} players`);
+
+    // Load clutch data
+    this.loadClutchData(clutchData);
+    
+    // Load round data
+    this.loadRoundData(roundData);
+    
+    // Calculate eco rounds
+    console.log('🔄 Calculating eco round data for players...');
+    this.calculateEcoRounds();
+    console.log('✅ Eco round calculation completed');
+    
+    console.log(`📊 Loaded ${this.playerData.size} player records, ${this.getTotalClutchCount()} clutch situations, and ${this.roundData.length} rounds`);
+  }
+
+  /**
+   * Load clutch data from provided array (used by adapter)
+   */
+  private loadClutchData(clutchData: ClutchData[]) {
+    this.clutchData.clear();
+    
+    for (const clutch of clutchData) {
+      const steamId = clutch.clutcher_steamid;
+      if (!this.clutchData.has(steamId)) {
+        this.clutchData.set(steamId, []);
+      }
+      this.clutchData.get(steamId)?.push(clutch);
+    }
+  }
+  
+  /**
+   * Load round data from provided array (used by adapter)
+   */
+  private loadRoundData(roundData: RoundData[]) {
+    this.roundData = roundData;
+  }
+  
+  /**
+   * Get total clutch count across all players
+   */
+  private getTotalClutchCount(): number {
+    let total = 0;
+    for (const clutches of this.clutchData.values()) {
+      total += clutches.length;
+    }
+    return total;
+  }
+
   private loadAuthenticData() {
-    console.log('🔄 Loading authentic CSV data for live PIV calculations...');
+    console.log('🔄 Loading authentic CSV data for live PIV calculations (FALLBACK)...');
     
     // Load player stats (using the correct current file with multi-kill data)
     const playerStatsPath = path.join(process.cwd(), 'attached_assets', 'CS Data Points - player_stats (IEM_Katowice_2025)_1754428200836.csv');

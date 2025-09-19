@@ -1,0 +1,111 @@
+import { PlayerRawStats } from '@shared/schema';
+import { AuthenticPlayerData, ClutchData, RoundData } from './livePIVCalculator';
+
+/**
+ * Data Adapter Layer - Converts Supabase data formats to PIV Calculator expected formats
+ * Handles camelCase (Supabase) to snake_case (PIV Calculator) field name mapping
+ * No data transformation, only field name conversion
+ */
+export class SupabaseDataAdapter {
+  
+  /**
+   * Convert PlayerRawStats (camelCase) to AuthenticPlayerData (snake_case)
+   */
+  static convertPlayerData(supabasePlayer: PlayerRawStats): AuthenticPlayerData {
+    return {
+      steamId: supabasePlayer.steamId,
+      userName: supabasePlayer.userName, 
+      teamName: supabasePlayer.teamName,
+      kills: supabasePlayer.kills,
+      deaths: supabasePlayer.deaths,
+      assists: supabasePlayer.assists,
+      kd: supabasePlayer.kd,
+      
+      // Side-specific authentic metrics - map camelCase to snake_case
+      adr_t_side: supabasePlayer.adrTSide || 0,
+      adr_ct_side: supabasePlayer.adrCtSide || 0,
+      kast_t_side: supabasePlayer.kastTSide || 0,
+      kast_ct_side: supabasePlayer.kastCtSide || 0,
+      
+      // Combat metrics - direct field mapping
+      trade_kills: supabasePlayer.tradeKills || 0,
+      trade_deaths: supabasePlayer.tradeDeaths || 0,
+      t_first_kills: supabasePlayer.tFirstKills,
+      ct_first_kills: supabasePlayer.ctFirstKills, 
+      t_first_deaths: supabasePlayer.tFirstDeaths,
+      ct_first_deaths: supabasePlayer.ctFirstDeaths,
+      
+      // Multi-kill authentic data - preserve exact naming
+      "2k": supabasePlayer.multiKills || 0, // Note: May need proper multi-kill breakdown
+      "3k": 0, // TODO: Get actual multi-kill breakdown from Supabase
+      "4k": 0,
+      "5k": 0,
+      
+      // Utility metrics - camelCase to snake_case mapping
+      total_util_dmg: supabasePlayer.totalUtilDmg || supabasePlayer.utilityDamage || 0,
+      t_total_util_dmg: supabasePlayer.tTotalUtilDmg || 0,
+      ct_total_util_dmg: supabasePlayer.ctTotalUtilDmg || 0,
+      assisted_flashes: supabasePlayer.assistedFlashes,
+      victim_blind_kills: supabasePlayer.victimBlindKills,
+      pistol_kills: 0, // TODO: Add pistol kills to Supabase schema if needed
+      flashes_thrown: supabasePlayer.flashesThrown,
+      t_flashes_thrown: supabasePlayer.tFlashesThrown,
+      ct_flashes_thrown: supabasePlayer.ctFlashesThrown,
+      
+      // Round context - direct mapping
+      t_rounds_won: supabasePlayer.tRoundsWon,
+      ct_rounds_won: supabasePlayer.ctRoundsWon,
+      total_rounds_won: supabasePlayer.totalRoundsWon,
+      
+      // Eco round data - initialize to 0, will be calculated
+      eco_rounds: 0
+    };
+  }
+  
+  /**
+   * Convert multiple player records from Supabase to PIV Calculator format
+   */
+  static convertPlayerDataBatch(supabasePlayers: PlayerRawStats[]): AuthenticPlayerData[] {
+    return supabasePlayers.map(player => this.convertPlayerData(player));
+  }
+  
+  /**
+   * Convert Supabase clutch data to PIV Calculator format
+   * Note: Field names may already match, but keeping for consistency
+   */
+  static convertClutchData(supabaseClutchData: any[]): ClutchData[] {
+    return supabaseClutchData.map(clutch => ({
+      clutcher_steamid: clutch.clutcher_steamid || clutch.clutcherSteamid,
+      opponents_at_start: clutch.opponents_at_start || clutch.opponentsAtStart,
+      clutch_kills: clutch.clutch_kills || clutch.clutchKills,
+      clutch_outcome: clutch.clutch_outcome || clutch.clutchOutcome,
+      clutcher_survived_round: clutch.clutcher_survived_round || clutch.clutcherSurvivedRound
+    }));
+  }
+  
+  /**
+   * Convert Supabase round data to PIV Calculator format  
+   * Note: Field names may already match, but keeping for consistency
+   */
+  static convertRoundData(supabaseRoundData: any[]): RoundData[] {
+    return supabaseRoundData.map(round => ({
+      round_num: round.round_num || round.roundNum,
+      CT_team_clan_name: round.CT_team_clan_name || round.ctTeamClanName,
+      T_team_clan_name: round.T_team_clan_name || round.tTeamClanName,
+      winner_clan_name: round.winner_clan_name || round.winnerClanName,
+      CT_team_current_equip_value: round.CT_team_current_equip_value || round.ctTeamCurrentEquipValue,
+      T_team_current_equip_value: round.T_team_current_equip_value || round.tTeamCurrentEquipValue,
+      CT_buy_type: round.CT_buy_type || round.ctBuyType,
+      T_buy_type: round.T_buy_type || round.tBuyType,
+      demo_file_name: round.demo_file_name || round.demoFileName,
+      winner: round.winner
+    }));
+  }
+  
+  /**
+   * Log conversion details for debugging
+   */
+  static logConversionDetails(supabaseCount: number, convertedCount: number, dataType: string) {
+    console.log(`🔄 SupabaseDataAdapter: Converted ${supabaseCount} ${dataType} records → ${convertedCount} PIV calculator format`);
+  }
+}
