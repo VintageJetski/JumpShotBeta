@@ -185,7 +185,12 @@ export class SupabaseDataLoader {
             t_first_kills: (existing.t_first_kills || 0) + (stat.t_first_kills || 0),
             first_deaths: (existing.first_deaths || 0) + (stat.first_deaths || 0),
             ct_first_deaths: (existing.ct_first_deaths || 0) + (stat.ct_first_deaths || 0),
-            t_first_deaths: (existing.t_first_deaths || 0) + (stat.t_first_deaths || 0)
+            t_first_deaths: (existing.t_first_deaths || 0) + (stat.t_first_deaths || 0),
+            // Multi-kill stats aggregation - CRITICAL for PIV calculations
+            "2k": (existing["2k"] || 0) + (stat["2k"] || 0),
+            "3k": (existing["3k"] || 0) + (stat["3k"] || 0),
+            "4k": (existing["4k"] || 0) + (stat["4k"] || 0),
+            "5k": (existing["5k"] || 0) + (stat["5k"] || 0)
           });
         } else {
           aggregatedKillStats.set(steamId, { ...stat });
@@ -336,11 +341,11 @@ export class SupabaseDataLoader {
           ct_total_util_dmg: utility?.ct_total_util_dmg || 0,
           t_total_util_dmg: utility?.t_total_util_dmg || 0,
 
-          // Multi-kill stats (essential for PIV) - Note: Need clutch data integration
-          "2k": 0, // TODO: Query clutch data table for multi-kill stats
-          "3k": 0,
-          "4k": 0,
-          "5k": 0,
+          // Multi-kill stats (essential for PIV) - from kill_stats table
+          "2k": kills?.["2k"] || 0,
+          "3k": kills?.["3k"] || 0,
+          "4k": kills?.["4k"] || 0,
+          "5k": kills?.["5k"] || 0,
 
           // Additional fields that may be needed
           role: undefined,
