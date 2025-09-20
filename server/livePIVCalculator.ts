@@ -189,29 +189,46 @@ export class LivePIVCalculator {
 
   /**
    * Calculate eco rounds for each player based on round data
+   * CRITICAL: Per-player and side-aware calculation - NOT global assignment
    */
   private calculateEcoRounds(): void {
-    console.log('🔄 Calculating eco rounds for players...');
+    console.log('🔄 Calculating eco rounds for players (per-player, side-aware)...');
     
     // Initialize eco_rounds for all players
     for (const [steamId, player] of this.playerData) {
       player.eco_rounds = 0;
     }
     
-    // Count eco rounds based on round data
+    // Count eco rounds per player based on their team's side and buy type
     for (const round of this.roundData) {
-      // Check if this is an eco round (Full Eco buy type)
-      const isEcoRound = round.CT_buy_type === 'Full Eco' || round.T_buy_type === 'Full Eco';
+      // Check which side had eco rounds
+      const ctHadEco = round.CT_buy_type === 'Full Eco';
+      const tHadEco = round.T_buy_type === 'Full Eco';
       
-      if (isEcoRound) {
-        // Increment eco round count for all players (simplified approach)
+      if (ctHadEco || tHadEco) {
+        // Increment eco_rounds ONLY for players who were on the eco side
         for (const [steamId, player] of this.playerData) {
-          player.eco_rounds++;
+          // Determine which side this player was on for this round
+          const playerWasOnCT = player.teamName === round.CT_team_clan_name;
+          const playerWasOnT = player.teamName === round.T_team_clan_name;
+          
+          // Increment eco_rounds only if player was on the side that had eco
+          if ((ctHadEco && playerWasOnCT) || (tHadEco && playerWasOnT)) {
+            player.eco_rounds++;
+          }
         }
       }
     }
     
+    // Log eco rounds distribution for verification
+    const ecoRoundsDistribution = new Map<number, number>();
+    for (const [steamId, player] of this.playerData) {
+      const count = ecoRoundsDistribution.get(player.eco_rounds) || 0;
+      ecoRoundsDistribution.set(player.eco_rounds, count + 1);
+    }
+    
     console.log(`✅ Calculated eco rounds for ${this.playerData.size} players`);
+    console.log(`📊 Eco rounds distribution:`, Object.fromEntries(ecoRoundsDistribution));
   }
 
   private loadAuthenticData() {
