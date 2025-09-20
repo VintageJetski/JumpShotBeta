@@ -96,16 +96,39 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - Presence in zones without combat still provides tactical advantage.
 - Display priority: Sort zones by contest intensity to highlight tactical decisions.
 
-# 🚨 CRITICAL PIV CALCULATOR DISCONNECTION ISSUE - SEPTEMBER 19, 2025
+# ✅ CRITICAL PIV CALCULATOR FIXES IMPLEMENTED - SEPTEMBER 20, 2025
 
-**MAJOR ARCHITECTURAL DISCONNECT IDENTIFIED**:
-- **Issue**: `livePIVCalculator.ts` completely ignores Supabase data pipeline and uses hardcoded CSV file loading
-- **Impact**: Event filtering appears to work but always shows same data (only Katowice) because PIV calculations bypass Supabase entirely
-- **Root Cause**: PIV calculator constructor calls `this.loadAuthenticData()` which hardcodes CSV paths, never receiving Supabase data
-- **Required Fix**: Rewire PIV calculator to accept data from `supabaseDataLoader` instead of direct file loading
-- **Evidence**: Lines 107-219 in `livePIVCalculator.ts` show hardcoded file paths for player stats, clutch data, and round data
+**MAJOR ARCHITECTURAL ISSUES RESOLVED**:
 
-**STATUS**: CRITICAL - Event filtering system non-functional due to PIV calculation layer architectural disconnect
+## ✅ **Issue #1: PIV Calculator Disconnection - FIXED**
+- **Problem**: `livePIVCalculator.ts` used hardcoded CSV file loading, bypassing Supabase entirely
+- **Solution**: Implemented SupabaseDataAdapter Layer to connect PIV calculator to Supabase data pipeline
+- **Result**: PIV calculations now use event-filtered Supabase data instead of hardcoded CSV paths
+- **Architecture**: Frontend → POST /api/players → SupabaseDataLoader → SupabaseDataAdapter → LivePIVCalculator
+
+## ✅ **Issue #2: Eco Rounds Calculation - FIXED** 
+- **Problem**: Eco rounds calculation was giving ALL players the same count (completely eroding PIV authenticity)
+- **Root Cause**: `calculateEcoRounds()` incremented `eco_rounds` for every player whenever ANY round was eco
+- **Solution**: Implemented per-player, side-aware calculation:
+  - Only CT players get eco_rounds++ when `CT_buy_type === 'Full Eco'`
+  - Only T players get eco_rounds++ when `T_buy_type === 'Full Eco'`
+  - Uses `player.teamName` matching `round.CT_team_clan_name`/`round.T_team_clan_name`
+- **Result**: Authentic per-player eco round counts based on actual team assignments
+
+## ✅ **Issue #3: Multi-kill Data Mapping - FIXED**
+- **Problem**: Multi-kill data (2k/3k/4k/5k) was hardcoded to 0, corrupting PIV formulas
+- **Root Cause**: Kill stats aggregation missing multi-kill fields, final mapping used zeros with TODO comments
+- **Solution**: 
+  - Added multi-kill aggregation in `supabaseDataLoader.ts` kill stats processing
+  - Updated final mapping to use real `kills?.["2k"]`, `kills?.["3k"]`, etc. from Supabase data
+- **Result**: Authentic multi-kill data from Supabase `kill_stats` table now feeds PIV calculations
+
+## 🔄 **Pending Issue: Clutch Data Event Filtering**
+- **Status**: Requires user action - clutch data lacks `event_id` column in Supabase
+- **Impact**: Clutch-dependent PIV components use mixed-event data (not event-specific)
+- **Required**: User will add `event_id` to clutch data table for complete event filtering
+
+**STATUS**: CRITICAL ARCHITECTURAL DISCONNECT RESOLVED - PIV calculations now use authentic Supabase data pipeline
 
 # ✅ DATA LOADING ARCHITECTURE - RESOLVED SEPTEMBER 2025
 
