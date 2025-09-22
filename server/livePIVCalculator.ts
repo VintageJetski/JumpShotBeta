@@ -458,8 +458,8 @@ export class LivePIVCalculator {
       const roleData = await db.select().from(managedPlayers);
       
       for (const player of roleData) {
-        // Use player name as key (same as Teams & Players interface)
-        const cleanName = player.name.replace(/\s*\([^)]*\)\s*/g, '').trim();
+        // Use player name as key (same as Teams & Players interface) - CASE INSENSITIVE
+        const cleanName = player.name.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
         this.roleAssignments.set(cleanName, {
           steamId: player.steamId,
           tRole: player.tRole,
@@ -674,8 +674,8 @@ export class LivePIVCalculator {
     for (const steamId of Array.from(this.playerData.keys())) {
       const player = this.playerData.get(steamId)!;
       try {
-        // Look up role assignment by player name (not steamId)
-        const cleanName = player.userName.replace(/\s*\([^)]*\)\s*/g, '').trim();
+        // Look up role assignment by player name (not steamId) - CASE INSENSITIVE
+        const cleanName = player.userName.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
         let roleAssignment = this.roleAssignments.get(cleanName);
         
         if (!roleAssignment) {
@@ -871,8 +871,8 @@ export class LivePIVCalculator {
       throw new Error(`Player not found: ${steamId}`);
     }
     
-    // Look up role assignment by player name (not steamId)
-    const cleanName = player.userName.replace(/\s*\([^)]*\)\s*/g, '').trim();
+    // Look up role assignment by player name (not steamId) - CASE INSENSITIVE
+    const cleanName = player.userName.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
     const roleAssignment = this.roleAssignments.get(cleanName);
     if (!roleAssignment) {
       console.warn(`⚠️ Role assignment not found for ${player.userName} in calculatePlayerPIVWithOSM - returning null`);
@@ -930,8 +930,8 @@ export class LivePIVCalculator {
       throw new Error(`Player not found: ${steamId}`);
     }
     
-    // Look up role assignment by player name (not steamId)
-    const cleanName = player.userName.replace(/\s*\([^)]*\)\s*/g, '').trim();
+    // Look up role assignment by player name (not steamId) - CASE INSENSITIVE
+    const cleanName = player.userName.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
     const roleAssignment = this.roleAssignments.get(cleanName);
     if (!roleAssignment) {
       console.warn(`⚠️ Role assignment not found for ${player.userName} in calculatePlayerPIV - returning null`);
@@ -1687,8 +1687,8 @@ export class LivePIVCalculator {
       const player = this.playerData.get(steamId)!;
       try {
         const pivData = await this.calculatePlayerPIV(steamId, undefined, weightsToUse, 'stage1');
-        // Look up role assignment by player name (not steamId)
-        const cleanName = player.userName.replace(/\s*\([^)]*\)\s*/g, '').trim();
+        // Look up role assignment by player name (not steamId) - CASE INSENSITIVE
+        const cleanName = player.userName.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
         const roleAssignment = this.roleAssignments.get(cleanName);
         
         if (!roleAssignment) continue;
