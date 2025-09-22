@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Save, Crown, Filter, PlusCircle, X, Edit3 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
 
 interface TeamPlayer {
   name: string;
@@ -23,7 +24,6 @@ interface TeamPlayer {
 
 const T_SIDE_ROLES = ['Spacetaker', 'Lurker', 'Support', 'AWP'];
 const CT_SIDE_ROLES = ['Anchor', 'Rotator', 'AWP'];
-const AVAILABLE_TEAMS = ['No Team', 'Virtus.pro', 'The MongolZ', 'Team Vitality', 'Team Spirit', 'Team Liquid', 'Team Falcons', 'Natus Vincere', 'MOUZ', 'GamerLegion', 'G2 Esports', 'FURIA', 'FaZe Clan', 'Aurora', 'BIG', 'Astralis', '3DMAX'];
 
 const ROLE_COLORS: Record<string, string> = {
   'AWP': "bg-purple-500/20 text-purple-300 border-purple-500/30",
@@ -35,9 +35,12 @@ const ROLE_COLORS: Record<string, string> = {
 };
 
 export default function TeamsPlayersPage() {
+  const { toast } = useToast();
   const [filterTeam, setFilterTeam] = useState<string>("all");
   const [editingCell, setEditingCell] = useState<{playerId: string, field: string} | null>(null);
   const [showAddPlayer, setShowAddPlayer] = useState(false);
+  const [showAddTeam, setShowAddTeam] = useState(false);
+  const [newTeamName, setNewTeamName] = useState('');
   const [steamIdEdit, setSteamIdEdit] = useState<{player: TeamPlayer, isOpen: boolean, value: string}>({
     player: {} as TeamPlayer,
     isOpen: false,
@@ -45,7 +48,7 @@ export default function TeamsPlayersPage() {
   });
   const [newPlayer, setNewPlayer] = useState<Partial<TeamPlayer>>({
     name: '',
-    team: AVAILABLE_TEAMS[1], // Skip "No Team" as default
+    team: '',
     steamId: '',
     tRole: T_SIDE_ROLES[0],
     ctRole: CT_SIDE_ROLES[0],
@@ -61,6 +64,16 @@ export default function TeamsPlayersPage() {
       const response = await fetch('/api/teams-players');
       if (!response.ok) throw new Error('Failed to fetch teams data');
       return response.json() as TeamPlayer[];
+    }
+  });
+
+  // Fetch available teams
+  const { data: availableTeams } = useQuery({
+    queryKey: ['/api/manage/teams'],
+    queryFn: async () => {
+      const response = await fetch('/api/manage/teams');
+      if (!response.ok) throw new Error('Failed to fetch teams');
+      return response.json() as string[];
     }
   });
 
@@ -101,12 +114,47 @@ export default function TeamsPlayersPage() {
       setShowAddPlayer(false);
       setNewPlayer({
         name: '',
-        team: AVAILABLE_TEAMS[1], // Skip "No Team" as default
+        team: availableTeams?.[0] || '',
         steamId: '',
         tRole: T_SIDE_ROLES[0],
         ctRole: CT_SIDE_ROLES[0],
         igl: false,
         isActive: true
+      });
+    }
+  });
+
+  // Add team mutation
+  const addTeamMutation = useMutation({
+    mutationFn: async (teamName: string) => {
+      const response = await fetch('/api/manage/teams', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: teamName })
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to add team');
+      }
+      return response.json();
+    },
+
+    onSuccess: () => {
+      // Refetch teams list to include the new team
+      queryClient.invalidateQueries({ queryKey: ['/api/manage/teams'] });
+      setShowAddTeam(false);
+      setNewTeamName('');
+      toast({
+        title: "Team added successfully",
+        description: `Team "${newTeamName}" has been added to the database.`,
+      });
+    },
+
+    onError: (error: Error) => {
+      toast({
+        title: "Error adding team",
+        description: error.message,
+        variant: "destructive",
       });
     }
   });
@@ -265,6 +313,14 @@ export default function TeamsPlayersPage() {
             
             <div className="flex items-center gap-2">
               <Button
+                onClick={() => setShowAddTeam(true)}
+                variant="outline"
+                className="flex items-center gap-2"
+              >
+                <PlusCircle className="h-4 w-4" />
+                Add Team
+              </Button>
+              <Button
                 onClick={() => setShowAddPlayer(true)}
                 variant="outline"
                 className="flex items-center gap-2"
@@ -306,7 +362,7 @@ export default function TeamsPlayersPage() {
                         field="team"
                         value={player.team}
                         type="select"
-                        options={AVAILABLE_TEAMS}
+                        options={availableTeams || []}
                       />
                     </TableCell>
                     <TableCell className="font-medium">
@@ -462,7 +518,7 @@ export default function TeamsPlayersPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {AVAILABLE_TEAMS.map(team => (
+                  {(availableTeams || []).map(team => (
                     <SelectItem key={team} value={team}>{team}</SelectItem>
                   ))}
                 </SelectContent>
@@ -524,6 +580,47 @@ export default function TeamsPlayersPage() {
               disabled={addPlayerMutation.isPending || !newPlayer.name}
             >
               {addPlayerMutation.isPending ? 'Adding...' : 'Add Player'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Team Dialog */}
+      <Dialog open={showAddTeam} onOpenChange={setShowAddTeam}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Add New Team</DialogTitle>
+            <DialogDescription>
+              Add a new team to the database. This team will be available when adding players.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="teamName" className="text-right">Team Name</Label>
+              <Input
+                id="teamName"
+                value={newTeamName}
+                onChange={(e) => setNewTeamName(e.target.value)}
+                className="col-span-3"
+                placeholder="Enter team name"
+                data-testid="input-team-name"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowAddTeam(false)}
+              data-testid="button-cancel-team"
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => addTeamMutation.mutate(newTeamName)}
+              disabled={addTeamMutation.isPending || !newTeamName.trim()}
+              data-testid="button-add-team"
+            >
+              {addTeamMutation.isPending ? 'Adding...' : 'Add Team'}
             </Button>
           </DialogFooter>
         </DialogContent>

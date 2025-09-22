@@ -15,9 +15,9 @@ import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
 import fs from "fs";
 import { parse } from 'csv-parse';
-import { managedPlayers } from '@shared/schema';
+import { managedPlayers, managedTeams } from '@shared/schema';
 import { csvMigrator } from './csvMigrator';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db } from './db';
 // TIR Weighting System imports
 import { 
@@ -1507,6 +1507,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error bulk importing players:', error);
       res.status(500).json({ error: 'Failed to bulk import players' });
+    }
+  });
+
+  // Team management endpoints (PostgreSQL)
+  app.get('/api/manage/teams', async (req, res) => {
+    try {
+      // Get teams from managed_teams table
+      const storedTeams = await db.select({ name: managedTeams.name })
+        .from(managedTeams)
+        .orderBy(managedTeams.name);
+      
+      // Get unique teams from managed_players table for backwards compatibility
+      const playerTeams = await db.selectDistinct({ team: managedPlayers.team })
+        .from(managedPlayers)
+        .where(sql`${managedPlayers.team} IS NOT NULL AND ${managedPlayers.team} != ''`)
+        .orderBy(managedPlayers.team);
+      
+      // Combine and deduplicate teams
+      const allTeamNames = new Set([
+        ...storedTeams.map(row => row.name),
+        ...playerTeams.map(row => row.team)
+      ]);
+      
+      const teams = Array.from(allTeamNames).sort();
+      res.json(teams);
+    } catch (error) {
+      console.error('Error fetching teams:', error);
+      res.status(500).json({ error: 'Failed to fetch teams' });
+    }
+  });
+
+  app.post('/api/manage/teams', async (req, res) => {
+    try {
+      const { name } = req.body;
+      
+      if (!name || typeof name !== 'string' || name.trim() === '') {
+        return res.status(400).json({ error: 'Team name is required' });
+      }
+
+      const teamName = name.trim();
+
+      // Check if team already exists in managed_teams table
+      const existingStoredTeams = await db.select()
+        .from(managedTeams)
+        .where(sql`LOWER(${managedTeams.name}) = LOWER(${teamName})`);
+
+      if (existingStoredTeams.length > 0) {
+        return res.status(409).json({ error: 'Team already exists' });
+      }
+
+      // Check if team already exists in managed_players table
+      const existingPlayerTeams = await db.selectDistinct({ team: managedPlayers.team })
+        .from(managedPlayers)
+        .where(sql`LOWER(${managedPlayers.team}) = LOWER(${teamName})`);
+
+      if (existingPlayerTeams.length > 0) {
+        return res.status(409).json({ error: 'Team already exists' });
+      }
+
+      // Insert the new team into managed_teams table
+      const [insertedTeam] = await db.insert(managedTeams)
+        .values({
+          name: teamName,
+          updatedAt: new Date()
+        })
+        .returning();
+
+      console.log(`✅ Team "${teamName}" successfully stored in database`);
+      res.json({ success: true, message: `Team "${teamName}" added successfully`, team: teamName });
+    } catch (error) {
+      console.error('Error adding team:', error);
+      res.status(500).json({ error: 'Failed to add team' });
     }
   });
 
