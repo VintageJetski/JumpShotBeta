@@ -1443,6 +1443,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk import players endpoint (PostgreSQL)
+  app.post('/api/teams-players/bulk-import', async (req, res) => {
+    try {
+      const { players } = req.body;
+      
+      if (!players || !Array.isArray(players)) {
+        return res.status(400).json({ error: 'Players array is required' });
+      }
+
+      console.log(`🔄 Bulk importing ${players.length} players...`);
+      
+      // Prepare data for insertion
+      const playersToInsert = players.map(player => ({
+        name: player.name || player.Player,
+        team: player.team || player.Team,
+        steamId: player.steamId || player.steam_id || '',
+        tRole: player.tRole || player['T Role'] || 'Support',
+        ctRole: player.ctRole || player['CT Role'] || 'Anchor',
+        igl: player.igl !== undefined ? player.igl : (player['In-Game Leader?'] === 'Yes'),
+        isActive: player.isActive !== undefined ? player.isActive : true,
+      }));
+
+      // Use conflict resolution to handle existing players
+      let insertedCount = 0;
+      let updatedCount = 0;
+      
+      for (const playerData of playersToInsert) {
+        try {
+          // Try to insert, if conflict then update
+          const result = await db.insert(managedPlayers)
+            .values(playerData)
+            .onConflictDoUpdate({
+              target: managedPlayers.name,
+              set: {
+                team: playerData.team,
+                steamId: playerData.steamId,
+                tRole: playerData.tRole,
+                ctRole: playerData.ctRole,
+                igl: playerData.igl,
+                isActive: playerData.isActive,
+                updatedAt: new Date()
+              }
+            })
+            .returning();
+          
+          if (result.length > 0) {
+            insertedCount++;
+          }
+        } catch (error) {
+          console.warn(`⚠️ Failed to import player ${playerData.name}:`, error);
+        }
+      }
+      
+      console.log(`✅ Bulk import complete: ${insertedCount} players processed`);
+      res.json({ 
+        success: true, 
+        message: `Bulk import complete: ${insertedCount} players processed`,
+        inserted: insertedCount,
+        updated: updatedCount
+      });
+      
+    } catch (error) {
+      console.error('Error bulk importing players:', error);
+      res.status(500).json({ error: 'Failed to bulk import players' });
+    }
+  });
+
   // Clean Analytics Endpoints - Raw Data with Live Calculations
 
   // GET /api/enhanced/players - Live PIV calculations using FlamezCalculationPage.tsx formulas
