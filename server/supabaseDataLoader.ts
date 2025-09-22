@@ -365,32 +365,40 @@ export class SupabaseDataLoader {
   }
 
   /**
-   * Load round data from Supabase
+   * Load round data from Supabase with event filtering
    */
-  async loadRoundData(): Promise<any[]> {
+  async loadRoundData(eventFilter?: string): Promise<any[]> {
     console.log("🔄 Loading round data from Supabase...");
 
     try {
-      // Get the latest event
-      const { data: events, error: eventsError } = await supabase
-        .from('events')
-        .select('event_id, event_name')
-        .ilike('event_name', '%katowice%')
-        .order('event_id', { ascending: false })
-        .limit(1);
+      // Apply same event filtering logic as player stats loading
+      let eventsQuery = supabase.from('events').select('event_id, event_name');
+      
+      if (!eventFilter || eventFilter === 'All Events') {
+        // Load from both tournaments for amalgamated data
+        eventsQuery = eventsQuery.in('event_name', ['PGL_Bucharest_2025', 'IEM_Katowice_2025']);
+        console.log(`🎯 Round Event filter: Loading from ALL events (combined data)`);
+      } else {
+        // Load from specific tournament only
+        eventsQuery = eventsQuery.eq('event_name', eventFilter);
+        console.log(`🎯 Round Event filter: Loading from specific event: ${eventFilter}`);
+      }
+      
+      const { data: events, error: eventsError } = await eventsQuery.order('event_id', { ascending: false });
 
       if (eventsError) throw eventsError;
       if (!events || events.length === 0) {
-        throw new Error('No Katowice event found in database');
+        throw new Error('No tournament events found in database');
       }
 
-      const eventId = events[0].event_id;
+      const eventIds = events.map(e => e.event_id);
+      console.log(`🎯 Loading rounds from events: ${events.map(e => e.event_name).join(', ')} (${events.length} events total)`);
 
-      // Fetch round data without foreign key joins (manually join after)
+      // Fetch round data for all selected events 
       const { data: roundsData, error: roundsError } = await supabase
         .from('rounds')
         .select('*')
-        .eq('event_id', eventId)
+        .in('event_id', eventIds)
         .order('round_num');
 
       if (roundsError) throw roundsError;

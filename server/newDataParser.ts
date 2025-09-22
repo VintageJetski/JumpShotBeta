@@ -155,7 +155,7 @@ export async function parseRoundsCSV(filePath: string): Promise<any[]> {
     const { supabaseDataLoader } = await import('./supabaseDataLoader');
     await supabaseDataLoader.initialize();
     console.log(`Loading round data from Supabase database...`);
-    return await supabaseDataLoader.loadRoundData();
+    return await supabaseDataLoader.loadRoundData(); // Note: eventFilter not available in this context
   } catch (error) {
     console.error('Error loading rounds from Supabase, falling back to CSV:', error);
     

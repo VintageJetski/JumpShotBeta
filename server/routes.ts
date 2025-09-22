@@ -644,7 +644,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           )
         ]) as Promise<any[]>,
         Promise.race([
-          supabaseDataLoader.loadRoundData() as Promise<any[]>,
+          supabaseDataLoader.loadRoundData(eventFilter) as Promise<any[]>,
           new Promise((_, reject) => 
             setTimeout(() => reject(new Error('Supabase round data loading timeout after 20s')), 20000)
           )
