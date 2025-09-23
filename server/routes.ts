@@ -1355,16 +1355,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Fetch all players from PostgreSQL
       const players = await db.select().from(managedPlayers).orderBy(managedPlayers.team, managedPlayers.name);
       
-      // Transform to match frontend format
-      const teamsData = players.map(player => ({
-        name: player.name,
-        team: player.team,
-        steamId: player.steamId,
-        tRole: player.tRole,
-        ctRole: player.ctRole,
-        igl: player.igl,
-        isActive: player.isActive
-      }));
+      // Get teams from managed_teams table (for teams without players)
+      const managedTeamsOnly = await db.select({ name: managedTeams.name })
+        .from(managedTeams)
+        .orderBy(managedTeams.name);
+      
+      // Get teams that already have players
+      const teamsWithPlayers = new Set(players.map(p => p.team));
+      
+      // Create placeholder players for teams without actual players
+      const emptyTeams = managedTeamsOnly
+        .filter(team => !teamsWithPlayers.has(team.name))
+        .map(team => ({
+          name: `__EMPTY_TEAM_${team.name}__`, // Special marker for empty teams
+          team: team.name,
+          steamId: '',
+          tRole: 'Support',
+          ctRole: 'Anchor', 
+          igl: false,
+          isActive: false // Mark as inactive so it doesn't show in player list
+        }));
+      
+      // Transform real players to match frontend format
+      const teamsData = [
+        ...players.map(player => ({
+          name: player.name,
+          team: player.team,
+          steamId: player.steamId,
+          tRole: player.tRole,
+          ctRole: player.ctRole,
+          igl: player.igl,
+          isActive: player.isActive
+        })),
+        ...emptyTeams
+      ];
       
       res.json(teamsData);
     } catch (error) {

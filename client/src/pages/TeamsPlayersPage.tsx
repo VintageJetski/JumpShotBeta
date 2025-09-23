@@ -175,13 +175,17 @@ export default function TeamsPlayersPage() {
     }
   });
 
-  // Filter data
+  // Filter data (exclude placeholder entries for empty teams)
   const filteredData = teamsData?.filter(player => 
-    filterTeam === "all" || player.team === filterTeam
+    !player.name.startsWith('__EMPTY_TEAM_') && // Exclude placeholder entries
+    (filterTeam === "all" || player.team === filterTeam)
   ) || [];
 
-  // Get unique teams from data
-  const uniqueTeams = [...new Set(teamsData?.map(p => p.team) || [])];
+  // Get unique teams from data + managed teams
+  const uniqueTeams = [...new Set([
+    ...(teamsData?.map(p => p.team) || []),
+    ...(availableTeams || [])
+  ])];
 
   const handleFieldUpdate = (playerName: string, field: string, value: any) => {
     updateFieldMutation.mutate({ playerName, field, value });
