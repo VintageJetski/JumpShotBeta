@@ -93,9 +93,6 @@ export async function loadPlayerRoles(): Promise<Map<string, PlayerRoleInfo>> {
     const playerRoleMap = new Map<string, PlayerRoleInfo>();
     
     managedPlayersData.forEach(player => {
-      // Remove any parenthetical additions to player names for better matching
-      const cleanName = player.name.replace(/\s*\([^)]*\)\s*/g, '').trim();
-      
       const roleInfo: PlayerRoleInfo = {
         team: player.team,
         player: player.name,
@@ -104,7 +101,19 @@ export async function loadPlayerRoles(): Promise<Map<string, PlayerRoleInfo>> {
         ctRole: mapToPlayerRole(player.ctRole),
       };
       
-      playerRoleMap.set(cleanName, roleInfo);
+      // Use exact DB name as primary key to prevent collisions
+      const primaryKey = player.name.trim();
+      playerRoleMap.set(primaryKey, roleInfo);
+      
+      // Add alias key for cleaned name (removing parentheses) for backward compatibility
+      const cleanName = player.name.replace(/\s*\([^)]*\)\s*/g, '').trim();
+      if (cleanName !== primaryKey) {
+        if (playerRoleMap.has(cleanName)) {
+          console.warn(`🔴 NAME COLLISION: "${cleanName}" already exists for player "${playerRoleMap.get(cleanName)?.player}", skipping alias for "${player.name}"`);
+        } else {
+          playerRoleMap.set(cleanName, roleInfo);
+        }
+      }
     });
     
     console.log(`👥 Loaded ${playerRoleMap.size} role assignments from Teams & Players feature`);
