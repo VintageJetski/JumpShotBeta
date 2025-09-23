@@ -107,6 +107,52 @@ export class LivePIVCalculator {
   }
 
   /**
+   * Helper function to match team names with fuzzy logic for inconsistent naming
+   * Handles variations like "3DMAX" vs "3DMAX Esports" or "FURIA" vs "FURIA Esports"
+   */
+  private findTeamRounds(teamName: string): RoundData[] {
+    // First try exact match
+    let teamRounds = this.roundData.filter(round => 
+      round.CT_team_clan_name === teamName || round.T_team_clan_name === teamName
+    );
+    
+    if (teamRounds.length > 0) {
+      return teamRounds;
+    }
+    
+    // If no exact match, try fuzzy matching
+    const normalizedTeamName = teamName.toLowerCase().trim();
+    
+    teamRounds = this.roundData.filter(round => {
+      const ctTeamNorm = round.CT_team_clan_name.toLowerCase().trim();
+      const tTeamNorm = round.T_team_clan_name.toLowerCase().trim();
+      
+      // Check if player team name is contained in round team name or vice versa
+      return (
+        ctTeamNorm.includes(normalizedTeamName) || 
+        normalizedTeamName.includes(ctTeamNorm) ||
+        tTeamNorm.includes(normalizedTeamName) ||
+        normalizedTeamName.includes(tTeamNorm)
+      );
+    });
+    
+    if (teamRounds.length > 0) {
+      console.log(`🔍 FUZZY MATCH: Found ${teamRounds.length} rounds for team "${teamName}" using fuzzy matching`);
+      return teamRounds;
+    }
+    
+    // Log available team names for debugging
+    const availableTeams = new Set<string>();
+    this.roundData.forEach(round => {
+      availableTeams.add(round.CT_team_clan_name);
+      availableTeams.add(round.T_team_clan_name);
+    });
+    
+    console.log(`🔴 TEAM MISMATCH: No rounds found for "${teamName}". Available teams:`, Array.from(availableTeams).slice(0, 10));
+    return [];
+  }
+
+  /**
    * Load data provided from Supabase adapter (preferred method)
    */
   private loadProvidedData(playerData: AuthenticPlayerData[], clutchData: ClutchData[], roundData: RoundData[]) {
@@ -1371,9 +1417,7 @@ export class LivePIVCalculator {
       // ICF/SC/OSM authentic data sources - IMPLEMENT AUTHENTIC DATA INTEGRATION
       else if (csvDataSource.includes('CT_buy_type, T_buy_type')) {
         // Round type impact from authentic rounds data
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
         
         if (playerTeamRounds.length === 0) {
           throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
@@ -1444,9 +1488,7 @@ export class LivePIVCalculator {
         return (clutchSuccessRate / baseline) * weight;
       } else if (csvDataSource.includes('opponent_team_tir')) {
         // AUTHENTIC DATA INTEGRATION: Opponent team TIR from rounds data and team calculations
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
         
         if (playerTeamRounds.length === 0) {
           throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
@@ -1497,9 +1539,7 @@ export class LivePIVCalculator {
         return (avgOpponentTIR / baseline) * weight;
       } else if (csvDataSource.includes('opponent_average_piv')) {
         // AUTHENTIC DATA INTEGRATION: Opponent average PIV from team player performance
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
         
         if (playerTeamRounds.length === 0) {
           throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
@@ -1549,9 +1589,7 @@ export class LivePIVCalculator {
         // AUTHENTIC DATA INTEGRATION: Opponent team TIR ratings
         // TODO: Implement actual opponent TIR calculation once circular dependency is resolved
         // For now, use a simplified opponent strength based on team performance
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
         
         if (playerTeamRounds.length === 0) {
           throw new Error(`🔴 MISSING DATA: No round data found for player ${player.userName} team ${player.teamName} - component ${metricName} requires authentic round data`);
@@ -1570,9 +1608,7 @@ export class LivePIVCalculator {
         // AUTHENTIC DATA INTEGRATION: Average PIV of opponents faced
         // TODO: Implement actual opponent PIV calculation once circular dependency is resolved
         // For now, use team performance as PIV proxy
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
         
         if (playerTeamRounds.length === 0) {
           throw new Error(`🔴 MISSING DATA: No round data found for player ${player.userName} team ${player.teamName} - component ${metricName} requires authentic PIV data`);
@@ -1602,9 +1638,7 @@ export class LivePIVCalculator {
         return equipmentStrength;
       } else if (csvDataSource.includes('demo_file_name')) {
         // AUTHENTIC DATA INTEGRATION: Map context from demo file names in rounds data
-        const playerTeamRounds = this.roundData.filter(round => 
-          round.CT_team_clan_name === player.teamName || round.T_team_clan_name === player.teamName
-        );
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
         
         if (playerTeamRounds.length === 0) {
           throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);

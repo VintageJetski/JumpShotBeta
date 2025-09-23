@@ -206,9 +206,9 @@ export class SupabaseDataLoader {
           aggregatedUtilityStats.set(steamId, {
             ...existing,
             assisted_flashes: (existing.assisted_flashes || 0) + (stat.assisted_flashes || 0),
-            flahes_thrown: (existing.flahes_thrown || 0) + (stat.flahes_thrown || 0), // Note: typo in schema
-            t_flahes_thrown: (existing.t_flahes_thrown || 0) + (stat.t_flahes_thrown || 0),
-            ct_flahes_thrown: (existing.ct_flahes_thrown || 0) + (stat.ct_flahes_thrown || 0),
+            flashes_thrown: (existing.flashes_thrown || 0) + (stat.flashes_thrown || 0),
+            t_flashes_thrown: (existing.t_flashes_thrown || 0) + (stat.t_flashes_thrown || 0),
+            ct_flashes_thrown: (existing.ct_flashes_thrown || 0) + (stat.ct_flashes_thrown || 0),
             t_total_util_dmg: (existing.t_total_util_dmg || 0) + (stat.t_total_util_dmg || 0),
             ct_total_util_dmg: (existing.ct_total_util_dmg || 0) + (stat.ct_total_util_dmg || 0),
             he_thrown: (existing.he_thrown || 0) + (stat.he_thrown || 0),
@@ -318,10 +318,10 @@ export class SupabaseDataLoader {
 
           // Utility stats
           assistedFlashes: utility?.assisted_flashes || 0,
-          flashesThrown: utility?.flahes_thrown || 0,
-          ctFlashesThrown: utility?.ct_flahes_thrown || 0,
-          tFlashesThrown: utility?.t_flahes_thrown || 0,
-          flashesThrownInPistolRound: utility?.flahes_thrown_in_pistol_round || 0,
+          flashesThrown: utility?.flashes_thrown || 0,
+          ctFlashesThrown: utility?.ct_flashes_thrown || 0,
+          tFlashesThrown: utility?.t_flashes_thrown || 0,
+          flashesThrownInPistolRound: utility?.flashes_thrown_in_pistol_round || 0,
           heThrown: utility?.he_thrown || 0,
           ctHeThrown: utility?.ct_he_thrown || 0,
           tHeThrown: utility?.t_he_thrown || 0,
