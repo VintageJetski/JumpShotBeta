@@ -52,35 +52,45 @@ async function initializeDataIfNeeded() {
   
   dataInitializing = true;
   
-  // Production environment detection for debugging
-  const isProduction = process.env.REPLIT_DEPLOYMENT === '1';
-  const databaseUrl = process.env.DATABASE_URL;
-  
-  console.log(`🚀 ENVIRONMENT CHECK: ${isProduction ? 'PRODUCTION' : 'DEVELOPMENT'}`);
-  console.log(`🔗 DATABASE_URL: ${databaseUrl ? 'AVAILABLE' : 'MISSING'}`);
-  console.log(`📂 Working Directory: ${process.cwd()}`);
+  try {
+    // Production environment detection for debugging
+    const isProduction = process.env.REPLIT_DEPLOYMENT === '1';
+    const databaseUrl = process.env.DATABASE_URL;
+    
+    console.log(`🚀 ENVIRONMENT CHECK: ${isProduction ? 'PRODUCTION' : 'DEVELOPMENT'}`);
+    console.log(`🔗 DATABASE_URL: ${databaseUrl ? 'AVAILABLE' : 'MISSING'}`);
+    console.log(`📂 Working Directory: ${process.cwd()}`);
   
   try {
     // ROSTER-FIRST DATA PIPELINE: managed_players → Supabase → Adapter → LivePIVCalculator
     console.log('🔄 Initializing roster-first data pipeline...');
     
-    // STEP 1: Query managed_players for active roster steamIds (SINGLE SOURCE OF TRUTH)
-    // Use the imported storage instance (line 3) - not dynamic import
-    const activeRoster = await storage.getManagedPlayers();
-    const rosterSteamIds = activeRoster
-      .filter(player => player.isActive && player.steamId)
-      .map(player => player.steamId);
+    // STEP 1: Query managed_players for active roster data (SINGLE SOURCE OF TRUTH)
+    // Get full player data including names and roles from managed_players
+    const { db } = await import('./db');
+    const { managedPlayers } = await import('@shared/schema');
+    const { eq } = await import('drizzle-orm');
+    const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
     
-    console.log(`🎯 Active roster: ${rosterSteamIds.length} players with steamIds from managed_players table`);
+    // Transform to RosterPlayer interface format (snake_case)
+    const activeRosterData = rawRosterData.map(player => ({
+      name: player.name,
+      steam_id: player.steamId,
+      t_role: player.tRole,
+      ct_role: player.ctRole,
+      igl: player.igl
+    }));
     
-    if (rosterSteamIds.length === 0) {
-      console.log('⚠️ No active players with steamIds found in managed_players table');
+    console.log(`🎯 Active roster: ${activeRosterData.length} players with steamIds from managed_players table`);
+    
+    if (activeRosterData.length === 0) {
+      console.log('⚠️ No active players found in managed_players table');
       return;
     }
     
-    // STEP 2: Load data constrained to roster steamIds only
+    // STEP 2: Load data using full roster data (names + steamIds + roles)
     const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
-    const allData = await SupabaseDataAdapter.loadAllData(undefined, rosterSteamIds); // Roster-constrained loading
+    const allData = await SupabaseDataAdapter.loadAllData(undefined, activeRosterData); // Pass full roster data
     
     // Hydrate the livePIVCalculator singleton with fresh data
     const { livePIVCalculator } = await import('./livePIVCalculator');
@@ -154,8 +164,13 @@ async function initializeDataIfNeeded() {
     console.log(`✅ Unified data pipeline initialized: ${allData.players.length} players processed through Supabase → Adapter → Calculator`);
     dataInitialized = true;
   } catch (error) {
-    console.error('Error loading raw data:', error);
+    console.error('❌ CRITICAL: Error in data initialization pipeline:', error);
+    console.error('❌ Stack trace:', error instanceof Error ? error.stack : 'No stack trace');
   } finally {
+    dataInitializing = false;
+  }
+  } catch (error) {
+    console.error('❌ CRITICAL: Error in initialization function setup:', error);
     dataInitializing = false;
   }
 }
@@ -656,9 +671,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
       const { LivePIVCalculator } = await import('./livePIVCalculator');
       
-      // Load player data from Supabase (respects event filtering)
+      // Load managed_players data first to get authoritative names and roles
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const rawRosterData = await db.select().from(managedPlayers);
+      
+      // Transform to RosterPlayer interface format (snake_case)
+      const rosterData = rawRosterData.map(player => ({
+        name: player.name,
+        steam_id: player.steamId,
+        t_role: player.tRole,
+        ct_role: player.ctRole,
+        igl: player.igl
+      }));
+      
+      // Load player data from Supabase (respects event filtering) with roster data
       const supabasePlayerData = await Promise.race([
-        supabaseDataLoader.loadPlayerStats(eventFilter),
+        supabaseDataLoader.loadPlayerStats(eventFilter, rosterData), // Pass roster data for authoritative names
         new Promise((_, reject) => 
           setTimeout(() => reject(new Error('Supabase player data loading timeout after 30s')), 30000)
         )

@@ -1,6 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
 import { PlayerRawStats } from '@shared/schema';
 
+interface RosterPlayer {
+  name: string;
+  steam_id: string;
+  t_role: string;
+  ct_role: string;
+  igl: boolean;
+}
+
 /**
  * Supabase Data Loader - Replaces CSV file loading
  * 
@@ -54,8 +62,19 @@ export class SupabaseDataLoader {
    * @param eventFilter - Filter by specific event or 'All Events'
    * @param rosterSteamIds - Array of steamIds to constrain results to (roster filtering)
    */
-  async loadPlayerStats(eventFilter?: string, rosterSteamIds?: string[]): Promise<PlayerRawStats[]> {
-    console.log(`🔄 Loading player stats from Supabase... ${rosterSteamIds ? `(constrained to ${rosterSteamIds.length} roster steamIds)` : '(no roster constraint)'}`);
+  async loadPlayerStats(eventFilter?: string, rosterPlayers?: RosterPlayer[]): Promise<PlayerRawStats[]> {
+    // Create roster lookup map for authoritative names and roles  
+    const rosterMap = new Map<string, RosterPlayer>();
+    const rosterSteamIds: string[] = [];
+    
+    if (rosterPlayers && rosterPlayers.length > 0) {
+      rosterPlayers.forEach(player => {
+        rosterMap.set(player.steam_id, player);
+        rosterSteamIds.push(player.steam_id);
+      });
+    }
+    
+    console.log(`🔄 Loading player stats from Supabase... ${rosterPlayers ? `(constrained to ${rosterPlayers.length} roster players)` : '(no roster constraint)'}`);
 
     try {
       
@@ -90,10 +109,9 @@ export class SupabaseDataLoader {
 
       if (playerMatchError) throw playerMatchError;
 
-      // Fetch players table - apply roster filtering if provided
+      // Apply roster filtering if provided - use managed_players steamIds only
       let steamIds = playerMatchData.map(p => p.steam_id);
       
-      // ROSTER FILTERING: Constrain to managed_players steamIds only
       if (rosterSteamIds && rosterSteamIds.length > 0) {
         // Convert both sides to strings to handle data type mismatch
         const rosterSteamIdsStr = rosterSteamIds.map(id => String(id));
@@ -108,12 +126,12 @@ export class SupabaseDataLoader {
         return [];
       }
       
-      const { data: playersData, error: playersError } = await supabase
-        .from('players')
-        .select('steam_id, user_name')
-        .in('steam_id', steamIds);
-
-      if (playersError) throw playersError;
+      // NOTE: We no longer query Supabase players table for names - use managed_players names instead
+      // const { data: playersData, error: playersError } = await supabase
+      //   .from('players')
+      //   .select('steam_id, user_name')
+      //   .in('steam_id', steamIds);
+      // if (playersError) throw playersError;
 
       // Fetch teams table  
       const teamIds = Array.from(new Set(playerMatchData.map(p => p.team_id).filter(Boolean)));
@@ -270,8 +288,7 @@ export class SupabaseDataLoader {
 
       console.log(`📊 Cross-event aggregation complete: ${generalStats.length} general records → ${aggregatedGeneralStats.size} unique players`);
 
-      // Create lookup maps from aggregated data
-      const playersMap = new Map(playersData.map(p => [p.steam_id.toString(), p]));
+      // Create lookup maps from aggregated data (no longer need playersMap - using rosterMap instead)
       const teamsMap = new Map(teamsData.map(t => [t.id.toString(), t]));
 
       // Deduplicate players by steam_id (player_match_summary has multiple rows per player)
@@ -288,7 +305,7 @@ export class SupabaseDataLoader {
       // Combine data into flat PlayerRawStats structure
       const players: PlayerRawStats[] = Array.from(uniquePlayerMatches.values()).map(playerMatch => {
         const steamId = playerMatch.steam_id.toString();
-        const playerInfo = playersMap.get(steamId);
+        const rosterPlayer = rosterMap.get(steamId); // Use managed_players data for identity
         const teamInfo = teamsMap.get(playerMatch.team_id?.toString() || '');
         const general = aggregatedGeneralStats.get(steamId);
         const kills = aggregatedKillStats.get(steamId);
@@ -297,7 +314,7 @@ export class SupabaseDataLoader {
         // Map normalized data back to flat structure expected by PIV calculator
         return {
           steamId,
-          userName: playerInfo?.user_name || 'Unknown Player',
+          userName: rosterPlayer?.name || 'Unknown Player', // ✅ Use authoritative name from managed_players
           teamName: teamInfo?.team_clan_name || 'Unknown Team',
           
           // Kill stats

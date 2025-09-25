@@ -82,9 +82,27 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
    - Complexity only in frontend sending variables dynamically to backend APIs
 
 ## Data Flow Principles (CRITICAL)
-- **SINGLE SOURCE OF TRUTH**: `managed_players` table is authoritative for all player roster data
+
+### **AUTHORITATIVE DATA SOURCES**
+- **PLAYER IDENTITY**: `managed_players` table is the ONLY authoritative source for player names, roles (T/CT), and IGL status
+- **PERFORMANCE DATA**: Supabase is the ONLY source for tournament statistics (ADR, kills, rounds, etc.)
+- **CRITICAL RULE**: Player names must NEVER come from Supabase - always use managed_players names
+- **DATA BRIDGE**: steamID is the only connection between managed_players and Supabase data
+
+### **CORRECT DATA FLOW**
+```
+/teams-players frontend → managed_players table → steamID → Supabase stats → PIV calculations
+```
+
+### **WRONG DATA FLOW (NEVER DO THIS)**
+```
+managed_players steamID → Supabase → Use Supabase player name ❌
+```
+
+### **CORE PRINCIPLES**
+- **SINGLE SOURCE OF TRUTH**: `managed_players` table is authoritative for all player roster data, names, and roles
 - **NO SYNTHETIC DATA**: Zero placeholder names, zero synthetic values, zero fallback systems
-- **NO CSV PROCESSING**: Supabase ONLY - no CSV fallbacks, no CSV imports, no CSV dependencies  
+- **NO CSV PROCESSING**: Supabase ONLY for stats - no CSV fallbacks, no CSV imports, no CSV dependencies  
 - **DYNAMIC WEIGHTS**: All PIV/TIR weights come from frontend configuration, not hardcoded values
 - **LIVE CALCULATIONS**: PIV and TIR values calculated on-demand, never stored in database
 - **AUTHENTIC DATA ONLY**: All calculations use real tournament data from Supabase
