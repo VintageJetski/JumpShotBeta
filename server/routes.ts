@@ -197,6 +197,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // DIRECT TEST: Debug endpoint to check general_stats table
+  app.get('/api/debug/general-stats', async (req: Request, res: Response) => {
+    try {
+      console.log('🔧 DEBUG ENDPOINT: Testing direct access to general_stats table...');
+      
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.SUPABASE_URL!;
+      const supabaseKey = process.env.SUPABASE_SERVICE_KEY!;
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      
+      const { data: firstRows, error } = await supabase
+        .from('general_stats')
+        .select('steam_id, event_id, player_name, kills, deaths, assists')
+        .limit(20);
+        
+      if (error) {
+        console.log(`❌ Error querying general_stats: ${error.message}`);
+        return res.status(500).json({ error: error.message });
+      }
+      
+      console.log(`🔍 Found ${firstRows.length} rows in general_stats`);
+      const fallenRow = firstRows.find(row => String(row.steam_id) === '76561197960690195');
+      console.log(`🔍 FalleN found in first 20 rows? ${!!fallenRow}`);
+      if (fallenRow) {
+        console.log(`🔍 FalleN data: steamId=${fallenRow.steam_id}, eventId=${fallenRow.event_id}, name=${fallenRow.player_name}`);
+      }
+      
+      res.json({
+        total_rows: firstRows.length,
+        fallen_found: !!fallenRow,
+        fallen_data: fallenRow || null,
+        first_5_steam_ids: firstRows.slice(0, 5).map(row => row.steam_id),
+        sample_data: firstRows.slice(0, 3)
+      });
+    } catch (error) {
+      console.error('❌ Debug endpoint error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
   // TIR Weighting System API Routes
   app.get('/api/tir-weightings', async (req: Request, res: Response) => {
     try {

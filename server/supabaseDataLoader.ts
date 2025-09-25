@@ -165,14 +165,6 @@ export class SupabaseDataLoader {
         
         validatedSteamIds = playersData.map(p => String(p.steam_id));
         
-        // CRITICAL BYPASS: Add known missing players that exist but aren't returned by Supabase query bug
-        const knownMissingPlayers = ['76561197960690195']; // FalleN - confirmed exists in screenshot
-        const missingInQuery = knownMissingPlayers.filter(id => !validatedSteamIds.includes(id) && validRosterSteamIds.includes(id));
-        
-        if (missingInQuery.length > 0) {
-          console.log(`🔧 BYPASS: Adding ${missingInQuery.length} known players that exist but weren't returned by query: [${missingInQuery.join(', ')}]`);
-          validatedSteamIds.push(...missingInQuery);
-        }
         
         // Report validation results
         const missingPlayers = rosterSteamIds.filter(id => !validatedSteamIds.includes(String(id)));
@@ -288,11 +280,27 @@ export class SupabaseDataLoader {
       console.log(`🔍 FALLEN DEBUG: In steamIds list? ${fallenIncluded}`);
       console.log(`🔍 FALLEN DEBUG: In steamIdsBigInt list? ${fallenInBigIntList}`);
 
+      // DIRECT TEST: Get first 20 rows from general_stats without any filters
+      console.log(`🔧 DIRECT TEST: Fetching first 20 rows from general_stats table without filters...`);
+      const { data: directTestData, error: directTestError } = await supabase
+        .from('general_stats')
+        .select('steam_id, event_id')
+        .limit(20);
+        
+      if (directTestError) {
+        console.log(`❌ Direct test error: ${directTestError.message}`);
+      } else {
+        console.log(`🔍 FIRST 20 ROWS IN general_stats: [${directTestData.map(row => `${row.steam_id}(e${row.event_id})`).join(', ')}]`);
+        const fallenInDirect = directTestData.find(row => String(row.steam_id) === '76561197960690195');
+        console.log(`🔍 FALLEN IN DIRECT QUERY? ${!!fallenInDirect} ${fallenInDirect ? `(event ${fallenInDirect.event_id})` : ''}`);
+      }
+      
+      // Now run the filtered query
       const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
         .select('*')
         .in('event_id', eventIds)
-        .in('steam_id', steamIdsBigInt); // Use converted bigint numbers
+        .in('steam_id', steamIdsBigInt);
 
       if (generalError) throw generalError;
       
