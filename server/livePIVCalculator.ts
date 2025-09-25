@@ -504,9 +504,9 @@ export class LivePIVCalculator {
       const roleData = await db.select().from(managedPlayers);
       
       for (const player of roleData) {
-        // Use player name as key (same as Teams & Players interface) - CASE INSENSITIVE
-        const cleanName = player.name.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
-        this.roleAssignments.set(cleanName, {
+        // Use steamId as key for reliable matching (no name variations/collisions)
+        const steamId = player.steamId.trim();
+        this.roleAssignments.set(steamId, {
           steamId: player.steamId,
           tRole: player.tRole,
           ctRole: player.ctRole,
@@ -514,7 +514,7 @@ export class LivePIVCalculator {
         });
       }
       
-      console.log(`🎯 Loaded ${this.roleAssignments.size} role assignments by player name`);
+      console.log(`🎯 Loaded ${this.roleAssignments.size} role assignments by steamId`);
     } catch (error) {
       console.error('Failed to load role assignments from database:', error);
       throw error; // Remove CSV fallback - data should be in database
@@ -720,13 +720,13 @@ export class LivePIVCalculator {
     for (const steamId of Array.from(this.playerData.keys())) {
       const player = this.playerData.get(steamId)!;
       try {
-        // Look up role assignment by player name (not steamId) - CASE INSENSITIVE
-        const cleanName = player.userName.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
-        let roleAssignment = this.roleAssignments.get(cleanName);
+        // Look up role assignment by steamId for reliable matching
+        const steamId = player.steamId.trim();
+        let roleAssignment = this.roleAssignments.get(steamId);
         
         if (!roleAssignment) {
-          console.warn(`⚠️ Skipping ${player.userName}: No role assignment found in managed_players table`);
-          missingRoles.push(player.userName);
+          console.warn(`⚠️ Skipping ${player.userName || 'Unknown Player'} (steamId: ${steamId}): No role assignment found in managed_players table`);
+          missingRoles.push(`${player.userName || 'Unknown Player'} (${steamId})`);
           continue; // Skip this player instead of failing entire calculation
         }
         
@@ -976,11 +976,11 @@ export class LivePIVCalculator {
       throw new Error(`Player not found: ${steamId}`);
     }
     
-    // Look up role assignment by player name (not steamId) - CASE INSENSITIVE
-    const cleanName = player.userName.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
-    const roleAssignment = this.roleAssignments.get(cleanName);
+    // Look up role assignment by steamId for reliable matching
+    const playerSteamId = player.steamId.trim();
+    const roleAssignment = this.roleAssignments.get(playerSteamId);
     if (!roleAssignment) {
-      console.warn(`⚠️ Role assignment not found for ${player.userName} in calculatePlayerPIV - returning null`);
+      console.warn(`⚠️ Role assignment not found for ${player.userName || 'Unknown Player'} (steamId: ${playerSteamId}) in calculatePlayerPIV - returning null`);
       return null; // Return null instead of throwing error
     }
     
