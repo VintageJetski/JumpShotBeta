@@ -14,9 +14,7 @@ import { livePIVCalculator } from "./livePIVCalculator";
 import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
 import fs from "fs";
-import { parse } from 'csv-parse';
 import { managedPlayers, managedTeams } from '@shared/schema';
-import { csvMigrator } from './csvMigrator';
 import { eq, sql } from 'drizzle-orm';
 import { db } from './db';
 // TIR Weighting System imports
@@ -68,24 +66,7 @@ async function initializeDataIfNeeded() {
     rawPlayerStats = await loadNewPlayerStats();
     console.log(`✅ Loaded ${rawPlayerStats.length} raw player records`);
     
-    console.log('Ensuring Teams & Players data exists...');
-    // Check if managed_players table has data, migrate from CSV if needed
-    try {
-      const migrationStatus = await csvMigrator.checkMigrationStatus();
-      if (!migrationStatus.hasData) {
-        console.log('🔄 No data in managed_players table, running migration...');
-        console.log(`🔍 PRODUCTION DEBUG: About to initialize migration in ${isProduction ? 'PRODUCTION' : 'DEVELOPMENT'}`);
-        await csvMigrator.initialize();
-        await csvMigrator.migrateFromCSV();
-        console.log('✅ Teams & Players migration completed');
-      } else {
-        console.log(`✅ Teams & Players data exists: ${migrationStatus.teamCount} teams, ${migrationStatus.playerCount} players`);
-      }
-    } catch (migrationError) {
-      console.error('❌ MIGRATION ERROR:', migrationError);
-      console.error('💡 This might be a production database connectivity issue');
-      throw migrationError;
-    }
+    console.log('Teams & Players data managed via UI - no migration needed...');
     
     console.log('Loading player roles from PostgreSQL...');
     // Player roles now come from PostgreSQL managed_players table, not CSV
@@ -1343,16 +1324,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Teams and players management endpoint (PostgreSQL)
   app.get('/api/teams-players', async (req, res) => {
     try {
-      // Check if migration needed
-      const migrationStatus = await csvMigrator.checkMigrationStatus();
-      
-      if (!migrationStatus.hasData) {
-        console.log('🔄 No data in PostgreSQL, running migration...');
-        await csvMigrator.initialize();
-        await csvMigrator.migrateFromCSV();
-      }
-
-      // Fetch all players from PostgreSQL
+      // Fetch all players from PostgreSQL - managed via Teams & Players UI
       const players = await db.select().from(managedPlayers).orderBy(managedPlayers.team, managedPlayers.name);
       
       // Get teams from managed_teams table (for teams without players)
