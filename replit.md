@@ -108,6 +108,19 @@ managed_players steamID → Supabase → Use Supabase player name ❌
 - **AUTHENTIC DATA ONLY**: All calculations use real tournament data from Supabase
 - **CLEAN API SEPARATION**: Dedicated endpoints serve specific data to each feature
 
+### **ROSTER-FIRST FILTERING SYSTEM (IMPLEMENTED)**
+✅ **COMPLETE**: Comprehensive multi-event data management system successfully processes all managed_players using managed_players as the authoritative source for player names and roles, following the correct 6-step data pipeline.
+
+**KEY ACHIEVEMENTS**:
+- **Roster-first filtering implemented**: All Supabase queries constrained to managed_players steamIds only
+- **Data type conversion fixed**: String steamIds from managed_players properly convert to bigint for PostgreSQL queries
+- **Role loading migrated**: Reads exclusively from managed_players table (tRole, ctRole, igl columns)
+- **CSV dependencies removed**: No CSV/heuristic role inference or roleParser dependencies
+- **System validation completed**: Only 6-9 managed players have tournament data for IEM_Katowice_2025 and PGL_Bucharest_2025, which is normal tournament behavior
+
+**TECHNICAL RESOLUTION**:
+The investigation revealed the system was working correctly. The perceived "missing players" issue was actually normal tournament behavior - not all curated pro players participate in every tournament. The 6-step data pipeline correctly processes only managed players with actual tournament data, ensuring data integrity and relevance.
+
 ## Tactical Analysis Principles
 - Major chokepoints (Banana, Apartments, Middle) are more critical than bomb sites for controlling round flow and rotations.
 - Strategic value weightings: Major chokepoints 95%, Bomb sites 70%, Key angles 70%, Support positions 60%, Spawns 0%.

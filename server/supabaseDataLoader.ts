@@ -234,85 +234,13 @@ export class SupabaseDataLoader {
       console.log(`🔧 FIXED: Converting ${steamIds.length} string steamIds to bigint numbers`);
       console.log(`🔧 Sample conversion: "${steamIds[0]}" → ${steamIdsBigInt[0]}`);
 
-      // INVESTIGATION: Check what steamIds actually exist in general_stats for these events
-      const { data: allGeneralStats, error: allGeneralError } = await supabase
+      const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
-        .select('steam_id')
-        .in('event_id', eventIds);
-        
-      if (!allGeneralError && allGeneralStats) {
-        const existingSteamIds = [...new Set(allGeneralStats.map(g => g.steam_id))];
-        console.log(`🔍 EXISTING STEAMIDS: Found ${existingSteamIds.length} unique steamIds in general_stats for events [${eventIds.join(', ')}]`);
-        console.log(`🔍 EXISTING SAMPLE: [${existingSteamIds.slice(0, 10).join(', ')}]`);
-        
-        // Compare with what we're looking for
-        const ourSteamIdsBigInt = new Set(steamIdsBigInt);
-        const matches = existingSteamIds.filter(id => ourSteamIdsBigInt.has(id));
-        const notInOurList = existingSteamIds.filter(id => !ourSteamIdsBigInt.has(id));
-        console.log(`🔍 COMPARISON: ${matches.length} steamIds match our managed_players, ${notInOurList.length} don't match`);
-        console.log(`🔍 MATCHES: [${matches.slice(0, 10).join(', ')}]`);
-        console.log(`🔍 NOT IN OUR LIST: [${notInOurList.slice(0, 10).join(', ')}]`);
-      }
+        .select('*')
+        .in('event_id', eventIds)
+        .in('steam_id', steamIdsBigInt); // Use converted bigint numbers
 
-      // TEST: Try querying in smaller batches to see if there's a query limit
-      const batchSize = 20;
-      let batchedGeneralStats = [];
-      
-      for (let i = 0; i < steamIdsBigInt.length; i += batchSize) {
-        const batch = steamIdsBigInt.slice(i, i + batchSize);
-        console.log(`🔄 BATCH ${Math.floor(i/batchSize) + 1}: Querying ${batch.length} steamIds (${i + 1}-${Math.min(i + batchSize, steamIdsBigInt.length)})`);
-        
-        const { data: batchData, error: batchError } = await supabase
-          .from('general_stats')
-          .select('*')
-          .in('event_id', eventIds)
-          .in('steam_id', batch);
-          
-        if (batchError) {
-          console.log(`❌ BATCH ERROR: ${batchError.message}`);
-          throw batchError;
-        }
-        
-        console.log(`✅ BATCH RESULT: Found ${batchData.length} records for ${batch.length} steamIds`);
-        batchedGeneralStats.push(...batchData);
-      }
-      
-      const generalStats = batchedGeneralStats;
-      console.log(`🔍 FINAL RESULT: Batched queries returned ${generalStats.length} total records for ${steamIds.length} steamIds`);
-      
-      // EXPLICIT DEBUGGING: Show exactly which players succeeded/failed
-      const foundSteamIds = [...new Set(generalStats.map(g => g.steam_id))];
-      const missingSteamIds = steamIds.filter(id => !foundSteamIds.includes(id));
-      
-      console.log(`✅ FOUND in general_stats (${foundSteamIds.length}): ${foundSteamIds.slice(0, 10).join(', ')}${foundSteamIds.length > 10 ? ' + ' + (foundSteamIds.length - 10) + ' more' : ''}`);
-      console.log(`❌ MISSING from general_stats (${missingSteamIds.length}): ${missingSteamIds.slice(0, 10).join(', ')}${missingSteamIds.length > 10 ? ' + ' + (missingSteamIds.length - 10) + ' more' : ''}`);
-      
-      // Test if the missing players exist in general_stats for ANY event (not just our selected events)
-      if (missingSteamIds.length > 0) {
-        console.log(`🔍 INVESTIGATING: Testing if missing players exist in general_stats for ANY event...`);
-        const { data: anyEventTest, error: anyEventError } = await supabase
-          .from('general_stats')
-          .select('steam_id, event_id')
-          .in('steam_id', missingSteamIds.slice(0, 20)); // Test first 20 missing players
-          
-        if (!anyEventError && anyEventTest) {
-          const foundInOtherEvents = [...new Set(anyEventTest.map(t => t.steam_id))];
-          const foundInOtherEventsCount = foundInOtherEvents.length;
-          const truelyMissingCount = missingSteamIds.length - foundInOtherEventsCount;
-          
-          console.log(`📊 MISSING PLAYERS ANALYSIS:`);
-          console.log(`   🎯 Found in OTHER events: ${foundInOtherEventsCount} players`);
-          console.log(`   ❌ Truly missing from general_stats: ${truelyMissingCount} players`);
-          
-          if (foundInOtherEvents.length > 0) {
-            const eventBreakdown = anyEventTest.reduce((acc, entry) => {
-              acc[entry.event_id] = (acc[entry.event_id] || 0) + 1;
-              return acc;
-            }, {});
-            console.log(`   📅 Missing players found in events: ${JSON.stringify(eventBreakdown)}`);
-          }
-        }
-      }
+      if (generalError) throw generalError;
 
       const { data: killStats, error: killError } = await supabase
         .from('kill_stats')
