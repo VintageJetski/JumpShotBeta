@@ -24,12 +24,13 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 **ANTI-HARDCODE VISUAL WARNING SYSTEM**:
 - ANY hardcoded values (return 1.0, return 0.0, fallback values)
-- ANY synthetic/mock/placeholder data
-- ANY default calculations instead of authentic CSV data
+- ANY synthetic/mock/placeholder data (Player_XXXX, synthetic names, placeholder values)
+- ANY fallback or CSV data (no CSV processing, no fallback systems)
 - ANY "TODO" comments with temporary implementations
 - Must use componentWeights system for ICF, SC, OSM calculations
 - Must fail gracefully with clear error messages when data missing
 - Must never mask missing data with approximations
+- **BANNED: ALL SYNTHETIC DATA** - No placeholder names, synthetic values, or mock data
 
 # System Architecture
 
@@ -44,7 +45,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Runtime**: Node.js with Express.js.
 - **Language**: TypeScript with ES modules.
 - **Data Processing**: Live calculation from raw data, no stored metrics.
-- **Data Sources**: Supabase (primary) with automatic CSV fallback.
+- **Data Sources**: Supabase ONLY - no CSV fallbacks, no CSV processing.
 - **API Design**: RESTful endpoints with JSON responses.
 
 ## Core Analytics Features
@@ -53,25 +54,41 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Role Detection**: Automatic player role assignment (IGL, AWP, Spacetaker, Lurker, Anchor, Support).
 - **Positional Analysis**: Map-based player positioning insights from XYZ coordinates.
 
-## Data Flow
-- **PIV Calculation Architecture**:
-    - **Configuration Layer**: `shared/pivWeightings.ts` defines PIV components, weights, baselines, and data sources, shared between frontend and backend.
-    - **Calculation Engine**: `server/livePIVCalculator.ts` implements hardcoded formulas based on authentic tournament data patterns.
-    - **Data Sources**: **SUPABASE-FIRST ARCHITECTURE**: All data loading now attempts Supabase database connection first, with automatic CSV fallback for reliability. IEM Katowice 2025 tournament data available via both sources.
-    - **Supabase Integration**: `server/supabaseDataLoader.ts` handles normalized database queries with CSV fallback.
-    - **Database Layer**: PostgreSQL with Drizzle ORM, using `playerStats` and `managedPlayers` tables for local development.
-    - **Calculation System**: `LivePIVCalculator` class processes authentic data, calculates Role-Contextual Score (RCS) + BasicScore + ICF/SC/OSM. IGLs use a hybrid calculation combining Tactical PIV and IGL Leadership PIV.
-    - **API Endpoints**: `POST /api/players` for live PIV calculations, `GET /api/enhanced/players` for PIV data display, `GET /api/enhanced/teams` for team data with TIR.
-    - **Frontend Integration**: PIV Weightings tab sends weights to backend; players view fetches calculated PIV data.
+## Data Flow (AUTHORITATIVE)
+
+**SIMPLE 6-STEP DATA PIPELINE - NO EXCEPTIONS**:
+
+1. **ROSTER MANAGEMENT**: `/teams-players` frontend manages player roster → `managed_players` table
+   - Contains: steam_id, player name, T/CT roles, IGL status, active status
+   - When players added to /teams-players → they filter into PIV calculations and all features
+
+2. **PIV WEIGHT CONFIGURATION**: `/piv-weightings` frontend provides dynamic PIV formulas and weights
+   - Each player role has different formulas requiring different raw data from Supabase
+   - Frontend sends component weights to backend PIV calculations
+
+3. **RAW DATA SOURCE**: Supabase provides authentic tournament performance data
+   - ONLY source for raw statistics - NO CSV fallbacks, NO CSV processing
+   - Raw data joined with managed_players by steam_id
+
+4. **PIV CALCULATION**: Backend calculates PIV values for each player
+   - Uses managed_players roles + dynamic weights from frontend + Supabase raw data
+   - PIV values displayed in PLAYERS feature
+
+5. **TIR CALCULATION**: PIV values feed into Team Impact Rating calculations
+   - Dynamic weights from `/tir-weightings` frontend
+   - Enables TEAMS and Match Predictor features
+
+6. **CLEAN API DISTRIBUTION**: Dedicated APIs serve PIV and TIR data to each feature
+   - Complexity only in frontend sending variables dynamically to backend APIs
 
 ## Data Flow Principles (CRITICAL)
-- **API Design**: `/api/enhanced/teams` stores TIR values only, NOT PIV values.
-- **PIV Data Source**: ALWAYS use `/api/players` for tPIV/ctPIV values - this is the authentic source.
-- **PIV Display Rule**: PIV values are displayed as authentic values WITHOUT scaling (NO x100 multiplication).
-- **No Hardcoded Matrices**: Role compatibility must use authentic tournament data, never static matrices.
-- **No Synthetic Data**: FIT calculations must use authentic PIV performance data and existing TIR system.
-- **Sophisticated Algorithms**: User wants complex TIR-based calculations, not simplified proxy scoring.
-- **NO BACKEND STORAGE**: PIV and TIR values are NEVER stored in backend/database - always calculated live from authentic data using frontend weightings.
+- **SINGLE SOURCE OF TRUTH**: `managed_players` table is authoritative for all player roster data
+- **NO SYNTHETIC DATA**: Zero placeholder names, zero synthetic values, zero fallback systems
+- **NO CSV PROCESSING**: Supabase ONLY - no CSV fallbacks, no CSV imports, no CSV dependencies  
+- **DYNAMIC WEIGHTS**: All PIV/TIR weights come from frontend configuration, not hardcoded values
+- **LIVE CALCULATIONS**: PIV and TIR values calculated on-demand, never stored in database
+- **AUTHENTIC DATA ONLY**: All calculations use real tournament data from Supabase
+- **CLEAN API SEPARATION**: Dedicated endpoints serve specific data to each feature
 
 ## Tactical Analysis Principles
 - Major chokepoints (Banana, Apartments, Middle) are more critical than bomb sites for controlling round flow and rotations.
@@ -82,10 +99,9 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 # External Dependencies
 
 ## Core Dependencies
-- **`@supabase/supabase-js`**: **PRIMARY**: Supabase database client for tournament data access.
+- **`@supabase/supabase-js`**: **ONLY**: Supabase database client for tournament data access.
 - `@neondatabase/serverless`: PostgreSQL database connectivity.
 - `drizzle-orm`: Type-safe database ORM.
-- `csv-parse`: CSV file processing (fallback data source).
 - `@tanstack/react-query`: Server state management and caching.
 - `@radix-ui/*`: Accessible UI component primitives.
 - `recharts`: Data visualization and charting library.
