@@ -635,10 +635,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         )
       ]) as any[];
       
-      // Load clutch and round data from Supabase (note: these methods don't support event filtering yet)
+      // Load clutch and round data from Supabase with event filtering
       const [supabaseClutchData, supabaseRoundData] = await Promise.all([
         Promise.race([
-          supabaseDataLoader.loadClutchData() as Promise<any[]>,
+          supabaseDataLoader.loadClutchData(eventFilter) as Promise<any[]>,
           new Promise((_, reject) => 
             setTimeout(() => reject(new Error('Supabase clutch data loading timeout after 20s')), 20000)
           )

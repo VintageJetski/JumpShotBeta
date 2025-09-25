@@ -124,8 +124,8 @@ export class LivePIVCalculator {
     const normalizedTeamName = teamName.toLowerCase().trim();
     
     teamRounds = this.roundData.filter(round => {
-      const ctTeamNorm = round.CT_team_clan_name.toLowerCase().trim();
-      const tTeamNorm = round.T_team_clan_name.toLowerCase().trim();
+      const ctTeamNorm = (round.CT_team_clan_name || '').toLowerCase().trim();
+      const tTeamNorm = (round.T_team_clan_name || '').toLowerCase().trim();
       
       // Check if player team name is contained in round team name or vice versa
       return (

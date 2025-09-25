@@ -456,30 +456,38 @@ export class SupabaseDataLoader {
   /**
    * Load clutch data from Supabase clutches_data table
    */
-  async loadClutchData(): Promise<any[]> {
+  async loadClutchData(eventFilter?: string): Promise<any[]> {
     console.log("🔄 Loading clutch data from Supabase...");
     
     try {
-      // Get the latest event
-      const { data: events, error: eventsError } = await supabase
-        .from('events')
-        .select('event_id, event_name')
-        .ilike('event_name', '%katowice%')
-        .order('event_id', { ascending: false })
-        .limit(1);
+      // Apply same event filtering logic as player stats and round data
+      let eventsQuery = supabase.from('events').select('event_id, event_name');
+      
+      if (!eventFilter || eventFilter === 'All Events') {
+        // Load from both tournaments for amalgamated data
+        eventsQuery = eventsQuery.in('event_name', ['PGL_Bucharest_2025', 'IEM_Katowice_2025']);
+        console.log(`🎯 Clutch Event filter: Loading from ALL events (combined data)`);
+      } else {
+        // Load from specific tournament only
+        eventsQuery = eventsQuery.eq('event_name', eventFilter);
+        console.log(`🎯 Clutch Event filter: Loading from specific event: ${eventFilter}`);
+      }
+      
+      const { data: events, error: eventsError } = await eventsQuery.order('event_id', { ascending: false });
 
       if (eventsError) throw eventsError;
       if (!events || events.length === 0) {
-        throw new Error('No Katowice event found in database');
+        throw new Error('No tournament events found in database');
       }
 
-      const eventId = events[0].event_id;
+      const eventIds = events.map(e => e.event_id);
+      console.log(`🎯 Loading clutches from events: ${events.map(e => e.event_name).join(', ')} (${events.length} events total)`);
 
-      // Fetch clutch data without foreign key joins and event filtering (column doesn't exist)
-      console.log("⚠️ Loading all clutch data (no event filtering due to missing event_id column)");
+      // Fetch clutch data for all selected events using event_id filtering
       const { data: clutchData, error: clutchError } = await supabase
         .from('clutches_data')
-        .select('*');
+        .select('*')
+        .in('event_id', eventIds);
 
       if (clutchError) throw clutchError;
 
