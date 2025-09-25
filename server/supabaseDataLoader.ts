@@ -107,11 +107,20 @@ export class SupabaseDataLoader {
       let validatedSteamIds: string[] = [];
       
       if (rosterSteamIds && rosterSteamIds.length > 0) {
+        // Filter out empty/null steamIds before querying Supabase
+        const validRosterSteamIds = rosterSteamIds.filter(id => id && id.trim() !== '' && id !== 'undefined' && id !== 'null');
+        console.log(`🔍 Filtered steamIds: ${rosterSteamIds.length} → ${validRosterSteamIds.length} valid steamIds`);
+        
+        if (validRosterSteamIds.length === 0) {
+          console.log('❌ No valid steamIds found in managed_players');
+          return [];
+        }
+        
         // Query Supabase players table to validate steamIds exist
         const { data: playersData, error: playersError } = await supabase
           .from('players')
           .select('steam_id, user_name')
-          .in('steam_id', rosterSteamIds);
+          .in('steam_id', validRosterSteamIds);
           
         if (playersError) throw playersError;
         

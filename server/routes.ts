@@ -439,9 +439,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               return res.status(400).json({ message: `Invalid role: ${role}` });
             }
             
-            if (typeof weights !== 'object' || 
-                typeof weights.rcsWeight !== 'number' || weights.rcsWeight < 0 || weights.rcsWeight > 1 ||
-                typeof weights.basicScoreWeight !== 'number' || weights.basicScoreWeight < 0 || weights.basicScoreWeight > 1) {
+            if (typeof weights !== 'object' || !weights ||
+                typeof (weights as any).rcsWeight !== 'number' || (weights as any).rcsWeight < 0 || (weights as any).rcsWeight > 1 ||
+                typeof (weights as any).basicScoreWeight !== 'number' || (weights as any).basicScoreWeight < 0 || (weights as any).basicScoreWeight > 1) {
               return res.status(400).json({ message: `Invalid weights for role ${role}` });
             }
           }
@@ -950,9 +950,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const playersWithLivePIV: PlayerWithPIV[] = await Promise.all(
         rawPlayers.map(async (rawPlayer) => {
           try {
-            // Get role assignment from livePIVCalculator (already loaded via loadRoleAssignments)
-            const roleAssignment = await livePIVCalculator.getRoleAssignment(rawPlayer.steamId);
-            const roleInfo = roleAssignment || { 
+            // Role assignments are handled internally by livePIVCalculator.calculatePlayerPIV
+            const roleInfo = { 
               tRole: 'Support', 
               ctRole: 'Anchor', 
               isIGL: false 
@@ -966,11 +965,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
               componentWeights
             );
             console.log(`🔍 PIV result for ${rawPlayer.userName}:`, {
-              finalPIV: livePIV.finalPIV,
-              tSide: livePIV.tSide,
-              ctSide: livePIV.ctSide,
-              tSidePIV: livePIV.tSidePIV,
-              ctSidePIV: livePIV.ctSidePIV,
+              finalPIV: livePIV?.finalPIV,
+              tSide: livePIV?.tSide,
+              ctSide: livePIV?.ctSide,
+              tSidePIV: livePIV?.tSidePIV,
+              ctSidePIV: livePIV?.ctSidePIV,
               isIGL: (livePIV as any).isIGL, // FIXED: Debug IGL detection
               tIGLPIV: (livePIV as any).tIGLPIV, // FIXED: Debug IGL PIV values
               ctIGLPIV: (livePIV as any).ctIGLPIV
@@ -1078,26 +1077,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 topMetrics: {},
                 roleMetrics: {},
                 rcs: {
-                  value: (livePIV as any).rcs || 0,
+                  value: (livePIV as any)?.rcs || 0,
                   metrics: {}
                 },
                 icf: {
-                  value: (livePIV as any).icf || 0,
+                  value: (livePIV as any)?.icf || 0,
                   sigma: 0
                 },
                 sc: {
-                  value: (livePIV as any).sc || 0,
+                  value: (livePIV as any)?.sc || 0,
                   metric: ''
                 },
-                osm: (livePIV as any).osm || 0,
-                piv: livePIV.finalPIV || 0
+                osm: (livePIV as any)?.osm || 0,
+                piv: livePIV?.finalPIV || 0
               }
             };
           } catch (error) {
             console.error(`Error calculating PIV for ${rawPlayer.userName}:`, error);
             
-            // Fallback with role assignment but no PIV calculation - get from livePIVCalculator
-            const roleAssignment = await livePIVCalculator.getRoleAssignment(rawPlayer.steamId);
+            // Fallback without PIV calculation - use default role info
             const roleInfo = roleAssignment || { 
               tRole: 'Support', 
               ctRole: 'Anchor', 
