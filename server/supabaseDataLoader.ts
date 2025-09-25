@@ -82,9 +82,9 @@ export class SupabaseDataLoader {
       let eventsQuery = supabase.from('events').select('event_id, event_name');
       
       if (!eventFilter || eventFilter === 'All Events') {
-        // Load from both tournaments for amalgamated data
-        eventsQuery = eventsQuery.in('event_name', ['PGL_Bucharest_2025', 'IEM_Katowice_2025']);
-        console.log(`🎯 Event filter: Loading from ALL events (combined data)`);
+        // FIXED: Load from ALL available events instead of hardcoded names
+        // Don't filter by event name - get all events
+        console.log(`🎯 Event filter: Loading from ALL available events in database`);
       } else {
         // Load from specific tournament only
         eventsQuery = eventsQuery.eq('event_name', eventFilter);
@@ -171,6 +171,26 @@ export class SupabaseDataLoader {
 
       // STEP 3: Fetch performance stats for validated steamIds only
       console.log(`🔄 Loading performance data for ${steamIds.length} validated players...`);
+      // DEBUG: Check what events and steamIds actually exist in the database
+      const { data: allEvents, error: allEventsError } = await supabase
+        .from('events')
+        .select('event_id, event_name');
+      
+      if (!allEventsError && allEvents) {
+        console.log(`🔍 ALL EVENTS IN DATABASE: ${allEvents.map(e => `${e.event_name}(${e.event_id})`).join(', ')}`);
+      }
+
+      const { data: sampleGeneralStats, error: sampleError } = await supabase
+        .from('general_stats')
+        .select('event_id, steam_id')
+        .limit(10);
+      
+      if (!sampleError && sampleGeneralStats) {
+        console.log(`🔍 SAMPLE general_stats: eventIds [${sampleGeneralStats.map(s => s.event_id).join(', ')}], steamIds [${sampleGeneralStats.map(s => s.steam_id).slice(0, 5).join(', ')}]`);
+      }
+
+      console.log(`🔍 QUERYING with eventIds: [${eventIds.join(', ')}] for ${steamIds.length} steamIds`);
+      console.log(`🔍 Sample steamIds: [${steamIds.slice(0, 5).join(', ')}]`);
       
       const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
@@ -179,6 +199,7 @@ export class SupabaseDataLoader {
         .in('steam_id', steamIds); // Only validated players
 
       if (generalError) throw generalError;
+      console.log(`🔍 RESULT: general_stats returned ${generalStats.length} records for ${steamIds.length} steamIds`);
 
       const { data: killStats, error: killError } = await supabase
         .from('kill_stats')
@@ -321,22 +342,30 @@ export class SupabaseDataLoader {
       // Create lookup maps from aggregated data (no longer need playersMap - using rosterMap instead)
       const teamsMap = new Map(teamsData.map(t => [t.id.toString(), t]));
 
-      // Deduplicate players by steam_id (player_match_summary has multiple rows per player)
-      const uniquePlayerMatches = new Map<string, any>();
+      // FIXED: Build player list from performance data, not player_match_summary
+      // Get all steamIds that have actual performance data
+      const allSteamIds = new Set([
+        ...aggregatedGeneralStats.keys(),
+        ...aggregatedKillStats.keys(), 
+        ...aggregatedUtilityStats.keys()
+      ]);
+
+      // Build team assignment lookup from player_match_summary (for enrichment only)
+      const teamAssignments = new Map<string, string>();
       playerMatchData.forEach(playerMatch => {
         const steamIdStr = playerMatch.steam_id.toString();
-        if (!uniquePlayerMatches.has(steamIdStr)) {
-          uniquePlayerMatches.set(steamIdStr, playerMatch);
+        if (!teamAssignments.has(steamIdStr) && playerMatch.team_id) {
+          teamAssignments.set(steamIdStr, playerMatch.team_id.toString());
         }
       });
       
-      console.log(`🔄 Deduplicated from ${playerMatchData.length} entries to ${uniquePlayerMatches.size} unique players`);
+      console.log(`✅ Performance data found for ${allSteamIds.size} players (was filtering by player_match_summary to ${playerMatchData.length} entries)`);
 
       // Combine data into flat PlayerRawStats structure
-      const players: PlayerRawStats[] = Array.from(uniquePlayerMatches.values()).map(playerMatch => {
-        const steamId = playerMatch.steam_id.toString();
+      const players: PlayerRawStats[] = Array.from(allSteamIds).map(steamId => {
         const rosterPlayer = rosterMap.get(steamId); // Use managed_players data for identity
-        const teamInfo = teamsMap.get(playerMatch.team_id?.toString() || '');
+        const teamId = teamAssignments.get(steamId);
+        const teamInfo = teamId ? teamsMap.get(teamId) : null;
         const general = aggregatedGeneralStats.get(steamId);
         const kills = aggregatedKillStats.get(steamId);
         const utility = aggregatedUtilityStats.get(steamId);
