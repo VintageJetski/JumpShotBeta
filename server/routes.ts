@@ -73,16 +73,6 @@ async function initializeDataIfNeeded() {
     const { livePIVCalculator } = await import('./livePIVCalculator');
     livePIVCalculator.hydrate(allData.players, allData.clutches, allData.rounds);
     
-    // CRITICAL FIX: Update managed_players with correct Supabase steamIds
-    console.log('🔄 Fixing steamId mapping between Supabase and managed_players...');
-    try {
-      const { fixSteamIdMapping } = await import('./fixSteamIdMapping');
-      await fixSteamIdMapping();
-      console.log('✅ SteamId mapping fixed successfully');
-    } catch (fixError) {
-      console.error('⚠️ SteamId mapping fix failed:', fixError);
-      // Continue initialization - this is not critical for basic functionality
-    }
 
     // Load role assignments into calculator after data is hydrated and steamIds are fixed
     await livePIVCalculator.loadRoleAssignments();

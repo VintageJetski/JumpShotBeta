@@ -56,19 +56,6 @@ export class SupabaseDataLoader {
     console.log("🔄 Loading player stats from Supabase...");
 
     try {
-      // Load managed_players data for userName lookup (Supabase has null user_name values)
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      const { eq } = await import('drizzle-orm');
-      
-      const managedPlayersData = await db.select({
-        steamId: managedPlayers.steamId,
-        name: managedPlayers.name,
-        team: managedPlayers.team
-      }).from(managedPlayers).where(eq(managedPlayers.isActive, true));
-      
-      const managedPlayersMap = new Map(managedPlayersData.map(p => [p.steamId, p]));
-      console.log(`🎯 Loaded ${managedPlayersData.length} managed players for userName lookup`);
       
       // Apply event filtering based on user selection
       let eventsQuery = supabase.from('events').select('event_id, event_name');
@@ -290,11 +277,10 @@ export class SupabaseDataLoader {
         const utility = aggregatedUtilityStats.get(steamId);
 
         // Map normalized data back to flat structure expected by PIV calculator
-        const managedPlayerInfo = managedPlayersMap.get(steamId);
         return {
           steamId,
-          userName: managedPlayerInfo?.name || playerInfo?.user_name || 'Unknown Player',
-          teamName: managedPlayerInfo?.team || teamInfo?.team_clan_name || 'Unknown Team',
+          userName: playerInfo?.user_name || 'Unknown Player',
+          teamName: teamInfo?.team_clan_name || 'Unknown Team',
           
           // Kill stats
           kills: kills?.kills || 0,
