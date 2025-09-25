@@ -1587,7 +1587,45 @@ export class LivePIVCalculator {
     console.log(`📊 Successfully calculated PIV for ${results.length}/${this.playerData.size} players`);
     return results;
   }
+
+  /**
+   * Hydrate the calculator with fresh data from Supabase
+   * Used to update the singleton with new datasets
+   */
+  public hydrate(playerData: AuthenticPlayerData[], clutchData: ClutchData[], roundData: RoundData[]): void {
+    console.log(`🔄 Hydrating livePIVCalculator with ${playerData.length} players, ${clutchData.length} clutches, ${roundData.length} rounds`);
+    
+    // Reset internal state
+    this.playerData.clear();
+    this.clutchData.clear();
+    this.roundData = [];
+    this.teamAverages.clear();
+    
+    // Load the new data using existing method
+    this.loadProvidedData(playerData, clutchData, roundData);
+    
+    console.log(`✅ LivePIVCalculator hydrated successfully - ready for calculations`);
+  }
+
+  /**
+   * Check if calculator has data loaded
+   */
+  public hasData(): boolean {
+    return this.playerData.size > 0;
+  }
+
+  /**
+   * Get data summary for debugging
+   */
+  public getDataSummary(): { players: number; clutches: number; rounds: number } {
+    const totalClutches = Array.from(this.clutchData.values()).reduce((sum, clutches) => sum + clutches.length, 0);
+    return {
+      players: this.playerData.size,
+      clutches: totalClutches,
+      rounds: this.roundData.length
+    };
+  }
 }
 
-// Export singleton instance with empty arrays (will load data dynamically via loadRoleAssignments)
+// Export singleton instance with empty arrays (will be hydrated during initialization)
 export const livePIVCalculator = new LivePIVCalculator([], [], []);

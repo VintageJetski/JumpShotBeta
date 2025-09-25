@@ -62,31 +62,74 @@ async function initializeDataIfNeeded() {
   console.log(`📂 Working Directory: ${process.cwd()}`);
   
   try {
-    console.log('Loading raw player data...');
-    rawPlayerStats = await loadNewPlayerStats();
-    console.log(`✅ Loaded ${rawPlayerStats.length} raw player records`);
+    // UNIFIED DATA PIPELINE: Supabase → Adapter → LivePIVCalculator
+    console.log('🔄 Initializing unified Supabase-first data pipeline...');
     
-    console.log('Teams & Players data managed via UI - no migration needed...');
+    // Load all data through the unified adapter
+    const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
+    const allData = await SupabaseDataAdapter.loadAllData(); // Load all events by default
     
-    console.log('Loading player roles from PostgreSQL...');
-    // Player roles now come from PostgreSQL managed_players table, not CSV
+    // Hydrate the livePIVCalculator singleton with fresh data
+    const { livePIVCalculator } = await import('./livePIVCalculator');
+    livePIVCalculator.hydrate(allData.players, allData.clutches, allData.rounds);
     
-    // CRITICAL FIX: Refresh role assignments cache after database migration
-    console.log('🔄 Refreshing role assignments cache after database migration...');
+    // CRITICAL FIX: Update managed_players with correct Supabase steamIds
+    console.log('🔄 Fixing steamId mapping between Supabase and managed_players...');
     try {
-      const { livePIVCalculator } = await import('./livePIVCalculator');
-      if (livePIVCalculator) {
-        await livePIVCalculator.loadRoleAssignments();
-        console.log('✅ Role assignments cache refreshed successfully');
-      }
-    } catch (roleRefreshError) {
-      console.error('⚠️ Failed to refresh role assignments cache:', roleRefreshError);
+      const { fixSteamIdMapping } = await import('./fixSteamIdMapping');
+      await fixSteamIdMapping();
+      console.log('✅ SteamId mapping fixed successfully');
+    } catch (fixError) {
+      console.error('⚠️ SteamId mapping fix failed:', fixError);
+      // Continue initialization - this is not critical for basic functionality
     }
+
+    // Load role assignments into calculator after data is hydrated and steamIds are fixed
+    await livePIVCalculator.loadRoleAssignments();
+    console.log('✅ Role assignments cache loaded successfully');
     
-    console.log('Loading round data...');
-    await initializeRoundData();
+    // Log data summary for verification
+    const summary = livePIVCalculator.getDataSummary();
+    console.log(`📊 LivePIVCalculator data summary: ${summary.players} players, ${summary.clutches} clutches, ${summary.rounds} rounds`);
     
-    // Load XYZ coordinate data in background after other data is ready
+    // Maintain legacy storage for backward compatibility with /api/players endpoint
+    // Convert AuthenticPlayerData back to PlayerRawStats format for storage
+    const legacyPlayerStats = allData.players.map(player => ({
+      steamId: player.steamId,
+      userName: player.userName,
+      teamName: player.teamName,
+      kills: player.kills,
+      deaths: player.deaths,
+      assists: player.assists,
+      kd: player.kd,
+      adrTSide: player.adr_t_side,
+      adrCtSide: player.adr_ct_side,
+      kastTSide: player.kast_t_side,
+      kastCtSide: player.kast_ct_side,
+      tradeKills: player.trade_kills,
+      tradeDeaths: player.trade_deaths,
+      tFirstKills: player.t_first_kills,
+      ctFirstKills: player.ct_first_kills,
+      tFirstDeaths: player.t_first_deaths,
+      ctFirstDeaths: player.ct_first_deaths,
+      assistedFlashes: player.assisted_flashes,
+      victimBlindKills: player.victim_blind_kills,
+      flashesThrown: player.flashes_thrown,
+      tFlashesThrown: player.t_flashes_thrown,
+      ctFlashesThrown: player.ct_flashes_thrown,
+      tRoundsWon: player.t_rounds_won,
+      ctRoundsWon: player.ct_rounds_won,
+      totalRoundsWon: player.total_rounds_won
+    } as any));
+    
+    rawPlayerStats = legacyPlayerStats;
+    await storage.setPlayers(rawPlayerStats);
+    
+    // Calculate and store team data for legacy endpoints
+    const teams = calculateTeamImpactRatings(rawPlayerStats);
+    await storage.setTeams(teams);
+    
+    // Load XYZ coordinate data in background (non-critical)
     setTimeout(async () => {
       try {
         console.log('Loading XYZ coordinate data...');
@@ -95,7 +138,7 @@ async function initializeDataIfNeeded() {
         
         console.log(`Loaded ${rawXYZData.length} XYZ position records`);
         
-        // Store raw XYZ data in storage (skip heavy processing for now)
+        // Store raw XYZ data in storage
         await storage.setXYZData(rawXYZData);
         await storage.setPositionalMetrics([]); // Empty for now to unblock the API
         
@@ -105,16 +148,7 @@ async function initializeDataIfNeeded() {
       }
     }, 1000);
     
-    // Process player data and store in cache
-    // CLEAN ARCHITECTURE: Store only raw data, calculate metrics on-demand
-    await storage.setPlayers(rawPlayerStats);
-    
-    // Calculate and store team data (basic team info only)
-    const teams = calculateTeamImpactRatings(rawPlayerStats);
-    await storage.setTeams(teams);
-    
-    console.log(`Loaded ${rawPlayerStats.length} raw player records`);
-    console.log(`Processed ${rawPlayerStats.length} players and ${teams.length} teams`);
+    console.log(`✅ Unified data pipeline initialized: ${allData.players.length} players processed through Supabase → Adapter → Calculator`);
     dataInitialized = true;
   } catch (error) {
     console.error('Error loading raw data:', error);

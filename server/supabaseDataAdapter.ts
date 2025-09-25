@@ -68,6 +68,49 @@ export class SupabaseDataAdapter {
   static convertPlayerDataBatch(supabasePlayers: PlayerRawStats[]): AuthenticPlayerData[] {
     return supabasePlayers.map(player => this.convertPlayerData(player));
   }
+
+  /**
+   * Load all data needed for PIV calculations from Supabase
+   * Returns data in the format expected by LivePIVCalculator.hydrate()
+   */
+  static async loadAllData(eventFilter?: string): Promise<{
+    players: AuthenticPlayerData[];
+    clutches: ClutchData[];
+    rounds: RoundData[];
+  }> {
+    const { supabaseDataLoader } = await import('./supabaseDataLoader');
+    
+    console.log(`🔄 SupabaseDataAdapter: Loading all data for event filter: ${eventFilter || 'All Events'}`);
+    
+    // Ensure Supabase connection
+    await supabaseDataLoader.initialize();
+    
+    // Load all three datasets in parallel for efficiency
+    const [playerStats, clutchData, roundData] = await Promise.all([
+      supabaseDataLoader.loadPlayerStats(eventFilter),
+      supabaseDataLoader.loadClutchData(eventFilter),
+      supabaseDataLoader.loadRoundData(eventFilter)
+    ]);
+    
+    // Convert to LivePIVCalculator expected formats
+    const players = this.convertPlayerDataBatch(playerStats);
+    
+    // Convert clutch data (may need format conversion)
+    const clutches = clutchData.map(clutch => ({
+      clutcher_steamid: clutch.clutcher_steamid,
+      opponents_at_start: clutch.opponents_at_start,
+      clutch_kills: clutch.clutch_kills,
+      clutch_outcome: clutch.clutch_outcome === 'won' ? 1 : 0,
+      clutcher_survived_round: clutch.clutcher_survived_round ? 1 : 0
+    }));
+    
+    // Round data should already be in correct format from supabaseDataLoader
+    const rounds = roundData as RoundData[];
+    
+    console.log(`✅ SupabaseDataAdapter: Loaded ${players.length} players, ${clutches.length} clutches, ${rounds.length} rounds`);
+    
+    return { players, clutches, rounds };
+  }
   
   /**
    * Convert Supabase clutch data to PIV Calculator format
