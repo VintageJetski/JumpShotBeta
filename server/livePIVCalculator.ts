@@ -1589,5 +1589,5 @@ export class LivePIVCalculator {
   }
 }
 
-// Export singleton instance
-export const livePIVCalculator = new LivePIVCalculator();
+// Export singleton instance with empty arrays (will load data dynamically via loadRoleAssignments)
+export const livePIVCalculator = new LivePIVCalculator([], [], []);
