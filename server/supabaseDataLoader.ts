@@ -189,17 +189,96 @@ export class SupabaseDataLoader {
         console.log(`🔍 SAMPLE general_stats: eventIds [${sampleGeneralStats.map(s => s.event_id).join(', ')}], steamIds [${sampleGeneralStats.map(s => s.steam_id).slice(0, 5).join(', ')}]`);
       }
 
-      // ANALYSIS MODE: Keep original general_stats approach but investigate coverage
+      // ANALYSIS MODE: Investigate exact query being sent
       console.log(`🔍 ANALYSIS: Using general_stats as primary filter - investigating coverage gaps`);
+      console.log(`🔍 QUERY DETAILS:`);
+      console.log(`   📅 Events: [${eventIds.join(', ')}] (${eventIds.length} events)`);
+      console.log(`   👥 SteamIds: [${steamIds.slice(0, 5).join(', ')}...] (${steamIds.length} total)`);
+      console.log(`   🔢 SteamId types: [${steamIds.slice(0, 3).map(id => typeof id).join(', ')}]`);
       
-      const { data: generalStats, error: generalError } = await supabase
-        .from('general_stats')
-        .select('*')
-        .in('event_id', eventIds)
-        .in('steam_id', steamIds); // Keep steamIds as strings (no Number conversion)
+      // Test a simple count query first - WITH ERROR HANDLING
+      try {
+        const { count: totalCount, error: countError } = await supabase
+          .from('general_stats')
+          .select('*', { count: 'exact', head: true });
+        
+        if (countError) {
+          console.log(`❌ Count query error: ${countError.message}`);
+        } else {
+          console.log(`📊 TOTAL general_stats records in database: ${totalCount}`);
+        }
+        
+        // Test with just event filter
+        const { count: eventCount, error: eventCountError } = await supabase
+          .from('general_stats')
+          .select('*', { count: 'exact', head: true })
+          .in('event_id', eventIds);
+          
+        if (eventCountError) {
+          console.log(`❌ Event count query error: ${eventCountError.message}`);
+        } else {
+          console.log(`📊 general_stats records for events [${eventIds.join(', ')}]: ${eventCount}`);
+        }
+      } catch (err) {
+        console.log(`❌ Debug query exception: ${err.message}`);
+      }
+      
+      // CRITICAL FIX: Convert string steamIds to bigint for PostgreSQL matching
+      const steamIdsBigInt = steamIds.map(id => {
+        // Use BigInt to avoid precision loss for 17-digit steamIds
+        const bigIntValue = BigInt(id);
+        // Convert back to number since Supabase expects number type for bigint columns
+        return Number(bigIntValue);
+      });
+      
+      console.log(`🔧 FIXED: Converting ${steamIds.length} string steamIds to bigint numbers`);
+      console.log(`🔧 Sample conversion: "${steamIds[0]}" → ${steamIdsBigInt[0]}`);
 
-      if (generalError) throw generalError;
-      console.log(`🔍 RESULT: general_stats returned ${generalStats.length} records for ${steamIds.length} steamIds`);
+      // INVESTIGATION: Check what steamIds actually exist in general_stats for these events
+      const { data: allGeneralStats, error: allGeneralError } = await supabase
+        .from('general_stats')
+        .select('steam_id')
+        .in('event_id', eventIds);
+        
+      if (!allGeneralError && allGeneralStats) {
+        const existingSteamIds = [...new Set(allGeneralStats.map(g => g.steam_id))];
+        console.log(`🔍 EXISTING STEAMIDS: Found ${existingSteamIds.length} unique steamIds in general_stats for events [${eventIds.join(', ')}]`);
+        console.log(`🔍 EXISTING SAMPLE: [${existingSteamIds.slice(0, 10).join(', ')}]`);
+        
+        // Compare with what we're looking for
+        const ourSteamIdsBigInt = new Set(steamIdsBigInt);
+        const matches = existingSteamIds.filter(id => ourSteamIdsBigInt.has(id));
+        const notInOurList = existingSteamIds.filter(id => !ourSteamIdsBigInt.has(id));
+        console.log(`🔍 COMPARISON: ${matches.length} steamIds match our managed_players, ${notInOurList.length} don't match`);
+        console.log(`🔍 MATCHES: [${matches.slice(0, 10).join(', ')}]`);
+        console.log(`🔍 NOT IN OUR LIST: [${notInOurList.slice(0, 10).join(', ')}]`);
+      }
+
+      // TEST: Try querying in smaller batches to see if there's a query limit
+      const batchSize = 20;
+      let batchedGeneralStats = [];
+      
+      for (let i = 0; i < steamIdsBigInt.length; i += batchSize) {
+        const batch = steamIdsBigInt.slice(i, i + batchSize);
+        console.log(`🔄 BATCH ${Math.floor(i/batchSize) + 1}: Querying ${batch.length} steamIds (${i + 1}-${Math.min(i + batchSize, steamIdsBigInt.length)})`);
+        
+        const { data: batchData, error: batchError } = await supabase
+          .from('general_stats')
+          .select('*')
+          .in('event_id', eventIds)
+          .in('steam_id', batch);
+          
+        if (batchError) {
+          console.log(`❌ BATCH ERROR: ${batchError.message}`);
+          throw batchError;
+        }
+        
+        console.log(`✅ BATCH RESULT: Found ${batchData.length} records for ${batch.length} steamIds`);
+        batchedGeneralStats.push(...batchData);
+      }
+      
+      const generalStats = batchedGeneralStats;
+      console.log(`🔍 FINAL RESULT: Batched queries returned ${generalStats.length} total records for ${steamIds.length} steamIds`);
       
       // EXPLICIT DEBUGGING: Show exactly which players succeeded/failed
       const foundSteamIds = [...new Set(generalStats.map(g => g.steam_id))];
@@ -239,7 +318,7 @@ export class SupabaseDataLoader {
         .from('kill_stats')
         .select('*')
         .in('event_id', eventIds)
-        .in('steam_id', steamIds); // Use string steamIds
+        .in('steam_id', steamIdsBigInt); // Use converted bigint numbers
 
       if (killError) throw killError;
 
@@ -247,7 +326,7 @@ export class SupabaseDataLoader {
         .from('utility_stats')
         .select('*')
         .in('event_id', eventIds)
-        .in('steam_id', steamIds); // Use string steamIds
+        .in('steam_id', steamIdsBigInt); // Use converted bigint numbers
 
       if (utilityError) throw utilityError;
 
