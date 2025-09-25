@@ -189,55 +189,23 @@ export class SupabaseDataLoader {
         console.log(`🔍 SAMPLE general_stats: eventIds [${sampleGeneralStats.map(s => s.event_id).join(', ')}], steamIds [${sampleGeneralStats.map(s => s.steam_id).slice(0, 5).join(', ')}]`);
       }
 
-      // NEW STRATEGY: Build base set from player_match_summary, then left-join performance tables
-      console.log(`🔍 NEW STRATEGY: Using player_match_summary as base set to avoid data loss`);
+      // ANALYSIS MODE: Keep original general_stats approach but investigate coverage
+      console.log(`🔍 ANALYSIS: Using general_stats as primary filter - investigating coverage gaps`);
       
-      // Get all player-event pairs from player_match_summary for our roster and events
-      const { data: playerMatchEntries, error: pmsError } = await supabase
-        .from('player_match_summary')
-        .select('steam_id, event_id')
-        .in('event_id', eventIds)
-        .in('steam_id', steamIds); // Keep steamIds as strings
-        
-      if (pmsError) throw pmsError;
-      console.log(`🔍 Found ${playerMatchEntries.length} player-event pairs from player_match_summary`);
-      
-      // Extract unique steamIds that have ANY presence in the selected events
-      const activePlayerSteamIds = [...new Set(playerMatchEntries.map(entry => entry.steam_id))];
-      console.log(`🔍 Active players across events: ${activePlayerSteamIds.length} unique steamIds`);
-      
-      // Load performance data for active players (left-join approach)
       const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
         .select('*')
         .in('event_id', eventIds)
-        .in('steam_id', activePlayerSteamIds); // Use string steamIds
+        .in('steam_id', steamIds); // Keep steamIds as strings (no Number conversion)
 
       if (generalError) throw generalError;
-      
-      // COVERAGE LOGGING: Show data availability per table
-      console.log(`📊 COVERAGE ANALYSIS:`);
-      console.log(`   🎯 Player-Match-Summary: ${playerMatchEntries.length} entries → ${activePlayerSteamIds.length} unique players`);
-      console.log(`   📈 General Stats: ${generalStats.length} records`);
-      console.log(`   🔫 Kill Stats: ${killStats?.length || 0} records`);
-      console.log(`   💣 Utility Stats: ${utilityStats?.length || 0} records`);
-      
-      const generalSteamIds = [...new Set(generalStats.map(g => g.steam_id))];
-      const killSteamIds = [...new Set((killStats || []).map(k => k.steam_id))];
-      const utilitySteamIds = [...new Set((utilityStats || []).map(u => u.steam_id))];
-      
-      console.log(`📊 UNIQUE PLAYERS PER TABLE:`);
-      console.log(`   📈 General Stats: ${generalSteamIds.length} unique players`);
-      console.log(`   🔫 Kill Stats: ${killSteamIds.length} unique players`);  
-      console.log(`   💣 Utility Stats: ${utilitySteamIds.length} unique players`);
-      
-      console.log(`🔍 RESULT: Using ${activePlayerSteamIds.length} active players from player_match_summary as base set`);
+      console.log(`🔍 RESULT: general_stats returned ${generalStats.length} records for ${steamIds.length} steamIds`);
 
       const { data: killStats, error: killError } = await supabase
         .from('kill_stats')
         .select('*')
         .in('event_id', eventIds)
-        .in('steam_id', activePlayerSteamIds); // Use string steamIds
+        .in('steam_id', steamIds); // Use string steamIds
 
       if (killError) throw killError;
 
@@ -245,7 +213,7 @@ export class SupabaseDataLoader {
         .from('utility_stats')
         .select('*')
         .in('event_id', eventIds)
-        .in('steam_id', activePlayerSteamIds); // Use string steamIds
+        .in('steam_id', steamIds); // Use string steamIds
 
       if (utilityError) throw utilityError;
 
