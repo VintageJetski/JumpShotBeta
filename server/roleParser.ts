@@ -81,6 +81,7 @@ function mapToPlayerRole(roleString: string): PlayerRole {
 
 /**
  * Load player roles from the Teams & Players management table (PostgreSQL)
+ * Returns a map with steamId as key for reliable matching
  */
 export async function loadPlayerRoles(): Promise<Map<string, PlayerRoleInfo>> {
   try {
@@ -89,7 +90,7 @@ export async function loadPlayerRoles(): Promise<Map<string, PlayerRoleInfo>> {
     // Query the managed_players table
     const managedPlayersData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
     
-    // Create a map with player name as key for easy lookup
+    // Create a map with steamId as key for reliable lookup
     const playerRoleMap = new Map<string, PlayerRoleInfo>();
     
     managedPlayersData.forEach(player => {
@@ -101,38 +102,20 @@ export async function loadPlayerRoles(): Promise<Map<string, PlayerRoleInfo>> {
         ctRole: mapToPlayerRole(player.ctRole),
       };
       
-      // Use exact DB name as primary key to prevent collisions
-      const primaryKey = player.name.trim();
-      playerRoleMap.set(primaryKey, roleInfo);
-      
-      // Add alias key for cleaned name (removing parentheses) for backward compatibility
-      const cleanName = player.name.replace(/\s*\([^)]*\)\s*/g, '').trim();
-      if (cleanName !== primaryKey) {
-        if (playerRoleMap.has(cleanName)) {
-          console.warn(`🔴 NAME COLLISION: "${cleanName}" already exists for player "${playerRoleMap.get(cleanName)?.player}", skipping alias for "${player.name}"`);
-        } else {
-          playerRoleMap.set(cleanName, roleInfo);
-        }
-      }
+      // Use steamId as primary key for reliable matching
+      const steamId = player.steamId.trim();
+      playerRoleMap.set(steamId, roleInfo);
     });
     
-    console.log(`👥 Loaded ${playerRoleMap.size} role assignments from Teams & Players feature`);
+    console.log(`👥 Loaded ${playerRoleMap.size} role assignments by steamId from Teams & Players feature`);
     return playerRoleMap;
     
   } catch (error) {
-    console.error('❌ Error loading from Teams & Players table, falling back to CSV:', error);
+    console.error('❌ Error loading from Teams & Players table:', error);
+    console.error('⚠️  CSV fallback not available with steamId-based matching - managed_players table required');
     
-    // Fallback to CSV if database query fails
-    const filePath = path.join(process.cwd(), 'attached_assets', 'CS2dkbasics - Teams and roles_1754400004221.csv');
-    const playerRoles = await parsePlayerRolesFromCSV(filePath);
-    
+    // Return empty map since CSV doesn't have steamIds for reliable matching
     const playerRoleMap = new Map<string, PlayerRoleInfo>();
-    playerRoles.forEach(role => {
-      const cleanName = role.player.replace(/\s*\([^)]*\)\s*/g, '').trim();
-      playerRoleMap.set(cleanName, role);
-    });
-    
-    console.log(`🔄 Fallback: Loaded ${playerRoleMap.size} role assignments from CSV`);
     return playerRoleMap;
   }
 }
