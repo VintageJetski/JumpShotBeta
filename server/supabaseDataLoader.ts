@@ -101,39 +101,57 @@ export class SupabaseDataLoader {
       const eventIds = events.map(e => e.event_id);
       console.log(`🎯 Loading data from ALL events: ${events.map(e => e.event_name).join(', ')} (${events.length} events total)`);
 
-      // Fetch player match summary with correct relationships
+      // STEP 1: Validate steamIds using players table as authoritative bridge
+      console.log(`🔍 Validating ${rosterSteamIds.length} managed_players steamIds against Supabase players table...`);
+      
+      let validatedSteamIds: string[] = [];
+      
+      if (rosterSteamIds && rosterSteamIds.length > 0) {
+        // Query Supabase players table to validate steamIds exist
+        const { data: playersData, error: playersError } = await supabase
+          .from('players')
+          .select('steam_id, user_name')
+          .in('steam_id', rosterSteamIds);
+          
+        if (playersError) throw playersError;
+        
+        validatedSteamIds = playersData.map(p => String(p.steam_id));
+        
+        // Report validation results
+        const missingPlayers = rosterSteamIds.filter(id => !validatedSteamIds.includes(String(id)));
+        console.log(`✅ SteamID Validation: ${validatedSteamIds.length}/${rosterSteamIds.length} managed_players found in Supabase`);
+        
+        if (missingPlayers.length > 0) {
+          console.log(`⚠️ Missing from Supabase players table: ${missingPlayers.slice(0, 5).join(', ')}${missingPlayers.length > 5 ? ` + ${missingPlayers.length - 5} more` : ''}`);
+        }
+        
+        if (validatedSteamIds.length === 0) {
+          console.log('❌ No managed_players found in Supabase players table - data integrity issue');
+          return [];
+        }
+      } else {
+        // No roster constraint - get all players from Supabase
+        const { data: allPlayersData, error: allPlayersError } = await supabase
+          .from('players')
+          .select('steam_id');
+          
+        if (allPlayersError) throw allPlayersError;
+        validatedSteamIds = allPlayersData.map(p => String(p.steam_id));
+        console.log(`🎯 No roster constraint - loaded ${validatedSteamIds.length} players from Supabase`);
+      }
+      
+      const steamIds = validatedSteamIds;
+      
+      // STEP 2: Get team information from player_match_summary (for team names only)
       const { data: playerMatchData, error: playerMatchError } = await supabase
         .from('player_match_summary')
         .select('steam_id, team_id')
-        .in('event_id', eventIds);
+        .in('event_id', eventIds)
+        .in('steam_id', steamIds); // Only get data for validated players
 
       if (playerMatchError) throw playerMatchError;
 
-      // Apply roster filtering if provided - use managed_players steamIds only
-      let steamIds = playerMatchData.map(p => p.steam_id);
-      
-      if (rosterSteamIds && rosterSteamIds.length > 0) {
-        // Convert both sides to strings to handle data type mismatch
-        const rosterSteamIdsStr = rosterSteamIds.map(id => String(id));
-        steamIds = steamIds.filter(steamId => rosterSteamIdsStr.includes(String(steamId)));
-        console.log(`🎯 Roster filtering: ${playerMatchData.length} total → ${steamIds.length} roster-constrained steamIds`);
-        console.log(`🔍 Data type conversion: rosterSteamIds sample: ${rosterSteamIds.slice(0, 3).map(id => `${id}(${typeof id})`).join(', ')}`);
-        console.log(`🔍 Data type conversion: supabase steamIds sample: ${steamIds.slice(0, 3).map(id => `${id}(${typeof id})`).join(', ')}`);
-      }
-      
-      if (steamIds.length === 0) {
-        console.log('⚠️ No players found after roster filtering');
-        return [];
-      }
-      
-      // NOTE: We no longer query Supabase players table for names - use managed_players names instead
-      // const { data: playersData, error: playersError } = await supabase
-      //   .from('players')
-      //   .select('steam_id, user_name')
-      //   .in('steam_id', steamIds);
-      // if (playersError) throw playersError;
-
-      // Fetch teams table  
+      // Fetch teams table for team names
       const teamIds = Array.from(new Set(playerMatchData.map(p => p.team_id).filter(Boolean)));
       const { data: teamsData, error: teamsError } = await supabase
         .from('teams')
@@ -142,27 +160,30 @@ export class SupabaseDataLoader {
 
       if (teamsError) throw teamsError;
 
-      // Fetch general stats
+      // STEP 3: Fetch performance stats for validated steamIds only
+      console.log(`🔄 Loading performance data for ${steamIds.length} validated players...`);
+      
       const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
         .select('*')
-        .in('event_id', eventIds);
+        .in('event_id', eventIds)
+        .in('steam_id', steamIds); // Only validated players
 
       if (generalError) throw generalError;
 
-      // Fetch kill stats
       const { data: killStats, error: killError } = await supabase
         .from('kill_stats')
         .select('*')
-        .in('event_id', eventIds);
+        .in('event_id', eventIds)
+        .in('steam_id', steamIds); // Only validated players
 
       if (killError) throw killError;
 
-      // Fetch utility stats
       const { data: utilityStats, error: utilityError } = await supabase
         .from('utility_stats')
         .select('*')
-        .in('event_id', eventIds);
+        .in('event_id', eventIds)
+        .in('steam_id', steamIds); // Only validated players
 
       if (utilityError) throw utilityError;
 
@@ -537,23 +558,24 @@ export class SupabaseDataLoader {
 
       if (clutchError) throw clutchError;
 
-      // Transform clutch data to flat structure (no joins needed)
+      // Transform clutch data to format expected by PIV calculator
       const mappedClutchData = clutchData.map(clutch => ({
         clutcher_steamid: clutch.clutcher_steamid,
         clutcher_name: 'Unknown Player', // Will be resolved by PIV calculator
-        round_num: 0, // Will be resolved if needed
-        demo_file_name: '',
+        round_num: clutch.round_num || 0,
+        demo_file_name: clutch.match_name || '',
         opponents_at_start: clutch.opponents_at_start,
         clutch_kills: clutch.clutch_kills,
-        clutch_outcome: clutch.clutch_outcome === 'won' ? 1 : 0, // Convert to number for PIV calculator
+        clutch_outcome: clutch.clutch_outcome === 'won' ? 1 : 0, // Convert string to number
         round_won: clutch.round_won,
-        clutcher_survived_round: clutch.clutcher_survived_round,
-        event_id: clutch.event_id || 0, // Default if column doesn't exist
-        match_id: clutch.match_id || 0,
-        round_id: clutch.round_id || 0
+        clutcher_survived_round: clutch.clutcher_survived_round ? 1 : 0, // Convert boolean to number for consistency
+        event_id: clutch.event_id || 0,
+        match_id: clutch.file_id || 0, // Use file_id from schema
+        round_id: clutch.id || 0 // Use primary key id
       }));
 
       console.log(`✅ Loaded ${mappedClutchData.length} clutch situations from Supabase`);
+      console.log(`🔍 Clutch data sample: ${mappedClutchData.slice(0, 2).map(c => `steamId=${c.clutcher_steamid} opponents=${c.opponents_at_start} outcome=${c.clutch_outcome}`).join(', ')}`);
       return mappedClutchData;
       
     } catch (error) {
