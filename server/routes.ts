@@ -83,6 +83,14 @@ async function initializeDataIfNeeded() {
     
     console.log(`🎯 Active roster: ${activeRosterData.length} players with steamIds from managed_players table`);
     
+    // SPECIFIC DEBUG: Check if FalleN is in the active roster
+    const fallenSteamId = '76561197960690195';
+    const fallenInRoster = activeRosterData.find(player => player.steam_id === fallenSteamId);
+    console.log(`🔍 FALLEN ROSTER DEBUG: Found in managed_players active roster? ${!!fallenInRoster}`);
+    if (fallenInRoster) {
+      console.log(`🔍 FALLEN ROSTER DETAILS: Name="${fallenInRoster.name}", SteamId="${fallenInRoster.steam_id}"`);
+    }
+    
     if (activeRosterData.length === 0) {
       console.log('⚠️ No active players found in managed_players table');
       return;

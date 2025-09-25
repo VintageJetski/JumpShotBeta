@@ -124,6 +124,13 @@ export class SupabaseDataLoader {
           
         if (playersError) throw playersError;
         
+        // SPECIFIC DEBUG: Check if FalleN is found in Supabase players table
+        const fallenInSupabasePlayers = playersData.find(p => String(p.steam_id) === '76561197960690195');
+        console.log(`🔍 FALLEN SUPABASE DEBUG: Found in players table? ${!!fallenInSupabasePlayers}`);
+        if (fallenInSupabasePlayers) {
+          console.log(`🔍 FALLEN SUPABASE DETAILS: Supabase steamId="${fallenInSupabasePlayers.steam_id}", name="${fallenInSupabasePlayers.user_name}"`);
+        }
+        
         validatedSteamIds = playersData.map(p => String(p.steam_id));
         
         // Report validation results
@@ -223,16 +230,22 @@ export class SupabaseDataLoader {
         console.log(`❌ Debug query exception: ${err.message}`);
       }
       
-      // CRITICAL FIX: Convert string steamIds to bigint for PostgreSQL matching
-      const steamIdsBigInt = steamIds.map(id => {
-        // Use BigInt to avoid precision loss for 17-digit steamIds
-        const bigIntValue = BigInt(id);
-        // Convert back to number since Supabase expects number type for bigint columns
-        return Number(bigIntValue);
-      });
+      // CRITICAL FIX: Keep steamIds as strings to avoid precision loss
+      // JavaScript Number cannot accurately represent 64-bit integers
+      // Use string literals in Supabase queries instead of converting to Number
+      const steamIdsBigInt = steamIds; // Keep as strings
       
       console.log(`🔧 FIXED: Converting ${steamIds.length} string steamIds to bigint numbers`);
       console.log(`🔧 Sample conversion: "${steamIds[0]}" → ${steamIdsBigInt[0]}`);
+      
+      // SPECIFIC DEBUG: Check if FalleN's steamID is in our list
+      const fallenSteamId = '76561197960690195';
+      const fallenIncluded = steamIds.includes(fallenSteamId);
+      const fallenInBigIntList = steamIdsBigInt.includes(fallenSteamId);
+      
+      console.log(`🔍 FALLEN DEBUG: Original="${fallenSteamId}" (no conversion needed)`);
+      console.log(`🔍 FALLEN DEBUG: In steamIds list? ${fallenIncluded}`);
+      console.log(`🔍 FALLEN DEBUG: In steamIdsBigInt list? ${fallenInBigIntList}`);
 
       const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
@@ -241,12 +254,21 @@ export class SupabaseDataLoader {
         .in('steam_id', steamIdsBigInt); // Use converted bigint numbers
 
       if (generalError) throw generalError;
+      
+      // SPECIFIC DEBUG: Check if FalleN appears in query results  
+      const fallenInResults = generalStats.find(stat => stat.steam_id.toString() === fallenSteamId);
+      console.log(`🔍 FALLEN QUERY RESULT: Found in generalStats? ${!!fallenInResults}`);
+      if (fallenInResults) {
+        console.log(`🔍 FALLEN DETAILS: Event=${fallenInResults.event_id}, steamId=${fallenInResults.steam_id}`);
+      }
+      
+      console.log(`📊 QUERY RESULTS: ${generalStats.length} total records returned`);
 
       const { data: killStats, error: killError } = await supabase
         .from('kill_stats')
         .select('*')
         .in('event_id', eventIds)
-        .in('steam_id', steamIdsBigInt); // Use converted bigint numbers
+        .in('steam_id', steamIdsBigInt); // Use string steamIds to avoid precision loss
 
       if (killError) throw killError;
 
@@ -254,7 +276,7 @@ export class SupabaseDataLoader {
         .from('utility_stats')
         .select('*')
         .in('event_id', eventIds)
-        .in('steam_id', steamIdsBigInt); // Use converted bigint numbers
+        .in('steam_id', steamIdsBigInt); // Use string steamIds to avoid precision loss
 
       if (utilityError) throw utilityError;
 
