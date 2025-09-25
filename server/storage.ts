@@ -2,7 +2,8 @@ import {
   PlayerWithPIV, 
   TeamWithTIR, 
   PlayerRole,
-  TeamRoundMetrics
+  TeamRoundMetrics,
+  ManagedPlayer
 } from "@shared/schema";
 import { XYZPlayerData, PositionalMetrics } from "./xyzDataParser";
 
@@ -15,6 +16,9 @@ export interface IStorage {
   
   getAllTeams(): Promise<TeamWithTIR[]>;
   getTeamByName(name: string): Promise<TeamWithTIR | undefined>;
+  
+  // Managed players (roster management)
+  getManagedPlayers(): Promise<ManagedPlayer[]>;
   
   // Round data methods
   getTeamRoundMetrics(teamName: string): Promise<TeamRoundMetrics | undefined>;
@@ -134,6 +138,20 @@ export class MemoryStorage implements IStorage {
     this.positionalMetricsCache = metrics;
   }
 
+  // Get managed players from database
+  async getManagedPlayers(): Promise<ManagedPlayer[]> {
+    const { db } = await import('./db');
+    const { managedPlayers } = await import('@shared/schema');
+    
+    try {
+      const players = await db.select().from(managedPlayers);
+      return players;
+    } catch (error) {
+      console.error('Error querying managed_players:', error);
+      return [];
+    }
+  }
+
   // Initialize data by loading from CSV files
   async initializeData(): Promise<void> {
     // CLEAN ARCHITECTURE: No synthetic processing allowed
@@ -143,3 +161,8 @@ export class MemoryStorage implements IStorage {
 }
 
 export const storage = new MemoryStorage();
+
+// Getter function for storage instance
+export function getStorage(): IStorage {
+  return storage;
+}

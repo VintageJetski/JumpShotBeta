@@ -70,26 +70,26 @@ export class SupabaseDataAdapter {
   }
 
   /**
-   * Load all data needed for PIV calculations from Supabase
+   * Load data needed for PIV calculations from Supabase, constrained to roster steamIds
    * Returns data in the format expected by LivePIVCalculator.hydrate()
    */
-  static async loadAllData(eventFilter?: string): Promise<{
+  static async loadAllData(eventFilter?: string, rosterSteamIds?: string[]): Promise<{
     players: AuthenticPlayerData[];
     clutches: ClutchData[];
     rounds: RoundData[];
   }> {
     const { supabaseDataLoader } = await import('./supabaseDataLoader');
     
-    console.log(`🔄 SupabaseDataAdapter: Loading all data for event filter: ${eventFilter || 'All Events'}`);
+    console.log(`🔄 SupabaseDataAdapter: Loading data for event filter: ${eventFilter || 'All Events'}, roster constraint: ${rosterSteamIds ? rosterSteamIds.length + ' steamIds' : 'none'}`);
     
     // Ensure Supabase connection
     await supabaseDataLoader.initialize();
     
-    // Load all three datasets in parallel for efficiency
+    // Load all three datasets in parallel for efficiency, constrained to roster if provided
     const [playerStats, clutchData, roundData] = await Promise.all([
-      supabaseDataLoader.loadPlayerStats(eventFilter),
-      supabaseDataLoader.loadClutchData(eventFilter),
-      supabaseDataLoader.loadRoundData(eventFilter)
+      supabaseDataLoader.loadPlayerStats(eventFilter, rosterSteamIds),
+      supabaseDataLoader.loadClutchData(eventFilter, rosterSteamIds),
+      supabaseDataLoader.loadRoundData(eventFilter) // Round data doesn't need steamId filtering
     ]);
     
     // Convert to LivePIVCalculator expected formats

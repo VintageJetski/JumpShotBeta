@@ -4,7 +4,6 @@ import { storage } from "./storage";
 import { loadNewPlayerStats } from "./newDataParser";
 // Removed synthetic newPlayerAnalytics - using only authentic calculations
 import { calculateTeamImpactRatings } from "./teamAnalytics";
-import { loadPlayerRoles } from "./roleParser";
 import { PIVFormulaWeights, PIVComponent } from '@shared/pivWeightingTypes';
 import { PlayerRole, PlayerWithPIV } from '@shared/schema';
 import { initializeRoundData } from "./roundDataLoader";
@@ -62,12 +61,26 @@ async function initializeDataIfNeeded() {
   console.log(`📂 Working Directory: ${process.cwd()}`);
   
   try {
-    // UNIFIED DATA PIPELINE: Supabase → Adapter → LivePIVCalculator
-    console.log('🔄 Initializing unified Supabase-first data pipeline...');
+    // ROSTER-FIRST DATA PIPELINE: managed_players → Supabase → Adapter → LivePIVCalculator
+    console.log('🔄 Initializing roster-first data pipeline...');
     
-    // Load all data through the unified adapter
+    // STEP 1: Query managed_players for active roster steamIds (SINGLE SOURCE OF TRUTH)
+    // Use the imported storage instance (line 3) - not dynamic import
+    const activeRoster = await storage.getManagedPlayers();
+    const rosterSteamIds = activeRoster
+      .filter(player => player.isActive && player.steamId)
+      .map(player => player.steamId);
+    
+    console.log(`🎯 Active roster: ${rosterSteamIds.length} players with steamIds from managed_players table`);
+    
+    if (rosterSteamIds.length === 0) {
+      console.log('⚠️ No active players with steamIds found in managed_players table');
+      return;
+    }
+    
+    // STEP 2: Load data constrained to roster steamIds only
     const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
-    const allData = await SupabaseDataAdapter.loadAllData(); // Load all events by default
+    const allData = await SupabaseDataAdapter.loadAllData(undefined, rosterSteamIds); // Roster-constrained loading
     
     // Hydrate the livePIVCalculator singleton with fresh data
     const { livePIVCalculator } = await import('./livePIVCalculator');
@@ -538,11 +551,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/raw/roles', async (req: Request, res: Response) => {
     try {
-      const roleMap = await loadPlayerRoles();
-      const rolesArray = Array.from(roleMap.entries()).map(([playerName, roleInfo]) => ({
-        playerName,
-        ...roleInfo
+      // Get role data from managed_players table (single source of truth)
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      
+      const roleData = await db.select().from(managedPlayers);
+      
+      const rolesArray = roleData.map(player => ({
+        playerName: player.name,
+        steamId: player.steamId,
+        tRole: player.tRole,
+        ctRole: player.ctRole,
+        igl: player.igl,
+        team: player.team,
+        isActive: player.isActive
       }));
+      
       res.json(rolesArray);
     } catch (error) {
       console.error('Error fetching role data:', error);
@@ -670,14 +694,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create new PIV calculator instance with Supabase data
       const eventFilteredPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
       
-      // Get role assignments from PostgreSQL with timeout protection
-      console.log('🔄 Loading player roles with 10s timeout...');
-      const roleMap = await Promise.race([
-        loadPlayerRoles(),
-        new Promise((_, reject) => 
-          setTimeout(() => reject(new Error('Role data loading timeout after 10s')), 10000)
-        )
-      ]) as Map<string, any>;
+      // Role assignments are loaded by livePIVCalculator.loadRoleAssignments() from managed_players table
       
       // Load role assignments into the new calculator instance
       await eventFilteredPIVCalculator.loadRoleAssignments();
@@ -696,11 +713,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Map 4-stage results to PlayerWithPIV format
       const playersWithLivePIV: PlayerWithPIV[] = fourStageResults.map(result => {
-        const roleInfo = roleMap.get(result.name) || { 
-          tRole: result.role, 
+        // Role information is already included in the result from livePIVCalculator.loadRoleAssignments()
+        const roleInfo = { 
+          tRole: result.tRole || result.role, 
           ctRole: result.ctRole || result.role, 
-          isIGL: result.isIGL,
-          igl: result.isIGL
+          isIGL: result.isIGL || false,
+          igl: result.isIGL || false
         };
         
         return {
@@ -893,8 +911,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get raw player data
       const rawPlayers = await loadNewPlayerStats();
       
-      // Get role assignments from PostgreSQL
-      const roleMap = await loadPlayerRoles();
+      // Get role assignments from managed_players table
+      await livePIVCalculator.loadRoleAssignments();
       
       // Calculate live PIV for each player using current weightings
       const weightInfo = customWeights ? 'custom weights' : 'default weights';
@@ -903,8 +921,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const playersWithLivePIV: PlayerWithPIV[] = await Promise.all(
         rawPlayers.map(async (rawPlayer) => {
           try {
-            // Get role assignment
-            const roleInfo = roleMap.get(rawPlayer.userName) || { 
+            // Get role assignment from livePIVCalculator (already loaded via loadRoleAssignments)
+            const roleAssignment = await livePIVCalculator.getRoleAssignment(rawPlayer.steamId);
+            const roleInfo = roleAssignment || { 
               tRole: 'Support', 
               ctRole: 'Anchor', 
               isIGL: false 
@@ -1048,8 +1067,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           } catch (error) {
             console.error(`Error calculating PIV for ${rawPlayer.userName}:`, error);
             
-            // Fallback with role assignment but no PIV calculation
-            const roleInfo = roleMap.get(rawPlayer.userName) || { 
+            // Fallback with role assignment but no PIV calculation - get from livePIVCalculator
+            const roleAssignment = await livePIVCalculator.getRoleAssignment(rawPlayer.steamId);
+            const roleInfo = roleAssignment || { 
               tRole: 'Support', 
               ctRole: 'Anchor', 
               isIGL: false 
@@ -1183,7 +1203,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Call the same logic as POST /api/players endpoint
       const rawPlayers = await loadNewPlayerStats();
-      const roleMap = await loadPlayerRoles();
+      await livePIVCalculator.loadRoleAssignments();
+      
+      // Get role data from managed_players table for team filtering
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const roleData = await db.select().from(managedPlayers);
+      const roleMap = new Map(roleData.map(player => [player.name, { 
+        tRole: player.tRole, 
+        ctRole: player.ctRole, 
+        isIGL: player.igl,
+        steamId: player.steamId 
+      }]));
       
       const allPlayers = await Promise.all(
         rawPlayers.map(async (rawPlayer) => {
@@ -1675,7 +1706,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const teamPlayers = team.players.map((player: any) => ({
           name: player.name,
           steamId: player.id,
-          ...roleMap.get(player.name) || { tRole: 'Support', ctRole: 'Anchor', igl: false },
+          tRole: player.role || 'Support', ctRole: player.ctRole || 'Anchor', igl: player.isIGL || false,
           piv: player.finalPIV || player.piv
         }));
         
@@ -1802,7 +1833,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const teamPlayers = team.players.map((player: any) => ({
           name: player.name,
           steamId: player.id,
-          ...roleMap.get(player.name) || { tRole: 'Support', ctRole: 'Anchor', igl: false },
+          tRole: player.role || 'Support', ctRole: player.ctRole || 'Anchor', igl: player.isIGL || false,
           piv: player.finalPIV || player.piv
         }));
         
@@ -1870,7 +1901,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Use authentic player data instead of storage
       const rawPlayers = await loadNewPlayerStats();
-      const roleMap = await loadPlayerRoles();
+      await livePIVCalculator.loadRoleAssignments();
+      
+      // Get role data from managed_players table
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const roleData = await db.select().from(managedPlayers);
+      const roleMap = new Map(roleData.map(player => [player.name, { 
+        tRole: player.tRole, 
+        ctRole: player.ctRole, 
+        igl: player.igl,
+        steamId: player.steamId 
+      }]));
       
       // Select specific players or sample if none specified
       let selectedPlayers;

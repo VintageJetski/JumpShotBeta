@@ -51,9 +51,11 @@ export class SupabaseDataLoader {
   /**
    * Load player statistics by joining normalized Supabase tables
    * Maps to the flat PlayerRawStats structure expected by PIV calculations
+   * @param eventFilter - Filter by specific event or 'All Events'
+   * @param rosterSteamIds - Array of steamIds to constrain results to (roster filtering)
    */
-  async loadPlayerStats(eventFilter?: string): Promise<PlayerRawStats[]> {
-    console.log("🔄 Loading player stats from Supabase...");
+  async loadPlayerStats(eventFilter?: string, rosterSteamIds?: string[]): Promise<PlayerRawStats[]> {
+    console.log(`🔄 Loading player stats from Supabase... ${rosterSteamIds ? `(constrained to ${rosterSteamIds.length} roster steamIds)` : '(no roster constraint)'}`);
 
     try {
       
@@ -88,8 +90,24 @@ export class SupabaseDataLoader {
 
       if (playerMatchError) throw playerMatchError;
 
-      // Fetch players table
-      const steamIds = playerMatchData.map(p => p.steam_id);
+      // Fetch players table - apply roster filtering if provided
+      let steamIds = playerMatchData.map(p => p.steam_id);
+      
+      // ROSTER FILTERING: Constrain to managed_players steamIds only
+      if (rosterSteamIds && rosterSteamIds.length > 0) {
+        // Convert both sides to strings to handle data type mismatch
+        const rosterSteamIdsStr = rosterSteamIds.map(id => String(id));
+        steamIds = steamIds.filter(steamId => rosterSteamIdsStr.includes(String(steamId)));
+        console.log(`🎯 Roster filtering: ${playerMatchData.length} total → ${steamIds.length} roster-constrained steamIds`);
+        console.log(`🔍 Data type conversion: rosterSteamIds sample: ${rosterSteamIds.slice(0, 3).map(id => `${id}(${typeof id})`).join(', ')}`);
+        console.log(`🔍 Data type conversion: supabase steamIds sample: ${steamIds.slice(0, 3).map(id => `${id}(${typeof id})`).join(', ')}`);
+      }
+      
+      if (steamIds.length === 0) {
+        console.log('⚠️ No players found after roster filtering');
+        return [];
+      }
+      
       const { data: playersData, error: playersError } = await supabase
         .from('players')
         .select('steam_id, user_name')
@@ -456,9 +474,11 @@ export class SupabaseDataLoader {
 
   /**
    * Load clutch data from Supabase clutches_data table
+   * @param eventFilter - Filter by specific event or 'All Events'
+   * @param rosterSteamIds - Array of steamIds to constrain results to (roster filtering)
    */
-  async loadClutchData(eventFilter?: string): Promise<any[]> {
-    console.log("🔄 Loading clutch data from Supabase...");
+  async loadClutchData(eventFilter?: string, rosterSteamIds?: string[]): Promise<any[]> {
+    console.log(`🔄 Loading clutch data from Supabase... ${rosterSteamIds ? `(constrained to ${rosterSteamIds.length} roster steamIds)` : '(no roster constraint)'}`);
     
     try {
       // Apply same event filtering logic as player stats and round data
@@ -485,10 +505,18 @@ export class SupabaseDataLoader {
       console.log(`🎯 Loading clutches from events: ${events.map(e => e.event_name).join(', ')} (${events.length} events total)`);
 
       // Fetch clutch data for all selected events using event_id filtering
-      const { data: clutchData, error: clutchError } = await supabase
+      let clutchQuery = supabase
         .from('clutches_data')
         .select('*')
         .in('event_id', eventIds);
+      
+      // Apply roster filtering if provided
+      if (rosterSteamIds && rosterSteamIds.length > 0) {
+        clutchQuery = clutchQuery.in('clutcher_steamid', rosterSteamIds);
+        console.log(`🎯 Roster filtering clutches to ${rosterSteamIds.length} steamIds`);
+      }
+      
+      const { data: clutchData, error: clutchError } = await clutchQuery;
 
       if (clutchError) throw clutchError;
 
