@@ -197,6 +197,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Count total players in Supabase database
+  app.get('/api/debug/player-count', async (req: Request, res: Response) => {
+    try {
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.SUPABASE_URL!;
+      const supabaseKey = process.env.SUPABASE_SERVICE_KEY!;
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      
+      const { count, error } = await supabase
+        .from('players')
+        .select('steam_id', { count: 'exact', head: true });
+        
+      if (error) {
+        console.log(`❌ Error counting players: ${error.message}`);
+        return res.status(500).json({ error: error.message });
+      }
+      
+      console.log(`🔍 Total players in Supabase: ${count}`);
+      res.json({ total_players: count });
+    } catch (error) {
+      console.error('❌ Player count error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
   // DIRECT TEST: Debug endpoint to check FalleN specifically
   app.get('/api/debug/fallen-test', async (req: Request, res: Response) => {
     try {

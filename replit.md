@@ -108,6 +108,18 @@ managed_players steamID → Supabase → Use Supabase player name ❌
 - **AUTHENTIC DATA ONLY**: All calculations use real tournament data from Supabase
 - **CLEAN API SEPARATION**: Dedicated endpoints serve specific data to each feature
 
+### **ACTUAL DATA FLOW IMPLEMENTATION (VERIFIED)**
+
+**✅ `/teams-players` frontend dynamically updates `managed_players` table**:
+- `GET /api/teams-players` reads from `managedPlayers` table
+- `POST /api/teams-players` inserts into `managedPlayers` table  
+- `PUT /api/teams-players/update-field` updates `managedPlayers` table
+
+**✅ System uses steamIDs from `managed_players` to query Supabase**:
+- `storage.getManagedPlayers()` reads from `managedPlayers` table
+- `supabaseDataLoader.loadPlayerStats()` takes `rosterPlayers` parameter
+- Uses steamIDs to query Supabase: `.or(steam_id.eq.${id})`
+
 ### **ROSTER-FIRST FILTERING SYSTEM (IMPLEMENTED)**
 ✅ **COMPLETE**: Comprehensive multi-event data management system successfully processes all managed_players using managed_players as the authoritative source for player names and roles, following the correct 6-step data pipeline.
 
@@ -116,10 +128,10 @@ managed_players steamID → Supabase → Use Supabase player name ❌
 - **Data type conversion fixed**: String steamIds from managed_players properly convert to bigint for PostgreSQL queries
 - **Role loading migrated**: Reads exclusively from managed_players table (tRole, ctRole, igl columns)
 - **CSV dependencies removed**: No CSV/heuristic role inference or roleParser dependencies
-- **System validation completed**: Only 6-9 managed players have tournament data for IEM_Katowice_2025 and PGL_Bucharest_2025, which is normal tournament behavior
+- **Batch processing implemented**: Large OR queries split into manageable batches to prevent Supabase query limitations
 
-**TECHNICAL RESOLUTION**:
-The investigation revealed the system was working correctly. The perceived "missing players" issue was actually normal tournament behavior - not all curated pro players participate in every tournament. The 6-step data pipeline correctly processes only managed players with actual tournament data, ensuring data integrity and relevance.
+**CURRENT INVESTIGATION**:
+The system follows the correct data flow: `/teams-players` → `managed_players` → steamIDs → Supabase queries. Data sync issues between `managed_players` and Supabase `players` table may cause missing players during validation.
 
 ## Tactical Analysis Principles
 - Major chokepoints (Banana, Apartments, Middle) are more critical than bomb sites for controlling round flow and rotations.
