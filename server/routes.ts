@@ -205,17 +205,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const supabaseKey = process.env.SUPABASE_SERVICE_KEY!;
       const supabase = createClient(supabaseUrl, supabaseKey);
       
-      const { count, error } = await supabase
+      const { data, error } = await supabase
         .from('players')
-        .select('steam_id', { count: 'exact', head: true });
+        .select('steam_id');
         
       if (error) {
         console.log(`❌ Error counting players: ${error.message}`);
         return res.status(500).json({ error: error.message });
       }
       
-      console.log(`🔍 Total players in Supabase: ${count}`);
-      res.json({ total_players: count });
+      const playerCount = data ? data.length : 0;
+      console.log(`🔍 Total players in Supabase: ${playerCount}`);
+      res.json({ total_players: playerCount });
     } catch (error) {
       console.error('❌ Player count error:', error);
       res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
