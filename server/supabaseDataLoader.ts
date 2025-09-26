@@ -130,19 +130,63 @@ export class SupabaseDataLoader {
         console.log(`🔍 CONVERTED TO BIGINT: [${steamIdsBigInt.slice(0, 3).join(', ')}]`);
         console.log(`🔍 FALLEN BIGINT: ${steamIdsBigInt.find(id => id === BigInt('76561197960690195'))}`);
         
-        // CRITICAL FIX: Use individual OR queries instead of .in() to work around Supabase BigInt issue
-        console.log(`🔧 FIXING SUPABASE QUERY: Trying alternative query method for ${steamIdsBigInt.length} steamIds`);
+        // BATCH PROCESSING FIX: Split large OR queries into smaller batches
+        console.log(`🔧 BATCH PROCESSING: Splitting ${steamIdsBigInt.length} steamIds into smaller batches to avoid Supabase OR query limits`);
         
-        // Build OR filter for individual steamId matches (more reliable than .in() with BigInt)
-        let supabaseQuery = supabase
-          .from('players')
-          .select('steam_id, user_name');
+        const BATCH_SIZE = 25; // Safe batch size for OR queries
+        const batches = [];
+        for (let i = 0; i < steamIdsBigInt.length; i += BATCH_SIZE) {
+          batches.push(steamIdsBigInt.slice(i, i + BATCH_SIZE));
+        }
+        
+        console.log(`🔧 CREATED ${batches.length} BATCHES: Sizes = [${batches.map(batch => batch.length).join(', ')}]`);
+        
+        // Check which batch contains FalleN
+        const fallenBatch = batches.findIndex(batch => 
+          batch.includes(BigInt('76561197960690195'))
+        );
+        console.log(`🔧 FALLEN IN BATCH #${fallenBatch + 1}: ${fallenBatch >= 0 ? 'YES' : 'NO'}`);
+        
+        let allPlayersData: any[] = [];
+        let processingErrors: any[] = [];
+        
+        // Process each batch separately
+        for (let i = 0; i < batches.length; i++) {
+          const batch = batches[i];
+          const orFilters = batch.map(id => `steam_id.eq.${id}`).join(',');
           
-        // Apply individual steamId filters with OR
-        const orFilters = steamIdsBigInt.map(id => `steam_id.eq.${id}`).join(',');
-        supabaseQuery = supabaseQuery.or(orFilters);
+          try {
+            const { data: batchData, error: batchError } = await supabase
+              .from('players')
+              .select('steam_id, user_name')
+              .or(orFilters);
+              
+            if (batchError) {
+              console.log(`❌ BATCH ${i + 1} ERROR: ${batchError.message}`);
+              processingErrors.push({ batch: i + 1, error: batchError });
+              continue;
+            }
+            
+            console.log(`✅ BATCH ${i + 1}: Found ${batchData.length}/${batch.length} players`);
+            allPlayersData.push(...batchData);
+            
+            // Special logging for FalleN's batch
+            if (i === fallenBatch) {
+              const fallenInBatch = batchData.find(p => String(p.steam_id) === '76561197960690195');
+              console.log(`🔍 FALLEN IN BATCH ${i + 1} RESULTS? ${!!fallenInBatch}`);
+              if (fallenInBatch) {
+                console.log(`🎯 FALLEN FOUND: steamId=${fallenInBatch.steam_id}, name="${fallenInBatch.user_name}"`);
+              }
+            }
+          } catch (error) {
+            console.log(`❌ BATCH ${i + 1} EXCEPTION: ${error}`);
+            processingErrors.push({ batch: i + 1, error });
+          }
+        }
         
-        const { data: playersData, error: playersError } = await supabaseQuery;
+        // Use combined results
+        const playersData = allPlayersData;
+        const playersError = processingErrors.length > 0 ? processingErrors[0].error : null;
           
         if (playersError) throw playersError;
         

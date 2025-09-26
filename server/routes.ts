@@ -197,42 +197,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // DIRECT TEST: Debug endpoint to check general_stats table
-  app.get('/api/debug/general-stats', async (req: Request, res: Response) => {
+  // DIRECT TEST: Debug endpoint to check FalleN specifically
+  app.get('/api/debug/fallen-test', async (req: Request, res: Response) => {
     try {
-      console.log('🔧 DEBUG ENDPOINT: Testing direct access to general_stats table...');
+      console.log('🔧 FALLEN TEST: Testing direct access to players table...');
       
       const { createClient } = await import('@supabase/supabase-js');
       const supabaseUrl = process.env.SUPABASE_URL!;
       const supabaseKey = process.env.SUPABASE_SERVICE_KEY!;
       const supabase = createClient(supabaseUrl, supabaseKey);
       
-      const { data: firstRows, error } = await supabase
-        .from('general_stats')
-        .select('steam_id, event_id, player_name, kills, deaths, assists')
-        .limit(20);
+      // Test 1: Direct single steamId query for FalleN
+      console.log(`🔧 TEST 1: Direct query for FalleN's steamId...`);
+      const { data: fallenDirect, error: fallenError } = await supabase
+        .from('players')
+        .select('*')
+        .eq('steam_id', '76561197960690195');
         
-      if (error) {
-        console.log(`❌ Error querying general_stats: ${error.message}`);
-        return res.status(500).json({ error: error.message });
+      if (fallenError) {
+        console.log(`❌ Error in direct FalleN query: ${fallenError.message}`);
+      } else {
+        console.log(`🔍 FALLEN DIRECT QUERY: Found ${fallenDirect.length} records`);
+        if (fallenDirect.length > 0) {
+          console.log(`🔍 FALLEN RECORD:`, JSON.stringify(fallenDirect[0], null, 2));
+        }
       }
       
-      console.log(`🔍 Found ${firstRows.length} rows in general_stats`);
-      const fallenRow = firstRows.find(row => String(row.steam_id) === '76561197960690195');
-      console.log(`🔍 FalleN found in first 20 rows? ${!!fallenRow}`);
-      if (fallenRow) {
-        console.log(`🔍 FalleN data: steamId=${fallenRow.steam_id}, eventId=${fallenRow.event_id}, name=${fallenRow.player_name}`);
+      // Test 2: Use BigInt conversion
+      console.log(`🔧 TEST 2: BigInt query for FalleN's steamId...`);
+      const fallenBigInt = BigInt('76561197960690195');
+      const { data: fallenBigIntResult, error: fallenBigIntError } = await supabase
+        .from('players')
+        .select('*')
+        .eq('steam_id', fallenBigInt);
+        
+      if (fallenBigIntError) {
+        console.log(`❌ Error in BigInt FalleN query: ${fallenBigIntError.message}`);
+      } else {
+        console.log(`🔍 FALLEN BIGINT QUERY: Found ${fallenBigIntResult.length} records`);
+        if (fallenBigIntResult.length > 0) {
+          console.log(`🔍 FALLEN BIGINT RECORD:`, JSON.stringify(fallenBigIntResult[0], null, 2));
+        }
+      }
+      
+      // Test 3: Simple OR query with just FalleN and one other player
+      console.log(`🔧 TEST 3: Simple OR query with 2 steamIds including FalleN...`);
+      const { data: simpleOrResult, error: simpleOrError } = await supabase
+        .from('players')
+        .select('*')
+        .or(`steam_id.eq.76561197960690195,steam_id.eq.76561197961491680`);
+        
+      if (simpleOrError) {
+        console.log(`❌ Error in simple OR query: ${simpleOrError.message}`);
+      } else {
+        console.log(`🔍 SIMPLE OR QUERY: Found ${simpleOrResult.length} records`);
+        const fallenInSimpleOr = simpleOrResult.find(p => String(p.steam_id) === '76561197960690195');
+        console.log(`🔍 FALLEN IN SIMPLE OR? ${!!fallenInSimpleOr}`);
+        simpleOrResult.forEach(player => {
+          console.log(`🔍 OR RESULT: ${player.steam_id} - ${player.user_name}`);
+        });
       }
       
       res.json({
-        total_rows: firstRows.length,
-        fallen_found: !!fallenRow,
-        fallen_data: fallenRow || null,
-        first_5_steam_ids: firstRows.slice(0, 5).map(row => row.steam_id),
-        sample_data: firstRows.slice(0, 3)
+        test1_direct_string: fallenDirect || [],
+        test2_direct_bigint: fallenBigIntResult || [],
+        test3_simple_or: simpleOrResult || [],
+        fallen_found_direct: (fallenDirect?.length || 0) > 0,
+        fallen_found_bigint: (fallenBigIntResult?.length || 0) > 0,
+        fallen_found_simple_or: !!simpleOrResult?.find(p => String(p.steam_id) === '76561197960690195')
       });
     } catch (error) {
-      console.error('❌ Debug endpoint error:', error);
+      console.error('❌ Fallen test endpoint error:', error);
       res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
     }
   });
