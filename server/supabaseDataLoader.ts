@@ -125,25 +125,25 @@ export class SupabaseDataLoader {
         console.log(`🔍 FALLEN QUERY DEBUG: FalleN steamId type="${typeof validRosterSteamIds.find(id => id === '76561197960690195')}", value="${validRosterSteamIds.find(id => id === '76561197960690195')}"`);
         console.log(`🔍 QUERY INPUT SAMPLE: [${validRosterSteamIds.slice(0, 3).map(id => `"${id}" (${typeof id})`).join(', ')}]`);
         
-        // Convert all steamIds to bigint for PostgreSQL compatibility
-        const steamIdsBigInt = validRosterSteamIds.map(id => BigInt(id));
-        console.log(`🔍 CONVERTED TO BIGINT: [${steamIdsBigInt.slice(0, 3).join(', ')}]`);
-        console.log(`🔍 FALLEN BIGINT: ${steamIdsBigInt.find(id => id === BigInt('76561197960690195'))}`);
+        // Keep steamIds as strings to avoid BigInt conversion precision issues
+        const steamIdsAsStrings = validRosterSteamIds; // No conversion needed
+        console.log(`🔍 USING STRING STEAMIDS: [${steamIdsAsStrings.slice(0, 3).join(', ')}]`);
+        console.log(`🔍 FALLEN STRING: ${steamIdsAsStrings.find(id => id === '76561197960690195')}`);
         
         // BATCH PROCESSING FIX: Split large OR queries into smaller batches
-        console.log(`🔧 BATCH PROCESSING: Splitting ${steamIdsBigInt.length} steamIds into smaller batches to avoid Supabase OR query limits`);
+        console.log(`🔧 BATCH PROCESSING: Splitting ${steamIdsAsStrings.length} steamIds into smaller batches to avoid Supabase OR query limits`);
         
         const BATCH_SIZE = 25; // Safe batch size for OR queries
         const batches = [];
-        for (let i = 0; i < steamIdsBigInt.length; i += BATCH_SIZE) {
-          batches.push(steamIdsBigInt.slice(i, i + BATCH_SIZE));
+        for (let i = 0; i < steamIdsAsStrings.length; i += BATCH_SIZE) {
+          batches.push(steamIdsAsStrings.slice(i, i + BATCH_SIZE));
         }
         
         console.log(`🔧 CREATED ${batches.length} BATCHES: Sizes = [${batches.map(batch => batch.length).join(', ')}]`);
         
         // Check which batch contains FalleN
         const fallenBatch = batches.findIndex(batch => 
-          batch.includes(BigInt('76561197960690195'))
+          batch.includes('76561197960690195')
         );
         console.log(`🔧 FALLEN IN BATCH #${fallenBatch + 1}: ${fallenBatch >= 0 ? 'YES' : 'NO'}`);
         
@@ -204,7 +204,7 @@ export class SupabaseDataLoader {
           const allReturnedSteamIds = playersData.map(p => String(p.steam_id));
           const steamIdMatch = allReturnedSteamIds.includes('76561197960690195');
           console.log(`🔍 FALLEN STEAMID IN RETURNED DATA? ${steamIdMatch}`);
-          console.log(`🔍 INPUT BIGINT INCLUDED FALLEN? ${steamIdsBigInt.map(id => String(id)).includes('76561197960690195')}`);
+          console.log(`🔍 INPUT STRING LIST INCLUDED FALLEN? ${steamIdsAsStrings.includes('76561197960690195')}`);
         }
         
         validatedSteamIds = playersData.map(p => String(p.steam_id));
@@ -309,20 +309,20 @@ export class SupabaseDataLoader {
       
       // CRITICAL FIX: Keep steamIds as strings to avoid precision loss
       // JavaScript Number cannot accurately represent 64-bit integers
-      // Use string literals in Supabase queries instead of converting to Number
-      const steamIdsBigInt = steamIds; // Keep as strings
+      // Use string literals in Supabase queries instead of converting to BigInt/Number
+      const steamIdsAsStrings = steamIds; // Keep as strings - no conversion
       
-      console.log(`🔧 FIXED: Converting ${steamIds.length} string steamIds to bigint numbers`);
-      console.log(`🔧 Sample conversion: "${steamIds[0]}" → ${steamIdsBigInt[0]}`);
+      console.log(`🔧 FIXED: Using ${steamIds.length} string steamIds without conversion`);
+      console.log(`🔧 Sample steamId: "${steamIds[0]}" (type: ${typeof steamIds[0]})`);
       
       // SPECIFIC DEBUG: Check if FalleN's steamID is in our list
       const fallenSteamId = '76561197960690195';
       const fallenIncluded = steamIds.includes(fallenSteamId);
-      const fallenInBigIntList = steamIdsBigInt.includes(fallenSteamId);
+      const fallenInStringList = steamIdsAsStrings.includes(fallenSteamId);
       
       console.log(`🔍 FALLEN DEBUG: Original="${fallenSteamId}" (no conversion needed)`);
       console.log(`🔍 FALLEN DEBUG: In steamIds list? ${fallenIncluded}`);
-      console.log(`🔍 FALLEN DEBUG: In steamIdsBigInt list? ${fallenInBigIntList}`);
+      console.log(`🔍 FALLEN DEBUG: In steamIdsAsStrings list? ${fallenInStringList}`);
 
       // DIRECT TEST: Get first 20 rows from general_stats without any filters
       console.log(`🔧 DIRECT TEST: Fetching first 20 rows from general_stats table without filters...`);
@@ -344,7 +344,7 @@ export class SupabaseDataLoader {
         .from('general_stats')
         .select('*')
         .in('event_id', eventIds)
-        .in('steam_id', steamIdsBigInt);
+        .in('steam_id', steamIdsAsStrings);
 
       if (generalError) throw generalError;
       
@@ -361,7 +361,7 @@ export class SupabaseDataLoader {
         .from('kill_stats')
         .select('*')
         .in('event_id', eventIds)
-        .in('steam_id', steamIdsBigInt); // Use string steamIds to avoid precision loss
+        .in('steam_id', steamIdsAsStrings); // Use string steamIds to avoid precision loss
 
       if (killError) throw killError;
 
@@ -369,7 +369,7 @@ export class SupabaseDataLoader {
         .from('utility_stats')
         .select('*')
         .in('event_id', eventIds)
-        .in('steam_id', steamIdsBigInt); // Use string steamIds to avoid precision loss
+        .in('steam_id', steamIdsAsStrings); // Use string steamIds to avoid precision loss
 
       if (utilityError) throw utilityError;
 
