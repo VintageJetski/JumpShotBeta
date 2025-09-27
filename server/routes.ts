@@ -223,6 +223,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Search for FalleN by user_name to find the actual steam_id
+  app.get('/api/debug/find-fallen', async (req: Request, res: Response) => {
+    try {
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.SUPABASE_URL!;
+      const supabaseKey = process.env.SUPABASE_SERVICE_KEY!;
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      
+      const { data: fallenByName, error } = await supabase
+        .from('players')
+        .select('*')
+        .eq('user_name', 'FalleN');
+        
+      if (error) {
+        console.log(`❌ Error searching for FalleN: ${error.message}`);
+        return res.status(500).json({ error: error.message });
+      }
+      
+      console.log(`🔍 SEARCH BY user_name='FalleN': Found ${fallenByName.length} records`);
+      if (fallenByName.length > 0) {
+        console.log(`🔍 FALLEN RECORD:`, JSON.stringify(fallenByName[0], null, 2));
+        res.json({ 
+          found: true,
+          steam_id: fallenByName[0].steam_id,
+          record: fallenByName[0]
+        });
+      } else {
+        res.json({ found: false, message: "No player found with user_name='FalleN'" });
+      }
+    } catch (error) {
+      console.error('❌ Find FalleN error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
   // DIRECT TEST: Debug endpoint to check FalleN specifically
   app.get('/api/debug/fallen-test', async (req: Request, res: Response) => {
     try {
