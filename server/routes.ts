@@ -207,7 +207,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const { data, error } = await supabase
         .from('players')
-        .select('steam_id');
+        .select('steam_id::text');
         
       if (error) {
         console.log(`❌ Error counting players: ${error.message}`);
@@ -233,7 +233,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const { data: fallenByName, error } = await supabase
         .from('players')
-        .select('*')
+        .select('steam_id::text, user_name')
         .eq('user_name', 'FalleN');
         
       if (error) {

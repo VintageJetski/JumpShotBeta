@@ -158,7 +158,7 @@ export class SupabaseDataLoader {
           try {
             const { data: batchData, error: batchError } = await supabase
               .from('players')
-              .select('steam_id, user_name')
+              .select('steam_id::text, user_name')
               .or(orFilters);
               
             if (batchError) {
@@ -226,7 +226,7 @@ export class SupabaseDataLoader {
         // No roster constraint - get all players from Supabase
         const { data: allPlayersData, error: allPlayersError } = await supabase
           .from('players')
-          .select('steam_id');
+          .select('steam_id::text');
           
         if (allPlayersError) throw allPlayersError;
         validatedSteamIds = allPlayersData.map(p => String(p.steam_id));
@@ -238,7 +238,7 @@ export class SupabaseDataLoader {
       // STEP 2: Get team information from player_match_summary (for team names only)
       const { data: playerMatchData, error: playerMatchError } = await supabase
         .from('player_match_summary')
-        .select('steam_id, team_id')
+        .select('steam_id::text, team_id')
         .in('event_id', eventIds)
         .in('steam_id', steamIds); // Only get data for validated players
 
@@ -266,7 +266,7 @@ export class SupabaseDataLoader {
 
       const { data: sampleGeneralStats, error: sampleError } = await supabase
         .from('general_stats')
-        .select('event_id, steam_id')
+        .select('event_id, steam_id::text')
         .limit(10);
       
       if (!sampleError && sampleGeneralStats) {
@@ -328,7 +328,7 @@ export class SupabaseDataLoader {
       console.log(`🔧 DIRECT TEST: Fetching first 20 rows from general_stats table without filters...`);
       const { data: directTestData, error: directTestError } = await supabase
         .from('general_stats')
-        .select('steam_id, event_id')
+        .select('steam_id::text, event_id')
         .limit(20);
         
       if (directTestError) {
