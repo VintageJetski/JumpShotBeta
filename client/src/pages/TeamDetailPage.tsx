@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
-import { TeamWithTIR, PlayerRole, TeamRoundMetrics } from "@shared/schema";
+import { TeamWithTIR, PlayerRole, TeamRoundMetrics, PlayerWithPIV } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import RoleBadge from "@/components/ui/role-badge";
 import ProgressMetric from "@/components/stats/ProgressMetric";
@@ -20,15 +20,23 @@ export default function TeamDetailPage() {
     queryKey: ['/api/enhanced/teams'],
   });
   
+  // ✅ NEW: Add players query for individual player side PIV data
+  const { data: allPlayers = [], isLoading: isLoadingPlayers } = useQuery<PlayerWithPIV[]>({
+    queryKey: ['/api/players'],
+  });
+  
   // Find the specific team from the enhanced teams data
   const team = teams.find(t => t.name === decodedName);
+  
+  // Filter players for this specific team from the players API
+  const teamPlayers = allPlayers.filter(p => p.team === decodedName);
   
   const { data: roundMetrics, isLoading: isLoadingRoundMetrics } = useQuery<TeamRoundMetrics>({
     queryKey: [`/api/round-metrics/${decodedName}`],
     enabled: !!decodedName // Only run query if we have a team name
   });
 
-  if (isLoading) {
+  if (isLoading || isLoadingPlayers) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
@@ -286,8 +294,11 @@ export default function TeamDetailPage() {
                       const pivSpread = topPerformer.piv - weakestLink.piv;
                       const hasIGL = team.players.some(p => p.isIGL);
                       const hasAWP = team.players.some(p => p.role === PlayerRole.AWP);
-                      const avgTSidePIV = team.players.filter(p => p.tSidePIV).reduce((sum, p) => sum + (p.tSidePIV || 0), 0) / team.players.filter(p => p.tSidePIV).length;
-                      const avgCTSidePIV = team.players.filter(p => p.ctSidePIV).reduce((sum, p) => sum + (p.ctSidePIV || 0), 0) / team.players.filter(p => p.ctSidePIV).length;
+                      // ✅ FIXED: Use teamPlayers data from /api/players for side PIV calculations
+                      const playersWithTSidePIV = teamPlayers.filter(p => p.tSidePIV !== undefined && p.tSidePIV !== null);
+                      const playersWithCTSidePIV = teamPlayers.filter(p => p.ctSidePIV !== undefined && p.ctSidePIV !== null);
+                      const avgTSidePIV = playersWithTSidePIV.length > 0 ? playersWithTSidePIV.reduce((sum, p) => sum + (p.tSidePIV || 0), 0) / playersWithTSidePIV.length : 0;
+                      const avgCTSidePIV = playersWithCTSidePIV.length > 0 ? playersWithCTSidePIV.reduce((sum, p) => sum + (p.ctSidePIV || 0), 0) / playersWithCTSidePIV.length : 0;
                       
                       const insights = [];
                       
