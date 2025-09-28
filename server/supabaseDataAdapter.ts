@@ -13,7 +13,7 @@ export class SupabaseDataAdapter {
    */
   static convertPlayerData(supabasePlayer: PlayerRawStats): AuthenticPlayerData {
     return {
-      steamId: supabasePlayer.steamId,
+      steamId: String(supabasePlayer.steamId), // Ensure string casting to prevent precision loss
       userName: supabasePlayer.userName, 
       teamName: supabasePlayer.teamName,
       kills: supabasePlayer.kills,

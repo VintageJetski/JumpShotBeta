@@ -342,7 +342,7 @@ export class SupabaseDataLoader {
       // Now run the filtered query  
       const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
-        .select('*, steam_id::text as steam_id') // Cast steam_id to text in SELECT to prevent precision loss
+        .select('event_id, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side, assists, deaths, trade_kills, trade_deaths, total_rounds_won, t_rounds_won, ct_rounds_won, steam_id::text') // Cast steam_id to text in SELECT to prevent precision loss
         .in('event_id', eventIds)
         .in('steam_id::text', steamIdsAsStrings); // String casting to prevent precision loss
 
@@ -359,7 +359,7 @@ export class SupabaseDataLoader {
 
       const { data: killStats, error: killError } = await supabase
         .from('kill_stats')
-        .select('*, steam_id::text as steam_id') // Cast steam_id to text in SELECT to prevent precision loss
+        .select('event_id, kills, headshots, wallbang_kills, no_scope, through_smoke, blind_kills, victim_blind_kills, awp_kills, pistol_kills, first_kills, ct_first_kills, t_first_kills, first_deaths, ct_first_deaths, t_first_deaths, "2k", "3k", "4k", "5k", steam_id::text') // Cast steam_id to text in SELECT to prevent precision loss
         .in('event_id', eventIds)
         .in('steam_id::text', steamIdsAsStrings); // String casting to prevent precision loss
 
@@ -367,7 +367,7 @@ export class SupabaseDataLoader {
 
       const { data: utilityStats, error: utilityError } = await supabase
         .from('utility_stats')
-        .select('*, steam_id::text as steam_id') // Cast steam_id to text in SELECT to prevent precision loss
+        .select('event_id, assisted_flashes, flashes_thrown, t_flashes_thrown, ct_flashes_thrown, t_total_util_dmg, ct_total_util_dmg, he_thrown, infernos_thrown, smokes_thrown, total_util_thrown, steam_id::text') // Cast steam_id to text in SELECT to prevent precision loss
         .in('event_id', eventIds)
         .in('steam_id::text', steamIdsAsStrings); // String casting to prevent precision loss
 
