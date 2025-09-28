@@ -1389,11 +1389,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: teamId,
         name: teamName,
         players: teamPlayers.map((player: any) => ({
+          id: player.id,
           name: player.name,
+          team: teamName, // Include team name for frontend compatibility
           steamId: player.id,
+          role: player.role || 'Support',
           tRole: player.role || 'Support',
           ctRole: player.ctRole || 'Anchor', 
-          igl: player.isIGL || false,
+          isIGL: player.isIGL || false,
           piv: player.finalPIV || player.piv
         })),
         avgPIV: avgPIV,
