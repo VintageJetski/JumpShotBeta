@@ -826,6 +826,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const rosterData = rawRosterData.map(player => ({
         name: player.name,
         steam_id: player.steamId,
+        team: player.team, // ✅ CRITICAL FIX: Include team assignment from managed_players (replit.md authoritative source)
         t_role: player.tRole,
         ct_role: player.ctRole,
         igl: player.igl
