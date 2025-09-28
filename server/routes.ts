@@ -273,7 +273,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { data: fallenDirect, error: fallenError } = await supabase
         .from('players')
         .select('*')
-        .eq('steam_id', '76561197960690195');
+        .eq('steam_id::text', '76561197960690195'); // String casting to prevent precision loss
         
       if (fallenError) {
         console.log(`❌ Error in direct FalleN query: ${fallenError.message}`);
@@ -290,7 +290,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { data: fallenBigIntResult, error: fallenBigIntError } = await supabase
         .from('players')
         .select('*')
-        .eq('steam_id', fallenBigInt);
+        .eq('steam_id::text', String(fallenBigInt)); // String casting to prevent precision loss
         
       if (fallenBigIntError) {
         console.log(`❌ Error in BigInt FalleN query: ${fallenBigIntError.message}`);
@@ -306,7 +306,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { data: simpleOrResult, error: simpleOrError } = await supabase
         .from('players')
         .select('*')
-        .or(`steam_id.eq.76561197960690195,steam_id.eq.76561197961491680`);
+        .or(`steam_id::text.eq.76561197960690195,steam_id::text.eq.76561197961491680`); // String casting to prevent precision loss
         
       if (simpleOrError) {
         console.log(`❌ Error in simple OR query: ${simpleOrError.message}`);

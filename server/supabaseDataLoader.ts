@@ -240,7 +240,7 @@ export class SupabaseDataLoader {
         .from('player_match_summary')
         .select('steam_id::text, team_id')
         .in('event_id', eventIds)
-        .in('steam_id', steamIds); // Only get data for validated players
+        .in('steam_id::text', steamIds); // String casting to prevent precision loss
 
       if (playerMatchError) throw playerMatchError;
 
@@ -339,12 +339,12 @@ export class SupabaseDataLoader {
         console.log(`🔍 FALLEN IN DIRECT QUERY? ${!!fallenInDirect} ${fallenInDirect ? `(event ${fallenInDirect.event_id})` : ''}`);
       }
       
-      // Now run the filtered query
+      // Now run the filtered query  
       const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
-        .select('*')
+        .select('*, steam_id::text as steam_id') // Cast steam_id to text in SELECT to prevent precision loss
         .in('event_id', eventIds)
-        .in('steam_id', steamIdsAsStrings);
+        .in('steam_id::text', steamIdsAsStrings); // String casting to prevent precision loss
 
       if (generalError) throw generalError;
       
@@ -359,17 +359,17 @@ export class SupabaseDataLoader {
 
       const { data: killStats, error: killError } = await supabase
         .from('kill_stats')
-        .select('*')
+        .select('*, steam_id::text as steam_id') // Cast steam_id to text in SELECT to prevent precision loss
         .in('event_id', eventIds)
-        .in('steam_id', steamIdsAsStrings); // Use string steamIds to avoid precision loss
+        .in('steam_id::text', steamIdsAsStrings); // String casting to prevent precision loss
 
       if (killError) throw killError;
 
       const { data: utilityStats, error: utilityError } = await supabase
         .from('utility_stats')
-        .select('*')
+        .select('*, steam_id::text as steam_id') // Cast steam_id to text in SELECT to prevent precision loss
         .in('event_id', eventIds)
-        .in('steam_id', steamIdsAsStrings); // Use string steamIds to avoid precision loss
+        .in('steam_id::text', steamIdsAsStrings); // String casting to prevent precision loss
 
       if (utilityError) throw utilityError;
 
@@ -378,9 +378,9 @@ export class SupabaseDataLoader {
       const aggregatedKillStats = new Map<string, any>();  
       const aggregatedUtilityStats = new Map<string, any>();
 
-      // Aggregate general stats by steam_id across all events
+      // Aggregate general stats by steam_id across all events  
       generalStats.forEach(stat => {
-        const steamId = stat.steam_id.toString();
+        const steamId = String(stat.steam_id); // Ensure string without numeric conversion
         if (aggregatedGeneralStats.has(steamId)) {
           const existing = aggregatedGeneralStats.get(steamId);
           // Sum additive stats
@@ -409,7 +409,7 @@ export class SupabaseDataLoader {
 
       // Aggregate kill stats by steam_id across all events
       killStats.forEach(stat => {
-        const steamId = stat.steam_id.toString();
+        const steamId = String(stat.steam_id); // Ensure string without numeric conversion
         if (aggregatedKillStats.has(steamId)) {
           const existing = aggregatedKillStats.get(steamId);
           // Sum all kill-related stats
@@ -443,7 +443,7 @@ export class SupabaseDataLoader {
 
       // Aggregate utility stats by steam_id across all events
       utilityStats.forEach(stat => {
-        const steamId = stat.steam_id.toString();
+        const steamId = String(stat.steam_id); // Ensure string without numeric conversion
         if (aggregatedUtilityStats.has(steamId)) {
           const existing = aggregatedUtilityStats.get(steamId);
           // Sum all utility-related stats
@@ -509,7 +509,7 @@ export class SupabaseDataLoader {
       // Build team assignment lookup from player_match_summary (for enrichment only)
       const teamAssignments = new Map<string, string>();
       playerMatchData.forEach(playerMatch => {
-        const steamIdStr = playerMatch.steam_id.toString();
+        const steamIdStr = String(playerMatch.steam_id); // Ensure string without numeric conversion
         if (!teamAssignments.has(steamIdStr) && playerMatch.team_id) {
           teamAssignments.set(steamIdStr, playerMatch.team_id.toString());
         }
