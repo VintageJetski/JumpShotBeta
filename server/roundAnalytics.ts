@@ -1,21 +1,21 @@
 import { PlayerRawStats, PlayerRole, PlayerWithPIV, RoundData, TeamRoundMetrics, TeamWithTIR } from '@shared/schema';
-import { parseRoundsCSV } from './newDataParser';
-import path from 'path';
 
 /**
- * Load round data from CSV file
+ * Load round data from Supabase database
  */
 export async function loadRoundData(): Promise<RoundData[]> {
   try {
-    const filePath = path.join(process.cwd(), 'attached_assets', 'CS Data Points (IEM_Katowice_2025) - rounds (IEM_Katowice_2025).csv');
-    console.log(`Loading round data from: ${filePath}`);
-    const roundsData = await parseRoundsCSV(filePath);
+    console.log('Loading round data from Supabase database...');
+    const { supabaseDataLoader } = await import('./supabaseDataLoader');
+    await supabaseDataLoader.initialize();
     
-    // parseRoundsCSV now uses Supabase mapping layer that returns RoundData directly
-    // No additional transformation needed - mapping layer handles the structure conversion
+    // Load round data from Supabase for all events
+    const roundsData = await supabaseDataLoader.loadRoundData();
+    console.log(`✅ Loaded ${roundsData.length} rounds from Supabase for round metrics`);
+    
     return roundsData as RoundData[];
   } catch (error) {
-    console.error('Error loading round data:', error);
+    console.error('Error loading round data from Supabase:', error);
     throw error;
   }
 }
