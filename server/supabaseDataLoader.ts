@@ -4,6 +4,7 @@ import { PlayerRawStats } from '@shared/schema';
 interface RosterPlayer {
   name: string;
   steam_id: string;
+  team: string; // ✅ ADDED: Team assignment from managed_players
   t_role: string;
   ct_role: string;
   igl: boolean;
@@ -530,7 +531,7 @@ export class SupabaseDataLoader {
         return {
           steamId,
           userName: rosterPlayer?.name || 'Unknown Player', // ✅ Use authoritative name from managed_players
-          teamName: teamInfo?.team_clan_name || 'Unknown Team',
+          teamName: rosterPlayer?.team || teamInfo?.team_clan_name || 'Unknown Team', // ✅ FIXED: Use team from managed_players
           
           // Kill stats
           kills: kills?.kills || 0,

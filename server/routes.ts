@@ -76,6 +76,7 @@ async function initializeDataIfNeeded() {
     const activeRosterData = rawRosterData.map(player => ({
       name: player.name,
       steam_id: player.steamId,
+      team: player.team, // ✅ FIXED: Include team assignment from managed_players
       t_role: player.tRole,
       ct_role: player.ctRole,
       igl: player.igl
@@ -119,6 +120,7 @@ async function initializeDataIfNeeded() {
       steamId: player.steamId,
       userName: player.userName,
       teamName: player.teamName,
+      team: player.teamName, // FIXED: Add team field for calculateTeamImpactRatings
       kills: player.kills,
       deaths: player.deaths,
       assists: player.assists,
