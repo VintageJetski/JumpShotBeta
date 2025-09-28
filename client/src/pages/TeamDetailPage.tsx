@@ -20,9 +20,9 @@ export default function TeamDetailPage() {
     queryKey: ['/api/enhanced/teams'],
   });
   
-  // ✅ NEW: Add players query for individual player side PIV data
+  // ✅ FIXED: Use enhanced players endpoint for side-specific PIV data
   const { data: allPlayers = [], isLoading: isLoadingPlayers } = useQuery<PlayerWithPIV[]>({
-    queryKey: ['/api/players'],
+    queryKey: ['/api/enhanced/players'],
   });
   
   // Find the specific team from the enhanced teams data
