@@ -15,9 +15,13 @@ export default function TeamDetailPage() {
   const decodedName = name ? decodeURIComponent(name) : "";
   const [location, setLocation] = useLocation();
   
-  const { data: team, isLoading, isError } = useQuery<TeamWithTIR>({
-    queryKey: [`/api/teams/${decodedName}`],
+  // ✅ FIXED: Use enhanced teams endpoint for TIR data
+  const { data: teams = [], isLoading, isError } = useQuery<TeamWithTIR[]>({
+    queryKey: ['/api/enhanced/teams'],
   });
+  
+  // Find the specific team from the enhanced teams data
+  const team = teams.find(t => t.name === decodedName);
   
   const { data: roundMetrics, isLoading: isLoadingRoundMetrics } = useQuery<TeamRoundMetrics>({
     queryKey: [`/api/round-metrics/${decodedName}`],
@@ -66,7 +70,7 @@ export default function TeamDetailPage() {
       accessorKey: "name",
       cell: ({ row }: any) => {
         const player = row.original;
-        const teamInitial = player.team.charAt(0).toUpperCase();
+        const teamInitial = (player.team || decodedName).charAt(0).toUpperCase();
         
         return (
           <div className="flex items-center">
