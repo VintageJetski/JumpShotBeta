@@ -1367,66 +1367,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teamName = decodeURIComponent(req.params.name);
       console.log(`Fetching team: ${teamName}`);
       
-      // Use established players API logic directly (not fetch to avoid localhost call)
-      const { completePivWeightings } = await import('../shared/pivWeightings');
+      // ✅ SYSTEMATIC FIX: Use same reliable logic as working /api/enhanced/teams endpoint
+      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
       
-      let componentsToUse: any = {};
-      completePivWeightings.forEach(comp => {
-        componentsToUse[comp.id] = comp;
-      });
-      
-      // Call the same logic as POST /api/players endpoint
-      const rawPlayers = await loadNewPlayerStats();
-      await livePIVCalculator.loadRoleAssignments();
-      
-      // Get role data from managed_players table for team filtering
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      const roleData = await db.select().from(managedPlayers);
-      const roleMap = new Map(roleData.map(player => [player.name, { 
-        tRole: player.tRole, 
-        ctRole: player.ctRole, 
-        isIGL: player.igl,
-        steamId: player.steamId 
-      }]));
-      
-      const allPlayers = await Promise.all(
-        rawPlayers.map(async (rawPlayer) => {
-          try {
-            const roleAssignment = roleMap.get(rawPlayer.userName);
-            const livePIV = await livePIVCalculator.calculatePlayerPIV(
-              rawPlayer.steamId,
-              undefined,
-              componentsToUse
-            );
-            
-            return {
-              id: rawPlayer.steamId,
-              name: rawPlayer.userName,
-              team: rawPlayer.teamName,
-              steamId: rawPlayer.steamId,
-              piv: parseFloat((livePIV.finalPIV || 0).toFixed(1)), // Use finalPIV, not overall
-              tSidePIV: parseFloat((livePIV.tSidePIV || 0).toFixed(1)),
-              ctSidePIV: parseFloat((livePIV.ctSidePIV || 0).toFixed(1)),
-              role: roleAssignment?.tRole || null,
-              tRole: roleAssignment?.tRole || null,
-              ctRole: roleAssignment?.ctRole || null,
-              isIGL: roleAssignment?.isIGL || false,
-              kills: rawPlayer.kills,
-              deaths: rawPlayer.deaths,
-              kd: rawPlayer.kills / Math.max(rawPlayer.deaths, 1)
-            };
-          } catch (pivError) {
-            console.error(`PIV calculation failed for ${rawPlayer.userName}:`, pivError);
-            return null;
-          }
-        })
-      );
-      
-      const validPlayers = allPlayers.filter(p => p !== null);
-      
-      // Filter players for the requested team
-      const teamPlayers = allPlayers.filter((player: any) => player.team === teamName);
+      // Filter players for the requested team (with null safety)
+      const teamPlayers = playersWithLivePIV.filter((player: any) => player && player.team === teamName);
       
       if (teamPlayers.length === 0) {
         console.log(`Team not found: ${teamName}`);
@@ -1434,33 +1379,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
       
-      // Calculate team metrics from authentic data
-      const validPIVs = teamPlayers.filter(p => p && p.piv !== null).map(p => p!.piv);
-      const avgPIV = validPIVs.length > 0 ? validPIVs.reduce((sum, piv) => sum + piv, 0) / validPIVs.length : 0;
+      // Calculate team metrics using same logic as /api/enhanced/teams
+      const avgPIV = teamPlayers.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / teamPlayers.length;
+      
+      // Generate consistent team response structure
+      const teamId = Buffer.from(teamName).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 16);
       
       const team = {
+        id: teamId,
         name: teamName,
-        avgPIV: avgPIV,
-        tir: avgPIV * 1.2,
         players: teamPlayers.map((player: any) => ({
-          id: player.steamId || player.id,
           name: player.name,
-          team: player.team,
-          role: player.role,
-          steamId: player.steamId || player.id,
-          piv: player.piv,
-          tSidePIV: player.tSidePIV,
-          ctSidePIV: player.ctSidePIV,
-          tRole: player.tRole,
-          ctRole: player.ctRole,
-          isIGL: player.isIGL,
-          kd: player.kd || (player.kills / Math.max(player.deaths || 1, 1))
-        }))
+          steamId: player.id,
+          tRole: player.role || 'Support',
+          ctRole: player.ctRole || 'Anchor', 
+          igl: player.isIGL || false,
+          piv: player.finalPIV || player.piv
+        })),
+        avgPIV: avgPIV,
+        tir: 0 // Basic implementation - could be enhanced with TIR calculation
       };
       
-      console.log(`Found team: ${team.name} with TIR: ${team.tir?.toFixed(1)}`);
+      console.log(`✅ Team found: ${teamName} with ${teamPlayers.length} players, avgPIV: ${avgPIV.toFixed(1)}`);
       res.json(team);
-      
     } catch (error) {
       console.error('Error fetching team:', error);
       res.status(500).json({ message: 'Failed to fetch team' });
