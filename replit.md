@@ -125,13 +125,28 @@ managed_players steamID → Supabase → Use Supabase player name ❌
 
 **KEY ACHIEVEMENTS**:
 - **Roster-first filtering implemented**: All Supabase queries constrained to managed_players steamIds only
-- **Data type conversion fixed**: String steamIds from managed_players properly convert to bigint for PostgreSQL queries
+- **SteamID precision issue RESOLVED**: Query-Level String Casting eliminates JavaScript Number precision loss
 - **Role loading migrated**: Reads exclusively from managed_players table (tRole, ctRole, igl columns)
 - **CSV dependencies removed**: No CSV/heuristic role inference or roleParser dependencies
 - **Batch processing implemented**: Large OR queries split into manageable batches to prevent Supabase query limitations
 
-**CURRENT INVESTIGATION**:
-The system follows the correct data flow: `/teams-players` → `managed_players` → steamIDs → Supabase queries. Data sync issues between `managed_players` and Supabase `players` table may cause missing players during validation.
+### **STEAMID PRECISION FIX (COMPLETED)**
+✅ **CRITICAL ISSUE RESOLVED**: JavaScript Number.MAX_SAFE_INTEGER precision loss with large steamIDs fixed using Query-Level String Casting.
+
+**PROBLEM**: Large steamIDs like `76561197960690195` were corrupted to `76561197960690190` due to JavaScript numeric precision limits.
+
+**SOLUTION**: Modified all Supabase queries to use `steam_id::text` casting:
+- `select('steam_id, user_name')` → `select('steam_id::text, user_name')`
+- Applied to ALL queries in supabaseDataLoader.ts and routes.ts
+- Preserves exact steamID values as strings throughout the pipeline
+
+**VERIFICATION**: 
+- Before: `{"steam_id":76561197960690190}` (precision loss)
+- After: `{"steam_id":"76561197960690195"}` (exact string)
+- FalleN's data now flows correctly through the entire system
+
+**CURRENT STATUS**:
+Data integrity restored. Investigating why PIV/TIR calculations aren't reaching frontend features despite successful steamID resolution.
 
 ## Tactical Analysis Principles
 - Major chokepoints (Banana, Apartments, Middle) are more critical than bomb sites for controlling round flow and rotations.
