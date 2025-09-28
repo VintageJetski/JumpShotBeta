@@ -1367,11 +1367,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teamName = decodeURIComponent(req.params.name);
       console.log(`Fetching team: ${teamName}`);
       
+      // ✅ CRITICAL: Get active steamIds from managed_players to filter inactive players
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const { eq } = await import('drizzle-orm');
+      const activeRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+      const activeSteamIds = new Set(activeRosterData.map(p => p.steamId));
+      
       // ✅ SYSTEMATIC FIX: Use same reliable logic as working /api/enhanced/teams endpoint
       const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
       
-      // Filter players for the requested team (with null safety)
-      const teamPlayers = playersWithLivePIV.filter((player: any) => player && player.team === teamName);
+      // Filter players for the requested team AND ensure they're active (critical data flow)
+      const teamPlayers = playersWithLivePIV.filter((player: any) => 
+        player && 
+        player.team === teamName && 
+        activeSteamIds.has(player.id || player.steamId)
+      );
       
       if (teamPlayers.length === 0) {
         console.log(`Team not found: ${teamName}`);
