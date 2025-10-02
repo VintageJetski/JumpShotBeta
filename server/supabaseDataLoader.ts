@@ -627,9 +627,8 @@ export class SupabaseDataLoader {
       let eventsQuery = supabase.from('events').select('event_id, event_name');
       
       if (!eventFilter || eventFilter === 'All Events') {
-        // Load from both tournaments for amalgamated data
-        eventsQuery = eventsQuery.in('event_name', ['PGL_Bucharest_2025', 'IEM_Katowice_2025']);
-        console.log(`🎯 Round Event filter: Loading from ALL events (combined data)`);
+        // Load from ALL available events in database (no filter)
+        console.log(`🎯 Round Event filter: Loading from ALL available events in database`);
       } else {
         // Load from specific tournament only
         eventsQuery = eventsQuery.eq('event_name', eventFilter);
@@ -718,9 +717,8 @@ export class SupabaseDataLoader {
       let eventsQuery = supabase.from('events').select('event_id, event_name');
       
       if (!eventFilter || eventFilter === 'All Events') {
-        // Load from both tournaments for amalgamated data
-        eventsQuery = eventsQuery.in('event_name', ['PGL_Bucharest_2025', 'IEM_Katowice_2025']);
-        console.log(`🎯 Clutch Event filter: Loading from ALL events (combined data)`);
+        // Load from ALL available events in database (no filter)
+        console.log(`🎯 Clutch Event filter: Loading from ALL available events in database`);
       } else {
         // Load from specific tournament only
         eventsQuery = eventsQuery.eq('event_name', eventFilter);

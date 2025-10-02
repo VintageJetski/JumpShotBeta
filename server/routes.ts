@@ -47,6 +47,14 @@ let dataInitializing = false;
 let rawPlayerStats: any[] = [];
 let globalLivePIVCalculator: any = null;
 
+// Events cache with TTL
+interface EventsCache {
+  data: Array<{ event_id: number; event_name: string }> | null;
+  timestamp: number;
+}
+let eventsCache: EventsCache = { data: null, timestamp: 0 };
+const EVENTS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes in milliseconds
+
 async function initializeDataIfNeeded() {
   if (dataInitialized || dataInitializing) return;
   
@@ -203,6 +211,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
       dataInitialized: dataInitialized,
       dataInitializing: dataInitializing 
     });
+  });
+
+  // Get all available events from Supabase with in-memory caching
+  app.get('/api/events', async (req: Request, res: Response) => {
+    try {
+      const now = Date.now();
+      const cacheAge = now - eventsCache.timestamp;
+      
+      // Return cached data if valid (within TTL)
+      if (eventsCache.data && cacheAge < EVENTS_CACHE_TTL) {
+        console.log(`✅ Returning cached events (${eventsCache.data.length} events, cache age: ${Math.round(cacheAge / 1000)}s)`);
+        return res.json(eventsCache.data);
+      }
+      
+      // Cache expired or empty - fetch from Supabase
+      console.log('🔄 Events cache expired or empty, fetching from Supabase...');
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      await supabaseDataLoader.initialize();
+      
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.SUPABASE_URL!;
+      const supabaseKey = process.env.SUPABASE_SERVICE_KEY!;
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      
+      const { data: events, error } = await supabase
+        .from('events')
+        .select('event_id, event_name')
+        .order('event_id', { ascending: false });
+      
+      if (error) {
+        console.error('❌ Error fetching events:', error);
+        return res.status(500).json({ error: error.message });
+      }
+      
+      if (!events || events.length === 0) {
+        console.log('⚠️ No events found in database');
+        eventsCache = { data: [], timestamp: now };
+        return res.json([]);
+      }
+      
+      // Update cache with fresh data
+      eventsCache = { data: events, timestamp: now };
+      console.log(`✅ Fetched ${events.length} events from Supabase (cached for ${EVENTS_CACHE_TTL / 1000}s):`, events.map(e => e.event_name).join(', '));
+      res.json(events);
+    } catch (error) {
+      console.error('❌ Events endpoint error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
   });
 
   // Count total players in Supabase database

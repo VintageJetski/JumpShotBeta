@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import { usePIVPlayers } from "@/hooks/usePIVPlayers";
+import { useEvents } from "@/hooks/useEvents";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,9 @@ export default function PlayersPage() {
   
   // Query client for manual cache invalidation
   const queryClient = useQueryClient();
+  
+  // Fetch available events from Supabase
+  const { data: events, isLoading: eventsLoading } = useEvents();
   
   // Use custom hook that automatically fetches PIV weightings and player data
   const { data: players, isLoading, error } = usePIVPlayers(roleFilter, eventFilter);
@@ -368,12 +372,25 @@ export default function PlayersPage() {
                 <SelectItem value="All Events" className="text-blue-300 hover:bg-blue-800/30">
                   All Events (Combined)
                 </SelectItem>
-                <SelectItem value="PGL_Bucharest_2025" className="text-blue-300 hover:bg-blue-800/30">
-                  PGL Bucharest 2025
-                </SelectItem>
-                <SelectItem value="IEM_Katowice_2025" className="text-blue-300 hover:bg-blue-800/30">
-                  IEM Katowice 2025
-                </SelectItem>
+                {eventsLoading ? (
+                  <SelectItem value="loading" disabled className="text-blue-300/50">
+                    Loading events...
+                  </SelectItem>
+                ) : events && events.length > 0 ? (
+                  events.map((event) => (
+                    <SelectItem 
+                      key={event.event_id} 
+                      value={event.event_name}
+                      className="text-blue-300 hover:bg-blue-800/30"
+                    >
+                      {event.event_name.replace(/_/g, ' ')}
+                    </SelectItem>
+                  ))
+                ) : (
+                  <SelectItem value="no-events" disabled className="text-blue-300/50">
+                    No events available
+                  </SelectItem>
+                )}
               </SelectContent>
             </Select>
           </motion.div>
