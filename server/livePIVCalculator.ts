@@ -413,7 +413,7 @@ export class LivePIVCalculator {
   /**
    * Calculate ICF (Impact Context Factor) using componentWeights system
    */
-  private async calculateICF(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): Promise<number> {
+  private async calculateICF(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>, customWeights?: PIVFormulaWeights): Promise<number> {
     if (!componentWeights) {
       throw new Error('🔴 SYNTHETIC DATA BLOCKED: ICF requires componentWeights, cannot use hardcoded values');
     }
@@ -430,13 +430,15 @@ export class LivePIVCalculator {
       icfValue += await this.calculateComponentValue(player, comp);
     }
     
-    return icfValue;
+    // Apply ICF multiplier from formula weights
+    const icfMultiplier = customWeights?.icfMultiplier ?? 1.0;
+    return icfValue * icfMultiplier;
   }
 
   /**
    * Calculate SC (Situational Context) using componentWeights system  
    */
-  private async calculateSC(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>): Promise<number> {
+  private async calculateSC(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>, customWeights?: PIVFormulaWeights): Promise<number> {
     if (!componentWeights) {
       throw new Error('🔴 SYNTHETIC DATA BLOCKED: SC requires componentWeights, cannot use hardcoded values');
     }
@@ -453,7 +455,9 @@ export class LivePIVCalculator {
       scValue += await this.calculateComponentValue(player, comp);
     }
     
-    return scValue;
+    // Apply SC additive multiplier from formula weights
+    const scAdditive = customWeights?.scAdditive ?? 1.0;
+    return scValue * scAdditive;
   }
 
   /**
@@ -669,7 +673,7 @@ export class LivePIVCalculator {
   }
   
   /**
-   * Calculate authentic OSM values using team TIR data
+   * Calculate authentic OSM values using team TIR data and actual match opponents from roundData
    */
   private async calculateAuthenticOSM(
     stage1Results: Map<string, any>, 
@@ -684,34 +688,84 @@ export class LivePIVCalculator {
     const allPIVValues = Array.from(stage1Results.values()).map(data => data.pivData.overall);
     const avgTournamentPIV = allPIVValues.reduce((sum, piv) => sum + piv, 0) / allPIVValues.length;
     
-    // Calculate OSM for each player based on opponents faced
+    // Build actual opponent map from roundData
+    const teamOpponentsMap = this.buildTeamOpponentsMap();
+    
+    // Calculate OSM for each player based on actual opponents faced
     for (const [steamId, data] of Array.from(stage1Results)) {
       const playerTeam = data.player.teamName;
       const playerName = data.player.userName;
       
-      // Get opponent teams (simplified - using all other teams)
-      const opponentTeams = Object.keys(teamTIRValues).filter(team => team !== playerTeam);
+      // Get actual opponent teams from match data
+      const actualOpponents = teamOpponentsMap.get(playerTeam) || new Set();
+      const opponentTeams = Array.from(actualOpponents).filter(team => teamTIRValues[team] !== undefined);
       
       if (opponentTeams.length === 0) {
-        console.log(`🎯 Stage 3: Setting OSM=1.0 for ${playerName} (${steamId}) - no opponents`);
+        console.log(`🎯 Stage 3: Setting OSM=1.0 for ${playerName} (${steamId}) - no opponents found in roundData`);
         authenticOSMValues.set(steamId, 1.0);
         continue;
       }
       
-      // Calculate average opponent strength
+      // Calculate average opponent TIR from actual opponents
       const avgOpponentTIR = opponentTeams.reduce((sum, team) => sum + teamTIRValues[team], 0) / opponentTeams.length;
-      const avgOpponentPIV = avgTournamentPIV; // Simplified opponent PIV calculation
+      
+      // Calculate average opponent PIV from actual opponent teams
+      const opponentPIVs: number[] = [];
+      for (const opponentTeam of opponentTeams) {
+        const opponentPlayers = Array.from(stage1Results.values()).filter(d => d.player.teamName === opponentTeam);
+        if (opponentPlayers.length > 0) {
+          const avgOpponentTeamPIV = opponentPlayers.reduce((sum, p) => sum + p.pivData.overall, 0) / opponentPlayers.length;
+          opponentPIVs.push(avgOpponentTeamPIV);
+        }
+      }
+      
+      const avgOpponentPIV = opponentPIVs.length > 0 
+        ? opponentPIVs.reduce((sum, piv) => sum + piv, 0) / opponentPIVs.length
+        : avgTournamentPIV; // Fallback to tournament average
       
       // OSM formula: weighted combination of team and individual opponent strength
       const opponentTeamStrength = avgOpponentTIR / avgTournamentTIR;
       const opponentIndividualStrength = avgOpponentPIV / avgTournamentPIV;
       
       const osm = (opponentTeamStrength * 0.7) + (opponentIndividualStrength * 0.3);
-      console.log(`🎯 Stage 3: Setting OSM=${osm.toFixed(3)} for ${playerName} (${steamId})`);
+      console.log(`🎯 Stage 3: ${playerName} faced ${opponentTeams.length} actual opponents, OSM=${osm.toFixed(3)} (team: ${opponentTeamStrength.toFixed(3)}, indiv: ${opponentIndividualStrength.toFixed(3)})`);
       authenticOSMValues.set(steamId, osm);
     }
     
     return authenticOSMValues;
+  }
+  
+  /**
+   * Build map of actual opponents each team faced from roundData
+   */
+  private buildTeamOpponentsMap(): Map<string, Set<string>> {
+    const teamOpponentsMap = new Map<string, Set<string>>();
+    
+    for (const round of this.roundData) {
+      const ctTeam = round.CT_team_clan_name;
+      const tTeam = round.T_team_clan_name;
+      
+      if (!ctTeam || !tTeam) continue;
+      
+      // CT team faced T team
+      if (!teamOpponentsMap.has(ctTeam)) {
+        teamOpponentsMap.set(ctTeam, new Set());
+      }
+      teamOpponentsMap.get(ctTeam)!.add(tTeam);
+      
+      // T team faced CT team
+      if (!teamOpponentsMap.has(tTeam)) {
+        teamOpponentsMap.set(tTeam, new Set());
+      }
+      teamOpponentsMap.get(tTeam)!.add(ctTeam);
+    }
+    
+    // Log opponent mapping for debugging
+    for (const [team, opponents] of teamOpponentsMap) {
+      console.log(`🎯 Team "${team}" faced ${opponents.size} opponents: ${Array.from(opponents).join(', ')}`);
+    }
+    
+    return teamOpponentsMap;
   }
   
   /**
@@ -743,9 +797,9 @@ export class LivePIVCalculator {
     // Calculate BasicScore
     const basicScore = await this.calculateBasicScore(player, componentWeights);
     
-    // Calculate ICF and SC
-    const icf = await this.calculateICF(player, componentWeights);
-    const sc = await this.calculateSC(player, componentWeights);
+    // Calculate ICF and SC with custom weights
+    const icf = await this.calculateICF(player, componentWeights, customWeights);
+    const sc = await this.calculateSC(player, componentWeights, customWeights);
     
     // Apply PIV Formula with predetermined OSM - use default weights for this internal method
     const defaultRCSWeight = 0.5;
@@ -878,8 +932,8 @@ export class LivePIVCalculator {
       const coreScore = (tSideCoreScore + ctSideCoreScore) / 2; // For legacy compatibility
       
       // Calculate ICF, SC, OSM from componentWeights or use formula weights
-      const icf = await this.calculateICF(player, componentWeights);
-      const sc = await this.calculateSC(player, componentWeights);
+      const icf = await this.calculateICF(player, componentWeights, weights);
+      const sc = await this.calculateSC(player, componentWeights, weights);
       
       // STAGE 1: Use OSM = 1.0 to break circular dependency
       let osm = 1.0;
