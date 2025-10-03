@@ -73,15 +73,15 @@ async function initializeDataIfNeeded() {
     // ROSTER-FIRST DATA PIPELINE: managed_players → Supabase → Adapter → LivePIVCalculator
     console.log('🔄 Initializing roster-first data pipeline...');
     
-    // STEP 1: Query managed_players for ALL roster data (SINGLE SOURCE OF TRUTH)
+    // STEP 1: Query managed_players for active roster data (SINGLE SOURCE OF TRUTH)
     // Get full player data including names and roles from managed_players
-    // Load ALL players regardless of isActive status - isActive is just a roster indicator
     const { db } = await import('./db');
     const { managedPlayers } = await import('@shared/schema');
-    const rawRosterData = await db.select().from(managedPlayers);
+    const { eq } = await import('drizzle-orm');
+    const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
     
     // Transform to RosterPlayer interface format (snake_case)
-    const rosterData = rawRosterData.map(player => ({
+    const activeRosterData = rawRosterData.map(player => ({
       name: player.name,
       steam_id: player.steamId,
       team: player.team, // ✅ FIXED: Include team assignment from managed_players
@@ -90,31 +90,24 @@ async function initializeDataIfNeeded() {
       igl: player.igl
     }));
     
-    console.log(`🎯 Full roster: ${rosterData.length} players with steamIds from managed_players table (all players, regardless of isActive)`);
+    console.log(`🎯 Active roster: ${activeRosterData.length} players with steamIds from managed_players table`);
     
-    // DEBUG: Check if xelex is in roster
-    const xelexInRoster = rosterData.find(player => player.steam_id === '76561198998266210');
-    console.log(`🔍 XELEX ROSTER DEBUG: Found in managed_players roster? ${!!xelexInRoster}`);
-    if (xelexInRoster) {
-      console.log(`🔍 XELEX ROSTER DETAILS: Name="${xelexInRoster.name}", SteamId="${xelexInRoster.steam_id}", Team="${xelexInRoster.team}"`);
-    }
-    
-    // SPECIFIC DEBUG: Check if FalleN is in the roster
+    // SPECIFIC DEBUG: Check if FalleN is in the active roster
     const fallenSteamId = '76561197960690195';
-    const fallenInRoster = rosterData.find(player => player.steam_id === fallenSteamId);
-    console.log(`🔍 FALLEN ROSTER DEBUG: Found in managed_players roster? ${!!fallenInRoster}`);
+    const fallenInRoster = activeRosterData.find(player => player.steam_id === fallenSteamId);
+    console.log(`🔍 FALLEN ROSTER DEBUG: Found in managed_players active roster? ${!!fallenInRoster}`);
     if (fallenInRoster) {
       console.log(`🔍 FALLEN ROSTER DETAILS: Name="${fallenInRoster.name}", SteamId="${fallenInRoster.steam_id}"`);
     }
     
-    if (rosterData.length === 0) {
-      console.log('⚠️ No players found in managed_players table');
+    if (activeRosterData.length === 0) {
+      console.log('⚠️ No active players found in managed_players table');
       return;
     }
     
     // STEP 2: Load data using full roster data (names + steamIds + roles)
     const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
-    const allData = await SupabaseDataAdapter.loadAllData(undefined, rosterData); // Pass full roster data
+    const allData = await SupabaseDataAdapter.loadAllData(undefined, activeRosterData); // Pass full roster data
     
     // Hydrate the livePIVCalculator singleton with fresh data
     const { livePIVCalculator } = await import('./livePIVCalculator');
