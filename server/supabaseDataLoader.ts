@@ -358,7 +358,7 @@ export class SupabaseDataLoader {
       
       console.log(`📊 QUERY RESULTS: ${generalStats.length} total records returned`);
 
-      const { data: killStats, error: killError } = await supabase
+      const { data: killStats, error: killError} = await supabase
         .from('kill_stats')
         .select('event_id, kills, headshots, wallbang_kills, no_scope, through_smoke, blind_kills, victim_blind_kills, awp_kills, pistol_kills, first_kills, ct_first_kills, t_first_kills, first_deaths, ct_first_deaths, t_first_deaths, "2k", "3k", "4k", "5k", steam_id::text') // Cast steam_id to text in SELECT to prevent precision loss
         .in('event_id', eventIds)
