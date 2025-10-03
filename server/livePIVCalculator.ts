@@ -432,7 +432,13 @@ export class LivePIVCalculator {
     
     // Apply ICF multiplier from formula weights
     const icfMultiplier = customWeights?.icfMultiplier ?? 1.0;
-    return icfValue * icfMultiplier;
+    const finalICF = icfValue * icfMultiplier;
+    
+    if (player.userName === 'xelex' || player.userName === 'mir' || player.userName === 'donk') {
+      console.log(`🔍 ICF DEBUG for ${player.userName}: base=${icfValue.toFixed(3)}, multiplier=${icfMultiplier}, final=${finalICF.toFixed(3)}, customWeights=${customWeights ? 'PROVIDED' : 'UNDEFINED'}`);
+    }
+    
+    return finalICF;
   }
 
   /**
@@ -457,7 +463,13 @@ export class LivePIVCalculator {
     
     // Apply SC additive multiplier from formula weights
     const scAdditive = customWeights?.scAdditive ?? 1.0;
-    return scValue * scAdditive;
+    const finalSC = scValue * scAdditive;
+    
+    if (player.userName === 'xelex' || player.userName === 'mir' || player.userName === 'donk') {
+      console.log(`🔍 SC DEBUG for ${player.userName}: base=${scValue.toFixed(3)}, additive=${scAdditive}, final=${finalSC.toFixed(3)}, customWeights=${customWeights ? 'PROVIDED' : 'UNDEFINED'}`);
+    }
+    
+    return finalSC;
   }
 
   /**

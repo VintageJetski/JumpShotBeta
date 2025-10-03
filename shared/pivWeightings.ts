@@ -7,7 +7,7 @@ import { PIVComponent } from './pivWeightingTypes';
 export const pivFormulaWeights = {
   rcsWeight: 0.5,        // RCS contribution to core calculation
   basicScoreWeight: 0.5, // BasicScore contribution to core calculation
-  icfMultiplier: 0.9000000000,    // Impact Context Factor multiplier
+  icfMultiplier: 0.8000000000,    // Impact Context Factor multiplier
   scAdditive: 0.5000000000,       // Situational Context additive
   osmMultiplier: 1.0000000000     // Opponent Strength Modifier multiplier
 };
@@ -19,8 +19,8 @@ export let roleSpecificWeights: any = {
     "basicScoreWeight": 0.75
   },
   "Spacetaker": {
-    "rcsWeight": 0.3,
-    "basicScoreWeight": 0.7
+    "rcsWeight": 0.6,
+    "basicScoreWeight": 0.4
   },
   "Lurker": {
     "rcsWeight": 0.25,
