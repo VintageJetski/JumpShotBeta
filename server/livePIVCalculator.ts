@@ -1191,29 +1191,36 @@ export class LivePIVCalculator {
     
     // Null safety check for baseline
     if (baseline === null || baseline === undefined) {
-      console.log(`⚠️ Component ${metricName} has null/undefined baseline, using weight only: ${weight}`);
-      return weight; // For components without baselines, just return the weight
+      console.log(`⚠️ Component ${metricName} has null/undefined baseline, returning 0 (no raw data available)`);
+      return 0; // Missing baseline means no valid data - return 0 per replit.md requirement
     }
       
       // Parse CSV data source to determine which player field to use
       if (csvDataSource.includes('adr_t_side') && side === 't') {
+        if (player.adr_t_side === null || player.adr_t_side === undefined) return 0;
         return (player.adr_t_side / baseline) * weight;
       } else if (csvDataSource.includes('adr_ct_side') && side === 'ct') {
+        if (player.adr_ct_side === null || player.adr_ct_side === undefined) return 0;
         return (player.adr_ct_side / baseline) * weight;
       } else if (csvDataSource.includes('adr')) {
+        if (player.adr_t_side === null || player.adr_t_side === undefined || player.adr_ct_side === null || player.adr_ct_side === undefined) return 0;
         const avgAdr = (player.adr_t_side + player.adr_ct_side) / 2;
         return (avgAdr / baseline) * weight;
       } else if (csvDataSource.includes('kast_t_side') && side === 't') {
+        if (player.kast_t_side === null || player.kast_t_side === undefined) return 0;
         return (player.kast_t_side / baseline) * weight;
       } else if (csvDataSource.includes('kast_ct_side') && side === 'ct') {
+        if (player.kast_ct_side === null || player.kast_ct_side === undefined) return 0;
         return (player.kast_ct_side / baseline) * weight;
       } else if (csvDataSource.includes('pistol_kills, eco_rounds')) {
         // Economic Discipline: pistol_kills / eco_rounds
         return player.eco_rounds > 0 ? ((player.pistol_kills / player.eco_rounds) / baseline) * weight : 0;
       } else if (csvDataSource.includes('kast')) {
+        if (player.kast_t_side === null || player.kast_t_side === undefined || player.kast_ct_side === null || player.kast_ct_side === undefined) return 0;
         const avgKast = (player.kast_t_side + player.kast_ct_side) / 2;
         return (avgKast / baseline) * weight;
       } else if (csvDataSource.includes('kd')) {
+        if (player.kd === null || player.kd === undefined) return 0;
         return (player.kd / baseline) * weight;
       } else if (csvDataSource.includes('deaths')) {
         if (!player.deaths || player.deaths <= 0) throw new Error(`Missing deaths data for ${player.userName || 'unknown player'}`);
