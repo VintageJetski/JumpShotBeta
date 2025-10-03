@@ -394,13 +394,11 @@ export class SupabaseDataLoader {
             total_rounds_won: (existing.total_rounds_won || 0) + (stat.total_rounds_won || 0),
             t_rounds_won: (existing.t_rounds_won || 0) + (stat.t_rounds_won || 0),
             ct_rounds_won: (existing.ct_rounds_won || 0) + (stat.ct_rounds_won || 0),
-            // Store raw data for ADR/KAST recalculation (need damage and rounds played)
-            // These will be recalculated after aggregation
-            total_damage_t: (existing.total_damage_t || 0) + (stat.total_damage_t || 0),
-            total_damage_ct: (existing.total_damage_ct || 0) + (stat.total_damage_ct || 0),
-            t_rounds_played: (existing.t_rounds_played || 0) + (stat.t_rounds_played || 0),
-            ct_rounds_played: (existing.ct_rounds_played || 0) + (stat.ct_rounds_played || 0),
-            // Keep last K/D for now (will recalculate after kills aggregation)
+            // Preserve ADR and KAST from Supabase (already calculated correctly)
+            adr_t_side: stat.adr_t_side || existing.adr_t_side,
+            adr_ct_side: stat.adr_ct_side || existing.adr_ct_side,
+            kast_t_side: stat.kast_t_side || existing.kast_t_side,
+            kast_ct_side: stat.kast_ct_side || existing.kast_ct_side,
             kd: stat.kd
           });
         } else {
@@ -471,22 +469,10 @@ export class SupabaseDataLoader {
         const killStat = aggregatedKillStats.get(steamId);
         const utilityStat = aggregatedUtilityStats.get(steamId);
 
-        // Recalculate K/D ratio
+        // Recalculate K/D ratio from aggregated kills and deaths
         if (killStat && generalStat.deaths > 0) {
           generalStat.kd = killStat.kills / generalStat.deaths;
         }
-
-        // Recalculate ADR (Average Damage per Round)
-        if (generalStat.total_damage_t && generalStat.t_rounds_played > 0) {
-          generalStat.adr_t_side = generalStat.total_damage_t / generalStat.t_rounds_played;
-        }
-        if (generalStat.total_damage_ct && generalStat.ct_rounds_played > 0) {
-          generalStat.adr_ct_side = generalStat.total_damage_ct / generalStat.ct_rounds_played;
-        }
-
-        // Recalculate KAST - need per-round data which may not be available in general_stats
-        // Keep existing KAST values for now as they require detailed round-by-round data
-        // TODO: Implement proper KAST aggregation when round-level data is available
 
         // Recalculate total utility damage
         if (utilityStat) {
