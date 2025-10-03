@@ -148,6 +148,81 @@ managed_players steamID → Supabase → Use Supabase player name ❌
 **CURRENT STATUS**:
 Data integrity restored. Investigating why PIV/TIR calculations aren't reaching frontend features despite successful steamID resolution.
 
+## CRITICAL PIV ISSUES (UNRESOLVED)
+
+### Issue #1: Sample Size Problem - Weak Players Ranking High
+**SYMPTOM**: Substitute/weak players (xelex=113.2, mir, jks) ranking higher than elite performers (donk, Zywoo, b1t, Monesy, Heavygod)
+
+**ROOT CAUSE**: 
+- RoleContextualScore and BasicScore calculations normalize metrics against static baselines WITHOUT considering sample size
+- Players with few rounds played can achieve near-perfect normalized scores (close to 1.0)
+- Example: A substitute playing 50 rounds with decent stats gets same treatment as a star playing 500 rounds with elite stats
+- The formula doesn't regress small-sample players toward team/league averages
+
+**LOCATIONS**: 
+- `server/livePIVCalculator.ts`: `calculateRoleContextualScore()` method
+- `server/livePIVCalculator.ts`: `computeBasicScoreFromAuthenticData()` method
+
+**IMPACT**: High - Makes PIV rankings unreliable for player evaluation and scouting
+
+---
+
+### Issue #2: Event Filtering Bug - Player PIV Varies by Event Selection
+**SYMPTOM**: mir's PIV changes between "All Events" vs "Katowice only" despite only playing Katowice
+
+**ROOT CAUSE**:
+- When user selects "All Events", `supabaseDataLoader.loadPlayerStats()` builds eventIds for ALL tournaments in database
+- Player stats get aggregated across events they didn't play in
+- Zero-filled rows from non-participating events + team average smoothing creates different calculations
+- A player's PIV should ONLY be calculated from events they actually participated in
+
+**LOCATIONS**:
+- `server/supabaseDataLoader.ts`: `loadPlayerStats()` method
+- Event filtering logic in Supabase query construction
+
+**IMPACT**: Critical - PIV values are non-deterministic and illogical
+
+---
+
+### Issue #3: Opponent Strength Modifier (OSM) Stuck at 1.0
+**SYMPTOM**: All players showing OSM=1.000 instead of match-specific values (expected: 0.985-1.004)
+
+**ROOT CAUSE**:
+- `calculateOpponentStrengthScore()` falls back to 1.0 when opponent matching fails
+- Round data opponent names don't match fuzzy-matched team names for filtered events
+- Without working OSM: players facing tough opponents get no reward, players facing weak opponents get no penalty
+
+**LOCATIONS**:
+- `server/livePIVCalculator.ts`: `calculateOpponentStrengthScore()` method
+- `server/livePIVCalculator.ts`: `buildTeamOpponentsMap()` method
+
+**IMPACT**: Medium - Elite competition performance not properly rewarded
+
+---
+
+### Issue #4: Synthetic ×100 Multiplier in Frontend Display
+**SYMPTOM**: Frontend still multiplies backend PIV by 100 before display
+
+**ROOT CAUSE**:
+- Backend philosophy moved to "pure formula" (no synthetic multipliers)
+- Frontend display code still contains legacy ×100 formatting
+- This reintroduces synthetic multipliers that /piv-weightings config doesn't expect
+
+**LOCATIONS**:
+- `client/src/pages/PlayersPage.tsx`
+- `client/src/components/TeamPIVBarChart.tsx`
+- PIV widget components
+
+**IMPACT**: Low - Display inconsistency, violates "no synthetic multipliers" principle
+
+---
+
+### Expected vs Actual Rankings
+**EXPECTED HIGH PERFORMERS**: donk, Zywoo, b1t, Monesy, Heavygod (elite stats, high round counts)
+**ACTUAL HIGH PERFORMERS**: xelex (substitute), mir (single event), jks (average performance)
+
+**CONCLUSION**: The PIV formula currently rewards small-sample luck over sustained elite performance.
+
 ## Tactical Analysis Principles
 - Major chokepoints (Banana, Apartments, Middle) are more critical than bomb sites for controlling round flow and rotations.
 - Strategic value weightings: Major chokepoints 95%, Bomb sites 70%, Key angles 70%, Support positions 60%, Spawns 0%.
