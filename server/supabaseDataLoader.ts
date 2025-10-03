@@ -357,6 +357,13 @@ export class SupabaseDataLoader {
       }
       
       console.log(`📊 QUERY RESULTS: ${generalStats.length} total records returned`);
+      
+      // DEBUG: Check if xelex is in query results
+      const xelexInGeneral = generalStats.find(stat => String(stat.steam_id) === '76561198998266210');
+      console.log(`🔍 XELEX IN GENERAL_STATS? ${!!xelexInGeneral}`);
+      if (xelexInGeneral) {
+        console.log(`🔍 XELEX GENERAL DATA:`, xelexInGeneral);
+      }
 
       const { data: killStats, error: killError} = await supabase
         .from('kill_stats')
@@ -512,6 +519,14 @@ export class SupabaseDataLoader {
         const general = aggregatedGeneralStats.get(steamId);
         const kills = aggregatedKillStats.get(steamId);
         const utility = aggregatedUtilityStats.get(steamId);
+        
+        // DEBUG: Log xelex's data
+        if (steamId === '76561198998266210') {
+          console.log('🔍 XELEX DATA DEBUG:');
+          console.log('  general:', general);
+          console.log('  kills:', kills);
+          console.log('  utility:', utility);
+        }
 
         // Map normalized data back to flat structure expected by PIV calculator
         return {
