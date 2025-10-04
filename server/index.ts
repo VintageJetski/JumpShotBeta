@@ -3,6 +3,7 @@ import { createServer } from "http";
 import path from "path";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { performSupabaseHealthCheck, validateSupabaseConnection } from "./supabaseHealthCheck";
 
 const app = express();
 app.use(express.json());
@@ -44,16 +45,52 @@ async function startServer() {
     const server = createServer(app);
 
     // Health check endpoint for deployment
-    app.get('/health', (req, res) => {
-      res.status(200).json({ 
-        status: 'healthy',
-        timestamp: new Date().toISOString(),
-        service: 'cs2-analytics'
-      });
+    app.get('/health', async (req, res) => {
+      try {
+        const healthResult = await performSupabaseHealthCheck();
+        
+        res.status(healthResult.status === 'unhealthy' ? 503 : 200).json({
+          status: healthResult.status,
+          timestamp: new Date().toISOString(),
+          service: 'cs2-analytics',
+          supabase: {
+            connection: healthResult.checks.connection,
+            tables: healthResult.checks.tables,
+            data: healthResult.checks.data,
+            errors: healthResult.errors,
+          },
+        });
+      } catch (error: any) {
+        res.status(503).json({
+          status: 'unhealthy',
+          timestamp: new Date().toISOString(),
+          service: 'cs2-analytics',
+          error: error.message,
+        });
+      }
     });
 
     // Register API routes
     await registerRoutes(app);
+
+    // Perform Supabase health check at startup
+    try {
+      console.log('\n🏥 Starting Supabase health check...');
+      const healthResult = await performSupabaseHealthCheck();
+      
+      if (healthResult.status === 'unhealthy') {
+        console.error('❌ CRITICAL: Supabase health check failed - server may not function correctly');
+        console.error('   Errors:', healthResult.errors);
+        console.warn('   Server will start but features may be unavailable');
+      } else if (healthResult.status === 'degraded') {
+        console.warn('⚠️  WARNING: Supabase health check shows degraded status');
+        console.warn('   Some features may not work correctly');
+        console.warn('   Errors:', healthResult.errors);
+      }
+    } catch (error: any) {
+      console.error('❌ Supabase health check exception:', error.message);
+      console.warn('   Server will start but Supabase features may be unavailable');
+    }
 
     // Setup Vite for development or static serving for production
     if (process.env.NODE_ENV === "production") {
