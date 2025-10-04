@@ -872,7 +872,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('🎯 POST: Received', Object.keys(components || {}).length, 'components');
       
       // CRITICAL FIX: Load event-filtered data from Supabase and use adapter for PIV calculations
-      console.log('🔄 Loading Supabase data with event filter:', eventFilter || 'All Events');
+      const requestStartTime = Date.now();
+      console.log('📊 DATA SOURCE: Loading fresh data from Supabase (no cache) with event filter:', eventFilter || 'All Events');
       
       // Load all required data from Supabase with event filtering
       const { supabaseDataLoader } = await import('./supabaseDataLoader');
@@ -895,15 +896,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         igl: player.igl
       }));
       
+      console.log(`⏱️  Roster data loaded: ${rosterData.length} active players (${Date.now() - requestStartTime}ms)`);
+      
       // Load player data from Supabase (respects event filtering) with roster data
+      const playerDataStartTime = Date.now();
       const supabasePlayerData = await Promise.race([
         supabaseDataLoader.loadPlayerStats(eventFilter, rosterData), // Pass roster data for authoritative names
         new Promise((_, reject) => 
           setTimeout(() => reject(new Error('Supabase player data loading timeout after 30s')), 30000)
         )
       ]) as any[];
+      console.log(`⏱️  Player stats loaded from Supabase: ${supabasePlayerData.length} players (${Date.now() - playerDataStartTime}ms)`);
       
       // Load clutch and round data from Supabase with event filtering
+      const contextDataStartTime = Date.now();
       const [supabaseClutchData, supabaseRoundData] = await Promise.all([
         Promise.race([
           supabaseDataLoader.loadClutchData(eventFilter) as Promise<any[]>,
@@ -918,8 +924,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           )
         ]) as Promise<any[]>
       ]);
+      console.log(`⏱️  Context data loaded from Supabase: ${(supabaseClutchData as any[]).length} clutches, ${(supabaseRoundData as any[]).length} rounds (${Date.now() - contextDataStartTime}ms)`);
       
-      console.log(`✅ Loaded from Supabase: ${supabasePlayerData.length} players, ${(supabaseClutchData as any[]).length} clutches, ${(supabaseRoundData as any[]).length} rounds`);
+      console.log(`✅ TOTAL DATA LOADED from Supabase: ${supabasePlayerData.length} players, ${(supabaseClutchData as any[]).length} clutches, ${(supabaseRoundData as any[]).length} rounds (${Date.now() - requestStartTime}ms total)`);
       
       // Convert Supabase data to PIV calculator format using adapter
       const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
@@ -942,6 +949,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🚀 Calculating live PIV for ${adaptedPlayerData.length} players using 4-STAGE system with Supabase data and authentic OSM...`);
       
       // Calculate all players using the 4-stage system with event-filtered data
+      const pivCalculationStartTime = Date.now();
       console.log('🔄 PIV calculation with 45s timeout protection...');
       const fourStageResults = await Promise.race([
         eventFilteredPIVCalculator.calculateFourStagePIV(customWeights, componentsToUse),
@@ -949,6 +957,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           setTimeout(() => reject(new Error('PIV calculation timeout after 45s')), 45000)
         )
       ]) as any[];
+      console.log(`⏱️  PIV calculation complete: ${fourStageResults.length} players (${Date.now() - pivCalculationStartTime}ms)`);
       
       // Map 4-stage results to PlayerWithPIV format
       const playersWithLivePIV: PlayerWithPIV[] = fourStageResults.map(result => {
@@ -1023,7 +1032,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         );
       }
       
-      console.log('✅ Players POST API response:', filteredPlayers.length, 'players calculated successfully');
+      const totalRequestTime = Date.now() - requestStartTime;
+      console.log(`📊 REQUEST COMPLETE - Total time: ${totalRequestTime}ms`);
+      console.log(`📊 CACHE STATUS: No caching (fresh data from Supabase every request)`);
+      console.log(`✅ Players POST API response: ${filteredPlayers.length} players calculated successfully`);
       res.json(filteredPlayers);
       
     } catch (error) {
