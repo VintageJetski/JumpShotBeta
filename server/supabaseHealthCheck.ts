@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { eq } from 'drizzle-orm';
 
 function getSupabaseClient() {
   const supabaseUrl = process.env.SUPABASE_URL || '';
@@ -27,8 +28,14 @@ export interface HealthCheckResult {
       statsCount: number;
       roundCount: number;
     };
+    dataFreshness?: {
+      activePlayers: number;
+      playersWithData: number;
+      playersWithoutData: string[];
+    };
   };
   errors: string[];
+  warnings: string[];
   timestamp: string;
 }
 
@@ -55,6 +62,7 @@ export async function performSupabaseHealthCheck(): Promise<HealthCheckResult> {
       },
     },
     errors: [],
+    warnings: [],
     timestamp: new Date().toISOString(),
   };
 
@@ -155,6 +163,68 @@ export async function performSupabaseHealthCheck(): Promise<HealthCheckResult> {
     result.errors.push(`Data integrity check failed: ${error.message}`);
     result.status = 'degraded';
     console.error('❌ Data integrity check failed:', error.message);
+  }
+
+  // 4. Validate data freshness - check if active players have Supabase data
+  try {
+    console.log('🔍 Validating data freshness for active players...');
+    
+    // Import db dynamically to avoid circular dependencies
+    const { db } = await import('./db');
+    const { managedPlayers } = await import('../shared/schema');
+    
+    // Get active players from managed_players
+    const activePlayers = await db
+      .select({
+        name: managedPlayers.name,
+        steamId: managedPlayers.steamId,
+      })
+      .from(managedPlayers)
+      .where(eq(managedPlayers.isActive, true));
+    
+    console.log(`📊 Found ${activePlayers.length} active players in managed_players`);
+    
+    if (activePlayers.length === 0) {
+      result.warnings.push('No active players found in managed_players');
+      console.warn('⚠️  No active players found in managed_players');
+    } else {
+      // Check if these players have data in Supabase rounds table
+      const steamIds = activePlayers.map(p => p.steamId).filter(id => id && id.trim());
+      
+      if (steamIds.length > 0) {
+        // Query general_stats table to see which players have performance data
+        const { data: playersInStats, error: statsError } = await supabase
+          .from('general_stats')
+          .select('steam_id::text')
+          .in('steam_id::text', steamIds);
+        
+        if (statsError) {
+          console.warn(`⚠️  Error checking general_stats data: ${statsError.message}`);
+          result.warnings.push(`Error checking general_stats data: ${statsError.message}`);
+        } else {
+          const uniqueSteamIdsWithData = new Set(playersInStats?.map(r => String(r.steam_id)) || []);
+          const playersWithoutData = activePlayers.filter(p => !uniqueSteamIdsWithData.has(p.steamId));
+          
+          result.checks.dataFreshness = {
+            activePlayers: activePlayers.length,
+            playersWithData: uniqueSteamIdsWithData.size,
+            playersWithoutData: playersWithoutData.map(p => p.name),
+          };
+          
+          console.log(`✅ Data freshness: ${uniqueSteamIdsWithData.size}/${activePlayers.length} active players have Supabase data`);
+          
+          if (playersWithoutData.length > 0) {
+            const missingNames = playersWithoutData.slice(0, 5).map(p => p.name).join(', ');
+            const message = `${playersWithoutData.length} active players missing Supabase data: ${missingNames}${playersWithoutData.length > 5 ? '...' : ''}`;
+            result.warnings.push(message);
+            console.warn(`⚠️  ${message}`);
+          }
+        }
+      }
+    }
+  } catch (error: any) {
+    result.warnings.push(`Data freshness check failed: ${error.message}`);
+    console.error('⚠️  Data freshness check failed:', error.message);
   }
 
   // Final status determination

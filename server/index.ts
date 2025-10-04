@@ -57,7 +57,9 @@ async function startServer() {
             connection: healthResult.checks.connection,
             tables: healthResult.checks.tables,
             data: healthResult.checks.data,
+            dataFreshness: healthResult.checks.dataFreshness,
             errors: healthResult.errors,
+            warnings: healthResult.warnings,
           },
         });
       } catch (error: any) {

@@ -305,7 +305,7 @@ export class SupabaseDataLoader {
           console.log(`📊 general_stats records for events [${eventIds.join(', ')}]: ${eventCount}`);
         }
       } catch (err) {
-        console.log(`❌ Debug query exception: ${err.message}`);
+        console.log(`❌ Debug query exception: ${(err as Error).message}`);
       }
       
       // CRITICAL FIX: Keep steamIds as strings to avoid precision loss
@@ -405,8 +405,7 @@ export class SupabaseDataLoader {
             adr_t_side: stat.adr_t_side || existing.adr_t_side,
             adr_ct_side: stat.adr_ct_side || existing.adr_ct_side,
             kast_t_side: stat.kast_t_side || existing.kast_t_side,
-            kast_ct_side: stat.kast_ct_side || existing.kast_ct_side,
-            kd: stat.kd
+            kast_ct_side: stat.kast_ct_side || existing.kast_ct_side
           });
         } else {
           aggregatedGeneralStats.set(steamId, { ...stat });
@@ -495,9 +494,9 @@ export class SupabaseDataLoader {
       // FIXED: Build player list from performance data, not player_match_summary
       // Get all steamIds that have actual performance data
       const allSteamIds = new Set([
-        ...aggregatedGeneralStats.keys(),
-        ...aggregatedKillStats.keys(), 
-        ...aggregatedUtilityStats.keys()
+        ...Array.from(aggregatedGeneralStats.keys()),
+        ...Array.from(aggregatedKillStats.keys()), 
+        ...Array.from(aggregatedUtilityStats.keys())
       ]);
 
       // Build team assignment lookup from player_match_summary (for enrichment only)
