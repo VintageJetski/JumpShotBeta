@@ -882,7 +882,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Load managed_players data first to get authoritative names and roles
       const { db } = await import('./db');
       const { managedPlayers } = await import('@shared/schema');
-      const rawRosterData = await db.select().from(managedPlayers);
+      const { eq } = await import('drizzle-orm');
+      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
       
       // Transform to RosterPlayer interface format (snake_case)
       const rosterData = rawRosterData.map(player => ({
