@@ -79,14 +79,7 @@ The system follows a strict 6-step data pipeline:
 ### Unresolved
 -   **Sample Size Problem**: Weak players ranking high due to normalization without considering sample size, leading to unreliable PIV rankings.
 -   **Event Filtering Bug**: PIV varies illogically with event selection because player stats are aggregated across events they didn't participate in.
--   **Opponent Strength Modifier (OSM) Stuck at 1.0**: Root cause investigation (2025-10-05):
-    - **4-Stage PIV System Works**: Stages 1-4 execute correctly with proper data flow (84 players, 1000 clutches, 1000 rounds)
-    - **Stage 2 (Team TIR)**: Successfully calculates team TIR by averaging player PIV values per team
-    - **Stage 3 (OSM) Bug Identified**: Three connected issues:
-        1. **Field Name Mismatch** (FIXED): Supabase loader returns `ctTeam`/`tTeam` but adapter expected `CT_team_clan_name`/`T_team_clan_name` - added fallback checks
-        2. **Team ID Lookup Failure** (ACTIVE): All 1000 rounds show "Unknown CT Team"/"Unknown T Team" because `teamsMap.get(round.ct_team_id)` lookups fail
-        3. **Result**: buildTeamOpponentsMap returns only "Unknown" teams → all players get default OSM=1.0
-    - **Next Step**: Diagnose team ID lookup failure (NULL values, type mismatch, or missing team records in Supabase)
+-   **Opponent Strength Modifier (OSM) Stuck at 1.0**: OSM calculation fails due to mismatch in opponent team names, preventing proper reward/penalty for opponent strength.
 
 ## Tactical Analysis Principles
 -   Major chokepoints (e.g., Banana, Apartments, Middle) are prioritized for tactical value (95%) over bomb sites (70%), key angles (70%), support positions (60%), and spawns (0%).
