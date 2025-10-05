@@ -1,6 +1,6 @@
 # Overview
 
-The CS2 Analytics Platform is a full-stack application designed to analyze Counter-Strike 2 player and team performance. It processes authentic match data to calculate Player Impact Value (PIV) scores and Team Impact Rating (TIR) values. The platform aims to provide detailed analytics for scouting, team composition analysis, and match prediction, offering insights beyond traditional statistics.
+The CS2 Analytics Platform is a full-stack application for analyzing Counter-Strike 2 player and team performance using authentic match data. It calculates Player Impact Value (PIV) and Team Impact Rating (TIR) to offer insights for scouting, team composition, and match prediction, moving beyond traditional statistics. The platform's ambition is to provide a robust analytical tool for the competitive CS2 scene.
 
 # User Preferences
 
@@ -36,211 +36,66 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 ## Frontend Architecture
 - **Framework**: React 18 with TypeScript
-- **Styling**: Tailwind CSS with custom gradient themes, using shadcn/ui component library based on Radix UI primitives.
+- **Styling**: Tailwind CSS with custom gradient themes, using shadcn/ui (based on Radix UI).
 - **State Management**: TanStack Query for server state.
-- **Routing**: Wouter for lightweight client-side routing.
+- **Routing**: Wouter.
 - **Build Tool**: Vite.
 
 ## Backend Architecture
 - **Runtime**: Node.js with Express.js.
 - **Language**: TypeScript with ES modules.
 - **Data Processing**: Live calculation from raw data, no stored metrics.
-- **Data Sources**: Supabase ONLY - no CSV fallbacks, no CSV processing.
-- **API Design**: RESTful endpoints with JSON responses.
+- **Data Sources**: Supabase ONLY.
+- **API Design**: RESTful with JSON responses.
 
 ## Core Analytics Features
-- **Player Impact Value (PIV)**: Calculated using authentic match data, considering clutch performance, multi-kill contextualization, ADR, KAST, trade synergy, economic performance, and flash combat quality.
-- **Team Impact Rating (TIR)**: Computed using an authentic team synergy matrix, optimal role composition, economic team efficiency, and anti-synergy penalties. Integrates mathematical frameworks for Role Distribution Effectiveness and Synergy Network Coefficient Calculations.
+- **Player Impact Value (PIV)**: Calculated from authentic match data, considering clutch performance, multi-kill contextualization, ADR, KAST, trade synergy, economic performance, and flash combat quality.
+- **Team Impact Rating (TIR)**: Uses team synergy matrix, optimal role composition, economic team efficiency, and anti-synergy penalties. Integrates mathematical frameworks for Role Distribution Effectiveness and Synergy Network Coefficient Calculations.
 - **Role Detection**: Automatic player role assignment (IGL, AWP, Spacetaker, Lurker, Anchor, Support).
-- **Positional Analysis**: Map-based player positioning insights from XYZ coordinates.
+- **Positional Analysis**: Map-based player positioning insights.
 
-## Data Flow (AUTHORITATIVE)
+## Data Flow
+The system follows a strict 6-step data pipeline:
+1.  **Roster Management**: `/teams-players` frontend manages `managed_players` table (steam_id, player name, T/CT roles, IGL status, active status).
+2.  **PIV Weight Configuration**: `/piv-weightings` frontend dynamically configures PIV formulas and component weights per player role.
+3.  **Raw Data Source**: Supabase is the ONLY source for authentic tournament performance data, joined with `managed_players` by `steam_id`. No CSV fallbacks.
+4.  **PIV Calculation**: Backend calculates PIV values using `managed_players` roles, dynamic weights, and Supabase data.
+5.  **TIR Calculation**: PIV values feed into TIR calculations, using dynamic weights from `/tir-weightings` frontend.
+6.  **Clean API Distribution**: Dedicated APIs serve PIV and TIR data to respective features.
 
-**SIMPLE 6-STEP DATA PIPELINE - NO EXCEPTIONS**:
+### Data Flow Principles
+-   **Authoritative Data Sources**: `managed_players` table for player identity (names, roles); Supabase for performance data. `steamID` is the sole link. Player names NEVER come from Supabase.
+-   **No Synthetic Data**: No placeholders, synthetic values, or fallback systems.
+-   **No CSV Processing**: Supabase is the sole source of stats.
+-   **Dynamic Weights**: All PIV/TIR weights are frontend-configured.
+-   **Live Calculations**: PIV and TIR are calculated on-demand, not stored.
+-   **Roster-First Filtering**: All Supabase queries are constrained to `managed_players` steamIDs.
+-   **SteamID Precision Fix**: JavaScript `Number.MAX_SAFE_INTEGER` precision loss for large `steam_id` values is resolved via Query-Level String Casting (`steam_id::text`).
 
-1. **ROSTER MANAGEMENT**: `/teams-players` frontend manages player roster → `managed_players` table
-   - Contains: steam_id, player name, T/CT roles, IGL status, active status
-   - When players added to /teams-players → they filter into PIV calculations and all features
-
-2. **PIV WEIGHT CONFIGURATION**: `/piv-weightings` frontend provides dynamic PIV formulas and weights
-   - Each player role has different formulas requiring different raw data from Supabase
-   - Frontend sends component weights to backend PIV calculations
-
-3. **RAW DATA SOURCE**: Supabase provides authentic tournament performance data
-   - ONLY source for raw statistics - NO CSV fallbacks, NO CSV processing
-   - Raw data joined with managed_players by steam_id
-
-4. **PIV CALCULATION**: Backend calculates PIV values for each player
-   - Uses managed_players roles + dynamic weights from frontend + Supabase raw data
-   - PIV values displayed in PLAYERS feature
-
-5. **TIR CALCULATION**: PIV values feed into Team Impact Rating calculations
-   - Dynamic weights from `/tir-weightings` frontend
-   - Enables TEAMS and Match Predictor features
-
-6. **CLEAN API DISTRIBUTION**: Dedicated APIs serve PIV and TIR data to each feature
-   - Complexity only in frontend sending variables dynamically to backend APIs
-
-## Data Flow Principles (CRITICAL)
-
-### **AUTHORITATIVE DATA SOURCES**
-- **PLAYER IDENTITY**: `managed_players` table is the ONLY authoritative source for player names, roles (T/CT), and IGL status
-- **PERFORMANCE DATA**: Supabase is the ONLY source for tournament statistics (ADR, kills, rounds, etc.)
-- **CRITICAL RULE**: Player names must NEVER come from Supabase - always use managed_players names
-- **DATA BRIDGE**: steamID is the only connection between managed_players and Supabase data
-
-### **CORRECT DATA FLOW**
-```
-/teams-players frontend → managed_players table → steamID → Supabase stats → PIV calculations
-```
-
-### **WRONG DATA FLOW (NEVER DO THIS)**
-```
-managed_players steamID → Supabase → Use Supabase player name ❌
-```
-
-### **CORE PRINCIPLES**
-- **SINGLE SOURCE OF TRUTH**: `managed_players` table is authoritative for all player roster data, names, and roles
-- **NO SYNTHETIC DATA**: Zero placeholder names, zero synthetic values, zero fallback systems
-- **NO CSV PROCESSING**: Supabase ONLY for stats - no CSV fallbacks, no CSV imports, no CSV dependencies  
-- **DYNAMIC WEIGHTS**: All PIV/TIR weights come from frontend configuration, not hardcoded values
-- **LIVE CALCULATIONS**: PIV and TIR values calculated on-demand, never stored in database
-- **AUTHENTIC DATA ONLY**: All calculations use real tournament data from Supabase
-- **CLEAN API SEPARATION**: Dedicated endpoints serve specific data to each feature
-
-### **ACTUAL DATA FLOW IMPLEMENTATION (VERIFIED)**
-
-**✅ `/teams-players` frontend dynamically updates `managed_players` table**:
-- `GET /api/teams-players` reads from `managedPlayers` table
-- `POST /api/teams-players` inserts into `managedPlayers` table  
-- `PUT /api/teams-players/update-field` updates `managedPlayers` table
-
-**✅ System uses steamIDs from `managed_players` to query Supabase**:
-- `storage.getManagedPlayers()` reads from `managedPlayers` table
-- `supabaseDataLoader.loadPlayerStats()` takes `rosterPlayers` parameter
-- Uses steamIDs to query Supabase: `.or(steam_id.eq.${id})`
-
-### **ROSTER-FIRST FILTERING SYSTEM (IMPLEMENTED)**
-✅ **COMPLETE**: Comprehensive multi-event data management system successfully processes all managed_players using managed_players as the authoritative source for player names and roles, following the correct 6-step data pipeline.
-
-**KEY ACHIEVEMENTS**:
-- **Roster-first filtering implemented**: All Supabase queries constrained to managed_players steamIds only
-- **SteamID precision issue RESOLVED**: Query-Level String Casting eliminates JavaScript Number precision loss
-- **Role loading migrated**: Reads exclusively from managed_players table (tRole, ctRole, igl columns)
-- **CSV dependencies removed**: No CSV/heuristic role inference or roleParser dependencies
-- **Batch processing implemented**: Large OR queries split into manageable batches to prevent Supabase query limitations
-
-### **STEAMID PRECISION FIX (COMPLETED)**
-✅ **CRITICAL ISSUE RESOLVED**: JavaScript Number.MAX_SAFE_INTEGER precision loss with large steamIDs fixed using Query-Level String Casting.
-
-**PROBLEM**: Large steamIDs like `76561197960690195` were corrupted to `76561197960690190` due to JavaScript numeric precision limits.
-
-**SOLUTION**: Modified all Supabase queries to use `steam_id::text` casting:
-- `select('steam_id, user_name')` → `select('steam_id::text, user_name')`
-- Applied to ALL queries in supabaseDataLoader.ts and routes.ts
-- Preserves exact steamID values as strings throughout the pipeline
-
-**VERIFICATION**: 
-- Before: `{"steam_id":76561197960690190}` (precision loss)
-- After: `{"steam_id":"76561197960690195"}` (exact string)
-- FalleN's data now flows correctly through the entire system
-
-**CURRENT STATUS**:
-Data integrity restored. Investigating why PIV/TIR calculations aren't reaching frontend features despite successful steamID resolution.
-
-## CRITICAL PIV ISSUES (UNRESOLVED)
-
-### Issue #1: Sample Size Problem - Weak Players Ranking High
-**SYMPTOM**: Substitute/weak players (xelex=113.2, mir, jks) ranking higher than elite performers (donk, Zywoo, b1t, Monesy, Heavygod)
-
-**ROOT CAUSE**: 
-- RoleContextualScore and BasicScore calculations normalize metrics against static baselines WITHOUT considering sample size
-- Players with few rounds played can achieve near-perfect normalized scores (close to 1.0)
-- Example: A substitute playing 50 rounds with decent stats gets same treatment as a star playing 500 rounds with elite stats
-- The formula doesn't regress small-sample players toward team/league averages
-
-**LOCATIONS**: 
-- `server/livePIVCalculator.ts`: `calculateRoleContextualScore()` method
-- `server/livePIVCalculator.ts`: `computeBasicScoreFromAuthenticData()` method
-
-**IMPACT**: High - Makes PIV rankings unreliable for player evaluation and scouting
-
----
-
-### Issue #2: Event Filtering Bug - Player PIV Varies by Event Selection
-**SYMPTOM**: mir's PIV changes between "All Events" vs "Katowice only" despite only playing Katowice
-
-**ROOT CAUSE**:
-- When user selects "All Events", `supabaseDataLoader.loadPlayerStats()` builds eventIds for ALL tournaments in database
-- Player stats get aggregated across events they didn't play in
-- Zero-filled rows from non-participating events + team average smoothing creates different calculations
-- A player's PIV should ONLY be calculated from events they actually participated in
-
-**LOCATIONS**:
-- `server/supabaseDataLoader.ts`: `loadPlayerStats()` method
-- Event filtering logic in Supabase query construction
-
-**IMPACT**: Critical - PIV values are non-deterministic and illogical
-
----
-
-### Issue #3: Opponent Strength Modifier (OSM) Stuck at 1.0
-**SYMPTOM**: All players showing OSM=1.000 instead of match-specific values (expected: 0.985-1.004)
-
-**ROOT CAUSE**:
-- `calculateOpponentStrengthScore()` falls back to 1.0 when opponent matching fails
-- Round data opponent names don't match fuzzy-matched team names for filtered events
-- Without working OSM: players facing tough opponents get no reward, players facing weak opponents get no penalty
-
-**LOCATIONS**:
-- `server/livePIVCalculator.ts`: `calculateOpponentStrengthScore()` method
-- `server/livePIVCalculator.ts`: `buildTeamOpponentsMap()` method
-
-**IMPACT**: Medium - Elite competition performance not properly rewarded
-
----
-
-### Issue #4: Synthetic ×100 Multiplier in Frontend Display
-**SYMPTOM**: Frontend still multiplies backend PIV by 100 before display
-
-**ROOT CAUSE**:
-- Backend philosophy moved to "pure formula" (no synthetic multipliers)
-- Frontend display code still contains legacy ×100 formatting
-- This reintroduces synthetic multipliers that /piv-weightings config doesn't expect
-
-**LOCATIONS**:
-- `client/src/pages/PlayersPage.tsx`
-- `client/src/components/TeamPIVBarChart.tsx`
-- PIV widget components
-
-**IMPACT**: Low - Display inconsistency, violates "no synthetic multipliers" principle
-
----
-
-### Expected vs Actual Rankings
-**EXPECTED HIGH PERFORMERS**: donk, Zywoo, b1t, Monesy, Heavygod (elite stats, high round counts)
-**ACTUAL HIGH PERFORMERS**: xelex (substitute), mir (single event), jks (average performance)
-
-**CONCLUSION**: The PIV formula currently rewards small-sample luck over sustained elite performance.
+## Critical PIV Issues (Unresolved)
+-   **Sample Size Problem**: Weak players ranking high due to normalization without considering sample size, leading to unreliable PIV rankings.
+-   **Event Filtering Bug**: PIV varies illogically with event selection because player stats are aggregated across events they didn't participate in.
+-   **Opponent Strength Modifier (OSM) Stuck at 1.0**: OSM calculation fails due to mismatch in opponent team names, preventing proper reward/penalty for opponent strength.
+-   **RCS Component Weight Calibration Problem**: Component weights in `/piv-weightings` are too small, making RCS scores negligible and PIV calculations imbalanced (95% BasicScore, 5% RCS instead of 50/50).
+-   **Synthetic x100 Multiplier in Frontend Display**: Frontend still applies a legacy x100 multiplier to PIV values, violating the "pure formula" principle.
 
 ## Tactical Analysis Principles
-- Major chokepoints (Banana, Apartments, Middle) are more critical than bomb sites for controlling round flow and rotations.
-- Strategic value weightings: Major chokepoints 95%, Bomb sites 70%, Key angles 70%, Support positions 60%, Spawns 0%.
-- Presence in zones without combat still provides tactical advantage.
-- Display priority: Sort zones by contest intensity to highlight tactical decisions.
+-   Major chokepoints (e.g., Banana, Apartments, Middle) are prioritized for tactical value (95%) over bomb sites (70%), key angles (70%), support positions (60%), and spawns (0%).
+-   Presence in zones without combat contributes to tactical advantage.
+-   Display sorts zones by contest intensity.
 
 # External Dependencies
 
 ## Core Dependencies
-- **`@supabase/supabase-js`**: **ONLY**: Supabase database client for tournament data access.
-- `@neondatabase/serverless`: PostgreSQL database connectivity.
-- `drizzle-orm`: Type-safe database ORM.
-- `@tanstack/react-query`: Server state management and caching.
-- `@radix-ui/*`: Accessible UI component primitives.
-- `recharts`: Data visualization and charting library.
+-   `@supabase/supabase-js`: Supabase database client.
+-   `@neondatabase/serverless`: PostgreSQL database connectivity.
+-   `drizzle-orm`: Type-safe database ORM.
+-   `@tanstack/react-query`: Server state management.
+-   `@radix-ui/*`: Accessible UI component primitives.
+-   `recharts`: Data visualization.
 
 ## Utility Libraries
-- `wouter`: Lightweight React router.
-- `clsx`: Conditional CSS class management.
-- `zod`: Runtime type validation.
-- `nanoid`: Unique ID generation.
+-   `wouter`: Lightweight React router.
+-   `clsx`: Conditional CSS class management.
+-   `zod`: Runtime type validation.
+-   `nanoid`: Unique ID generation.
