@@ -75,7 +75,7 @@ The system follows a strict 6-step data pipeline:
 ## Critical PIV Issues
 ### Resolved
 -   **Synthetic ×100 Multiplier** (FIXED): Backend and frontend now display pure formula values in authentic 0-7 range without synthetic multipliers.
--   **Rounds Data Null Issue** (FIXED October 5, 2025): Rounds data (t_rounds_won, ct_rounds_won, total_rounds_won) was being lost in data pipeline due to field name mismatch. Loader outputs PlayerRawStats (camelCase), adapter converts to AuthenticPlayerData (snake_case). Data now flows correctly through all layers.
+-   **Field Name Mapping Verification** (October 5, 2025): Investigated potential rounds data loss. Confirmed all field mappings (ADR, KAST, rounds, utility, etc.) correctly convert from PlayerRawStats (camelCase) to AuthenticPlayerData (snake_case) via SupabaseDataAdapter. Data flows correctly: Supabase (194 records) → Aggregation → Adapter → PIV Calculator (82 players). No bugs found.
 -   **OSM Variation Fixed** (October 5, 2025): Opponent Strength Modifier now shows authentic varying values (0.968, 1.024, 1.028, etc.) instead of being stuck at 1.0.
 
 ### Unresolved
