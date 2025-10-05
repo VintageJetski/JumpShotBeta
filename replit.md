@@ -75,11 +75,12 @@ The system follows a strict 6-step data pipeline:
 ## Critical PIV Issues
 ### Resolved
 -   **Synthetic ×100 Multiplier** (FIXED): Backend and frontend now display pure formula values in authentic 0-7 range without synthetic multipliers.
+-   **Rounds Data Null Issue** (FIXED October 5, 2025): Rounds data (t_rounds_won, ct_rounds_won, total_rounds_won) was being lost in data pipeline due to field name mismatch. Loader outputs PlayerRawStats (camelCase), adapter converts to AuthenticPlayerData (snake_case). Data now flows correctly through all layers.
+-   **OSM Variation Fixed** (October 5, 2025): Opponent Strength Modifier now shows authentic varying values (0.968, 1.024, 1.028, etc.) instead of being stuck at 1.0.
 
 ### Unresolved
 -   **Sample Size Problem**: Weak players ranking high due to normalization without considering sample size, leading to unreliable PIV rankings.
 -   **Event Filtering Bug**: PIV varies illogically with event selection because player stats are aggregated across events they didn't participate in.
--   **Opponent Strength Modifier (OSM) Stuck at 1.0**: OSM calculation fails due to mismatch in opponent team names, preventing proper reward/penalty for opponent strength.
 
 ## Tactical Analysis Principles
 -   Major chokepoints (e.g., Banana, Apartments, Middle) are prioritized for tactical value (95%) over bomb sites (70%), key angles (70%), support positions (60%), and spawns (0%).

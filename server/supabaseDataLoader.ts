@@ -420,10 +420,6 @@ export class SupabaseDataLoader {
           aggregatedGeneralStats.set(steamId, { ...stat });
         }
       });
-      
-      // DEBUG: Check if rounds survived aggregation
-      const sampleAggregated = Array.from(aggregatedGeneralStats.values()).find(s => s.total_rounds_won);
-      console.log(`🔍 POST-AGGREGATION CHECK: ${aggregatedGeneralStats.size} players, sample rounds=${sampleAggregated?.total_rounds_won || 'NONE'}`);
 
       // Aggregate kill stats by steam_id across all events
       killStats.forEach(stat => {
@@ -544,13 +540,14 @@ export class SupabaseDataLoader {
           }
         }
 
-        // Map normalized data back to flat structure expected by PIV calculator
+        // Map normalized data back to flat PlayerRawStats structure (camelCase)
+        // Adapter layer will convert camelCase → snake_case for PIV calculator
         return {
           steamId,
           userName: rosterPlayer?.name || 'Unknown Player', // ✅ Use authoritative name from managed_players
-          teamName: rosterPlayer?.team || teamInfo?.team_clan_name || 'Unknown Team', // ✅ FIXED: Use team from managed_players
+          teamName: rosterPlayer?.team || teamInfo?.team_clan_name || 'Unknown Team', // ✅ Use team from managed_players
           
-          // Kill stats
+          // Kill stats (camelCase for PlayerRawStats interface)
           kills: kills?.kills || 0,
           headshots: kills?.headshots || 0,
           wallbangKills: kills?.wallbang_kills || 0,
@@ -567,25 +564,25 @@ export class SupabaseDataLoader {
           ctFirstDeaths: kills?.ct_first_deaths || 0,
           tFirstDeaths: kills?.t_first_deaths || 0,
 
-          // General stats
+          // General stats (camelCase for PlayerRawStats interface)
           assists: general?.assists || 0,
           deaths: general?.deaths || 0,
           kd: general?.kd || 0,
           tradeKills: general?.trade_kills || 0,
           tradeDeaths: general?.trade_deaths || 0,
           
-          // Side-specific ADR and KAST (critical for PIV) - FIXED: Use camelCase to match PlayerRawStats interface
+          // Side-specific ADR and KAST (critical for PIV) - camelCase for PlayerRawStats
           adrTSide: general?.adr_t_side || 0,
           adrCtSide: general?.adr_ct_side || 0,
           kastTSide: general?.kast_t_side || 0,
           kastCtSide: general?.kast_ct_side || 0,
           
-          // Rounds won
+          // Rounds won - camelCase for PlayerRawStats interface
           totalRoundsWon: general?.total_rounds_won || 0,
           tRoundsWon: general?.t_rounds_won || 0,
           ctRoundsWon: general?.ct_rounds_won || 0,
 
-          // Utility stats
+          // Utility stats (camelCase for PlayerRawStats interface)
           assistedFlashes: utility?.assisted_flashes || 0,
           flashesThrown: utility?.flashes_thrown || 0,
           ctFlashesThrown: utility?.ct_flashes_thrown || 0,
@@ -605,13 +602,12 @@ export class SupabaseDataLoader {
           smokesThrownInPistolRound: utility?.smokes_thrown_in_pistol_round || 0,
           totalUtilityThrown: utility?.total_util_thrown || 0,
 
-          // Critical: Utility damage (used in PIV calculations) - FIXED: Use camelCase to match PlayerRawStats interface
+          // Critical: Utility damage (used in PIV calculations) - camelCase for PlayerRawStats
           totalUtilDmg: utility?.total_util_dmg || 0,
           ctTotalUtilDmg: utility?.ct_total_util_dmg || 0,
           tTotalUtilDmg: utility?.t_total_util_dmg || 0,
 
           // Multi-kill stats (essential for PIV) - from kill_stats table
-          // FIXED: Also populate individual 2k/3k/4k/5k for adapter compatibility
           multiKills: (kills?.["2k"] || 0) + (kills?.["3k"] || 0) + (kills?.["4k"] || 0) + (kills?.["5k"] || 0),
           "2k": kills?.["2k"] || 0,
           "3k": kills?.["3k"] || 0,
