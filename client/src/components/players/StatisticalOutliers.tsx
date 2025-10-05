@@ -124,10 +124,10 @@ const StatisticalOutliers: React.FC<StatisticalOutliersProps> = ({ players }) =>
       outliers.push({
         title: "CT Side Monster",
         player: ctPlayer,
-        statValue: ctPlayer.ctPIV * 100,
+        statValue: ctPlayer.ctPIV,
         bgGradient: "from-blue-700 to-blue-400",
         icon: <Shield className="h-5 w-5 text-blue-300" />,
-        description: `${Math.round(ctPlayer.ctPIV * 100)} CT side PIV`
+        description: `${Math.round(ctPlayer.ctPIV)} CT side PIV`
       });
     }
     
@@ -140,10 +140,10 @@ const StatisticalOutliers: React.FC<StatisticalOutliersProps> = ({ players }) =>
       outliers.push({
         title: "T Side Dominator",
         player: tPlayer,
-        statValue: tPlayer.tPIV * 100,
+        statValue: tPlayer.tPIV,
         bgGradient: "from-amber-700 to-amber-400",
         icon: <Award className="h-5 w-5 text-amber-300" />,
-        description: `${Math.round(tPlayer.tPIV * 100)} T side PIV`
+        description: `${Math.round(tPlayer.tPIV)} T side PIV`
       });
     }
     

@@ -72,12 +72,14 @@ The system follows a strict 6-step data pipeline:
 -   **Roster-First Filtering**: All Supabase queries are constrained to `managed_players` steamIDs.
 -   **SteamID Precision Fix**: JavaScript `Number.MAX_SAFE_INTEGER` precision loss for large `steam_id` values is resolved via Query-Level String Casting (`steam_id::text`).
 
-## Critical PIV Issues (Unresolved)
+## Critical PIV Issues
+### Resolved
+-   **Synthetic ×100 Multiplier** (FIXED): Backend and frontend now display pure formula values in authentic 0-7 range without synthetic multipliers.
+
+### Unresolved
 -   **Sample Size Problem**: Weak players ranking high due to normalization without considering sample size, leading to unreliable PIV rankings.
 -   **Event Filtering Bug**: PIV varies illogically with event selection because player stats are aggregated across events they didn't participate in.
 -   **Opponent Strength Modifier (OSM) Stuck at 1.0**: OSM calculation fails due to mismatch in opponent team names, preventing proper reward/penalty for opponent strength.
--   **RCS Component Weight Calibration Problem**: Component weights in `/piv-weightings` are too small, making RCS scores negligible and PIV calculations imbalanced (95% BasicScore, 5% RCS instead of 50/50).
--   **Synthetic x100 Multiplier in Frontend Display**: Frontend still applies a legacy x100 multiplier to PIV values, violating the "pure formula" principle.
 
 ## Tactical Analysis Principles
 -   Major chokepoints (e.g., Banana, Apartments, Middle) are prioritized for tactical value (95%) over bomb sites (70%), key angles (70%), support positions (60%), and spawns (0%).

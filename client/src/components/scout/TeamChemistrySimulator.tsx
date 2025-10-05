@@ -879,11 +879,11 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                           <div className="grid grid-cols-2 gap-3 mb-3">
                                             <div className="flex flex-col items-center p-2 bg-amber-900/80 rounded-lg">
                                               <span className="text-amber-200 text-xs font-medium mb-1">{position.player.tRole}</span>
-                                              <span className="font-bold text-sm text-white">{position.player.tPIV ? Math.round(position.player.tPIV * 100) : '0'}</span>
+                                              <span className="font-bold text-sm text-white">{position.player.tPIV ? position.player.tPIV.toFixed(1) : '0.0'}</span>
                                             </div>
                                             <div className="flex flex-col items-center p-2 bg-blue-900/80 rounded-lg">
                                               <span className="text-blue-200 text-xs font-medium mb-1">{position.player.ctRole}</span>
-                                              <span className="font-bold text-sm text-white">{position.player.ctPIV ? Math.round(position.player.ctPIV * 100) : '0'}</span>
+                                              <span className="font-bold text-sm text-white">{position.player.ctPIV ? position.player.ctPIV.toFixed(1) : '0.0'}</span>
                                             </div>
                                           </div>
                                           

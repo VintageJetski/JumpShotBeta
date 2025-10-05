@@ -18,14 +18,14 @@ export default function TeamGroup({ teamName, players, expanded = true }: TeamGr
   
   // Calculate team stats
   const teamAvgPIV = players.reduce((sum, player) => sum + player.piv, 0) / players.length;
-  const formattedTeamPIV = Math.round(teamAvgPIV * 100);
+  const formattedTeamPIV = Math.round(teamAvgPIV);
 
-  // Get color based on PIV score
+  // Get color based on PIV score (0-7 range)
   const getTeamColor = (score: number) => {
-    if (score >= 85) return 'from-green-700 to-green-500 border-green-500/30';
-    if (score >= 75) return 'from-blue-700 to-blue-500 border-blue-500/30';
-    if (score >= 65) return 'from-indigo-700 to-indigo-500 border-indigo-500/30';
-    if (score >= 55) return 'from-violet-700 to-violet-500 border-violet-500/30';
+    if (score >= 5.5) return 'from-green-700 to-green-500 border-green-500/30';
+    if (score >= 4.5) return 'from-blue-700 to-blue-500 border-blue-500/30';
+    if (score >= 3.5) return 'from-indigo-700 to-indigo-500 border-indigo-500/30';
+    if (score >= 2.5) return 'from-violet-700 to-violet-500 border-violet-500/30';
     return 'from-amber-700 to-amber-500 border-amber-500/30';
   };
 

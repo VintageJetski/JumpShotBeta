@@ -1024,7 +1024,7 @@ export class LivePIVCalculator {
       }
 
       return {
-        overall: finalOverallPIV * 100, // Legacy compatibility
+        overall: finalOverallPIV, // Pure formula value (0-7 range)
         finalPIV: finalOverallPIV,
         tSide: finalTSidePIV, // Integrated PIV for IGLs, tactical PIV for regular players
         ctSide: finalCTSidePIV, // Integrated PIV for IGLs, tactical PIV for regular players

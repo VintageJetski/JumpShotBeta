@@ -208,14 +208,10 @@ export default function RoleWeightings2Page() {
     
     const overallPIV = (tSideResult.score * tWeight) + (ctSideResult.score * ctWeight);
     
-    // Scale to 0-100 range
-    const scaledPIV = overallPIV * 100;
-    
     return {
       tSide: tSideResult,
       ctSide: ctSideResult,
       overall: overallPIV,
-      scaled: scaledPIV,
       weights: { tWeight, ctWeight }
     };
   };
