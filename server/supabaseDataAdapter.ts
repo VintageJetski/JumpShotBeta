@@ -138,11 +138,11 @@ export class SupabaseDataAdapter {
   static convertRoundData(supabaseRoundData: any[]): RoundData[] {
     return supabaseRoundData.map(round => ({
       round_num: round.round_num || round.roundNum,
-      CT_team_clan_name: round.CT_team_clan_name || round.ctTeamClanName || round.ctTeam,
-      T_team_clan_name: round.T_team_clan_name || round.tTeamClanName || round.tTeam,
-      winner_clan_name: round.winner_clan_name || round.winnerClanName || round.winnerTeam,
-      CT_team_current_equip_value: round.CT_team_current_equip_value || round.ctTeamCurrentEquipValue || round.ctEquipValue,
-      T_team_current_equip_value: round.T_team_current_equip_value || round.tTeamCurrentEquipValue || round.tEquipValue,
+      CT_team_clan_name: round.CT_team_clan_name || round.ctTeamClanName,
+      T_team_clan_name: round.T_team_clan_name || round.tTeamClanName,
+      winner_clan_name: round.winner_clan_name || round.winnerClanName,
+      CT_team_current_equip_value: round.CT_team_current_equip_value || round.ctTeamCurrentEquipValue,
+      T_team_current_equip_value: round.T_team_current_equip_value || round.tTeamCurrentEquipValue,
       CT_buy_type: round.CT_buy_type || round.ctBuyType,
       T_buy_type: round.T_buy_type || round.tBuyType,
       demo_file_name: round.demo_file_name || round.demoFileName,
