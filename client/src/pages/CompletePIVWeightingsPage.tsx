@@ -390,7 +390,7 @@ export default function CompletePIVWeightingsPage() {
                   <CardContent>
                     <div className="grid gap-4">
                       {roleWeightings.map((weighting) => (
-                        <div key={weighting.id} className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 border rounded-lg">
+                        <div key={weighting.id} className="grid grid-cols-1 md:grid-cols-5 gap-4 p-4 border rounded-lg">
                           <div>
                             <Label className="font-medium">{weighting.metricName}</Label>
                             <p className="text-xs text-gray-500 mt-1">{weighting.description}</p>
@@ -414,6 +414,12 @@ export default function CompletePIVWeightingsPage() {
                               value={getCurrentValue(weighting.id, 'baseline')}
                               onChange={(e) => handleWeightingChange(weighting.id, 'baseline', e.target.value)}
                             />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Formula</Label>
+                            <div className="text-xs text-gray-400 font-mono bg-gray-800/50 p-2 rounded">
+                              {weighting.description}
+                            </div>
                           </div>
                           <div className="flex items-end">
                             {editingWeightings[weighting.id] && (
@@ -462,7 +468,7 @@ export default function CompletePIVWeightingsPage() {
             <CardContent>
               <div className="grid gap-4">
                 {groupedWeightings.BasicScore?.map((weighting) => (
-                  <div key={weighting.id} className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 border rounded-lg">
+                  <div key={weighting.id} className="grid grid-cols-1 md:grid-cols-5 gap-4 p-4 border rounded-lg">
                     <div>
                       <Label className="font-medium">{weighting.metricName}</Label>
                       <p className="text-xs text-gray-500 mt-1">{weighting.description}</p>
@@ -479,13 +485,19 @@ export default function CompletePIVWeightingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Tournament Baseline</Label>
+                      <Label>Baseline</Label>
                       <Input
                         type="number"
                         step="0.1"
                         value={getCurrentValue(weighting.id, 'baseline')}
                         onChange={(e) => handleWeightingChange(weighting.id, 'baseline', e.target.value)}
                       />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Formula</Label>
+                      <div className="text-xs text-gray-400 font-mono bg-gray-800/50 p-2 rounded">
+                        {weighting.description}
+                      </div>
                     </div>
                     <div className="flex items-end">
                       {editingWeightings[weighting.id] && (
@@ -531,7 +543,7 @@ export default function CompletePIVWeightingsPage() {
             <CardContent>
               <div className="grid gap-4">
                 {groupedWeightings.ICF?.map((weighting) => (
-                  <div key={weighting.id} className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 border rounded-lg">
+                  <div key={weighting.id} className="grid grid-cols-1 md:grid-cols-5 gap-4 p-4 border rounded-lg">
                     <div>
                       <Label className="font-medium">{weighting.metricName}</Label>
                       <p className="text-xs text-gray-500 mt-1">{weighting.description}</p>
@@ -548,13 +560,19 @@ export default function CompletePIVWeightingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Impact Multiplier</Label>
+                      <Label>Baseline</Label>
                       <Input
                         type="number"
                         step="0.1"
                         value={getCurrentValue(weighting.id, 'baseline')}
                         onChange={(e) => handleWeightingChange(weighting.id, 'baseline', e.target.value)}
                       />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Formula</Label>
+                      <div className="text-xs text-gray-400 font-mono bg-gray-800/50 p-2 rounded">
+                        {weighting.description}
+                      </div>
                     </div>
                     <div className="flex items-end">
                       {editingWeightings[weighting.id] && (
@@ -599,13 +617,13 @@ export default function CompletePIVWeightingsPage() {
             <CardContent>
               <div className="grid gap-4">
                 {groupedWeightings.SC?.map((weighting) => (
-                  <div key={weighting.id} className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 border rounded-lg">
+                  <div key={weighting.id} className="grid grid-cols-1 md:grid-cols-5 gap-4 p-4 border rounded-lg">
                     <div>
                       <Label className="font-medium">{weighting.metricName}</Label>
                       <p className="text-xs text-gray-500 mt-1">{weighting.description}</p>
                     </div>
                     <div className="space-y-2">
-                      <Label>Bonus Weight</Label>
+                      <Label>Weight</Label>
                       <Input
                         type="number"
                         step="0.05"
@@ -616,13 +634,19 @@ export default function CompletePIVWeightingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Points per Instance</Label>
+                      <Label>Baseline</Label>
                       <Input
                         type="number"
                         step="0.01"
                         value={getCurrentValue(weighting.id, 'baseline')}
                         onChange={(e) => handleWeightingChange(weighting.id, 'baseline', e.target.value)}
                       />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Formula</Label>
+                      <div className="text-xs text-gray-400 font-mono bg-gray-800/50 p-2 rounded">
+                        {weighting.description}
+                      </div>
                     </div>
                     <div className="flex items-end">
                       {editingWeightings[weighting.id] && (
@@ -667,13 +691,13 @@ export default function CompletePIVWeightingsPage() {
             <CardContent>
               <div className="grid gap-4">
                 {groupedWeightings.OSM?.map((weighting) => (
-                  <div key={weighting.id} className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 border rounded-lg">
+                  <div key={weighting.id} className="grid grid-cols-1 md:grid-cols-5 gap-4 p-4 border rounded-lg">
                     <div>
                       <Label className="font-medium">{weighting.metricName}</Label>
                       <p className="text-xs text-gray-500 mt-1">{weighting.description}</p>
                     </div>
                     <div className="space-y-2">
-                      <Label>Influence Weight</Label>
+                      <Label>Weight</Label>
                       <Input
                         type="number"
                         step="0.05"
@@ -684,13 +708,19 @@ export default function CompletePIVWeightingsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Neutral Baseline</Label>
+                      <Label>Baseline</Label>
                       <Input
                         type="number"
                         step="0.1"
                         value={getCurrentValue(weighting.id, 'baseline')}
                         onChange={(e) => handleWeightingChange(weighting.id, 'baseline', e.target.value)}
                       />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Formula</Label>
+                      <div className="text-xs text-gray-400 font-mono bg-gray-800/50 p-2 rounded">
+                        {weighting.description}
+                      </div>
                     </div>
                     <div className="flex items-end">
                       {editingWeightings[weighting.id] && (
