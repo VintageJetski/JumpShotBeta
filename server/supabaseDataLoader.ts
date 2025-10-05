@@ -349,6 +349,15 @@ export class SupabaseDataLoader {
 
       if (generalError) throw generalError;
       
+      // DEBUG: Check if rounds data exists in raw query results
+      const sampleWithRounds = generalStats.find(s => s.total_rounds_won || s.t_rounds_won || s.ct_rounds_won);
+      console.log(`🔍 ROUNDS DATA CHECK: Total records=${generalStats.length}, Records with rounds data=${generalStats.filter(s => s.total_rounds_won).length}`);
+      if (sampleWithRounds) {
+        console.log(`📊 SAMPLE WITH ROUNDS: total=${sampleWithRounds.total_rounds_won}, t=${sampleWithRounds.t_rounds_won}, ct=${sampleWithRounds.ct_rounds_won}`);
+      } else {
+        console.log(`⚠️ NO ROUNDS DATA found in any Supabase general_stats records!`);
+      }
+      
       // SPECIFIC DEBUG: Check if FalleN appears in query results  
       const fallenInResults = generalStats.find(stat => stat.steam_id.toString() === fallenSteamId);
       console.log(`🔍 FALLEN QUERY RESULT: Found in generalStats? ${!!fallenInResults}`);
@@ -411,6 +420,10 @@ export class SupabaseDataLoader {
           aggregatedGeneralStats.set(steamId, { ...stat });
         }
       });
+      
+      // DEBUG: Check if rounds survived aggregation
+      const sampleAggregated = Array.from(aggregatedGeneralStats.values()).find(s => s.total_rounds_won);
+      console.log(`🔍 POST-AGGREGATION CHECK: ${aggregatedGeneralStats.size} players, sample rounds=${sampleAggregated?.total_rounds_won || 'NONE'}`);
 
       // Aggregate kill stats by steam_id across all events
       killStats.forEach(stat => {
