@@ -554,14 +554,14 @@ export class SupabaseDataLoader {
           assists: general?.assists || 0,
           deaths: general?.deaths || 0,
           kd: general?.kd || 0,
-          trade_kills: general?.trade_kills || 0,
-          trade_deaths: general?.trade_deaths || 0,
+          tradeKills: general?.trade_kills || 0,
+          tradeDeaths: general?.trade_deaths || 0,
           
-          // Side-specific ADR and KAST (critical for PIV)
-          adr_t_side: general?.adr_t_side || 0,
-          adr_ct_side: general?.adr_ct_side || 0,
-          kast_t_side: general?.kast_t_side || 0,
-          kast_ct_side: general?.kast_ct_side || 0,
+          // Side-specific ADR and KAST (critical for PIV) - FIXED: Use camelCase to match PlayerRawStats interface
+          adrTSide: general?.adr_t_side || 0,
+          adrCtSide: general?.adr_ct_side || 0,
+          kastTSide: general?.kast_t_side || 0,
+          kastCtSide: general?.kast_ct_side || 0,
           
           // Rounds won
           totalRoundsWon: general?.total_rounds_won || 0,
@@ -588,12 +588,14 @@ export class SupabaseDataLoader {
           smokesThrownInPistolRound: utility?.smokes_thrown_in_pistol_round || 0,
           totalUtilityThrown: utility?.total_util_thrown || 0,
 
-          // Critical: Utility damage (used in PIV calculations)
-          total_util_dmg: utility?.total_util_dmg || 0,
-          ct_total_util_dmg: utility?.ct_total_util_dmg || 0,
-          t_total_util_dmg: utility?.t_total_util_dmg || 0,
+          // Critical: Utility damage (used in PIV calculations) - FIXED: Use camelCase to match PlayerRawStats interface
+          totalUtilDmg: utility?.total_util_dmg || 0,
+          ctTotalUtilDmg: utility?.ct_total_util_dmg || 0,
+          tTotalUtilDmg: utility?.t_total_util_dmg || 0,
 
           // Multi-kill stats (essential for PIV) - from kill_stats table
+          // FIXED: Also populate individual 2k/3k/4k/5k for adapter compatibility
+          multiKills: (kills?.["2k"] || 0) + (kills?.["3k"] || 0) + (kills?.["4k"] || 0) + (kills?.["5k"] || 0),
           "2k": kills?.["2k"] || 0,
           "3k": kills?.["3k"] || 0,
           "4k": kills?.["4k"] || 0,

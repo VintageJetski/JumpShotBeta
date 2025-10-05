@@ -21,7 +21,7 @@ export class SupabaseDataAdapter {
       assists: supabasePlayer.assists,
       kd: supabasePlayer.kd,
       
-      // Side-specific authentic metrics - map camelCase to snake_case
+      // Side-specific authentic metrics - FIXED: Correct camelCase field names
       adr_t_side: supabasePlayer.adrTSide || 0,
       adr_ct_side: supabasePlayer.adrCtSide || 0,
       kast_t_side: supabasePlayer.kastTSide || 0,
@@ -35,19 +35,19 @@ export class SupabaseDataAdapter {
       t_first_deaths: supabasePlayer.tFirstDeaths,
       ct_first_deaths: supabasePlayer.ctFirstDeaths,
       
-      // Multi-kill authentic data - preserve exact naming
-      "2k": supabasePlayer.multiKills || 0, // Note: May need proper multi-kill breakdown
-      "3k": 0, // TODO: Get actual multi-kill breakdown from Supabase
-      "4k": 0,
-      "5k": 0,
+      // Multi-kill authentic data - FIXED: Use individual 2k/3k/4k/5k fields from Supabase
+      "2k": supabasePlayer["2k"] || 0,
+      "3k": supabasePlayer["3k"] || 0,
+      "4k": supabasePlayer["4k"] || 0,
+      "5k": supabasePlayer["5k"] || 0,
       
-      // Utility metrics - camelCase to snake_case mapping
+      // Utility metrics - FIXED: Correct camelCase field names
       total_util_dmg: supabasePlayer.totalUtilDmg || supabasePlayer.utilityDamage || 0,
       t_total_util_dmg: supabasePlayer.tTotalUtilDmg || 0,
       ct_total_util_dmg: supabasePlayer.ctTotalUtilDmg || 0,
       assisted_flashes: supabasePlayer.assistedFlashes,
       victim_blind_kills: supabasePlayer.victimBlindKills,
-      pistol_kills: 0, // TODO: Add pistol kills to Supabase schema if needed
+      pistol_kills: supabasePlayer.pistolKills || 0,
       flashes_thrown: supabasePlayer.flashesThrown,
       t_flashes_thrown: supabasePlayer.tFlashesThrown,
       ct_flashes_thrown: supabasePlayer.ctFlashesThrown,

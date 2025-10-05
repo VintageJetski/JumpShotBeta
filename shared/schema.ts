@@ -303,10 +303,15 @@ export interface PlayerRawStats {
   tradeKills?: number;
   tradeDeaths?: number;
   awpKills?: number;
+  pistolKills?: number;
   totalUtilDmg?: number;
   tTotalUtilDmg?: number;
   ctTotalUtilDmg?: number;
   utilityDamage?: number; // Alias for totalUtilDmg for compatibility
+  "2k"?: number;
+  "3k"?: number;
+  "4k"?: number;
+  "5k"?: number;
 }
 
 // Player metrics for PIV calculation
