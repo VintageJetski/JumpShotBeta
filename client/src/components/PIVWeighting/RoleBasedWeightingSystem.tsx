@@ -121,8 +121,8 @@ function ComponentEditor({ component, onUpdate }: ComponentEditorProps) {
           <div>
             <Label className="text-xs">Formula</Label>
             <Input
-              value={component.calculationFormula || ''}
-              onChange={(e) => onUpdate(component.id, { calculationFormula: e.target.value })}
+              value={component.description || ''}
+              onChange={(e) => onUpdate(component.id, { description: e.target.value })}
               placeholder="formula"
               className="text-xs h-6 font-mono"
             />
