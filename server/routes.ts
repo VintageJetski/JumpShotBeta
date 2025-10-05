@@ -64,6 +64,104 @@ interface PlayersCache {
 let playersCache: PlayersCache = { data: null, timestamp: 0, eventFilter: '' };
 const PLAYERS_CACHE_TTL = 60 * 60 * 1000; // 1 hour in milliseconds
 
+async function prewarmPlayersCache() {
+  try {
+    const eventFilter = 'All Events';
+    console.log(`🔥 Starting cache pre-warm for event: ${eventFilter}`);
+    
+    // Load PIV weightings
+    const { completePivWeightings } = await import('../shared/pivWeightings');
+    const componentsToUse = {} as Record<string, any>;
+    completePivWeightings.forEach(comp => {
+      componentsToUse[comp.id] = comp;
+    });
+    
+    // Load managed_players data
+    const { db } = await import('./db');
+    const { managedPlayers } = await import('@shared/schema');
+    const { eq } = await import('drizzle-orm');
+    const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+    
+    const rosterData = rawRosterData.map(player => ({
+      name: player.name,
+      steam_id: player.steamId,
+      team: player.team,
+      t_role: player.tRole,
+      ct_role: player.ctRole,
+      igl: player.igl
+    }));
+    
+    // Load Supabase data
+    const { supabaseDataLoader } = await import('./supabaseDataLoader');
+    const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
+    const { LivePIVCalculator } = await import('./livePIVCalculator');
+    
+    const supabasePlayerData = await supabaseDataLoader.loadPlayerStats(eventFilter, rosterData);
+    const [supabaseClutchData, supabaseRoundData] = await Promise.all([
+      supabaseDataLoader.loadClutchData(eventFilter),
+      supabaseDataLoader.loadRoundData(eventFilter)
+    ]);
+    
+    // Convert and calculate PIV
+    const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+    const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+    const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
+    
+    const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+    await pivCalculator.loadRoleAssignments();
+    
+    const fourStageResults = await pivCalculator.calculateFourStagePIV(undefined, componentsToUse);
+    
+    // Map to PlayerWithPIV format
+    const playersWithLivePIV = fourStageResults.map(result => ({
+      id: result.id,
+      steamId: result.id,
+      userName: result.name,
+      name: result.name,
+      team: result.team,
+      role: result.role as any,
+      secondaryRole: result.ctRole as any,
+      tRole: result.tRole as any,
+      ctRole: result.ctRole as any,
+      isIGL: result.isIGL,
+      isMainAwper: result.role === 'AWP',
+      piv: parseFloat(result.piv.toFixed(1)),
+      authenticPIV: parseFloat(result.piv.toFixed(1)),
+      tSidePIV: parseFloat(result.tSidePIV.toFixed(1)),
+      ctSidePIV: parseFloat(result.ctSidePIV.toFixed(1)),
+      primaryMetric: result.primaryMetric,
+      adr: (result.rawStats as any).adrTotal || (result.rawStats as any).adr || 0,
+      kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
+      kd: result.kd || 0,
+      rating: 0,
+      rawStats: result.rawStats as any,
+      metrics: {
+        role: result.role as any,
+        roleScores: {},
+        topMetrics: {},
+        roleMetrics: {},
+        rcs: { value: (result as any).metrics?.rcs || 0, metrics: {} },
+        icf: { value: (result as any).metrics?.icf || 0, sigma: 0 },
+        sc: { value: (result as any).metrics?.sc || 0, metric: '' },
+        osm: (result as any).metrics?.osm || 0,
+        piv: result.piv
+      }
+    }));
+    
+    // Update cache
+    playersCache = {
+      data: playersWithLivePIV,
+      timestamp: Date.now(),
+      eventFilter: eventFilter
+    };
+    
+    console.log(`💾 Cache pre-warmed: ${playersWithLivePIV.length} players cached (TTL: ${PLAYERS_CACHE_TTL / 1000 / 60} minutes)`);
+  } catch (error) {
+    console.error('❌ Failed to pre-warm cache:', error);
+    // Don't throw - allow server to start even if pre-warming fails
+  }
+}
+
 async function initializeDataIfNeeded() {
   if (dataInitialized || dataInitializing) return;
   
@@ -194,6 +292,11 @@ async function initializeDataIfNeeded() {
     console.log('🔄 Initializing round metrics processing...');
     await initializeRoundData();
     console.log('✅ Round metrics initialization complete');
+    
+    // Pre-warm players cache on startup
+    console.log('🔥 Pre-warming players PIV cache...');
+    await prewarmPlayersCache();
+    console.log('✅ Players cache pre-warmed and ready');
     
     dataInitialized = true;
   } catch (error) {
@@ -868,14 +971,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           roleSpecificWeights: weights.roleSpecificWeights  // Critical fix!
         };
         console.log('🎯 Using custom weights with roleSpecificWeights:', customWeights.roleSpecificWeights ? Object.keys(customWeights.roleSpecificWeights) : 'none');
-      }
-      
-      if (!dataInitialized) {
-        return res.status(202).json({ 
-          message: 'Data still loading, please try again shortly',
-          dataInitialized: dataInitialized,
-          dataInitializing: dataInitializing 
-        });
       }
       
       // Frontend MUST send component weights - load them from pivWeightings if empty
