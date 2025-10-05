@@ -80,353 +80,6 @@ export interface RoleAssignment {
 }
 
 /**
- * Calculation context for component value calculations
- */
-interface CalculationContext {
-  player: AuthenticPlayerData;
-  baseline: number;
-  weight: number;
-  side?: 't' | 'ct';
-  metricName: string;
-  calculator: LivePIVCalculator;
-}
-
-type CalculationFunction = (ctx: CalculationContext) => Promise<number>;
-
-/**
- * Calculation registry - maps field identifiers to calculation functions
- * Replaces the legacy csvDataSource if/else chain with type-safe lookup
- */
-const CALCULATION_REGISTRY: Record<string, CalculationFunction> = {
-  // Side-specific ADR
-  'adr_t_side': async (ctx) => {
-    if (ctx.player.adr_t_side === null || ctx.player.adr_t_side === undefined) return 0;
-    return (ctx.player.adr_t_side / ctx.baseline) * ctx.weight;
-  },
-  'adr_ct_side': async (ctx) => {
-    if (ctx.player.adr_ct_side === null || ctx.player.adr_ct_side === undefined) return 0;
-    return (ctx.player.adr_ct_side / ctx.baseline) * ctx.weight;
-  },
-  'adr': async (ctx) => {
-    if (ctx.player.adr_t_side === null || ctx.player.adr_ct_side === null) return 0;
-    const avgAdr = (ctx.player.adr_t_side + ctx.player.adr_ct_side) / 2;
-    return (avgAdr / ctx.baseline) * ctx.weight;
-  },
-  
-  // Side-specific KAST
-  'kast_t_side': async (ctx) => {
-    if (ctx.player.kast_t_side === null || ctx.player.kast_t_side === undefined) return 0;
-    return (ctx.player.kast_t_side / ctx.baseline) * ctx.weight;
-  },
-  'kast_ct_side': async (ctx) => {
-    if (ctx.player.kast_ct_side === null || ctx.player.kast_ct_side === undefined) return 0;
-    return (ctx.player.kast_ct_side / ctx.baseline) * ctx.weight;
-  },
-  'kast': async (ctx) => {
-    if (ctx.player.kast_t_side === null || ctx.player.kast_ct_side === null) return 0;
-    const avgKast = (ctx.player.kast_t_side + ctx.player.kast_ct_side) / 2;
-    return (avgKast / ctx.baseline) * ctx.weight;
-  },
-  
-  // K/D and Deaths
-  'kd': async (ctx) => {
-    if (ctx.player.kd === null || ctx.player.kd === undefined) return 0;
-    return (ctx.player.kd / ctx.baseline) * ctx.weight;
-  },
-  'deaths': async (ctx) => {
-    if (!ctx.player.deaths || ctx.player.deaths <= 0) {
-      throw new Error(`Missing deaths data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    return (ctx.baseline / ctx.player.deaths) * ctx.weight;
-  },
-  
-  // Utility damage
-  't_total_util_dmg': async (ctx) => {
-    return ((ctx.player.t_total_util_dmg || 0) / ctx.baseline) * ctx.weight;
-  },
-  'ct_total_util_dmg': async (ctx) => {
-    return ((ctx.player.ct_total_util_dmg || 0) / ctx.baseline) * ctx.weight;
-  },
-  'total_util_dmg': async (ctx) => {
-    return ((ctx.player.total_util_dmg || 0) / ctx.baseline) * ctx.weight;
-  },
-  
-  // Ratio calculations
-  'pistol_kills, eco_rounds': async (ctx) => {
-    return ctx.player.eco_rounds > 0 
-      ? ((ctx.player.pistol_kills / ctx.player.eco_rounds) / ctx.baseline) * ctx.weight 
-      : 0;
-  },
-  'trade_kills, kills': async (ctx) => {
-    if (!ctx.player.kills || ctx.player.kills <= 0) {
-      throw new Error(`Missing kills data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    return ((ctx.player.trade_kills || 0) / ctx.player.kills / ctx.baseline) * ctx.weight;
-  },
-  'pistol_kills, kills': async (ctx) => {
-    if (!ctx.player.kills || ctx.player.kills <= 0) {
-      throw new Error(`Missing kills data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    return ((ctx.player.pistol_kills || 0) / ctx.player.kills / ctx.baseline) * ctx.weight;
-  },
-  'assisted_flashes, t_flashes_thrown': async (ctx) => {
-    if (!ctx.player.t_flashes_thrown || ctx.player.t_flashes_thrown <= 0) {
-      throw new Error(`Missing t_flashes_thrown data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    return ((ctx.player.assisted_flashes || 0) / ctx.player.t_flashes_thrown / ctx.baseline) * ctx.weight;
-  },
-  'assisted_flashes, ct_flashes_thrown': async (ctx) => {
-    if (!ctx.player.ct_flashes_thrown || ctx.player.ct_flashes_thrown <= 0) {
-      throw new Error(`Missing ct_flashes_thrown data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    return ((ctx.player.assisted_flashes || 0) / ctx.player.ct_flashes_thrown / ctx.baseline) * ctx.weight;
-  },
-  'assisted_flashes, total_util_dmg': async (ctx) => {
-    if (!ctx.player.total_util_dmg || ctx.player.total_util_dmg <= 0) {
-      throw new Error(`Missing total_util_dmg data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    return ((ctx.player.assisted_flashes || 0) / ctx.player.total_util_dmg / ctx.baseline) * ctx.weight;
-  },
-  
-  // First duels
-  't_first_kills, t_first_deaths': async (ctx) => {
-    const totalFirstDuels = (ctx.player.t_first_kills || 0) + (ctx.player.t_first_deaths || 0);
-    if (!totalFirstDuels || totalFirstDuels <= 0) {
-      throw new Error(`Missing first duel data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    return ((ctx.player.t_first_kills || 0) / totalFirstDuels / ctx.baseline) * ctx.weight;
-  },
-  'ct_first_kills, ct_first_deaths': async (ctx) => {
-    const totalFirstDuels = (ctx.player.ct_first_kills || 0) + (ctx.player.ct_first_deaths || 0);
-    if (!totalFirstDuels || totalFirstDuels <= 0) {
-      throw new Error(`Missing first duel data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    return ((ctx.player.ct_first_kills || 0) / totalFirstDuels / ctx.baseline) * ctx.weight;
-  },
-  
-  // Trade avoidance
-  'trade_deaths, deaths': async (ctx) => {
-    if (!ctx.player.deaths || ctx.player.deaths <= 0) {
-      throw new Error(`Missing deaths data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    const tradeAvoidance = 1 - ((ctx.player.trade_deaths || 0) / ctx.player.deaths);
-    return ((tradeAvoidance < 0 ? 0 : tradeAvoidance) / ctx.baseline) * ctx.weight;
-  },
-  
-  // Multi-kills
-  '2k, 3k, 4k, 5k': async (ctx) => {
-    const multiKills = (ctx.player["2k"] || 0) + (ctx.player["3k"] || 0) + (ctx.player["4k"] || 0) + (ctx.player["5k"] || 0);
-    const totalRounds = ctx.player.t_rounds_won + ctx.player.ct_rounds_won;
-    return ((multiKills / Math.max(totalRounds, 1)) / ctx.baseline) * ctx.weight;
-  },
-  '2k, 3k, 4k, 5k, weighted': async (ctx) => {
-    const weightedMultiKills = 
-      (ctx.player["2k"] || 0) * 1.4 + 
-      (ctx.player["3k"] || 0) * 1.8 + 
-      (ctx.player["4k"] || 0) * 2.2 + 
-      (ctx.player["5k"] || 0) * 2.6;
-    const totalRounds = (ctx.player.t_rounds_won || 0) + (ctx.player.ct_rounds_won || 0);
-    if (!totalRounds || totalRounds <= 0) {
-      throw new Error(`Missing rounds data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    return ((weightedMultiKills / totalRounds) / ctx.baseline) * ctx.weight;
-  },
-  
-  // Combined ADR (average of both sides)
-  'adr_t_side, adr_ct_side': async (ctx) => {
-    if (ctx.player.adr_t_side === null || ctx.player.adr_ct_side === null) return 0;
-    const avgAdr = (ctx.player.adr_t_side + ctx.player.adr_ct_side) / 2;
-    return (avgAdr / ctx.baseline) * ctx.weight;
-  },
-  
-  // Site hold success (inverted first deaths)
-  'ct_first_deaths, deaths': async (ctx) => {
-    if (!ctx.player.deaths || ctx.player.deaths <= 0) {
-      throw new Error(`Missing deaths data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    const siteHold = 1 - ((ctx.player.ct_first_deaths || 0) / ctx.player.deaths);
-    return ((siteHold < 0 ? 0 : siteHold) / ctx.baseline) * ctx.weight;
-  },
-  
-  // IGL-specific metrics
-  'assists, assisted_flashes, t_rounds_won': async (ctx) => {
-    if (!ctx.player.t_rounds_won || ctx.player.t_rounds_won <= 0) {
-      throw new Error(`Missing t_rounds_won data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    const coordination = ((ctx.player.assists || 0) + (ctx.player.assisted_flashes || 0)) / ctx.player.t_rounds_won;
-    return (coordination / ctx.baseline) * ctx.weight;
-  },
-  'assists, ct_rounds_won': async (ctx) => {
-    if (!ctx.player.ct_rounds_won || ctx.player.ct_rounds_won <= 0) {
-      throw new Error(`Missing ct_rounds_won data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    const info = (ctx.player.assists || 0) / ctx.player.ct_rounds_won;
-    return (info / ctx.baseline) * ctx.weight;
-  },
-  '2k, 3k, 4k, 5k, ct_rounds_won': async (ctx) => {
-    const multiKills = (ctx.player["2k"] || 0) + (ctx.player["3k"] || 0) + (ctx.player["4k"] || 0) + (ctx.player["5k"] || 0);
-    if (!ctx.player.ct_rounds_won || ctx.player.ct_rounds_won <= 0) {
-      throw new Error(`Missing ct_rounds_won data for ${ctx.player.userName || 'unknown player'}`);
-    }
-    const multiDefense = multiKills / ctx.player.ct_rounds_won;
-    return (multiDefense / ctx.baseline) * ctx.weight;
-  },
-  
-  // Round-based calculations
-  'ct_buy_type, t_buy_type': async (ctx) => {
-    const playerTeamRounds = ctx.calculator['findTeamRounds'](ctx.player.teamName);
-    
-    if (playerTeamRounds.length === 0) {
-      throw new Error(`🔴 MISSING DATA: No rounds data found for team ${ctx.player.teamName} - component ${ctx.metricName} cannot be calculated`);
-    }
-    
-    let roundTypeScore = 0;
-    playerTeamRounds.forEach((round: RoundData) => {
-      const buyType = round.ct_team_clan_name === ctx.player.teamName ? round.ct_buy_type : round.t_buy_type;
-      
-      switch (buyType) {
-        case 'Pistol': roundTypeScore += 0.8; break;
-        case 'Full Eco': roundTypeScore += 0.6; break;
-        case 'Semi-Buy': case 'Semi-Eco': roundTypeScore += 0.9; break;
-        case 'Full Buy': roundTypeScore += 1.0; break;
-        default: roundTypeScore += 1.0;
-      }
-    });
-    
-    const avgRoundTypeModifier = roundTypeScore / playerTeamRounds.length;
-    return (avgRoundTypeModifier / ctx.baseline) * ctx.weight;
-  },
-  
-  'player_rcs_basic_vs_team_avg': async (ctx) => {
-    if (ctx.calculator['teamAverages'].size === 0) {
-      ctx.calculator['calculateTeamAverages']();
-    }
-    
-    const avgADR = (ctx.player.adr_t_side + ctx.player.adr_ct_side) / 2;
-    const avgKAST = (ctx.player.kast_t_side + ctx.player.kast_ct_side) / 2;
-    const playerScore = (avgADR / 72) + (avgKAST / 0.72) + (ctx.player.kd / 0.92);
-    
-    const teamAvg = ctx.calculator['teamAverages'].get(ctx.player.teamName);
-    if (!teamAvg) {
-      throw new Error(`🔴 MISSING DATA: No team averages calculated for team ${ctx.player.teamName} - component ${ctx.metricName} cannot be calculated`);
-    }
-    
-    const teamTotalScore = teamAvg.rcs + teamAvg.basicScore;
-    const scoreDifferential = playerScore / Math.max(teamTotalScore, 0.1);
-    
-    return (scoreDifferential / ctx.baseline) * ctx.weight;
-  },
-  
-  // Clutch calculations
-  'opponents_at_start': async (ctx) => {
-    const playerClutches = ctx.calculator['clutchData'].get(ctx.player.steamId) || [];
-    if (playerClutches.length === 0) {
-      return 0;
-    }
-    
-    const avgClutchDifficulty = playerClutches.reduce((sum: number, clutch: ClutchData) => {
-      return sum + (1.0 + (clutch.opponents_at_start - 1) * 0.2);
-    }, 0) / playerClutches.length;
-    
-    return (avgClutchDifficulty / ctx.baseline) * ctx.weight;
-  },
-  
-  'clutch_outcome': async (ctx) => {
-    const playerClutches = ctx.calculator['clutchData'].get(ctx.player.steamId) || [];
-    if (playerClutches.length === 0) {
-      return 0;
-    }
-    
-    const clutchWins = playerClutches.filter((clutch: ClutchData) => clutch.clutch_outcome === 1).length;
-    const clutchSuccessRate = clutchWins / playerClutches.length;
-    
-    return (clutchSuccessRate / ctx.baseline) * ctx.weight;
-  },
-  
-  // Opponent analysis (simplified versions)
-  'opponent_team_tir': async (ctx) => {
-    const playerTeamRounds = ctx.calculator['findTeamRounds'](ctx.player.teamName);
-    
-    if (playerTeamRounds.length === 0) {
-      throw new Error(`🔴 MISSING DATA: No round data found for player ${ctx.player.userName} team ${ctx.player.teamName} - component ${ctx.metricName} requires authentic round data`);
-    }
-    
-    const totalRounds = playerTeamRounds.length;
-    const roundsWon = playerTeamRounds.filter((round: RoundData) => round.winner_clan_name === ctx.player.teamName).length;
-    const winRate = roundsWon / totalRounds;
-    
-    const opponentStrength = 0.7 + (0.6 * (1 - winRate));
-    return opponentStrength;
-  },
-  
-  'opponent_average_piv': async (ctx) => {
-    const playerTeamRounds = ctx.calculator['findTeamRounds'](ctx.player.teamName);
-    
-    if (playerTeamRounds.length === 0) {
-      throw new Error(`🔴 MISSING DATA: No round data found for player ${ctx.player.userName} team ${ctx.player.teamName} - component ${ctx.metricName} requires authentic PIV data`);
-    }
-    
-    let avgOpponentEquipValue = 0;
-    let validRounds = 0;
-    
-    playerTeamRounds.forEach((round: RoundData) => {
-      const opponentEquipValue = round.ct_team_clan_name === ctx.player.teamName 
-        ? parseFloat((round.t_team_current_equip_value || '0').replace(/,/g, '')) 
-        : parseFloat((round.ct_team_current_equip_value || '0').replace(/,/g, ''));
-      
-      if (opponentEquipValue > 0) {
-        avgOpponentEquipValue += opponentEquipValue;
-        validRounds++;
-      }
-    });
-    
-    if (validRounds === 0) {
-      throw new Error(`🔴 MISSING DATA: No valid equipment data found for player ${ctx.player.userName} - component ${ctx.metricName} requires authentic equipment values`);
-    }
-    
-    const avgEquipValue = avgOpponentEquipValue / validRounds;
-    const equipmentStrength = Math.min(1.3, Math.max(0.8, avgEquipValue / 4000));
-    return equipmentStrength;
-  },
-  
-  'demo_file_name': async (ctx) => {
-    const playerTeamRounds = ctx.calculator['findTeamRounds'](ctx.player.teamName);
-    
-    if (playerTeamRounds.length === 0) {
-      throw new Error(`🔴 MISSING DATA: No rounds data found for team ${ctx.player.teamName} - component ${ctx.metricName} cannot be calculated`);
-    }
-    
-    const mapCounts = new Map<string, number>();
-    let validDemoFiles = 0;
-    
-    playerTeamRounds.forEach((round: RoundData) => {
-      const demoFile = round.demo_file_name;
-      if (demoFile && typeof demoFile === 'string') {
-        validDemoFiles++;
-        const mapMatch = demoFile.match(/-m\d+-(\w+)\.dem$/);
-        if (mapMatch) {
-          const mapName = mapMatch[1];
-          mapCounts.set(mapName, (mapCounts.get(mapName) || 0) + 1);
-        }
-      }
-    });
-    
-    if (validDemoFiles === 0) {
-      throw new Error(`🔴 MISSING DATA: No demo file data found in rounds - component ${ctx.metricName} cannot be calculated`);
-    }
-    
-    if (mapCounts.size === 0) {
-      throw new Error(`🔴 MISSING DATA: No valid map names extracted from demo files - component ${ctx.metricName} cannot be calculated`);
-    }
-    
-    const mapDiversity = mapCounts.size / 7;
-    const mapModifier = mapDiversity;
-    
-    return (mapModifier / ctx.baseline) * ctx.weight;
-  },
-};
-
-/**
  * Live PIV Calculator - implements exact formulas from FlamezCalculationPage.tsx
  * Now supports dynamic weighting system from frontend
  * Zero tolerance for missing data - flags errors explicitly
@@ -1543,42 +1196,373 @@ export class LivePIVCalculator {
       console.log(`⚠️ Component ${metricName} has null/undefined baseline, returning 0 (no raw data available)`);
       return 0; // Missing baseline means no valid data - return 0 per replit.md requirement
     }
-    
-    // Handle side-specific metrics with registry lookup
-    if (side && (csvDataSource.includes('adr_t_side') || csvDataSource.includes('adr_ct_side') || 
-                 csvDataSource.includes('kast_t_side') || csvDataSource.includes('kast_ct_side'))) {
-      const sideSpecificKey = side === 't' 
-        ? csvDataSource.replace('adr', 'adr_t_side').replace('kast', 'kast_t_side')
-        : csvDataSource.replace('adr', 'adr_ct_side').replace('kast', 'kast_ct_side');
       
-      const calculation = CALCULATION_REGISTRY[sideSpecificKey];
-      if (calculation) {
-        return calculation({
-          player,
-          baseline,
-          weight,
-          side,
-          metricName,
-          calculator: this
-        });
+      // Parse CSV data source to determine which player field to use
+      if (csvDataSource.includes('adr_t_side') && side === 't') {
+        if (player.adr_t_side === null || player.adr_t_side === undefined) return 0;
+        return (player.adr_t_side / baseline) * weight;
+      } else if (csvDataSource.includes('adr_ct_side') && side === 'ct') {
+        if (player.adr_ct_side === null || player.adr_ct_side === undefined) return 0;
+        return (player.adr_ct_side / baseline) * weight;
+      } else if (csvDataSource.includes('adr')) {
+        if (player.adr_t_side === null || player.adr_t_side === undefined || player.adr_ct_side === null || player.adr_ct_side === undefined) return 0;
+        const avgAdr = (player.adr_t_side + player.adr_ct_side) / 2;
+        return (avgAdr / baseline) * weight;
+      } else if (csvDataSource.includes('kast_t_side') && side === 't') {
+        if (player.kast_t_side === null || player.kast_t_side === undefined) return 0;
+        return (player.kast_t_side / baseline) * weight;
+      } else if (csvDataSource.includes('kast_ct_side') && side === 'ct') {
+        if (player.kast_ct_side === null || player.kast_ct_side === undefined) return 0;
+        return (player.kast_ct_side / baseline) * weight;
+      } else if (csvDataSource.includes('pistol_kills, eco_rounds')) {
+        // Economic Discipline: pistol_kills / eco_rounds
+        return player.eco_rounds > 0 ? ((player.pistol_kills / player.eco_rounds) / baseline) * weight : 0;
+      } else if (csvDataSource.includes('kast')) {
+        if (player.kast_t_side === null || player.kast_t_side === undefined || player.kast_ct_side === null || player.kast_ct_side === undefined) return 0;
+        const avgKast = (player.kast_t_side + player.kast_ct_side) / 2;
+        return (avgKast / baseline) * weight;
+      } else if (csvDataSource.includes('kd')) {
+        if (player.kd === null || player.kd === undefined) return 0;
+        return (player.kd / baseline) * weight;
+      } else if (csvDataSource.includes('deaths')) {
+        if (!player.deaths || player.deaths <= 0) throw new Error(`Missing deaths data for ${player.userName || 'unknown player'}`);
+        return (baseline / player.deaths) * weight; // Inverted - authentic data
+      } else if (csvDataSource.includes('2k, 3k, 4k, 5k')) {
+        const multiKills = (player["2k"] || 0) + (player["3k"] || 0) + (player["4k"] || 0) + (player["5k"] || 0);
+        const totalRounds = player.t_rounds_won + player.ct_rounds_won;
+        return ((multiKills / Math.max(totalRounds, 1)) / baseline) * weight;
+      } else if (csvDataSource.includes('trade_kills')) {
+        if (!player.kills || player.kills <= 0) throw new Error(`Missing kills data for ${player.userName || 'unknown player'}`);
+        return ((player.trade_kills || 0) / player.kills / baseline) * weight;
+      } else if (csvDataSource === 't_total_util_dmg') {
+        return ((player.t_total_util_dmg || 0) / baseline) * weight;
+      } else if (csvDataSource === 'ct_total_util_dmg') {
+        return ((player.ct_total_util_dmg || 0) / baseline) * weight;
+      } else if (csvDataSource.includes('total_util_dmg')) {
+        return ((player.total_util_dmg || 0) / baseline) * weight;
+      } else if (csvDataSource.includes('assisted_flashes, t_flashes_thrown')) {
+        // Flash Assist Efficiency: assisted_flashes / t_flashes_thrown
+        if (!player.t_flashes_thrown || player.t_flashes_thrown <= 0) throw new Error(`Missing t_flashes_thrown data for ${player.userName || 'unknown player'}`);
+        return ((player.assisted_flashes || 0) / player.t_flashes_thrown / baseline) * weight;
+      } else if (csvDataSource.includes('assisted_flashes, ct_flashes_thrown')) {
+        // Flash Assist Efficiency: assisted_flashes / ct_flashes_thrown  
+        if (!player.ct_flashes_thrown || player.ct_flashes_thrown <= 0) throw new Error(`Missing ct_flashes_thrown data for ${player.userName || 'unknown player'}`);
+        return ((player.assisted_flashes || 0) / player.ct_flashes_thrown / baseline) * weight;
+      } else if (csvDataSource.includes('pistol_kills, kills')) {
+        // Economic Support: pistol_kills / kills
+        if (!player.kills || player.kills <= 0) throw new Error(`Missing kills data for ${player.userName || 'unknown player'}`);
+        return ((player.pistol_kills || 0) / player.kills / baseline) * weight;
+      } else if (csvDataSource.includes('assisted_flashes, total_util_dmg')) {
+        // Flash Assist Efficiency: assisted_flashes / total_util_dmg
+        if (!player.total_util_dmg || player.total_util_dmg <= 0) throw new Error(`Missing total_util_dmg data for ${player.userName || 'unknown player'}`);
+        return ((player.assisted_flashes || 0) / player.total_util_dmg / baseline) * weight;
+      } else if (csvDataSource.includes('assists, assisted_flashes, t_rounds_won')) {
+        // IGL Team Coordination: (assists + assisted_flashes) / t_rounds_won
+        if (!player.t_rounds_won || player.t_rounds_won <= 0) throw new Error(`Missing t_rounds_won data for ${player.userName || 'unknown player'}`);
+        const coordination = ((player.assists || 0) + (player.assisted_flashes || 0)) / player.t_rounds_won;
+        return (coordination / baseline) * weight;
+      } else if (csvDataSource.includes('assists, ct_rounds_won')) {
+        // IGL Information Gathering: assists / ct_rounds_won
+        if (!player.ct_rounds_won || player.ct_rounds_won <= 0) throw new Error(`Missing ct_rounds_won data for ${player.userName || 'unknown player'}`);
+        const info = (player.assists || 0) / player.ct_rounds_won;
+        return (info / baseline) * weight;
+      } else if (csvDataSource.includes('2k, 3k, 4k, 5k, ct_rounds_won')) {
+        // IGL Multi-kill Defense: (2k + 3k + 4k + 5k) / ct_rounds_won
+        const multiKills = (player["2k"] || 0) + (player["3k"] || 0) + (player["4k"] || 0) + (player["5k"] || 0);
+        if (!player.ct_rounds_won || player.ct_rounds_won <= 0) throw new Error(`Missing ct_rounds_won data for ${player.userName || 'unknown player'}`);
+        const multiDefense = multiKills / player.ct_rounds_won;
+        return (multiDefense / baseline) * weight;
+      } else if (csvDataSource.includes('t_first_kills, t_first_deaths')) {
+        // Opening Pick Success: t_first_kills / (t_first_kills + t_first_deaths)
+        const totalFirstDuels = (player.t_first_kills || 0) + (player.t_first_deaths || 0);
+        if (!totalFirstDuels || totalFirstDuels <= 0) throw new Error(`Missing first duel data for ${player.userName || 'unknown player'}`);
+        return ((player.t_first_kills || 0) / totalFirstDuels / baseline) * weight;
+      } else if (csvDataSource.includes('ct_first_kills, ct_first_deaths')) {
+        // CT Entry Denial: ct_first_kills / (ct_first_kills + ct_first_deaths)
+        const totalFirstDuels = (player.ct_first_kills || 0) + (player.ct_first_deaths || 0);
+        if (!totalFirstDuels || totalFirstDuels <= 0) throw new Error(`Missing first duel data for ${player.userName || 'unknown player'}`);
+        return ((player.ct_first_kills || 0) / totalFirstDuels / baseline) * weight;
+      } else if (csvDataSource.includes('trade_deaths, deaths')) {
+        // Trade Avoidance: 1 - (trade_deaths / deaths)
+        if (!player.deaths || player.deaths <= 0) throw new Error(`Missing deaths data for ${player.userName || 'unknown player'}`);
+        const tradeAvoidance = 1 - ((player.trade_deaths || 0) / player.deaths);
+        return ((tradeAvoidance < 0 ? 0 : tradeAvoidance) / baseline) * weight;
+      } else if (csvDataSource.includes('2k, 3k, 4k, 5k')) {
+        // Multi-kill Context with weighted formula: 2k × 1.4 + 3k × 1.8 + 4k × 2.2 + 5k × 2.6
+        const weightedMultiKills = 
+          (player["2k"] || 0) * 1.4 + 
+          (player["3k"] || 0) * 1.8 + 
+          (player["4k"] || 0) * 2.2 + 
+          (player["5k"] || 0) * 2.6;
+        const totalRounds = (player.t_rounds_won || 0) + (player.ct_rounds_won || 0);
+        if (!totalRounds || totalRounds <= 0) throw new Error(`Missing rounds data for ${player.userName || 'unknown player'}`);
+        return ((weightedMultiKills / totalRounds) / baseline) * weight;
       }
-    }
-    
-    // Try direct registry lookup first
-    const calculation = CALCULATION_REGISTRY[csvDataSource];
-    if (calculation) {
-      return calculation({
-        player,
-        baseline,
-        weight,
-        side,
-        metricName,
-        calculator: this
-      });
-    }
-    
-    // No matching calculation found in registry
-    throw new Error(`🔴 UNSUPPORTED DATA SOURCE: Component ${metricName} uses csvDataSource "${csvDataSource}" which is not implemented`);
+      
+      // ICF/SC/OSM authentic data sources - IMPLEMENT AUTHENTIC DATA INTEGRATION
+      else if (csvDataSource.toLowerCase().includes('ct_buy_type, t_buy_type')) {
+        // Round type impact from authentic rounds data
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
+        
+        if (playerTeamRounds.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+        }
+        
+        // Calculate round type difficulty modifier
+        let roundTypeScore = 0;
+        playerTeamRounds.forEach(round => {
+          const buyType = round.ct_team_clan_name === player.teamName ? round.ct_buy_type : round.t_buy_type;
+          
+          // Round type impact: Pistol=0.8, Full Eco=0.6, Semi-Buy=0.9, Full Buy=1.0
+          switch (buyType) {
+            case 'Pistol': roundTypeScore += 0.8; break;
+            case 'Full Eco': roundTypeScore += 0.6; break;
+            case 'Semi-Buy': case 'Semi-Eco': roundTypeScore += 0.9; break;
+            case 'Full Buy': roundTypeScore += 1.0; break;
+            default: roundTypeScore += 1.0;
+          }
+        });
+        
+        const avgRoundTypeModifier = roundTypeScore / playerTeamRounds.length;
+        return (avgRoundTypeModifier / baseline) * weight;
+      } else if (csvDataSource.includes('player_rcs_basic_vs_team_avg')) {
+        // Score differential calculation using authentic team average comparison
+        // Initialize team averages if not already done
+        if (this.teamAverages.size === 0) {
+          this.calculateTeamAverages();
+        }
+        
+        // Use simplified player score for comparison
+        const avgADR = (player.adr_t_side + player.adr_ct_side) / 2;
+        const avgKAST = (player.kast_t_side + player.kast_ct_side) / 2;
+        const playerScore = (avgADR / 72) + (avgKAST / 0.72) + (player.kd / 0.92);
+        
+        const teamAvg = this.teamAverages.get(player.teamName);
+        if (!teamAvg) {
+          throw new Error(`🔴 MISSING DATA: No team averages calculated for team ${player.teamName} - component ${metricName} cannot be calculated`);
+        }
+        
+        const teamTotalScore = teamAvg.rcs + teamAvg.basicScore;
+        const scoreDifferential = playerScore / Math.max(teamTotalScore, 0.1); // Player vs team ratio
+        
+        return (scoreDifferential / baseline) * weight;
+      } else if (csvDataSource.includes('opponents_at_start')) {
+        // Clutch situation from authentic clutch data
+        const playerClutches = this.clutchData.get(player.steamId) || [];
+        if (playerClutches.length === 0) {
+          return 0; // No clutch situations for this player
+        }
+        
+        // Calculate average clutch difficulty (1v1=1.0, 1v2=1.2, 1v3=1.4, etc.)
+        const avgClutchDifficulty = playerClutches.reduce((sum, clutch) => {
+          return sum + (1.0 + (clutch.opponents_at_start - 1) * 0.2);
+        }, 0) / playerClutches.length;
+        
+        return (avgClutchDifficulty / baseline) * weight;
+      } else if (csvDataSource.includes('clutch_outcome')) {
+        // Clutch performance from authentic clutch data
+        const playerClutches = this.clutchData.get(player.steamId) || [];
+        if (playerClutches.length === 0) {
+          return 0; // No clutch data for this player
+        }
+        
+        // Calculate clutch success rate
+        const clutchWins = playerClutches.filter(clutch => clutch.clutch_outcome === 1).length;
+        const clutchSuccessRate = clutchWins / playerClutches.length;
+        
+        return (clutchSuccessRate / baseline) * weight;
+      } else if (csvDataSource.includes('opponent_team_tir')) {
+        // AUTHENTIC DATA INTEGRATION: Opponent team TIR from rounds data and team calculations
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
+        
+        if (playerTeamRounds.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+        }
+        
+        // Get opponent teams from rounds data
+        const opponentTeams = new Set<string>();
+        playerTeamRounds.forEach(round => {
+          const opponent = round.ct_team_clan_name === player.teamName ? round.t_team_clan_name : round.ct_team_clan_name;
+          opponentTeams.add(opponent);
+        });
+        
+        // Fetch authentic TIR values from existing TIR API
+        let totalOpponentTIR = 0;
+        let validOpponents = 0;
+        
+        try {
+          // Use native fetch for internal API call
+          const tirResponse = await fetch('http://localhost:5000/api/enhanced/teams');
+          const tirData = await tirResponse.json();
+          
+          if (Array.isArray(tirData)) {
+            for (const opponentTeam of Array.from(opponentTeams)) {
+              const teamTIRData = tirData.find((team: any) => team.teamName === opponentTeam);
+              if (teamTIRData && teamTIRData.tir) {
+                totalOpponentTIR += teamTIRData.tir;
+                validOpponents++;
+              }
+            }
+          }
+        } catch (apiError) {
+          // Fallback to team averages if TIR API is not available
+          for (const opponentTeam of Array.from(opponentTeams)) {
+            const opponentAvg = this.teamAverages.get(opponentTeam);
+            if (opponentAvg) {
+              const teamTIR = (opponentAvg.rcs + opponentAvg.basicScore) / 2;
+              totalOpponentTIR += teamTIR;
+              validOpponents++;
+            }
+          }
+        }
+        
+        if (validOpponents === 0) {
+          throw new Error(`🔴 MISSING DATA: No valid opponent team averages found - component ${metricName} cannot be calculated`);
+        }
+        
+        const avgOpponentTIR = totalOpponentTIR / validOpponents;
+        return (avgOpponentTIR / baseline) * weight;
+      } else if (csvDataSource.includes('opponent_average_piv')) {
+        // AUTHENTIC DATA INTEGRATION: Opponent average PIV from team player performance
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
+        
+        if (playerTeamRounds.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+        }
+        
+        // Get opponent teams from rounds data
+        const opponentTeams = new Set<string>();
+        playerTeamRounds.forEach(round => {
+          const opponent = round.ct_team_clan_name === player.teamName ? round.t_team_clan_name : round.ct_team_clan_name;
+          opponentTeams.add(opponent);
+        });
+        
+        // Fetch authentic PIV values from existing Players API
+        let totalOpponentPIV = 0;
+        let validOpponents = 0;
+        
+        try {
+          // Use native fetch for internal API call
+          const pivResponse = await fetch('http://localhost:5000/api/players', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ components: {}, weights: {} })
+          });
+          const pivData = await pivResponse.json();
+          
+          if (Array.isArray(pivData)) {
+            for (const opponentTeam of Array.from(opponentTeams)) {
+              const teamPlayers = pivData.filter((p: any) => p.team === opponentTeam);
+              if (teamPlayers.length > 0) {
+                const avgTeamPIV = teamPlayers.reduce((sum: number, p: any) => sum + (p.piv || 0), 0) / teamPlayers.length;
+                totalOpponentPIV += avgTeamPIV;
+                validOpponents++;
+              }
+            }
+          }
+        } catch (apiError) {
+          throw new Error(`🔴 MISSING DATA: PIV API unavailable for opponent analysis - component ${metricName} requires authentic opponent PIV data`);
+        }
+        
+        if (validOpponents === 0) {
+          throw new Error(`🔴 MISSING DATA: No valid opponent team data found for PIV estimation - component ${metricName} cannot be calculated`);
+        }
+        
+        const avgOpponentPIV = totalOpponentPIV / validOpponents;
+        return (avgOpponentPIV / baseline) * weight;
+      } else if (csvDataSource.includes('opponent_team_tir')) {
+        // AUTHENTIC DATA INTEGRATION: Opponent team TIR ratings
+        // TODO: Implement actual opponent TIR calculation once circular dependency is resolved
+        // For now, use a simplified opponent strength based on team performance
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
+        
+        if (playerTeamRounds.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No round data found for player ${player.userName} team ${player.teamName} - component ${metricName} requires authentic round data`);
+        }
+        
+        // Calculate basic opponent strength based on round outcomes (simplified TIR proxy)
+        const totalRounds = playerTeamRounds.length;
+        const roundsWon = playerTeamRounds.filter(round => round.winner_clan_name === player.teamName).length;
+        const winRate = roundsWon / totalRounds;
+        
+        // Higher opponent strength if team had lower win rate (faced tougher opponents)
+        const opponentStrength = 0.7 + (0.6 * (1 - winRate)); // Maps 0-1 win rate to 1.3-0.7 multiplier
+        return opponentStrength;
+        
+      } else if (csvDataSource.includes('opponent_average_piv')) {
+        // AUTHENTIC DATA INTEGRATION: Average PIV of opponents faced
+        // TODO: Implement actual opponent PIV calculation once circular dependency is resolved
+        // For now, use team performance as PIV proxy
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
+        
+        if (playerTeamRounds.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No round data found for player ${player.userName} team ${player.teamName} - component ${metricName} requires authentic PIV data`);
+        }
+        
+        // Use equipment values as opponent strength proxy
+        let avgOpponentEquipValue = 0;
+        let validRounds = 0;
+        
+        playerTeamRounds.forEach(round => {
+          const opponentEquipValue = round.ct_team_clan_name === player.teamName 
+            ? parseFloat((round.t_team_current_equip_value || '0').replace(/,/g, '')) 
+            : parseFloat((round.ct_team_current_equip_value || '0').replace(/,/g, ''));
+          
+          if (opponentEquipValue > 0) {
+            avgOpponentEquipValue += opponentEquipValue;
+            validRounds++;
+          }
+        });
+        
+        if (validRounds === 0) {
+          throw new Error(`🔴 MISSING DATA: No valid equipment data found for player ${player.userName} - component ${metricName} requires authentic equipment values`);
+        }
+        
+        const avgEquipValue = avgOpponentEquipValue / validRounds;
+        const equipmentStrength = Math.min(1.3, Math.max(0.8, avgEquipValue / 4000)); // Normalize around $4000
+        return equipmentStrength;
+      } else if (csvDataSource.includes('demo_file_name')) {
+        // AUTHENTIC DATA INTEGRATION: Map context from demo file names in rounds data
+        const playerTeamRounds = this.findTeamRounds(player.teamName);
+        
+        if (playerTeamRounds.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+        }
+        
+        // Extract maps from demo file names using authentic rounds data
+        const mapCounts = new Map<string, number>();
+        let validDemoFiles = 0;
+        
+        playerTeamRounds.forEach(round => {
+          const demoFile = round.demo_file_name;
+          if (demoFile && typeof demoFile === 'string') {
+            validDemoFiles++;
+            // Extract map name (e.g., "ancient" from "3dmax-vs-big-m1-ancient.dem")
+            const mapMatch = demoFile.match(/-m\d+-(\w+)\.dem$/);
+            if (mapMatch) {
+              const mapName = mapMatch[1];
+              mapCounts.set(mapName, (mapCounts.get(mapName) || 0) + 1);
+            }
+          }
+        });
+        
+        if (validDemoFiles === 0) {
+          throw new Error(`🔴 MISSING DATA: No demo file data found in rounds - component ${metricName} cannot be calculated`);
+        }
+        
+        if (mapCounts.size === 0) {
+          throw new Error(`🔴 MISSING DATA: No valid map names extracted from demo files - component ${metricName} cannot be calculated`);
+        }
+        
+        // Calculate map diversity modifier from authentic data (more maps = higher complexity)
+        const mapDiversity = mapCounts.size / 7; // CS2 has 7 active duty maps
+        const mapModifier = mapDiversity;
+        
+        return (mapModifier / baseline) * weight;
+      }
+      
+      // No fallback - throw error for unsupported data sources
+      throw new Error(`🔴 UNSUPPORTED DATA SOURCE: Component ${metricName} uses csvDataSource "${csvDataSource}" which is not implemented`);
   }
 
   /**
