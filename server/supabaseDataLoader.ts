@@ -669,6 +669,26 @@ export class SupabaseDataLoader {
 
       // Create teams lookup map
       const teamsMap = new Map(teamsData.map(t => [t.id, t.team_clan_name]));
+      
+      // DIAGNOSTIC: Write team lookup data to file (console logs filtered)
+      const fs = require('fs');
+      const teamLookupDiagnostic = {
+        timestamp: new Date().toISOString(),
+        location: 'supabaseDataLoader - team lookup diagnostic',
+        teamsMapSize: teamsMap.size,
+        first3TeamIDs: Array.from(teamsMap.keys()).slice(0, 3),
+        first3TeamIDTypes: Array.from(teamsMap.keys()).slice(0, 3).map(id => typeof id),
+        first3TeamNames: Array.from(teamsMap.values()).slice(0, 3),
+        firstRoundData: roundsData.length > 0 ? {
+          ct_team_id: roundsData[0].ct_team_id,
+          t_team_id: roundsData[0].t_team_id,
+          ct_team_id_type: typeof roundsData[0].ct_team_id,
+          t_team_id_type: typeof roundsData[0].t_team_id,
+          ct_team_id_in_map: roundsData[0].ct_team_id ? teamsMap.has(roundsData[0].ct_team_id) : 'NULL',
+          t_team_id_in_map: roundsData[0].t_team_id ? teamsMap.has(roundsData[0].t_team_id) : 'NULL'
+        } : 'NO ROUNDS'
+      };
+      fs.appendFileSync('/tmp/osm-debug.log', JSON.stringify(teamLookupDiagnostic, null, 2) + '\n---\n');
 
       // Transform Supabase normalized data to flat RoundData structure
       const mappedRounds = roundsData.map(round => {

@@ -716,6 +716,15 @@ export class LivePIVCalculator {
       teamTIRValues[teamName] = avgPIV;
     }
     
+    // DIAGNOSTIC: Stage 2 results
+    const stage2Diagnostic = {
+      timestamp: new Date().toISOString(),
+      location: 'calculateTeamTIRFromPIV - STAGE 2 COMPLETE',
+      teamsProcessed: Object.keys(teamTIRValues).length,
+      teamTIRSample: Object.entries(teamTIRValues).slice(0, 5).map(([team, tir]) => ({ team, tir }))
+    };
+    fs.appendFileSync('/tmp/osm-debug.log', JSON.stringify(stage2Diagnostic, null, 2) + '\n---\n');
+    
     return teamTIRValues;
   }
   
@@ -737,6 +746,24 @@ export class LivePIVCalculator {
     
     // Build actual opponent map from roundData
     const teamOpponentsMap = this.buildTeamOpponentsMap();
+    
+    // DIAGNOSTIC: Trace player team names vs roundData team names
+    const playerTeamNames = Array.from(new Set(Array.from(stage1Results.values()).map(d => d.player.teamName)));
+    const roundDataTeamNames = Array.from(teamOpponentsMap.keys());
+    const stage3StartDiagnostic = {
+      timestamp: new Date().toISOString(),
+      location: 'calculateAuthenticOSM - STAGE 3 START',
+      playerTeamNamesCount: playerTeamNames.length,
+      playerTeamNamesSample: playerTeamNames.slice(0, 5),
+      roundDataTeamNamesCount: roundDataTeamNames.length,
+      roundDataTeamNamesSample: roundDataTeamNames.slice(0, 5),
+      nameMatchAttempt: playerTeamNames.slice(0, 3).map(pTeam => ({
+        playerTeam: pTeam,
+        exactMatchInRoundData: roundDataTeamNames.includes(pTeam),
+        closestRoundDataMatch: roundDataTeamNames.find(rTeam => rTeam.toLowerCase().includes(pTeam.toLowerCase()) || pTeam.toLowerCase().includes(rTeam.toLowerCase()))
+      }))
+    };
+    fs.appendFileSync('/tmp/osm-debug.log', JSON.stringify(stage3StartDiagnostic, null, 2) + '\n---\n');
     
     // Calculate OSM for each player based on actual opponents faced
     for (const [steamId, data] of Array.from(stage1Results)) {
@@ -788,11 +815,32 @@ export class LivePIVCalculator {
   private buildTeamOpponentsMap(): Map<string, Set<string>> {
     const teamOpponentsMap = new Map<string, Set<string>>();
     
+    // DIAGNOSTIC: Check roundData structure and team name values
+    const roundDataDiagnostic = {
+      timestamp: new Date().toISOString(),
+      location: 'buildTeamOpponentsMap - ROUNDDATA CHECK',
+      roundDataLength: this.roundData.length,
+      first5RoundsTeamNames: this.roundData.slice(0, 5).map((r, i) => ({
+        roundNum: i + 1,
+        ctTeam: r.CT_team_clan_name,
+        tTeam: r.T_team_clan_name,
+        ctTeamType: typeof r.CT_team_clan_name,
+        tTeamType: typeof r.T_team_clan_name,
+        ctTeamEmpty: !r.CT_team_clan_name,
+        tTeamEmpty: !r.T_team_clan_name
+      }))
+    };
+    fs.appendFileSync('/tmp/osm-debug.log', JSON.stringify(roundDataDiagnostic, null, 2) + '\n---\n');
+    
+    let skippedCount = 0;
     for (const round of this.roundData) {
       const ctTeam = round.CT_team_clan_name;
       const tTeam = round.T_team_clan_name;
       
-      if (!ctTeam || !tTeam) continue;
+      if (!ctTeam || !tTeam) {
+        skippedCount++;
+        continue;
+      }
       
       // CT team faced T team
       if (!teamOpponentsMap.has(ctTeam)) {
@@ -807,10 +855,20 @@ export class LivePIVCalculator {
       teamOpponentsMap.get(tTeam)!.add(ctTeam);
     }
     
-    // Log opponent mapping for debugging
-    for (const [team, opponents] of teamOpponentsMap) {
-      console.log(`🎯 Team "${team}" faced ${opponents.size} opponents: ${Array.from(opponents).join(', ')}`);
-    }
+    // DIAGNOSTIC: buildTeamOpponentsMap results
+    const opponentsMapDiagnostic = {
+      timestamp: new Date().toISOString(),
+      location: 'buildTeamOpponentsMap - MAP BUILT',
+      totalRoundsProcessed: this.roundData.length,
+      roundsSkippedDueToMissingTeamNames: skippedCount,
+      totalTeamsInRoundData: teamOpponentsMap.size,
+      teamsWithOpponents: Array.from(teamOpponentsMap.entries()).map(([team, opponents]) => ({
+        team,
+        opponentCount: opponents.size,
+        opponents: Array.from(opponents)
+      })).slice(0, 5)
+    };
+    fs.appendFileSync('/tmp/osm-debug.log', JSON.stringify(opponentsMapDiagnostic, null, 2) + '\n---\n');
     
     return teamOpponentsMap;
   }
