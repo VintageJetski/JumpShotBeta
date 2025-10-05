@@ -1,0 +1,104 @@
+COMPREHENSIVE RESOLUTION PLAN
+PHASE 1: CLARIFY CACHING ARCHITECTURE (Decision Required)
+Current State: Data loads at startup, cached in memory, never refreshes
+Your Statement: "Cached data should be fine, as long as we run checks that ensures Supabase datafeed is correct"
+
+Option A: Smart Caching with Validation
+
+Keep startup caching for performance
+Add Supabase connection health checks
+Add data freshness validation (check event counts, player counts match Supabase)
+Auto-refresh cache when new events detected
+Log all cache hits/misses for transparency
+Option B: True Live Calculations
+
+Remove all caching
+Query Supabase fresh on every /api/players request
+May be slower but guarantees accuracy
+Matches replit.md "Live calculation from raw data"
+DECISION NEEDED: Which approach? (I recommend Option A - fast + accurate)
+
+PHASE 2: EVENT FILTERING FIX
+Problem: Event filter sends request but uses cached all-events data
+
+Solution:
+
+If using caching (Option A): Build separate cache per event filter
+If no caching (Option B): Ensure loadPlayerStats(eventFilter, roster) actually executes
+Remove dead code (lines 874-950 in routes.ts that never runs)
+Add logging to prove event filter works: "Loading PIV for Event X with Y players"
+PHASE 3: DATA ACCURACY VERIFICATION SYSTEM
+Add Supabase Health Checks:
+
+Startup Validation:
+
+Query Supabase: count events, count players with stats
+Compare to managed_players: verify all active players have Supabase data
+Log missing data: "Player X active but no Supabase stats found"
+FAIL STARTUP if critical data missing
+Runtime Validation (before PIV calculations):
+
+Verify non-zero ADR, KAST, kills for each player
+Detect synthetic/placeholder data (zeros, nulls, unrealistic values)
+Log warnings: "Player X has suspicious zero values"
+Event Ingestion Detection:
+
+Periodic check (every 5 min): query Supabase events table
+Compare to cached event list
+Auto-refresh cache if new events found
+Log: "New event detected: EVENT_NAME - refreshing data"
+PHASE 4: FIX CRITICAL PIV ISSUES (from replit.md)
+Issue #1: Sample Size Problem
+
+Add minimum rounds threshold (e.g., 100 rounds minimum)
+Implement Bayesian shrinkage: regress small-sample players toward league average
+Weight scores by confidence interval based on sample size
+Issue #2: Event Filtering Bug
+
+(Covered in Phase 2)
+Issue #3: OSM Stuck at 1.0
+
+Fix opponent name matching (fuzzy matching not working)
+Add fallback: if no opponent match, calculate from team's average opponent strength
+Never default to 1.0 - log error instead
+
+Issue #4: Remove Frontend ×100 Multiplier
+
+Update all PIV display components to show raw values
+Ensure consistency across Players, Teams, Match Predictor
+PHASE 5: PUBLISHED VERSION COMPATIBILITY
+Requirements for Production:
+
+Environment variable validation on startup
+
+SUPABASE_URL, SUPABASE_SERVICE_KEY must exist
+DATABASE_URL must exist
+Fail fast with clear error if missing
+Connection retry logic
+
+Supabase connection failures should retry 3x before failing
+Log all connection attempts
+Graceful degradation
+
+If Supabase down: return cached data with warning header
+If cache empty: return 503 error with clear message
+Performance optimization
+
+Add request timing logs
+Ensure /api/players responds within 5 seconds
+Add timeout handling (already exists but verify)
+PHASE 6: TESTING & VALIDATION
+Before Declaring Complete:
+
+Test inactive player exclusion (xelex should NOT appear if isActive=false)
+Test event filtering (mir PIV same for "All Events" vs "Katowice only")
+Test new event ingestion (add fake event to Supabase, verify detection)
+Test elite player rankings (donk, Zywoo, b1t should rank above xelex, mir, jks)
+Test published version (deploy and verify all endpoints work)
+PHASE 7: CLEANUP
+Remove Tech Debt I Created:
+
+Delete dead code (lines 874-950 in routes.ts)
+Remove debug logs that clutter output
+Consolidate data loading paths (one clear flow, not multiple contradictory paths)
+Update replit.md to reflect final architecture decisions
