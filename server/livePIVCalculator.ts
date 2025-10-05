@@ -232,6 +232,22 @@ const CALCULATION_REGISTRY: Record<string, CalculationFunction> = {
     return ((weightedMultiKills / totalRounds) / ctx.baseline) * ctx.weight;
   },
   
+  // Combined ADR (average of both sides)
+  'adr_t_side, adr_ct_side': async (ctx) => {
+    if (ctx.player.adr_t_side === null || ctx.player.adr_ct_side === null) return 0;
+    const avgAdr = (ctx.player.adr_t_side + ctx.player.adr_ct_side) / 2;
+    return (avgAdr / ctx.baseline) * ctx.weight;
+  },
+  
+  // Site hold success (inverted first deaths)
+  'ct_first_deaths, deaths': async (ctx) => {
+    if (!ctx.player.deaths || ctx.player.deaths <= 0) {
+      throw new Error(`Missing deaths data for ${ctx.player.userName || 'unknown player'}`);
+    }
+    const siteHold = 1 - ((ctx.player.ct_first_deaths || 0) / ctx.player.deaths);
+    return ((siteHold < 0 ? 0 : siteHold) / ctx.baseline) * ctx.weight;
+  },
+  
   // IGL-specific metrics
   'assists, assisted_flashes, t_rounds_won': async (ctx) => {
     if (!ctx.player.t_rounds_won || ctx.player.t_rounds_won <= 0) {
