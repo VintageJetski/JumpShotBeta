@@ -660,17 +660,8 @@ export class SupabaseDataLoader {
 
       if (roundsError) throw roundsError;
 
-      // Fetch all teams for manual joining
-      const { data: teamsData, error: teamsError } = await supabase
-        .from('teams')
-        .select('id, team_clan_name');
-
-      if (teamsError) throw teamsError;
-
-      // Create teams lookup map
-      const teamsMap = new Map(teamsData.map(t => [t.id, t.team_clan_name]));
-
-      // Transform Supabase normalized data to flat RoundData structure
+      // Transform Supabase normalized data to flat RoundData structure  
+      // Rounds table contains team names directly (ct_team_clan_name, t_team_clan_name) - no ID lookup needed
       const mappedRounds = roundsData.map(round => {
         // Extract map name from demo filename if available
         const demoName = round.demo_file_name || '';
@@ -682,9 +673,9 @@ export class SupabaseDataLoader {
           reason: round.reason as 'ct_killed' | 't_killed' | 'bomb_exploded' | 'bomb_defused',
           bombPlant: round.bomb_plant !== null && round.bomb_plant !== '',
           bombSite: round.bomb_site as 'bombsite_a' | 'bombsite_b' | 'not_planted',
-          ctTeam: teamsMap.get(round.ct_team_id) || 'Unknown CT Team',
-          tTeam: teamsMap.get(round.t_team_id) || 'Unknown T Team',
-          winnerTeam: teamsMap.get(round.winner_team_id) || 'Unknown Winner',
+          ctTeam: round.ct_team_clan_name || round.ct_team || 'Unknown CT Team',
+          tTeam: round.t_team_clan_name || round.t_team || 'Unknown T Team',
+          winnerTeam: round.winner_team_clan_name || round.winner_team || 'Unknown Winner',
           ctEquipValue: parseFloat(round.ct_team_current_equip_value?.toString().replace(/,/g, '') || '0'),
           tEquipValue: parseFloat(round.t_team_current_equip_value?.toString().replace(/,/g, '') || '0'),
           ctLosingStreak: round.ct_losing_streak || 0,
