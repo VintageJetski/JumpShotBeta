@@ -660,37 +660,19 @@ export class SupabaseDataLoader {
 
       if (roundsError) throw roundsError;
 
-      // Transform Supabase normalized data to flat RoundData structure  
-      // Rounds table contains team names directly (ct_team_clan_name, t_team_clan_name) - no ID lookup needed
-      const mappedRounds = roundsData.map(round => {
-        // Extract map name from demo filename if available
-        const demoName = round.demo_file_name || '';
-        const mapName = demoName.split('-').pop()?.split('.')[0] || '';
-
-        return {
-          roundNum: round.round_num,
-          winner: round.winner as 'ct' | 't',
-          reason: round.reason as 'ct_killed' | 't_killed' | 'bomb_exploded' | 'bomb_defused',
-          bombPlant: round.bomb_plant !== null && round.bomb_plant !== '',
-          bombSite: round.bomb_site as 'bombsite_a' | 'bombsite_b' | 'not_planted',
-          ctTeam: round.ct_team_clan_name || round.ct_team || 'Unknown CT Team',
-          tTeam: round.t_team_clan_name || round.t_team || 'Unknown T Team',
-          winnerTeam: round.winner_team_clan_name || round.winner_team || 'Unknown Winner',
-          ctEquipValue: parseFloat(round.ct_team_current_equip_value?.toString().replace(/,/g, '') || '0'),
-          tEquipValue: parseFloat(round.t_team_current_equip_value?.toString().replace(/,/g, '') || '0'),
-          ctLosingStreak: round.ct_losing_streak || 0,
-          tLosingStreak: round.t_losing_streak || 0,
-          ctBuyType: round.ct_buy_type || '',
-          tBuyType: round.t_buy_type || '',
-          firstAdvantage: round['5v4_advantage'] as 'ct' | 't',
-          demoFileName: round.demo_file_name || '',
-          map: mapName,
-          start: round.start || '',
-          freeze_end: round.freeze_end || '',
-          end: round.end || '',
-          bomb_plant: round.bomb_plant !== null && round.bomb_plant !== '' ? round.bomb_plant : undefined
-        };
-      });
+      // Return raw Supabase data with snake_case field names (pure data approach)
+      const mappedRounds = roundsData.map(round => ({
+        round_num: round.round_num,
+        ct_team_clan_name: round.ct_team_clan_name || round.ct_team || 'Unknown CT Team',
+        t_team_clan_name: round.t_team_clan_name || round.t_team || 'Unknown T Team',
+        winner_clan_name: round.winner_clan_name || round.winner_team || 'Unknown Winner',
+        ct_team_current_equip_value: round.ct_team_current_equip_value || '0',
+        t_team_current_equip_value: round.t_team_current_equip_value || '0',
+        ct_buy_type: round.ct_buy_type || '',
+        t_buy_type: round.t_buy_type || '',
+        demo_file_name: round.demo_file_name || '',
+        winner: round.winner
+      }));
 
       console.log(`✅ Loaded ${mappedRounds.length} rounds from Supabase with proper mapping`);
       return mappedRounds;

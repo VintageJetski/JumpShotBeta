@@ -61,13 +61,13 @@ export interface ClutchData {
 
 export interface RoundData {
   round_num: number;
-  CT_team_clan_name: string;
-  T_team_clan_name: string;
+  ct_team_clan_name: string;
+  t_team_clan_name: string;
   winner_clan_name: string;
-  CT_team_current_equip_value: string;
-  T_team_current_equip_value: string;
-  CT_buy_type: string;
-  T_buy_type: string;
+  ct_team_current_equip_value: string;
+  t_team_current_equip_value: string;
+  ct_buy_type: string;
+  t_buy_type: string;
   demo_file_name: string;
   winner: string;
 }
@@ -106,7 +106,7 @@ export class LivePIVCalculator {
   private findTeamRounds(teamName: string): RoundData[] {
     // First try exact match
     let teamRounds = this.roundData.filter(round => 
-      round.CT_team_clan_name === teamName || round.T_team_clan_name === teamName
+      round.ct_team_clan_name === teamName || round.t_team_clan_name === teamName
     );
     
     if (teamRounds.length > 0) {
@@ -117,8 +117,8 @@ export class LivePIVCalculator {
     const normalizedTeamName = teamName.toLowerCase().trim();
     
     teamRounds = this.roundData.filter(round => {
-      const ctTeamNorm = (round.CT_team_clan_name || '').toLowerCase().trim();
-      const tTeamNorm = (round.T_team_clan_name || '').toLowerCase().trim();
+      const ctTeamNorm = (round.ct_team_clan_name || '').toLowerCase().trim();
+      const tTeamNorm = (round.t_team_clan_name || '').toLowerCase().trim();
       
       // Check if player team name is contained in round team name or vice versa
       return (
@@ -137,8 +137,8 @@ export class LivePIVCalculator {
     // Log available team names for debugging
     const availableTeams = new Set<string>();
     this.roundData.forEach(round => {
-      availableTeams.add(round.CT_team_clan_name);
-      availableTeams.add(round.T_team_clan_name);
+      availableTeams.add(round.ct_team_clan_name);
+      availableTeams.add(round.t_team_clan_name);
     });
     
     console.log(`🔴 TEAM MISMATCH: No rounds found for "${teamName}". Available teams:`, Array.from(availableTeams).slice(0, 10));
@@ -241,15 +241,15 @@ export class LivePIVCalculator {
     // Count eco rounds per player based on their team's side and buy type
     for (const round of this.roundData) {
       // Check which side had eco rounds
-      const ctHadEco = round.CT_buy_type === 'Full Eco';
-      const tHadEco = round.T_buy_type === 'Full Eco';
+      const ctHadEco = round.ct_buy_type === 'Full Eco';
+      const tHadEco = round.t_buy_type === 'Full Eco';
       
       if (ctHadEco || tHadEco) {
         // Increment eco_rounds ONLY for players who were on the eco side
         for (const [steamId, player] of this.playerData) {
           // Determine which side this player was on for this round
-          const playerWasOnCT = player.teamName === round.CT_team_clan_name;
-          const playerWasOnT = player.teamName === round.T_team_clan_name;
+          const playerWasOnCT = player.teamName === round.ct_team_clan_name;
+          const playerWasOnT = player.teamName === round.t_team_clan_name;
           
           // Increment eco_rounds only if player was on the side that had eco
           if ((ctHadEco && playerWasOnCT) || (tHadEco && playerWasOnT)) {
@@ -756,8 +756,8 @@ export class LivePIVCalculator {
     const teamOpponentsMap = new Map<string, Set<string>>();
     
     for (const round of this.roundData) {
-      const ctTeam = round.CT_team_clan_name;
-      const tTeam = round.T_team_clan_name;
+      const ctTeam = round.ct_team_clan_name;
+      const tTeam = round.t_team_clan_name;
       
       if (!ctTeam || !tTeam) continue;
       
@@ -1300,7 +1300,7 @@ export class LivePIVCalculator {
       }
       
       // ICF/SC/OSM authentic data sources - IMPLEMENT AUTHENTIC DATA INTEGRATION
-      else if (csvDataSource.includes('CT_buy_type, T_buy_type')) {
+      else if (csvDataSource.toLowerCase().includes('ct_buy_type, t_buy_type')) {
         // Round type impact from authentic rounds data
         const playerTeamRounds = this.findTeamRounds(player.teamName);
         
@@ -1311,7 +1311,7 @@ export class LivePIVCalculator {
         // Calculate round type difficulty modifier
         let roundTypeScore = 0;
         playerTeamRounds.forEach(round => {
-          const buyType = round.CT_team_clan_name === player.teamName ? round.CT_buy_type : round.T_buy_type;
+          const buyType = round.ct_team_clan_name === player.teamName ? round.ct_buy_type : round.t_buy_type;
           
           // Round type impact: Pistol=0.8, Full Eco=0.6, Semi-Buy=0.9, Full Buy=1.0
           switch (buyType) {
@@ -1382,7 +1382,7 @@ export class LivePIVCalculator {
         // Get opponent teams from rounds data
         const opponentTeams = new Set<string>();
         playerTeamRounds.forEach(round => {
-          const opponent = round.CT_team_clan_name === player.teamName ? round.T_team_clan_name : round.CT_team_clan_name;
+          const opponent = round.ct_team_clan_name === player.teamName ? round.t_team_clan_name : round.ct_team_clan_name;
           opponentTeams.add(opponent);
         });
         
@@ -1433,7 +1433,7 @@ export class LivePIVCalculator {
         // Get opponent teams from rounds data
         const opponentTeams = new Set<string>();
         playerTeamRounds.forEach(round => {
-          const opponent = round.CT_team_clan_name === player.teamName ? round.T_team_clan_name : round.CT_team_clan_name;
+          const opponent = round.ct_team_clan_name === player.teamName ? round.t_team_clan_name : round.ct_team_clan_name;
           opponentTeams.add(opponent);
         });
         
@@ -1504,9 +1504,9 @@ export class LivePIVCalculator {
         let validRounds = 0;
         
         playerTeamRounds.forEach(round => {
-          const opponentEquipValue = round.CT_team_clan_name === player.teamName 
-            ? parseFloat((round.T_team_current_equip_value || '0').replace(/,/g, '')) 
-            : parseFloat((round.CT_team_current_equip_value || '0').replace(/,/g, ''));
+          const opponentEquipValue = round.ct_team_clan_name === player.teamName 
+            ? parseFloat((round.t_team_current_equip_value || '0').replace(/,/g, '')) 
+            : parseFloat((round.ct_team_current_equip_value || '0').replace(/,/g, ''));
           
           if (opponentEquipValue > 0) {
             avgOpponentEquipValue += opponentEquipValue;
