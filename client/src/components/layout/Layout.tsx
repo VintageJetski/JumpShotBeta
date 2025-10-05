@@ -3,6 +3,7 @@ import Sidebar from "./Sidebar";
 import MobileNav from "./MobileNav";
 import { BarChartBig, BarChart } from "lucide-react";
 import { useLocation } from "wouter";
+import logoImage from "@assets/freepik__background__55629_1759681985167.png";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -23,21 +24,9 @@ export default function Layout({ children }: LayoutProps) {
     <div className="flex flex-col h-screen">
       {/* Header */}
       <header className="glassmorphism py-4 px-6 border-b border-white/5 shadow-lg sticky top-0 z-50">
-        <div className="flex justify-between items-center">
-          <div className="flex items-center space-x-3">
-            <div className="relative">
-              <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-sky-400 rounded-full blur-sm opacity-75"></div>
-              <div className="relative bg-black p-1.5 rounded-full">
-                <BarChartBig className="h-7 w-7 text-blue-400" />
-              </div>
-            </div>
-            <h1 className="text-xl font-bold text-gradient">JumpShot</h1>
-          </div>
-          <div className="hidden md:flex items-center space-x-4">
-            <span className="text-sm text-blue-200/60">Data Source: IEM Katowice 2025</span>
-            <div className="border border-blue-500/30 bg-blue-950/30 shadow-inner shadow-blue-500/5 rounded-full px-4 py-1.5 text-xs font-medium text-blue-300">
-              v1.4.2
-            </div>
+        <div className="flex justify-center items-center">
+          <div className="flex items-center">
+            <img src={logoImage} alt="Logo" className="h-10 w-auto" />
           </div>
         </div>
       </header>
