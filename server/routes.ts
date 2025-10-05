@@ -55,6 +55,15 @@ interface EventsCache {
 let eventsCache: EventsCache = { data: null, timestamp: 0 };
 const EVENTS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes in milliseconds
 
+// Players PIV cache with TTL (keyed by event filter)
+interface PlayersCache {
+  data: any[] | null;
+  timestamp: number;
+  eventFilter: string;
+}
+let playersCache: PlayersCache = { data: null, timestamp: 0, eventFilter: '' };
+const PLAYERS_CACHE_TTL = 60 * 60 * 1000; // 1 hour in milliseconds
+
 async function initializeDataIfNeeded() {
   if (dataInitialized || dataInitializing) return;
   
@@ -833,6 +842,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('🔍 WEIGHTS OBJECT STRUCTURE:', JSON.stringify(weights, null, 2));
       }
       
+      // Check cache before expensive calculation
+      const currentEventFilter = eventFilter || 'All Events';
+      const now = Date.now();
+      const cacheAge = now - playersCache.timestamp;
+      
+      if (playersCache.data && 
+          playersCache.eventFilter === currentEventFilter && 
+          cacheAge < PLAYERS_CACHE_TTL) {
+        console.log(`💾 Returning cached players data (${playersCache.data.length} players, cache age: ${Math.round(cacheAge / 1000)}s, event: ${currentEventFilter})`);
+        return res.json(playersCache.data);
+      }
+      
+      console.log(`🔄 Cache ${playersCache.data ? 'expired or event filter changed' : 'empty'} - calculating fresh PIV data...`);
+      
       // Extract roleSpecificWeights properly from weights object
       let customWeights: PIVFormulaWeights | undefined;
       if (weights) {
@@ -1034,7 +1057,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const totalRequestTime = Date.now() - requestStartTime;
       console.log(`📊 REQUEST COMPLETE - Total time: ${totalRequestTime}ms`);
-      console.log(`📊 CACHE STATUS: No caching (fresh data from Supabase every request)`);
+      
+      // Update cache with fresh data
+      playersCache = {
+        data: filteredPlayers,
+        timestamp: Date.now(),
+        eventFilter: currentEventFilter
+      };
+      console.log(`💾 Cache updated: ${filteredPlayers.length} players cached for event "${currentEventFilter}" (TTL: ${PLAYERS_CACHE_TTL / 1000 / 60} minutes)`);
       console.log(`✅ Players POST API response: ${filteredPlayers.length} players calculated successfully`);
       res.json(filteredPlayers);
       

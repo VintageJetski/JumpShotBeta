@@ -15,32 +15,32 @@ export const pivFormulaWeights = {
 // Role-specific weights - dynamically loaded from saved user data
 export let roleSpecificWeights: any = {
   "AWP": {
-    "rcsWeight": 0.25,
-    "basicScoreWeight": 0.75
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
   },
   "Spacetaker": {
-    "rcsWeight": 0.6,
-    "basicScoreWeight": 0.4
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
   },
   "Lurker": {
-    "rcsWeight": 0.25,
-    "basicScoreWeight": 0.75
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
   },
   "Support": {
-    "rcsWeight": 0.35,
-    "basicScoreWeight": 0.65
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
   },
   "Anchor": {
-    "rcsWeight": 0.15,
-    "basicScoreWeight": 0.85
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
   },
   "Rotator": {
-    "rcsWeight": 0.3,
-    "basicScoreWeight": 0.7
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
   },
   "IGL": {
-    "rcsWeight": 0.75,
-    "basicScoreWeight": 0.25
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
   }
 }; // Will be set by file save/load system
 
