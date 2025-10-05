@@ -519,12 +519,16 @@ export class SupabaseDataLoader {
         const kills = aggregatedKillStats.get(steamId);
         const utility = aggregatedUtilityStats.get(steamId);
         
-        // DEBUG: Log xelex's data
-        if (steamId === '76561198998266210') {
-          console.log('🔍 XELEX DATA DEBUG:');
-          console.log('  general:', general);
-          console.log('  kills:', kills);
-          console.log('  utility:', utility);
+        // DEBUG: Check FalleN's roster lookup
+        if (steamId === '76561197960690195') {
+          console.log('🔍 FALLEN ROSTER LOOKUP DEBUG:');
+          console.log(`   steamId from Supabase: "${steamId}" (type: ${typeof steamId})`);
+          console.log(`   rosterPlayer found: ${!!rosterPlayer}`);
+          if (rosterPlayer) {
+            console.log(`   rosterPlayer.team: "${rosterPlayer.team}"`);
+          } else {
+            console.log(`   🔍 Roster keys sample:`, Array.from(rosterMap.keys()).slice(0, 3));
+          }
         }
 
         // Map normalized data back to flat structure expected by PIV calculator
