@@ -540,6 +540,8 @@ export class LivePIVCalculator {
     
     // STAGE 1: Calculate initial PIV with OSM=1.0 to break circular dependency
     console.log('🚀 STAGE 1: Calculating initial PIV values (OSM=1.0)');
+    console.log(`🔍 DEBUG: playerData.size = ${this.playerData.size}, keys = [${Array.from(this.playerData.keys()).slice(0,3).join(', ')}...]`);
+    
     const stage1Results = new Map<string, any>();
     
     const missingRoles = [];
