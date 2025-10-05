@@ -1,5 +1,6 @@
 // CSV dependencies removed - Supabase-first architecture only
 import { PIVFormulaWeights, PIVComponent } from '@shared/pivWeightingTypes';
+import * as fs from 'fs';
 
 // Authentic player data structure from CSV
 export interface AuthenticPlayerData {
@@ -95,7 +96,28 @@ export class LivePIVCalculator {
 
   constructor(providedPlayerData: AuthenticPlayerData[], providedClutchData: ClutchData[], providedRoundData: RoundData[]) {
     console.log('🎯 LivePIVCalculator: Using Supabase-first data (no CSV fallbacks)');
+    
+    // DIAGNOSTIC: File-based trace (console logs filtered)
+    const constructorData = {
+      timestamp: new Date().toISOString(),
+      location: 'LivePIVCalculator constructor - START',
+      providedPlayerDataLength: providedPlayerData.length,
+      providedClutchDataLength: providedClutchData.length,
+      providedRoundDataLength: providedRoundData.length
+    };
+    fs.appendFileSync('/tmp/osm-debug.log', JSON.stringify(constructorData, null, 2) + '\n---\n');
+    
     this.loadProvidedData(providedPlayerData, providedClutchData, providedRoundData);
+    
+    // DIAGNOSTIC: Check playerData after loading
+    const afterLoadData = {
+      timestamp: new Date().toISOString(),
+      location: 'LivePIVCalculator constructor - AFTER loadProvidedData',
+      playerDataSize: this.playerData.size,
+      first3Players: Array.from(this.playerData.values()).slice(0, 3).map(p => ({ steamId: p.steamId, name: p.userName }))
+    };
+    fs.appendFileSync('/tmp/osm-debug.log', JSON.stringify(afterLoadData, null, 2) + '\n---\n');
+    
     // Role assignments will be loaded on-demand after database initialization
   }
 
@@ -150,6 +172,7 @@ export class LivePIVCalculator {
    */
   private loadProvidedData(playerData: AuthenticPlayerData[], clutchData: ClutchData[], roundData: RoundData[]) {
     console.log('📊 Loading Supabase data via adapter for live PIV calculations...');
+    console.log(`🔍 LOAD DATA DIAGNOSTIC: Received ${playerData.length} players to process`);
     
     // Load player data
     const deduplicatedPlayers = new Map<string, AuthenticPlayerData>();
@@ -541,6 +564,16 @@ export class LivePIVCalculator {
     // STAGE 1: Calculate initial PIV with OSM=1.0 to break circular dependency
     console.log('🚀 STAGE 1: Calculating initial PIV values (OSM=1.0)');
     console.log(`🔍 DEBUG: playerData.size = ${this.playerData.size}, keys = [${Array.from(this.playerData.keys()).slice(0,3).join(', ')}...]`);
+    
+    // DIAGNOSTIC: File-based trace for Stage 1
+    const stage1Data = {
+      timestamp: new Date().toISOString(),
+      location: 'calculateFourStagePIV - STAGE 1 START',
+      playerDataSize: this.playerData.size,
+      playerDataKeys: Array.from(this.playerData.keys()).slice(0, 5),
+      first3Players: Array.from(this.playerData.values()).slice(0, 3).map(p => ({ steamId: p.steamId, name: p.userName }))
+    };
+    fs.appendFileSync('/tmp/osm-debug.log', JSON.stringify(stage1Data, null, 2) + '\n---\n');
     
     const stage1Results = new Map<string, any>();
     

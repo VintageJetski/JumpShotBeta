@@ -937,6 +937,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       SupabaseDataAdapter.logConversionDetails((supabaseClutchData as any[]).length, adaptedClutchData.length, 'clutch');
       SupabaseDataAdapter.logConversionDetails((supabaseRoundData as any[]).length, adaptedRoundData.length, 'round');
       
+      // DIAGNOSTIC: Write data to file to trace flow (console logs filtered)
+      const diagnosticData = {
+        timestamp: new Date().toISOString(),
+        location: 'routes.ts - before LivePIVCalculator constructor',
+        adaptedPlayerDataLength: adaptedPlayerData.length,
+        first3SteamIds: adaptedPlayerData.slice(0, 3).map(p => ({ steamId: p.steamId, name: p.userName })),
+        dataSnapshot: adaptedPlayerData[0] || 'NO DATA'
+      };
+      fs.appendFileSync('/tmp/osm-debug.log', JSON.stringify(diagnosticData, null, 2) + '\n---\n');
+      
       // Create new PIV calculator instance with Supabase data
       const eventFilteredPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
       
