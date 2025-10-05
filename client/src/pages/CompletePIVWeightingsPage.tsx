@@ -80,6 +80,7 @@ export default function CompletePIVWeightingsPage() {
 
   const { data: weightings, isLoading } = useQuery<PivWeighting[]>({
     queryKey: ["/api/piv-weightings"],
+    select: (data: any) => Object.values(data?.componentWeights || {}),
   });
 
   const { data: formulaConfig, isLoading: formulaLoading } = useQuery<PivFormulaConfig>({
