@@ -56,11 +56,7 @@ let eventsCache: EventsCache = { data: null, timestamp: 0 };
 const EVENTS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes in milliseconds
 
 async function initializeDataIfNeeded() {
-  console.log(`🔍 initializeDataIfNeeded() called - dataInitialized: ${dataInitialized}, dataInitializing: ${dataInitializing}`);
-  if (dataInitialized || dataInitializing) {
-    console.log(`⏭️  Skipping initialization (already ${dataInitialized ? 'initialized' : 'initializing'})`);
-    return;
-  }
+  if (dataInitialized || dataInitializing) return;
   
   dataInitializing = true;
   
@@ -204,15 +200,8 @@ async function initializeDataIfNeeded() {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  console.log('🚀 registerRoutes() called - about to initialize data...');
   // Initialize data asynchronously in background
-  const initPromise = initializeDataIfNeeded();
-  console.log('📞 initializeDataIfNeeded() promise created');
-  initPromise.catch(err => {
-    console.error('❌ FATAL: Initialization failed:', err);
-    console.error('❌ Stack:', err instanceof Error ? err.stack : 'No stack');
-  });
-  console.log('✅ Promise .catch() handler attached');
+  initializeDataIfNeeded();
   
   // Simple status endpoint to verify server is working
   app.get('/api/status', (req: Request, res: Response) => {
@@ -222,25 +211,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       dataInitialized: dataInitialized,
       dataInitializing: dataInitializing 
     });
-  });
-
-  // Diagnostic endpoint to manually trigger initialization
-  app.post('/api/init-debug', async (req: Request, res: Response) => {
-    const diagnostics: string[] = [];
-    diagnostics.push(`Before init - dataInitialized: ${dataInitialized}, dataInitializing: ${dataInitializing}`);
-    
-    try {
-      diagnostics.push('Calling initializeDataIfNeeded()...');
-      await initializeDataIfNeeded();
-      diagnostics.push('initializeDataIfNeeded() completed');
-      diagnostics.push(`After init - dataInitialized: ${dataInitialized}, dataInitializing: ${dataInitializing}`);
-      
-      res.json({ success: true, diagnostics });
-    } catch (err: any) {
-      diagnostics.push(`ERROR: ${err.message}`);
-      diagnostics.push(`Stack: ${err.stack}`);
-      res.json({ success: false, diagnostics, error: err.message });
-    }
   });
 
   // Get all available events from Supabase with in-memory caching
