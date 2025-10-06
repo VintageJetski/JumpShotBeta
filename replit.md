@@ -77,6 +77,47 @@ The system follows a strict 6-step data pipeline:
 -   **Synthetic ×100 Multiplier** (FIXED): Backend and frontend now display pure formula values in authentic 0-7 range without synthetic multipliers.
 -   **Field Name Mapping Verification** (October 5, 2025): Investigated potential rounds data loss. Confirmed all field mappings (ADR, KAST, rounds, utility, etc.) correctly convert from PlayerRawStats (camelCase) to AuthenticPlayerData (snake_case) via SupabaseDataAdapter. Data flows correctly: Supabase (194 records) → Aggregation → Adapter → PIV Calculator (82 players). No bugs found.
 -   **OSM Variation Fixed** (October 5, 2025): Opponent Strength Modifier now shows authentic varying values (0.968, 1.024, 1.028, etc.) instead of being stuck at 1.0.
+-   **BigInt Scientific Notation Issue** (October 6, 2025): CRITICAL FIX - JavaScript BigInt precision loss causing Supabase query failures.
+    
+    **Root Cause**: Steam IDs are 17-digit numbers stored as `text` in PostgreSQL. When Drizzle ORM reads these from `managed_players` table, JavaScript can convert them to numbers. Numbers with 17+ digits exceed `Number.MAX_SAFE_INTEGER` (9,007,199,254,740,991) and get converted to scientific notation (e.g., `76561197960690195` becomes `7.65612E+16`). When these scientific notation strings are passed to Supabase queries expecting bigint values, the query fails with "invalid input syntax for type bigint: 7.65612E+16".
+    
+    **Technical Details**:
+    - Drizzle schema correctly defines steamId as `text("steam_id")` in `managed_players` table
+    - JavaScript still coerces large text numbers to Number type during ORM operations
+    - Scientific notation strings (7.65612E+16) are invalid for Supabase bigint columns
+    - Issue occurs at multiple pipeline stages where steamIds are read/transformed
+    
+    **Comprehensive Fix Strategy** (3-Layer Defense):
+    1. **Layer 1 - Initial Read** (`server/routes.ts` line 196): Convert steamId to string when reading from `managed_players` and transforming to RosterPlayer format:
+       ```typescript
+       steam_id: String(player.steamId) // CRITICAL: Prevent scientific notation
+       ```
+    
+    2. **Layer 2 - Array Processing** (`server/supabaseDataLoader.ts` lines 77-79): Convert steamId to string when processing rosterPlayers array:
+       ```typescript
+       const steamIdString = String(player.steam_id);
+       rosterMap.set(steamIdString, player);
+       rosterSteamIds.push(steamIdString);
+       ```
+    
+    3. **Layer 3 - All Usage Points** (`server/routes.ts`): Apply String() conversion to ALL player.steamId references (lines 90, 238, 900, 1013, 1844, 2246, 2283, 2296, 2328):
+       ```typescript
+       steamId: String(player.steamId) // Convert to string
+       steam_id: String(player.steamId) // Convert to string
+       String(player.steamId) // In function calls
+       ```
+    
+    **Additional Safeguards Already in Place**:
+    - Supabase queries use `::text` casting on steamId columns
+    - `supabaseDataAdapter.ts` uses String() conversion when processing results
+    - All steamId fields are typed as `string` in TypeScript interfaces
+    
+    **Symptoms Before Fix**:
+    - Production deployment showed "invalid input syntax for type bigint" errors
+    - Players missing from results due to failed Supabase queries
+    - PIV values changing unexpectedly as previously-missing data was restored
+    
+    **Verification**: After fix, development logs show successful loading of 82 players with no BigInt conversion errors. Production deployment will verify full resolution.
 
 ### Unresolved
 -   **Sample Size Problem**: Weak players ranking high due to normalization without considering sample size, leading to unreliable PIV rankings.
