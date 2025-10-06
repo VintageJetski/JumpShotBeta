@@ -1,0 +1,142 @@
+index-CUKfweRz.js:578 🔍 Filtering players: {playersCount: undefined, searchQuery: '', roleFilter: 'All Roles'}
+index-CUKfweRz.js:578 ⚠️ No players to filter
+index-CUKfweRz.js:523 🎯 Fetching PIV weightings first...
+index-CUKfweRz.js:578 📊 Players data update: {playersCount: 0, isLoading: true, hasError: false, samplePlayer: 'none'}
+index-CUKfweRz.js:523 ✅ Fetched 3 events from API
+index-CUKfweRz.js:578 ✅ Loaded authentic saved PIV weightings from backend
+index-CUKfweRz.js:523 ✅ PIV weightings loaded: 53 components
+index-CUKfweRz.js:523 🚀 Fetching players with PIV weights via POST...
+index-CUKfweRz.js:523 📋 Component count: 53
+index-CUKfweRz.js:523  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-CUKfweRz.js:523
+await in queryFn
+a @ index-CUKfweRz.js:48
+p @ index-CUKfweRz.js:48
+start @ index-CUKfweRz.js:48
+fetch @ index-CUKfweRz.js:48
+Xf @ index-CUKfweRz.js:48
+onSubscribe @ index-CUKfweRz.js:48
+subscribe @ index-CUKfweRz.js:48
+(anonymous) @ index-CUKfweRz.js:48
+FB @ index-CUKfweRz.js:38
+f0 @ index-CUKfweRz.js:40
+gu @ index-CUKfweRz.js:40
+Dk @ index-CUKfweRz.js:40
+Xo @ index-CUKfweRz.js:38
+gJ @ index-CUKfweRz.js:40
+ml @ index-CUKfweRz.js:40
+vV @ index-CUKfweRz.js:40
+b @ index-CUKfweRz.js:25
+A @ index-CUKfweRz.js:25
+(index):1 Unchecked runtime.lastError: The message port closed before a response was received.
+(index):1 Unchecked runtime.lastError: The message port closed before a response was received.
+index-CUKfweRz.js:578 📊 Players data update: {playersCount: 0, isLoading: false, hasError: false, samplePlayer: 'none'}
+index-CUKfweRz.js:523 🎯 Fetching PIV weightings first...
+index-CUKfweRz.js:578 📊 Players data update: {playersCount: 0, isLoading: true, hasError: false, samplePlayer: 'none'}
+index-CUKfweRz.js:523 ✅ PIV weightings loaded: 53 components
+index-CUKfweRz.js:523 🚀 Fetching players with PIV weights via POST...
+index-CUKfweRz.js:523 📋 Component count: 53
+index-CUKfweRz.js:523  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-CUKfweRz.js:523
+await in queryFn
+a @ index-CUKfweRz.js:48
+p @ index-CUKfweRz.js:48
+(anonymous) @ index-CUKfweRz.js:48
+Promise.then
+(anonymous) @ index-CUKfweRz.js:48
+Promise.catch
+p @ index-CUKfweRz.js:48
+start @ index-CUKfweRz.js:48
+fetch @ index-CUKfweRz.js:48
+Xf @ index-CUKfweRz.js:48
+onSubscribe @ index-CUKfweRz.js:48
+subscribe @ index-CUKfweRz.js:48
+(anonymous) @ index-CUKfweRz.js:48
+FB @ index-CUKfweRz.js:38
+f0 @ index-CUKfweRz.js:40
+gu @ index-CUKfweRz.js:40
+Dk @ index-CUKfweRz.js:40
+Xo @ index-CUKfweRz.js:38
+gJ @ index-CUKfweRz.js:40
+ml @ index-CUKfweRz.js:40
+vV @ index-CUKfweRz.js:40
+b @ index-CUKfweRz.js:25
+A @ index-CUKfweRz.js:25
+index-CUKfweRz.js:523 🎯 Fetching PIV weightings first...
+index-CUKfweRz.js:523 ✅ PIV weightings loaded: 53 components
+index-CUKfweRz.js:523 🚀 Fetching players with PIV weights via POST...
+index-CUKfweRz.js:523 📋 Component count: 53
+index-CUKfweRz.js:523  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-CUKfweRz.js:523
+await in queryFn
+a @ index-CUKfweRz.js:48
+p @ index-CUKfweRz.js:48
+(anonymous) @ index-CUKfweRz.js:48
+Promise.then
+(anonymous) @ index-CUKfweRz.js:48
+Promise.catch
+p @ index-CUKfweRz.js:48
+(anonymous) @ index-CUKfweRz.js:48
+Promise.then
+(anonymous) @ index-CUKfweRz.js:48
+Promise.catch
+p @ index-CUKfweRz.js:48
+start @ index-CUKfweRz.js:48
+fetch @ index-CUKfweRz.js:48
+Xf @ index-CUKfweRz.js:48
+onSubscribe @ index-CUKfweRz.js:48
+subscribe @ index-CUKfweRz.js:48
+(anonymous) @ index-CUKfweRz.js:48
+FB @ index-CUKfweRz.js:38
+f0 @ index-CUKfweRz.js:40
+gu @ index-CUKfweRz.js:40
+Dk @ index-CUKfweRz.js:40
+Xo @ index-CUKfweRz.js:38
+gJ @ index-CUKfweRz.js:40
+ml @ index-CUKfweRz.js:40
+vV @ index-CUKfweRz.js:40
+b @ index-CUKfweRz.js:25
+A @ index-CUKfweRz.js:25
+index-CUKfweRz.js:578 📊 Players data update: {playersCount: 0, isLoading: false, hasError: false, samplePlayer: 'none'}
+index-CUKfweRz.js:523 🎯 Fetching PIV weightings first...
+index-CUKfweRz.js:578 📊 Players data update: {playersCount: 0, isLoading: true, hasError: false, samplePlayer: 'none'}
+index-CUKfweRz.js:523 ✅ PIV weightings loaded: 53 components
+index-CUKfweRz.js:523 🚀 Fetching players with PIV weights via POST...
+index-CUKfweRz.js:523 📋 Component count: 53
+index-CUKfweRz.js:523  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-CUKfweRz.js:523
+await in queryFn
+a @ index-CUKfweRz.js:48
+p @ index-CUKfweRz.js:48
+(anonymous) @ index-CUKfweRz.js:48
+Promise.then
+(anonymous) @ index-CUKfweRz.js:48
+Promise.catch
+p @ index-CUKfweRz.js:48
+(anonymous) @ index-CUKfweRz.js:48
+Promise.then
+(anonymous) @ index-CUKfweRz.js:48
+Promise.catch
+p @ index-CUKfweRz.js:48
+(anonymous) @ index-CUKfweRz.js:48
+Promise.then
+(anonymous) @ index-CUKfweRz.js:48
+Promise.catch
+p @ index-CUKfweRz.js:48
+start @ index-CUKfweRz.js:48
+fetch @ index-CUKfweRz.js:48
+Xf @ index-CUKfweRz.js:48
+onSubscribe @ index-CUKfweRz.js:48
+subscribe @ index-CUKfweRz.js:48
+(anonymous) @ index-CUKfweRz.js:48
+FB @ index-CUKfweRz.js:38
+f0 @ index-CUKfweRz.js:40
+gu @ index-CUKfweRz.js:40
+Dk @ index-CUKfweRz.js:40
+Xo @ index-CUKfweRz.js:38
+gJ @ index-CUKfweRz.js:40
+ml @ index-CUKfweRz.js:40
+vV @ index-CUKfweRz.js:40
+b @ index-CUKfweRz.js:25
+A @ index-CUKfweRz.js:25
+index-CUKfweRz.js:578 📊 Players data update: {playersCount: 0, isLoading: false, hasError: true, samplePlayer: 'none'}

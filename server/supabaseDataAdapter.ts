@@ -86,9 +86,10 @@ export class SupabaseDataAdapter {
     await supabaseDataLoader.initialize();
     
     // Extract steamIds for clutch data filtering (it still needs steamIds only)
+    // CRITICAL: Ensure steamIds remain as strings to prevent JavaScript scientific notation conversion
     const rosterSteamIds = rosterPlayers
-      ?.map(p => p.steam_id || p.steamId)
-      .filter(steamId => steamId && steamId !== 'undefined' && steamId !== null) || [];
+      ?.map(p => String(p.steam_id || p.steamId))
+      .filter(steamId => steamId && steamId !== 'undefined' && steamId !== 'null') || [];
     
     // Load all three datasets in parallel for efficiency, constrained to roster if provided
     const [playerStats, clutchData, roundData] = await Promise.all([

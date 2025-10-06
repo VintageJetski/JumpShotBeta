@@ -189,7 +189,8 @@ export async function performSupabaseHealthCheck(): Promise<HealthCheckResult> {
       console.warn('⚠️  No active players found in managed_players');
     } else {
       // Check if these players have data in Supabase rounds table
-      const steamIds = activePlayers.map(p => p.steamId).filter(id => id && id.trim());
+      // CRITICAL: Ensure steamIds are explicitly strings to prevent JavaScript scientific notation
+      const steamIds = activePlayers.map(p => String(p.steamId)).filter(id => id && id.trim() && id !== 'undefined' && id !== 'null');
       
       if (steamIds.length > 0) {
         // Query general_stats table to see which players have performance data
