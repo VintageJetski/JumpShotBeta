@@ -31,64 +31,81 @@ export default function ScoutPage() {
   }, [location]);
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Move Scout 2.0 header to full width at the top */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold">Scout 2.0</h1>
-        <p className="text-muted-foreground mt-1">
-          Build, optimize, and analyze CS2 team compositions
-        </p>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+      <div className="container mx-auto px-4 py-8">
+        {/* Netflix-style header with gradient text */}
+        <div className="mb-8 animate-in fade-in duration-700">
+          <h1 className="text-5xl font-bold bg-gradient-to-r from-red-500 via-orange-500 to-yellow-500 bg-clip-text text-transparent mb-2">
+            Scout 2.0
+          </h1>
+          <p className="text-slate-400 text-lg">
+            Build, optimize, and analyze CS2 team compositions
+          </p>
+        </div>
 
-      <div className="flex justify-end mb-6">
-        <Tabs 
-          value={activeTab} 
-          onValueChange={(value) => setActiveTab(value as ScoutTab)}
-          className="w-full md:w-auto"
-        >
-          <TabsList className="grid grid-cols-2 w-full md:w-[400px]">
-            <TabsTrigger value={ScoutTab.TeamSelector} className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              <span>Team Chemistry</span>
-            </TabsTrigger>
-            <TabsTrigger value={ScoutTab.PlayerSearch} className="flex items-center gap-2">
-              <Search className="h-4 w-4" />
-              <span>Player Search</span>
-            </TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value={ScoutTab.TeamSelector} className="mt-6">
-            <TeamChemistrySimulator selectedPlayerId={selectedPlayerId} />
-          </TabsContent>
-          
-          <TabsContent value={ScoutTab.PlayerSearch} className="mt-6">
-            <Card className="mb-6">
-              <CardHeader>
-                <CardTitle>Player Scout</CardTitle>
-                <CardDescription>
-                  Search for players that match specific role requirements and team synergy
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-col items-center justify-center p-8 text-center">
-                  <Search className="h-12 w-12 text-primary mb-4" />
-                  <h3 className="text-xl font-bold mb-2">Find Players</h3>
-                  <p className="text-muted-foreground max-w-md mb-6">
-                    Our enhanced player search lets you filter by role, stats, and more.
-                    Find the perfect player for your team based on performance metrics and team fit.
-                  </p>
-                  <Button 
-                    onClick={() => setLocation('/scout/search-players')}
-                    className="gap-2"
-                  >
-                    Go to Player Search
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+        <div className="flex justify-end mb-8 animate-in slide-in-from-top duration-500">
+          <Tabs 
+            value={activeTab} 
+            onValueChange={(value) => setActiveTab(value as ScoutTab)}
+            className="w-full md:w-auto"
+          >
+            <TabsList className="grid grid-cols-2 w-full md:w-[400px] bg-slate-800/50 border border-slate-700/50 backdrop-blur-sm">
+              <TabsTrigger 
+                value={ScoutTab.TeamSelector} 
+                className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-600 data-[state=active]:to-orange-600 data-[state=active]:text-white transition-all"
+                data-testid="tab-team-chemistry"
+              >
+                <Users className="h-4 w-4" />
+                <span>Team Chemistry</span>
+              </TabsTrigger>
+              <TabsTrigger 
+                value={ScoutTab.PlayerSearch} 
+                className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-600 data-[state=active]:to-orange-600 data-[state=active]:text-white transition-all"
+                data-testid="tab-player-search"
+              >
+                <Search className="h-4 w-4" />
+                <span>Player Search</span>
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value={ScoutTab.TeamSelector} className="mt-6">
+              <TeamChemistrySimulator selectedPlayerId={selectedPlayerId} />
+            </TabsContent>
+            
+            <TabsContent value={ScoutTab.PlayerSearch} className="mt-6">
+              <Card className="mb-6 bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm hover:shadow-2xl hover:shadow-red-900/20 transition-all duration-300">
+                <CardHeader>
+                  <CardTitle className="text-2xl bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
+                    Player Scout
+                  </CardTitle>
+                  <CardDescription className="text-slate-400">
+                    Search for players that match specific role requirements and team synergy
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-col items-center justify-center p-8 text-center">
+                    <div className="w-20 h-20 rounded-full bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center mb-6 shadow-xl shadow-red-900/50">
+                      <Search className="h-10 w-10 text-white" />
+                    </div>
+                    <h3 className="text-2xl font-bold mb-3 text-white">Find Players</h3>
+                    <p className="text-slate-400 max-w-md mb-8 text-lg">
+                      Our enhanced player search lets you filter by role, stats, and more.
+                      Find the perfect player for your team based on performance metrics and team fit.
+                    </p>
+                    <Button 
+                      onClick={() => setLocation('/scout/search-players')}
+                      className="gap-2 bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white shadow-lg shadow-red-900/50 transition-all hover:scale-105"
+                      data-testid="button-goto-player-search"
+                    >
+                      Go to Player Search
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
       </div>
     </div>
   );

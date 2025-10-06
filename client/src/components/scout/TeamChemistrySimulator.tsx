@@ -525,103 +525,44 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
   // Open search dialog for a position
   const openSearchDialog = (positionId: string) => {
     setSelectedPosition(positionId);
-    
-    // Set role filter based on position
-    const position = positions.find(p => p.id === positionId);
-    if (position) {
-      setRoleFilter(position.role);
-    }
-    
     setIsSearchDialogOpen(true);
   };
 
-  // Calculate team chemistry
-  const calculateTeamChemistry = (positions: Position[]) => {
-    // Only calculate if we have players in positions
-    const playersInPositions = positions.filter(p => p.player !== null);
+  // Calculate team chemistry based on positions
+  const calculateTeamChemistry = (currentPositions: Position[]) => {
+    const filledPositions = currentPositions.filter(p => p.player !== null);
     
-    if (playersInPositions.length < 2) {
+    if (filledPositions.length === 0) {
       setTeamSynergy(0);
       setTeamChemistry([]);
       return;
     }
     
-    // Chemistry calculation between pairs of players
-    const pairChemistry: number[] = [];
-    let totalSynergy = 0;
+    // Calculate average scout metrics
+    const avgMetrics = filledPositions.reduce((acc, pos) => {
+      return {
+        overall: acc.overall + (pos.player?.scoutMetrics.overall || 0),
+        roleScore: acc.roleScore + (pos.player?.scoutMetrics.roleScore || 0),
+        synergy: acc.synergy + (pos.player?.scoutMetrics.synergy || 0),
+        consistency: acc.consistency + (pos.player?.scoutMetrics.consistency || 0),
+        performance: acc.performance + (pos.player?.scoutMetrics.performance || 0),
+      };
+    }, { overall: 0, roleScore: 0, synergy: 0, consistency: 0, performance: 0 });
     
-    for (let i = 0; i < playersInPositions.length; i++) {
-      for (let j = i + 1; j < playersInPositions.length; j++) {
-        const player1 = playersInPositions[i].player;
-        const player2 = playersInPositions[j].player;
-        
-        if (player1 && player2) {
-          // Calculate chemistry between these two players
-          const sameTeam = player1.team === player2.team;
-          const complementaryRoles = isComplementaryRole(player1.role, player2.role);
-          
-          // Base chemistry score
-          let chemistry = 50;
-          
-          // Adjust based on team
-          if (sameTeam) chemistry += 25;
-          
-          // Adjust based on roles
-          if (complementaryRoles) chemistry += 25;
-          
-          // Adjust based on synergy - with null safety for authentic data
-          const synergy1 = player1.scoutMetrics?.synergy || 50;
-          const synergy2 = player2.scoutMetrics?.synergy || 50;
-          chemistry += (synergy1 + synergy2) / 4;
-          
-          // Ensure in range 0-100
-          chemistry = Math.min(100, Math.max(0, chemistry));
-          
-          pairChemistry.push(chemistry);
-          totalSynergy += chemistry;
-        }
-      }
-    }
+    const count = filledPositions.length;
+    const teamScore = avgMetrics.overall / count;
     
-    // Average synergy
-    const averageSynergy = pairChemistry.length > 0 ? totalSynergy / pairChemistry.length : 0;
-    
-    setTeamSynergy(averageSynergy);
-    setTeamChemistry(pairChemistry);
+    setTeamSynergy(teamScore);
+    setTeamChemistry([
+      avgMetrics.roleScore / count,
+      avgMetrics.synergy / count,
+      avgMetrics.consistency / count,
+      avgMetrics.performance / count,
+    ]);
   };
 
-  // Check if two roles are complementary
-  const isComplementaryRole = (role1: PlayerRole, role2: PlayerRole): boolean => {
-    // Simplistic role synergy check
-    // In a real implementation, this would have a comprehensive role complementary matrix
-    
-    // IGL works well with any role
-    if (role1 === PlayerRole.IGL || role2 === PlayerRole.IGL) return true;
-    
-    // AWP works well with Support
-    if ((role1 === PlayerRole.AWP && role2 === PlayerRole.Support) ||
-        (role2 === PlayerRole.AWP && role1 === PlayerRole.Support)) return true;
-    
-    // Spacetaker works well with Support
-    if ((role1 === PlayerRole.Spacetaker && role2 === PlayerRole.Support) ||
-        (role2 === PlayerRole.Spacetaker && role1 === PlayerRole.Support)) return true;
-    
-    // Lurker works well with Spacetakers
-    if ((role1 === PlayerRole.Lurker && role2 === PlayerRole.Spacetaker) ||
-        (role2 === PlayerRole.Lurker && role1 === PlayerRole.Spacetaker)) return true;
-    
-    // Anchor works well with Rotator
-    if ((role1 === PlayerRole.Anchor && role2 === PlayerRole.Rotator) ||
-        (role2 === PlayerRole.Anchor && role1 === PlayerRole.Rotator)) return true;
-    
-    return false;
-  };
-
-  // Optimize team composition automatically
+  // Auto-optimize team composition
   const optimizeTeamComposition = () => {
-    if (!selectedTeam || !playersWithScoutMetrics.length) return;
-    
-    // Clone current positions
     const newPositions = [...positions];
     
     // Sort players by their role score
@@ -733,42 +674,64 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
 
   // Loading state
   if (isLoadingTeams || isLoadingPlayers) {
-    return <div className="flex justify-center items-center h-64">Loading team data...</div>;
+    return <div className="flex justify-center items-center h-64 text-slate-400 text-lg">Loading team data...</div>;
   }
 
   // Render team selection page if no team is selected
   if (!selectedTeam) {
     return (
-      <div className="container mx-auto p-4">
+      <div className="container mx-auto p-4 animate-in fade-in duration-700">
         <CardHeader className="px-0">
-          <CardTitle className="text-2xl">Team Chemistry Simulator</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-3xl bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
+            Team Chemistry Simulator
+          </CardTitle>
+          <CardDescription className="text-slate-400 text-lg">
             Select a team to start building and optimizing your lineup
           </CardDescription>
         </CardHeader>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
-          {teams?.map((team) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+          {teams?.map((team, index) => (
             <Card 
               key={team.name} 
-              className="cursor-pointer hover:border-primary transition-colors"
+              className="group cursor-pointer bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm hover:shadow-2xl hover:shadow-red-900/30 transition-all duration-300 hover:scale-105 hover:-translate-y-1 animate-in slide-in-from-bottom"
+              style={{ animationDelay: `${index * 100}ms` }}
               onClick={() => handleTeamSelect(team.name)}
+              data-testid={`card-team-${team.name}`}
             >
-              <CardHeader>
-                <CardTitle>{team.name}</CardTitle>
-                <CardDescription>TIR: {team.tir ? team.tir.toFixed(2) : 'N/A'}</CardDescription>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-2xl group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-red-400 group-hover:to-orange-400 group-hover:bg-clip-text transition-all duration-300">
+                  {team.name}
+                </CardTitle>
+                <CardDescription className="text-slate-400">
+                  <span className="flex items-center gap-2">
+                    <span className="text-sm">TIR:</span>
+                    <span className="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
+                      {team.tir ? team.tir.toFixed(2) : 'N/A'}
+                    </span>
+                  </span>
+                </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="pb-4">
                 <div className="flex flex-wrap gap-2">
                   {team.players.slice(0, 5).map((player) => (
-                    <Badge key={player.id || player.name} variant="outline">
+                    <Badge 
+                      key={player.id || player.name} 
+                      variant="outline" 
+                      className="bg-slate-800/50 border-slate-600 text-slate-300 group-hover:border-red-500/50 transition-colors"
+                    >
                       {player.name}
                     </Badge>
                   ))}
                 </div>
               </CardContent>
               <CardFooter>
-                <Button variant="outline" className="w-full" onClick={() => handleTeamSelect(team.name)}>
+                <Button 
+                  variant="outline" 
+                  className="w-full bg-gradient-to-r from-red-600/20 to-orange-600/20 border-red-500/30 hover:from-red-600 hover:to-orange-600 hover:text-white transition-all group-hover:scale-105" 
+                  onClick={() => handleTeamSelect(team.name)}
+                  data-testid={`button-select-team-${team.name}`}
+                >
                   <Users className="h-4 w-4 mr-2" />
                   Select Team
                 </Button>
@@ -782,13 +745,13 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
 
   // Render team chemistry simulator
   return (
-    <div className="container mx-auto p-4">
+    <div className="container mx-auto p-4 animate-in fade-in duration-500">
       <CardHeader className="px-0 flex flex-row items-center justify-between">
         <div>
-          <CardTitle className="text-2xl">
+          <CardTitle className="text-3xl bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
             {selectedTeam.name} - Team Chemistry Simulator
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-slate-400 text-lg">
             Add, remove, and replace players to optimize your lineup
           </CardDescription>
         </div>
@@ -799,18 +762,35 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
             onClick={handleRefreshData}
             disabled={isRefreshing}
             size="sm"
+            className="bg-slate-800/50 border-slate-600 hover:bg-slate-700"
+            data-testid="button-refresh-data"
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
             {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
           </Button>
-          <Button variant="outline" onClick={() => setSelectedTeam(null)}>
+          <Button 
+            variant="outline" 
+            onClick={() => setSelectedTeam(null)}
+            className="bg-slate-800/50 border-slate-600 hover:bg-slate-700"
+            data-testid="button-change-team"
+          >
             Change Team
           </Button>
-          <Button variant="outline" onClick={() => setLocation('/players')}>
+          <Button 
+            variant="outline" 
+            onClick={() => setLocation('/players')}
+            className="bg-slate-800/50 border-slate-600 hover:bg-slate-700"
+            data-testid="button-find-players"
+          >
             <UserSearch className="h-4 w-4 mr-2" />
             Find Players
           </Button>
-          <Button variant="default" onClick={optimizeTeamComposition}>
+          <Button 
+            variant="default" 
+            onClick={optimizeTeamComposition}
+            className="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 shadow-lg shadow-red-900/50"
+            data-testid="button-auto-optimize"
+          >
             <RefreshCw className="h-4 w-4 mr-2" />
             Auto-Optimize
           </Button>
@@ -819,81 +799,92 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       
       <div className="mt-6">
         <div>
-          <Card>
+          <Card className="bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm shadow-2xl">
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
-                <span>Team Lineup</span>
+                <span className="text-2xl text-slate-200">Team Lineup</span>
                 <div className="text-right">
-                  <div className="text-2xl font-bold">{teamSynergy.toFixed(1)}</div>
-                  <div className="text-sm text-muted-foreground">Team Synergy</div>
+                  <div className="text-4xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
+                    {teamSynergy.toFixed(1)}
+                  </div>
+                  <div className="text-sm text-slate-400">Team Synergy</div>
                 </div>
               </CardTitle>
             </CardHeader>
             <CardContent>
               <DragDropContext onDragEnd={handleDragEnd}>
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                  {positions.map((position) => (
-                    <div key={position.id} className="relative">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
+                  {positions.map((position, index) => (
+                    <div key={position.id} className="relative animate-in slide-in-from-bottom" style={{ animationDelay: `${index * 100}ms` }}>
                       <Droppable droppableId={`position-${position.id}`}>
-                        {(provided) => (
+                        {(provided, snapshot) => (
                           <Card 
-                            className="h-full border-dashed bg-slate-800/50"
+                            className={`h-full border-2 transition-all duration-300 ${
+                              snapshot.isDraggingOver 
+                                ? 'bg-gradient-to-br from-red-900/50 to-orange-900/50 border-red-500 shadow-xl shadow-red-900/50 scale-105' 
+                                : position.player 
+                                ? 'bg-gradient-to-br from-slate-800/90 to-slate-900/90 border-slate-600 hover:shadow-xl hover:shadow-cyan-900/30 hover:scale-105'
+                                : 'bg-slate-900/50 border-dashed border-slate-700'
+                            }`}
                             ref={provided.innerRef} 
                             {...provided.droppableProps}
                           >
                             <CardHeader className="p-3">
-                              <CardTitle className="text-sm flex justify-end items-center">
+                              <CardTitle className="text-sm flex justify-between items-center">
+                                <Badge variant="outline" className="bg-slate-800/50 border-slate-600 text-slate-300 text-xs">
+                                  {position.name}
+                                </Badge>
                                 {position.player && (
-                                  <div className="bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded">
+                                  <div className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
                                     {Math.round(position.player.piv)}
                                   </div>
                                 )}
                               </CardTitle>
                             </CardHeader>
-                            <CardContent className="p-3 flex flex-col items-center relative">
+                            <CardContent className="p-4 flex flex-col items-center relative">
                               {position.player ? (
                                 <Draggable 
                                   draggableId={position.player.id} 
                                   index={0}
                                 >
-                                  {(provided) => (
+                                  {(provided, snapshot) => (
                                     <div
                                       ref={provided.innerRef}
                                       {...provided.draggableProps}
                                       {...provided.dragHandleProps}
-                                      className="w-full text-center relative"
+                                      className={`w-full text-center relative transition-all duration-200 ${
+                                        snapshot.isDragging ? 'scale-110 rotate-3' : ''
+                                      }`}
                                     >
-
-                                      
                                       {/* Player name and team */}
-                                      <div className="text-lg font-bold truncate mb-1">
+                                      <div className="text-xl font-bold truncate mb-1 text-white">
                                         {position.player?.name || ''}
                                       </div>
-                                      <div className="text-xs text-muted-foreground mb-3">
+                                      <div className="text-sm text-slate-400 mb-4">
                                         {position.player?.team || ''}
                                       </div>
                                       
                                       {position.player && (
                                         <>
                                           {/* Side-specific roles and PIV values */}
-                                          <div className="grid grid-cols-2 gap-3 mb-3">
-                                            <div className="flex flex-col items-center p-2 bg-amber-900/80 rounded-lg">
-                                              <span className="text-amber-200 text-xs font-medium mb-1">{position.player.tRole}</span>
-                                              <span className="font-bold text-sm text-white">{position.player.tPIV ? position.player.tPIV.toFixed(1) : '0.0'}</span>
+                                          <div className="grid grid-cols-2 gap-3 mb-4">
+                                            <div className="flex flex-col items-center p-3 bg-gradient-to-br from-amber-600/30 to-amber-800/30 border border-amber-600/50 rounded-lg backdrop-blur-sm">
+                                              <span className="text-amber-300 text-xs font-bold mb-1">{position.player.tRole}</span>
+                                              <span className="font-bold text-lg text-amber-100">{position.player.tPIV ? position.player.tPIV.toFixed(1) : '0.0'}</span>
                                             </div>
-                                            <div className="flex flex-col items-center p-2 bg-blue-900/80 rounded-lg">
-                                              <span className="text-blue-200 text-xs font-medium mb-1">{position.player.ctRole}</span>
-                                              <span className="font-bold text-sm text-white">{position.player.ctPIV ? position.player.ctPIV.toFixed(1) : '0.0'}</span>
+                                            <div className="flex flex-col items-center p-3 bg-gradient-to-br from-blue-600/30 to-blue-800/30 border border-blue-600/50 rounded-lg backdrop-blur-sm">
+                                              <span className="text-blue-300 text-xs font-bold mb-1">{position.player.ctRole}</span>
+                                              <span className="font-bold text-lg text-blue-100">{position.player.ctPIV ? position.player.ctPIV.toFixed(1) : '0.0'}</span>
                                             </div>
                                           </div>
                                           
                                           {/* Dynamic FIT score with Current/Potential labeling */}
-                                          <div className="w-16 h-10 mx-auto rounded bg-gradient-to-br from-primary/20 to-primary/40 border-2 border-primary flex items-center justify-center mb-2">
+                                          <div className="w-20 h-12 mx-auto rounded-lg bg-gradient-to-br from-cyan-500/30 to-blue-500/30 border-2 border-cyan-400 flex items-center justify-center mb-3 shadow-lg shadow-cyan-900/50">
                                             <div className="flex flex-col items-center">
-                                              <span className="text-[8px] text-foreground font-medium">
+                                              <span className="text-[10px] text-cyan-300 font-bold tracking-wide">
                                                 {(selectedTeam && position.player?.team === selectedTeam.name) ? 'FIT' : 'POT'}
                                               </span>
-                                              <span className="text-lg font-bold text-foreground">
+                                              <span className="text-2xl font-bold bg-gradient-to-r from-cyan-300 to-blue-300 bg-clip-text text-transparent">
                                                 {calculateAuthenticFitScore(
                                                   position.player, 
                                                   position, 
@@ -906,28 +897,30 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                           
                                           {/* IGL badge */}
                                           {position.player.isIGL && (
-                                            <div className="flex justify-center mb-2">
-                                              <Badge className="bg-purple-600 text-xs">IGL</Badge>
+                                            <div className="flex justify-center mb-3">
+                                              <Badge className="bg-gradient-to-r from-purple-600 to-violet-600 text-white text-xs shadow-lg">IGL</Badge>
                                             </div>
                                           )}
                                         </>
                                       )}
                                       
                                       {/* Action buttons */}
-                                      <div className="flex gap-1 justify-center mt-2">
+                                      <div className="flex gap-2 justify-center mt-3">
                                         <Button 
                                           variant="destructive" 
                                           size="sm" 
-                                          className="h-7 px-2 text-xs"
+                                          className="h-8 px-3 text-xs bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800"
                                           onClick={() => removePlayer(position.id)}
+                                          data-testid={`button-remove-${position.id}`}
                                         >
                                           <Trash2 className="h-3 w-3" />
                                         </Button>
                                         <Button 
                                           variant="outline" 
                                           size="sm" 
-                                          className="h-7 px-2 text-xs"
+                                          className="h-8 px-3 text-xs bg-slate-800/50 border-slate-600 hover:bg-slate-700"
                                           onClick={() => findReplacements(position.id)}
+                                          data-testid={`button-replace-${position.id}`}
                                         >
                                           Replace
                                         </Button>
@@ -937,11 +930,13 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                 </Draggable>
                               ) : (
                                 <>
-                                  <div className="text-muted-foreground mb-3">No player assigned</div>
+                                  <div className="text-slate-500 mb-4 text-sm">No player assigned</div>
                                   <Button
                                     variant="outline"
                                     size="sm"
                                     onClick={() => openSearchDialog(position.id)}
+                                    className="bg-gradient-to-r from-red-600/20 to-orange-600/20 border-red-500/30 hover:from-red-600 hover:to-orange-600 hover:text-white transition-all"
+                                    data-testid={`button-add-player-${position.id}`}
                                   >
                                     <PlusCircle className="h-4 w-4 mr-2" />
                                     Add Player
@@ -956,9 +951,9 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                       
                       {/* Replacement suggestions */}
                       {selectedPosition === position.id && replacementSuggestions.length > 0 && (
-                        <Card className="absolute top-full left-0 right-0 z-10 mt-2 shadow-lg">
+                        <Card className="absolute top-full left-0 right-0 z-10 mt-2 shadow-2xl shadow-red-900/30 bg-gradient-to-br from-slate-900 to-slate-800 border-slate-700 animate-in slide-in-from-top duration-200">
                           <CardHeader className="p-3">
-                            <CardTitle className="text-sm">Suggested Replacements</CardTitle>
+                            <CardTitle className="text-sm text-slate-200">Suggested Replacements</CardTitle>
                           </CardHeader>
                           <CardContent className="p-3">
                             <div className="space-y-2">
@@ -967,16 +962,17 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                   key={player.id}
                                   variant="outline"
                                   size="sm"
-                                  className="w-full justify-start"
+                                  className="w-full justify-start bg-slate-800/50 border-slate-600 hover:bg-gradient-to-r hover:from-red-600/30 hover:to-orange-600/30 hover:border-red-500/50"
                                   onClick={() => replacePlayer(position.id, player)}
+                                  data-testid={`button-replacement-${player.id}`}
                                 >
-                                  <div className="flex items-center">
-                                    <div className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-black text-xs font-bold mr-2">
+                                  <div className="flex items-center w-full">
+                                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center text-white text-xs font-bold mr-3 shadow-lg">
                                       {Math.round(player.scoutMetrics.roleScore)}
                                     </div>
-                                    <div>
-                                      <div className="text-sm">{player.name}</div>
-                                      <div className="text-xs text-muted-foreground">{player.team}</div>
+                                    <div className="flex-1 text-left">
+                                      <div className="text-sm font-medium text-slate-200">{player.name}</div>
+                                      <div className="text-xs text-slate-400">{player.team}</div>
                                     </div>
                                   </div>
                                 </Button>
@@ -987,11 +983,12 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                             <Button 
                               variant="ghost" 
                               size="sm" 
-                              className="w-full"
+                              className="w-full text-slate-400 hover:text-slate-200"
                               onClick={() => {
                                 setReplacementSuggestions([]);
                                 setSelectedPosition(null);
                               }}
+                              data-testid="button-close-suggestions"
                             >
                               Close
                             </Button>
@@ -1012,22 +1009,25 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
         open={isSearchDialogOpen} 
         onOpenChange={setIsSearchDialogOpen}
       >
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="sm:max-w-[600px] bg-gradient-to-br from-slate-900 to-slate-800 border-slate-700">
           <DialogHeader>
-            <DialogTitle>Find Players</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-2xl bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
+              Find Players
+            </DialogTitle>
+            <DialogDescription className="text-slate-400">
               Search for players to add to your lineup
             </DialogDescription>
           </DialogHeader>
           
           <div className="my-4">
             <div className="relative mb-4">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
               <Input
                 placeholder="Search players..."
-                className="pl-10"
+                className="pl-10 bg-slate-800/50 border-slate-600 text-slate-200 placeholder:text-slate-500"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                data-testid="input-search-players"
               />
             </div>
             
@@ -1036,6 +1036,8 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                 variant={roleFilter === "ANY" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setRoleFilter("ANY")}
+                className={roleFilter === "ANY" ? "bg-gradient-to-r from-red-600 to-orange-600" : "bg-slate-800/50 border-slate-600"}
+                data-testid="button-filter-any-role"
               >
                 Any Role
               </Button>
@@ -1045,6 +1047,8 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                   variant={roleFilter === role ? "default" : "outline"}
                   size="sm"
                   onClick={() => setRoleFilter(role)}
+                  className={roleFilter === role ? "bg-gradient-to-r from-red-600 to-orange-600" : "bg-slate-800/50 border-slate-600"}
+                  data-testid={`button-filter-${role}`}
                 >
                   {role}
                 </Button>
@@ -1055,30 +1059,31 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
               {filteredPlayers.map((player) => (
                 <div
                   key={player.id}
-                  className="flex items-center border rounded-md p-2 hover:bg-accent cursor-pointer"
+                  className="flex items-center border border-slate-700 rounded-lg p-3 hover:bg-gradient-to-r hover:from-red-600/20 hover:to-orange-600/20 hover:border-red-500/50 cursor-pointer transition-all duration-200 bg-slate-800/30"
                   onClick={() => selectedPosition && handlePlayerSelect(selectedPosition, player)}
+                  data-testid={`player-search-${player.id}`}
                 >
-                  <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-black text-sm font-bold mr-3">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center text-white text-sm font-bold mr-3 shadow-lg">
                     {Math.round(player.scoutMetrics.roleScore)}
                   </div>
                   <div className="flex-1">
-                    <div className="font-medium">{player.name}</div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="font-medium text-slate-200">{player.name}</div>
+                    <div className="text-xs text-slate-400">
                       <span>{player.team}</span>
                     </div>
                     <div className="text-xs flex items-center gap-2 mt-1">
-                      <span className="text-amber-500 font-medium">T:</span>
+                      <span className="text-amber-400 font-medium">T:</span>
                       <RoleBadge role={player.tRole} size="xs" />
-                      <span className="text-blue-500 font-medium">CT:</span>
+                      <span className="text-blue-400 font-medium">CT:</span>
                       <RoleBadge role={player.ctRole} size="xs" />
-                      {player.isIGL && <Badge variant="outline" className="text-xs ml-1">IGL</Badge>}
+                      {player.isIGL && <Badge variant="outline" className="text-xs ml-1 border-purple-500 text-purple-300">IGL</Badge>}
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="grid grid-cols-2 gap-x-3 text-xs">
-                      <div>POT</div>
-                      <div>PIV</div>
-                      <div className="font-medium">
+                      <div className="text-slate-400">POT</div>
+                      <div className="text-slate-400">PIV</div>
+                      <div className="font-medium text-cyan-400">
                         {selectedPosition && teams ? 
                           calculateAuthenticFitScore(
                             player, 
@@ -1087,7 +1092,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                             teams
                           ) : 0}
                       </div>
-                      <div className="font-medium">{player.piv.toFixed(1)}</div>
+                      <div className="font-medium text-blue-400">{player.piv.toFixed(1)}</div>
                     </div>
                   </div>
                 </div>
@@ -1096,7 +1101,12 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
           </div>
           
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setIsSearchDialogOpen(false)}>
+            <Button 
+              variant="secondary" 
+              onClick={() => setIsSearchDialogOpen(false)}
+              className="bg-slate-700 hover:bg-slate-600"
+              data-testid="button-cancel-search"
+            >
               Cancel
             </Button>
           </DialogFooter>
