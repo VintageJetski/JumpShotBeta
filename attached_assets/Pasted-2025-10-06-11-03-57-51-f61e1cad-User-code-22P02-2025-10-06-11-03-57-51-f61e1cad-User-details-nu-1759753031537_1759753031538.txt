@@ -1,0 +1,132 @@
+2025-10-06 11:03:57.51
+f61e1cad
+User
+code: '22P02',
+2025-10-06 11:03:57.51
+f61e1cad
+User
+details: null,
+2025-10-06 11:03:57.51
+f61e1cad
+User
+hint: null,
+2025-10-06 11:03:57.51
+f61e1cad
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-06 11:03:57.51
+f61e1cad
+User
+}
+2025-10-06 11:03:57.51
+f61e1cad
+User
+❌ Failed to load players with live PIV: {
+2025-10-06 11:03:57.51
+f61e1cad
+User
+code: '22P02',
+2025-10-06 11:03:57.51
+f61e1cad
+User
+details: null,
+2025-10-06 11:03:57.51
+f61e1cad
+User
+hint: null,
+2025-10-06 11:03:57.51
+f61e1cad
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-06 11:03:57.51
+f61e1cad
+User
+}
+2025-10-06 11:04:46.71
+f61e1cad
+User
+❌ Failed to load player stats from Supabase: {
+2025-10-06 11:04:46.71
+f61e1cad
+User
+code: '22P02',
+2025-10-06 11:04:46.71
+f61e1cad
+User
+details: null,
+2025-10-06 11:04:46.71
+f61e1cad
+User
+hint: null,
+2025-10-06 11:04:46.71
+f61e1cad
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-06 11:04:46.71
+f61e1cad
+User
+}
+2025-10-06 11:04:46.71
+f61e1cad
+User
+❌ Failed to load players with live PIV: {
+2025-10-06 11:04:46.71
+f61e1cad
+User
+code: '22P02',
+2025-10-06 11:04:46.71
+f61e1cad
+User
+details: null,
+2025-10-06 11:04:46.71
+f61e1cad
+User
+hint: null,
+2025-10-06 11:04:46.71
+f61e1cad
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-06 11:04:46.71
+f61e1cad
+User
+}
+2025-10-06 11:04:52.54
+f61e1cad
+User
+❌ Failed to load player stats from Supabase: {
+2025-10-06 11:04:52.54
+f61e1cad
+User
+code: '22P02',
+2025-10-06 11:04:52.54
+f61e1cad
+User
+details: null,
+2025-10-06 11:04:52.54
+f61e1cad
+User
+hint: null,
+2025-10-06 11:04:52.54
+f61e1cad
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-06 11:04:52.54
+f61e1cad
+User
+}
+2025-10-06 11:04:52.54
+f61e1cad
+User
+❌ Failed to load players with live PIV: {
+2025-10-06 11:04:52.54
+f61e1cad
+User
+code: '22P02',
+2025-10-06 11:04:52.54
+f61e1cad
+User
+details: null,
+2025-10-06 11:04:52.54
+f61e1cad
+User
+hint: null,

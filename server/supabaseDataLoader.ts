@@ -154,13 +154,12 @@ export class SupabaseDataLoader {
         // Process each batch separately
         for (let i = 0; i < batches.length; i++) {
           const batch = batches[i];
-          const orFilters = batch.map(id => `steam_id.eq.${id}`).join(',');
           
           try {
             const { data: batchData, error: batchError } = await supabase
               .from('players')
               .select('steam_id::text, user_name')
-              .or(orFilters);
+              .in('steam_id::text', batch);
               
             if (batchError) {
               console.log(`❌ BATCH ${i + 1} ERROR: ${batchError.message}`);
