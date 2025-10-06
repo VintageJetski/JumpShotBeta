@@ -1,0 +1,137 @@
+Search
+Time
+Deployment
+Source
+Log
+2025-10-06 14:36:41.63
+f61e1cad
+System
+system: received signal terminated
+2025-10-06 15:24:42.35
+f61e1cad
+System
+starting up user application
+2025-10-06 15:24:42.36
+f61e1cad
+System
+forwarding local port 5000 to external port 80 (mapped as 1104)
+2025-10-06 15:24:43.13
+f61e1cad
+User
+> rest-express@1.0.0 start
+2025-10-06 15:24:43.13
+f61e1cad
+User
+> NODE_ENV=production node dist/index.js
+2025-10-06 15:24:44.13
+f61e1cad
+User
+🎯 LivePIVCalculator: Using Supabase-first data (no CSV fallbacks)
+2025-10-06 15:24:44.13
+f61e1cad
+User
+📊 Loading Supabase data via adapter for live PIV calculations...
+2025-10-06 15:24:44.13
+f61e1cad
+User
+✅ Final player count after deduplication: 0 players
+2025-10-06 15:24:44.13
+f61e1cad
+User
+🔄 Calculating eco round data for players...
+2025-10-06 15:24:44.13
+f61e1cad
+User
+🔄 Calculating eco rounds for players (per-player, side-aware)...
+2025-10-06 15:24:44.13
+f61e1cad
+User
+✅ Calculated eco rounds for 0 players
+2025-10-06 15:24:44.13
+f61e1cad
+User
+📊 Eco rounds distribution: {}
+2025-10-06 15:24:44.13
+f61e1cad
+User
+✅ Eco round calculation completed
+2025-10-06 15:24:44.13
+f61e1cad
+User
+📊 Loaded 0 player records, 0 clutch situations, and 0 rounds
+2025-10-06 15:24:44.15
+f61e1cad
+User
+🚀 ENVIRONMENT CHECK: PRODUCTION
+2025-10-06 15:24:44.15
+f61e1cad
+User
+🔗 DATABASE_URL: AVAILABLE
+2025-10-06 15:24:44.15
+f61e1cad
+User
+📂 Working Directory: /home/runner/workspace
+2025-10-06 15:24:44.15
+f61e1cad
+User
+🔄 Initializing roster-first data pipeline...
+2025-10-06 15:24:44.15
+f61e1cad
+User
+🏥 Starting Supabase health check...
+2025-10-06 15:24:44.15
+f61e1cad
+User
+🔍 ═══════════════════════════════════════════════════════
+2025-10-06 15:24:44.15
+f61e1cad
+User
+🔍 SUPABASE HEALTH CHECK - Starting validation...
+2025-10-06 15:24:44.15
+f61e1cad
+User
+🔍 ═══════════════════════════════════════════════════════
+2025-10-06 15:24:44.18
+f61e1cad
+User
+📡 Testing Supabase connection...
+2025-10-06 15:24:44.93
+f61e1cad
+User
+🎯 Active roster: 88 players with steamIds from managed_players table
+2025-10-06 15:24:44.93
+f61e1cad
+User
+🔍 FALLEN ROSTER DEBUG: Found in managed_players active roster? true
+2025-10-06 15:24:44.93
+f61e1cad
+User
+🔍 FALLEN ROSTER DETAILS: Name="FalleN", SteamId="76561197960690195"
+2025-10-06 15:24:44.93
+f61e1cad
+User
+🔄 SupabaseDataAdapter: Loading data for event filter: All Events, roster constraint: 88 players
+2025-10-06 15:24:44.93
+f61e1cad
+User
+🔄 Connecting to Supabase database...
+2025-10-06 15:24:44.93
+f61e1cad
+User
+🔗 Supabase URL: https://rrtfmkpqembrnieogqmk.supabase.co/...
+2025-10-06 15:24:44.93
+f61e1cad
+User
+🔑 Supabase Key exists: true
+2025-10-06 15:24:45.57
+f61e1cad
+User
+✅ Supabase connection: SUCCESSFUL
+2025-10-06 15:24:45.57
+f61e1cad
+User
+📋 Checking table: events...
+2025-10-06 15:24:45.58
+f61e1cad
+User
+✅ Supabase connection successful, events table accessible
