@@ -70,8 +70,10 @@ export class SupabaseDataLoader {
     
     if (rosterPlayers && rosterPlayers.length > 0) {
       rosterPlayers.forEach(player => {
-        rosterMap.set(player.steam_id, player);
-        rosterSteamIds.push(player.steam_id);
+        // CRITICAL: Convert steamId to string to prevent JavaScript BigInt scientific notation
+        const steamIdString = String(player.steam_id);
+        rosterMap.set(steamIdString, player);
+        rosterSteamIds.push(steamIdString);
       });
     }
     

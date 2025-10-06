@@ -84,7 +84,7 @@ async function prewarmPlayersCache() {
     
     const rosterData = rawRosterData.map(player => ({
       name: player.name,
-      steam_id: player.steamId,
+      steam_id: String(player.steamId), // Convert to string to prevent scientific notation
       team: player.team,
       t_role: player.tRole,
       ct_role: player.ctRole,
@@ -190,7 +190,7 @@ async function initializeDataIfNeeded() {
     // Transform to RosterPlayer interface format (snake_case)
     const activeRosterData = rawRosterData.map(player => ({
       name: player.name,
-      steam_id: player.steamId,
+      steam_id: String(player.steamId), // CRITICAL: Convert to string to prevent scientific notation
       team: player.team, // ✅ FIXED: Include team assignment from managed_players
       t_role: player.tRole,
       ct_role: player.ctRole,
@@ -232,7 +232,7 @@ async function initializeDataIfNeeded() {
     // Maintain legacy storage for backward compatibility with /api/players endpoint
     // Convert AuthenticPlayerData back to PlayerRawStats format for storage
     const legacyPlayerStats = allData.players.map(player => ({
-      steamId: player.steamId,
+      steamId: String(player.steamId), // Convert to string to prevent scientific notation
       userName: player.userName,
       teamName: player.teamName,
       team: player.teamName, // FIXED: Add team field for calculateTeamImpactRatings
@@ -894,7 +894,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const rolesArray = roleData.map(player => ({
         playerName: player.name,
-        steamId: player.steamId,
+        steamId: String(player.steamId), // Convert to string to prevent scientific notation
         tRole: player.tRole,
         ctRole: player.ctRole,
         igl: player.igl,
@@ -1007,7 +1007,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Transform to RosterPlayer interface format (snake_case)
       const rosterData = rawRosterData.map(player => ({
         name: player.name,
-        steam_id: player.steamId,
+        steam_id: String(player.steamId), // Convert to string to prevent scientific notation
         team: player.team, // ✅ CRITICAL FIX: Include team assignment from managed_players (replit.md authoritative source)
         t_role: player.tRole,
         ct_role: player.ctRole,
@@ -1737,7 +1737,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...players.map(player => ({
           name: player.name,
           team: player.team,
-          steamId: player.steamId,
+          steamId: String(player.steamId), // Convert to string to prevent scientific notation
           tRole: player.tRole,
           ctRole: player.ctRole,
           igl: player.igl,
@@ -2277,7 +2277,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
             // Calculate live PIV with custom weightings
             const livePIV = await livePIVCalculator.calculatePlayerPIV(
-              player.steamId,
+              String(player.steamId), // Convert to string to prevent scientific notation
               {
                 rcsWeight: formulaWeights?.rcsWeight || 0.5,
                 basicScoreWeight: formulaWeights?.basicScoreWeight || 0.5,
@@ -2290,7 +2290,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             );
             
             return {
-              playerId: player.steamId,
+              playerId: String(player.steamId), // Convert to string to prevent scientific notation
               playerName: player.userName,
               team: player.teamName,
               role: roleInfo.tRole,
@@ -2322,7 +2322,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           } catch (error) {
             console.error(`Error calculating PIV for ${player.userName}:`, error);
             return {
-              playerId: player.steamId,
+              playerId: String(player.steamId), // Convert to string to prevent scientific notation
               playerName: player.userName,
               team: player.teamName,
               role: 'Support',
