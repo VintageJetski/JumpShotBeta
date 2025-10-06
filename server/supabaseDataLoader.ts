@@ -730,7 +730,7 @@ export class SupabaseDataLoader {
       
       // Apply roster filtering if provided
       if (rosterSteamIds && rosterSteamIds.length > 0) {
-        clutchQuery = clutchQuery.in('clutcher_steamid', rosterSteamIds);
+        clutchQuery = clutchQuery.in('clutcher_steamid::text', rosterSteamIds);
         console.log(`🎯 Roster filtering clutches to ${rosterSteamIds.length} steamIds`);
       }
       

@@ -1,0 +1,34 @@
+index-CUKfweRz.js:578 🔍 Filtering players: Object
+index-CUKfweRz.js:578 ⚠️ No players to filter
+index-CUKfweRz.js:523 🎯 Fetching PIV weightings first...
+index-CUKfweRz.js:578 📊 Players data update: Object
+index-CUKfweRz.js:578 ✅ Loaded authentic saved PIV weightings from backend
+index-CUKfweRz.js:523 ✅ Fetched 3 events from API
+index-CUKfweRz.js:523 ✅ PIV weightings loaded: 53 components
+index-CUKfweRz.js:523 🚀 Fetching players with PIV weights via POST...
+index-CUKfweRz.js:523 📋 Component count: 53
+(index):1 Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+/api/players:1  Failed to load resource: the server responded with a status of 500 ()
+(index):1 Unchecked runtime.lastError: The message port closed before a response was received.
+(index):1 Unchecked runtime.lastError: The message port closed before a response was received.
+index-CUKfweRz.js:578 📊 Players data update: Object
+index-CUKfweRz.js:523 🎯 Fetching PIV weightings first...
+index-CUKfweRz.js:578 📊 Players data update: Object
+index-CUKfweRz.js:523 ✅ PIV weightings loaded: 53 components
+index-CUKfweRz.js:523 🚀 Fetching players with PIV weights via POST...
+index-CUKfweRz.js:523 📋 Component count: 53
+/api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-CUKfweRz.js:523 🎯 Fetching PIV weightings first...
+index-CUKfweRz.js:523 ✅ PIV weightings loaded: 53 components
+index-CUKfweRz.js:523 🚀 Fetching players with PIV weights via POST...
+index-CUKfweRz.js:523 📋 Component count: 53
+videoStreamBlocker.js:1 Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+/api/players:1  Failed to load resource: the server responded with a status of 500 ()
+cookieCrumbler.js:1 err Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+getCookieElements @ cookieCrumbler.js:1
+index-CUKfweRz.js:523 🎯 Fetching PIV weightings first...
+index-CUKfweRz.js:523 ✅ PIV weightings loaded: 53 components
+index-CUKfweRz.js:523 🚀 Fetching players with PIV weights via POST...
+index-CUKfweRz.js:523 📋 Component count: 53
+/api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-CUKfweRz.js:578 📊 Players data update: Object
