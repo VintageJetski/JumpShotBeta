@@ -278,9 +278,9 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       // Ensure player has required PIV fields for scout calculation
       const playerWithCorrectFields = {
         ...player,
-        tPIV: player.tPIV || player.tSidePIV || 0,
-        ctPIV: player.ctPIV || player.ctSidePIV || 0,
-        piv: player.piv || ((player.tPIV || player.tSidePIV || 0) + (player.ctPIV || player.ctSidePIV || 0)) / 2,
+        tPIV: player.tPIV || 0,
+        ctPIV: player.ctPIV || 0,
+        piv: player.piv || ((player.tPIV || 0) + (player.ctPIV || 0)) / 2,
       };
       
       // Use the updated scout calculator with authentic data
@@ -682,7 +682,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     return (
       <div className="container mx-auto p-4 animate-in fade-in duration-700">
         <CardHeader className="px-0">
-          <CardTitle className="text-3xl bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
+          <CardTitle className="text-3xl bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
             Team Chemistry Simulator
           </CardTitle>
           <CardDescription className="text-slate-400 text-lg">
@@ -694,13 +694,13 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
           {teams?.map((team, index) => (
             <Card 
               key={team.name} 
-              className="group cursor-pointer bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm hover:shadow-2xl hover:shadow-red-900/30 transition-all duration-300 hover:scale-105 hover:-translate-y-1 animate-in slide-in-from-bottom"
+              className="group cursor-pointer bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm hover:shadow-2xl hover:shadow-cyan-900/30 transition-all duration-300 hover:scale-105 hover:-translate-y-1 animate-in slide-in-from-bottom"
               style={{ animationDelay: `${index * 100}ms` }}
               onClick={() => handleTeamSelect(team.name)}
               data-testid={`card-team-${team.name}`}
             >
               <CardHeader className="pb-4">
-                <CardTitle className="text-2xl group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-red-400 group-hover:to-orange-400 group-hover:bg-clip-text transition-all duration-300">
+                <CardTitle className="text-2xl group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-cyan-400 group-hover:to-blue-400 group-hover:bg-clip-text transition-all duration-300">
                   {team.name}
                 </CardTitle>
                 <CardDescription className="text-slate-400">
@@ -718,7 +718,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                     <Badge 
                       key={player.id || player.name} 
                       variant="outline" 
-                      className="bg-slate-800/50 border-slate-600 text-slate-300 group-hover:border-red-500/50 transition-colors"
+                      className="bg-slate-800/50 border-slate-600 text-slate-300 group-hover:border-cyan-500/50 transition-colors"
                     >
                       {player.name}
                     </Badge>
@@ -728,7 +728,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
               <CardFooter>
                 <Button 
                   variant="outline" 
-                  className="w-full bg-gradient-to-r from-red-600/20 to-orange-600/20 border-red-500/30 hover:from-red-600 hover:to-orange-600 hover:text-white transition-all group-hover:scale-105" 
+                  className="w-full bg-gradient-to-r from-cyan-600/20 to-blue-600/20 border-cyan-500/30 hover:from-cyan-600 hover:to-blue-600 hover:text-white transition-all group-hover:scale-105" 
                   onClick={() => handleTeamSelect(team.name)}
                   data-testid={`button-select-team-${team.name}`}
                 >
@@ -748,7 +748,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     <div className="container mx-auto p-4 animate-in fade-in duration-500">
       <CardHeader className="px-0 flex flex-row items-center justify-between">
         <div>
-          <CardTitle className="text-3xl bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
+          <CardTitle className="text-3xl bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
             {selectedTeam.name} - Team Chemistry Simulator
           </CardTitle>
           <CardDescription className="text-slate-400 text-lg">
@@ -788,7 +788,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
           <Button 
             variant="default" 
             onClick={optimizeTeamComposition}
-            className="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 shadow-lg shadow-red-900/50"
+            className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 shadow-lg shadow-cyan-900/50"
             data-testid="button-auto-optimize"
           >
             <RefreshCw className="h-4 w-4 mr-2" />
@@ -821,7 +821,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                           <Card 
                             className={`h-full border-2 transition-all duration-300 ${
                               snapshot.isDraggingOver 
-                                ? 'bg-gradient-to-br from-red-900/50 to-orange-900/50 border-red-500 shadow-xl shadow-red-900/50 scale-105' 
+                                ? 'bg-gradient-to-br from-cyan-900/50 to-blue-900/50 border-cyan-500 shadow-xl shadow-cyan-900/50 scale-105' 
                                 : position.player 
                                 ? 'bg-gradient-to-br from-slate-800/90 to-slate-900/90 border-slate-600 hover:shadow-xl hover:shadow-cyan-900/30 hover:scale-105'
                                 : 'bg-slate-900/50 border-dashed border-slate-700'
@@ -935,7 +935,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                     variant="outline"
                                     size="sm"
                                     onClick={() => openSearchDialog(position.id)}
-                                    className="bg-gradient-to-r from-red-600/20 to-orange-600/20 border-red-500/30 hover:from-red-600 hover:to-orange-600 hover:text-white transition-all"
+                                    className="bg-gradient-to-r from-cyan-600/20 to-blue-600/20 border-cyan-500/30 hover:from-cyan-600 hover:to-blue-600 hover:text-white transition-all"
                                     data-testid={`button-add-player-${position.id}`}
                                   >
                                     <PlusCircle className="h-4 w-4 mr-2" />
@@ -962,7 +962,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                   key={player.id}
                                   variant="outline"
                                   size="sm"
-                                  className="w-full justify-start bg-slate-800/50 border-slate-600 hover:bg-gradient-to-r hover:from-red-600/30 hover:to-orange-600/30 hover:border-red-500/50"
+                                  className="w-full justify-start bg-slate-800/50 border-slate-600 hover:bg-gradient-to-r hover:from-cyan-600/30 hover:to-blue-600/30 hover:border-cyan-500/50"
                                   onClick={() => replacePlayer(position.id, player)}
                                   data-testid={`button-replacement-${player.id}`}
                                 >
@@ -1011,7 +1011,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       >
         <DialogContent className="sm:max-w-[600px] bg-gradient-to-br from-slate-900 to-slate-800 border-slate-700">
           <DialogHeader>
-            <DialogTitle className="text-2xl bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
+            <DialogTitle className="text-2xl bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
               Find Players
             </DialogTitle>
             <DialogDescription className="text-slate-400">
@@ -1036,7 +1036,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                 variant={roleFilter === "ANY" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setRoleFilter("ANY")}
-                className={roleFilter === "ANY" ? "bg-gradient-to-r from-red-600 to-orange-600" : "bg-slate-800/50 border-slate-600"}
+                className={roleFilter === "ANY" ? "bg-gradient-to-r from-cyan-600 to-blue-600" : "bg-slate-800/50 border-slate-600"}
                 data-testid="button-filter-any-role"
               >
                 Any Role
@@ -1047,7 +1047,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                   variant={roleFilter === role ? "default" : "outline"}
                   size="sm"
                   onClick={() => setRoleFilter(role)}
-                  className={roleFilter === role ? "bg-gradient-to-r from-red-600 to-orange-600" : "bg-slate-800/50 border-slate-600"}
+                  className={roleFilter === role ? "bg-gradient-to-r from-cyan-600 to-blue-600" : "bg-slate-800/50 border-slate-600"}
                   data-testid={`button-filter-${role}`}
                 >
                   {role}
@@ -1059,7 +1059,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
               {filteredPlayers.map((player) => (
                 <div
                   key={player.id}
-                  className="flex items-center border border-slate-700 rounded-lg p-3 hover:bg-gradient-to-r hover:from-red-600/20 hover:to-orange-600/20 hover:border-red-500/50 cursor-pointer transition-all duration-200 bg-slate-800/30"
+                  className="flex items-center border border-slate-700 rounded-lg p-3 hover:bg-gradient-to-r hover:from-cyan-600/20 hover:to-blue-600/20 hover:border-cyan-500/50 cursor-pointer transition-all duration-200 bg-slate-800/30"
                   onClick={() => selectedPosition && handlePlayerSelect(selectedPosition, player)}
                   data-testid={`player-search-${player.id}`}
                 >

@@ -35,7 +35,7 @@ export default function ScoutPage() {
       <div className="container mx-auto px-4 py-8">
         {/* Netflix-style header with gradient text */}
         <div className="mb-8 animate-in fade-in duration-700">
-          <h1 className="text-5xl font-bold bg-gradient-to-r from-red-500 via-orange-500 to-yellow-500 bg-clip-text text-transparent mb-2">
+          <h1 className="text-5xl font-bold bg-gradient-to-r from-cyan-400 via-blue-500 to-blue-600 bg-clip-text text-transparent mb-2">
             Scout 2.0
           </h1>
           <p className="text-slate-400 text-lg">
@@ -52,7 +52,7 @@ export default function ScoutPage() {
             <TabsList className="grid grid-cols-2 w-full md:w-[400px] bg-slate-800/50 border border-slate-700/50 backdrop-blur-sm">
               <TabsTrigger 
                 value={ScoutTab.TeamSelector} 
-                className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-600 data-[state=active]:to-orange-600 data-[state=active]:text-white transition-all"
+                className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-600 data-[state=active]:to-blue-600 data-[state=active]:text-white transition-all"
                 data-testid="tab-team-chemistry"
               >
                 <Users className="h-4 w-4" />
@@ -60,7 +60,7 @@ export default function ScoutPage() {
               </TabsTrigger>
               <TabsTrigger 
                 value={ScoutTab.PlayerSearch} 
-                className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-600 data-[state=active]:to-orange-600 data-[state=active]:text-white transition-all"
+                className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-600 data-[state=active]:to-blue-600 data-[state=active]:text-white transition-all"
                 data-testid="tab-player-search"
               >
                 <Search className="h-4 w-4" />
@@ -73,9 +73,9 @@ export default function ScoutPage() {
             </TabsContent>
             
             <TabsContent value={ScoutTab.PlayerSearch} className="mt-6">
-              <Card className="mb-6 bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm hover:shadow-2xl hover:shadow-red-900/20 transition-all duration-300">
+              <Card className="mb-6 bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm hover:shadow-2xl hover:shadow-cyan-900/20 transition-all duration-300">
                 <CardHeader>
-                  <CardTitle className="text-2xl bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
+                  <CardTitle className="text-2xl bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
                     Player Scout
                   </CardTitle>
                   <CardDescription className="text-slate-400">
@@ -84,7 +84,7 @@ export default function ScoutPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="flex flex-col items-center justify-center p-8 text-center">
-                    <div className="w-20 h-20 rounded-full bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center mb-6 shadow-xl shadow-red-900/50">
+                    <div className="w-20 h-20 rounded-full bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center mb-6 shadow-xl shadow-cyan-900/50">
                       <Search className="h-10 w-10 text-white" />
                     </div>
                     <h3 className="text-2xl font-bold mb-3 text-white">Find Players</h3>
@@ -94,7 +94,7 @@ export default function ScoutPage() {
                     </p>
                     <Button 
                       onClick={() => setLocation('/scout/search-players')}
-                      className="gap-2 bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white shadow-lg shadow-red-900/50 transition-all hover:scale-105"
+                      className="gap-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white shadow-lg shadow-cyan-900/50 transition-all hover:scale-105"
                       data-testid="button-goto-player-search"
                     >
                       Go to Player Search
