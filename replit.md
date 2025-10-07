@@ -119,6 +119,30 @@ The system follows a strict 6-step data pipeline:
     
     **Verification**: After fix, development logs show successful loading of 82 players with no BigInt conversion errors. Production deployment will verify full resolution.
 
+-   **Shared PIV Calculator Singleton Eliminated** (October 7, 2025): ARCHITECTURAL FIX - Removed stale shared singleton pattern causing incomplete rosters in Scout feature.
+    
+    **Root Cause**: Scout feature used `/api/enhanced/players` and `/api/enhanced/teams` endpoints which relied on a shared `livePIVCalculator` singleton initialized at server startup. This singleton was hydrated with only 18 players, causing Scout to show incomplete team rosters (1-2 players per team). Meanwhile, Players feature used POST `/api/players` which created fresh calculator instances with all 82 active players.
+    
+    **Technical Details**:
+    - Shared singleton was initialized once at server startup (line 180-230 in routes.ts)
+    - No refresh mechanism - stale data persisted throughout server lifetime
+    - Different endpoints using different data sources created inconsistent behavior
+    - Violated "Live Calculations" principle from Data Flow section
+    
+    **Architecture Change** (Fresh Instance Pattern):
+    1. **Removed singleton initialization** from server startup - eliminated lines 219-230 that hydrated shared calculator
+    2. **Updated GET `/api/enhanced/players`** (line 1959-2027): Now creates fresh `LivePIVCalculator` instance per request with full roster from `managed_players`
+    3. **Updated GET `/api/enhanced/teams`** (line 2030-2098): Now creates fresh `LivePIVCalculator` instance per request, matching proven pattern from POST `/api/players`
+    
+    **Benefits**:
+    - All endpoints now use identical data loading pattern
+    - Fresh roster data on every request - no stale data
+    - Consistent behavior across Players and Scout features
+    - Aligns with "live calculation" architectural principle
+    - Supports event filtering on all endpoints
+    
+    **Verification**: Scout feature now displays complete team rosters (all 82 players distributed correctly across teams). Team Chemistry Simulator shows full 5-player lineups with accurate FIT scores.
+
 ### Unresolved
 -   **Sample Size Problem**: Weak players ranking high due to normalization without considering sample size, leading to unreliable PIV rankings.
 -   **Event Filtering Bug**: PIV varies illogically with event selection because player stats are aggregated across events they didn't participate in.
