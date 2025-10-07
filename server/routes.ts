@@ -2026,13 +2026,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Teams endpoint - CLEAN ARCHITECTURE: No synthetic calculations
   app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
-      // Calculate teams from live PIV calculations using 4-stage system
-      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
+      console.log('🎯 GET /api/enhanced/teams - Creating fresh PIV calculator instance...');
       
-      // Initialize TIR calculator - using function-based approach
-      // const tirCalculator = new LiveTIRCalculator();
+      // Load fresh roster from managed_players
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const { eq } = await import('drizzle-orm');
+      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
       
-      // Get player role assignments from database
+      const rosterData = rawRosterData.map(player => ({
+        name: player.name,
+        steam_id: String(player.steamId),
+        team: player.team,
+        t_role: player.tRole,
+        ct_role: player.ctRole,
+        igl: player.igl
+      }));
+      
+      console.log(`📊 Active roster: ${rosterData.length} players`);
+      
+      // Load Supabase data with event filtering
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
+      const { LivePIVCalculator } = await import('./livePIVCalculator');
+      
+      const eventFilter = req.query.eventFilter as string | undefined;
+      const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+        supabaseDataLoader.loadPlayerStats(eventFilter, rosterData),
+        supabaseDataLoader.loadClutchData(eventFilter),
+        supabaseDataLoader.loadRoundData(eventFilter)
+      ]);
+      
+      // Adapt data for PIV calculator
+      const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
+      
+      // Create fresh calculator instance
+      const freshPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+      await freshPIVCalculator.loadRoleAssignments();
+      
+      // Calculate PIV using 4-stage system
+      const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV();
+      
+      // Get player role assignments from database (for backward compatibility)
       const playersData = await db.select().from(managedPlayers);
       const roleMap = new Map(playersData.map(p => [p.name, { 
         tRole: p.tRole, 
