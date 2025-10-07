@@ -216,20 +216,9 @@ async function initializeDataIfNeeded() {
     const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
     const allData = await SupabaseDataAdapter.loadAllData(undefined, activeRosterData); // Pass full roster data
     
-    // Hydrate the livePIVCalculator singleton with fresh data
-    const { livePIVCalculator } = await import('./livePIVCalculator');
-    livePIVCalculator.hydrate(allData.players, allData.clutches, allData.rounds);
+    // ✅ REMOVED: Shared livePIVCalculator singleton (now using fresh instances per request)
     
-
-    // Load role assignments into calculator after data is hydrated and steamIds are fixed
-    await livePIVCalculator.loadRoleAssignments();
-    console.log('✅ Role assignments cache loaded successfully');
-    
-    // Log data summary for verification
-    const summary = livePIVCalculator.getDataSummary();
-    console.log(`📊 LivePIVCalculator data summary: ${summary.players} players, ${summary.clutches} clutches, ${summary.rounds} rounds`);
-    
-    // Maintain legacy storage for backward compatibility with /api/players endpoint
+    // Maintain legacy storage for backward compatibility
     // Convert AuthenticPlayerData back to PlayerRawStats format for storage
     const legacyPlayerStats = allData.players.map(player => ({
       steamId: String(player.steamId), // Convert to string to prevent scientific notation
