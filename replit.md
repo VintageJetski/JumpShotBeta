@@ -130,9 +130,12 @@ The system follows a strict 6-step data pipeline:
     - Violated "Live Calculations" principle from Data Flow section
     
     **Architecture Change** (Fresh Instance Pattern):
-    1. **Removed singleton initialization** from server startup - eliminated lines 219-230 that hydrated shared calculator
-    2. **Updated GET `/api/enhanced/players`** (line 1959-2027): Now creates fresh `LivePIVCalculator` instance per request with full roster from `managed_players`
-    3. **Updated GET `/api/enhanced/teams`** (line 2030-2098): Now creates fresh `LivePIVCalculator` instance per request, matching proven pattern from POST `/api/players`
+    1. **Removed singleton initialization** from server startup - eliminated singleton hydration logic
+    2. **Removed singleton imports** - eliminated `livePIVCalculator` import and `globalLivePIVCalculator` variable
+    3. **Updated GET `/api/enhanced/players`** (line 1959-2027): Now creates fresh `LivePIVCalculator` instance per request with full roster from `managed_players`
+    4. **Updated GET `/api/enhanced/teams`** (line 2030-2098): Now creates fresh `LivePIVCalculator` instance per request, matching proven pattern from POST `/api/players`
+    
+    **Note**: Some legacy endpoints (GET `/api/players`, GET `/api/teams/:name`, GET `/api/scout/team-fit`) still reference the old singleton and will need updating. These are not actively used by Scout feature which now uses the enhanced endpoints.
     
     **Benefits**:
     - All endpoints now use identical data loading pattern

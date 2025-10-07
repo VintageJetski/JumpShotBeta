@@ -8,7 +8,7 @@ import { PIVFormulaWeights, PIVComponent } from '@shared/pivWeightingTypes';
 import { PlayerRole, PlayerWithPIV } from '@shared/schema';
 import { initializeRoundData } from "./roundDataLoader";
 // Using live PIV calculator based on FlamezCalculationPage.tsx documentation
-import { livePIVCalculator } from "./livePIVCalculator";
+// ✅ REMOVED: Singleton import (now using fresh instances per request)
 // Removed synthetic enhancedAnalytics - using only authentic calculations
 import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
@@ -45,7 +45,7 @@ import {
 let dataInitialized = false;
 let dataInitializing = false;
 let rawPlayerStats: any[] = [];
-let globalLivePIVCalculator: any = null;
+// ✅ REMOVED: Global singleton variable (now using fresh instances per request)
 
 // Events cache with TTL
 interface EventsCache {
