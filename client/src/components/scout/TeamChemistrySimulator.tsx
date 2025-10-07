@@ -830,13 +830,10 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                             {...provided.droppableProps}
                           >
                             <CardHeader className="p-3">
-                              <CardTitle className="text-sm flex justify-between items-center">
-                                <Badge variant="outline" className="bg-slate-800/50 border-slate-600 text-slate-300 text-xs">
-                                  {position.name}
-                                </Badge>
+                              <CardTitle className="text-sm flex justify-end items-center">
                                 {position.player && (
                                   <div className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
-                                    {Math.round(position.player.piv)}
+                                    {position.player.piv.toFixed(2)}
                                   </div>
                                 )}
                               </CardTitle>
@@ -870,11 +867,15 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                           <div className="grid grid-cols-2 gap-3 mb-4">
                                             <div className="flex flex-col items-center p-3 bg-gradient-to-br from-amber-600/30 to-amber-800/30 border border-amber-600/50 rounded-lg backdrop-blur-sm">
                                               <span className="text-amber-300 text-xs font-bold mb-1">{position.player.tRole}</span>
-                                              <span className="font-bold text-lg text-amber-100">{position.player.tPIV ? position.player.tPIV.toFixed(1) : '0.0'}</span>
+                                              <span className="font-bold text-lg text-amber-100">
+                                                {(position.player.tPIV || position.player.tSidePIV || 0).toFixed(1)}
+                                              </span>
                                             </div>
                                             <div className="flex flex-col items-center p-3 bg-gradient-to-br from-blue-600/30 to-blue-800/30 border border-blue-600/50 rounded-lg backdrop-blur-sm">
                                               <span className="text-blue-300 text-xs font-bold mb-1">{position.player.ctRole}</span>
-                                              <span className="font-bold text-lg text-blue-100">{position.player.ctPIV ? position.player.ctPIV.toFixed(1) : '0.0'}</span>
+                                              <span className="font-bold text-lg text-blue-100">
+                                                {(position.player.ctPIV || position.player.ctSidePIV || 0).toFixed(1)}
+                                              </span>
                                             </div>
                                           </div>
                                           
