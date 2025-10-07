@@ -1953,23 +1953,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Clean Analytics Endpoints - Raw Data with Live Calculations
 
-  // GET /api/enhanced/players - Live PIV calculations using FlamezCalculationPage.tsx formulas
+  // GET /api/enhanced/players - Live PIV calculations with fresh instance (no singleton)
   app.get("/api/enhanced/players", async (req: Request, res: Response) => {
     try {
-      // Use 4-stage calculation system to properly handle OSM circular dependency
-      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
+      console.log('🎯 GET /api/enhanced/players - Creating fresh PIV calculator instance...');
       
-      // Apply role filter if specified (same logic as POST endpoint)
+      // Load fresh roster from managed_players
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const { eq } = await import('drizzle-orm');
+      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+      
+      const rosterData = rawRosterData.map(player => ({
+        name: player.name,
+        steam_id: String(player.steamId),
+        team: player.team,
+        t_role: player.tRole,
+        ct_role: player.ctRole,
+        igl: player.igl
+      }));
+      
+      console.log(`📊 Active roster: ${rosterData.length} players`);
+      
+      // Load Supabase data with event filtering
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
+      const { LivePIVCalculator } = await import('./livePIVCalculator');
+      
+      const eventFilter = req.query.eventFilter as string | undefined;
+      const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+        supabaseDataLoader.loadPlayerStats(eventFilter, rosterData),
+        supabaseDataLoader.loadClutchData(eventFilter),
+        supabaseDataLoader.loadRoundData(eventFilter)
+      ]);
+      
+      // Adapt data for PIV calculator
+      const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
+      
+      // Create fresh calculator instance
+      const freshPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+      await freshPIVCalculator.loadRoleAssignments();
+      
+      // Calculate PIV using 4-stage system
+      const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV();
+      
+      // Apply role filter if specified
       const { role } = req.query;
       let filteredPlayers = playersWithLivePIV;
       
       if (role && role !== 'All Roles') {
         if (role === 'IGL') {
-          // Filter by IGL flag for IGL role
           filteredPlayers = playersWithLivePIV.filter(player => player.isIGL === true);
           console.log(`🔍 IGL Filter: Found ${filteredPlayers.length} IGLs out of ${playersWithLivePIV.length} total players`);
         } else {
-          // Filter by tactical roles for other roles
           filteredPlayers = playersWithLivePIV.filter(player => 
             player.role === role || player.tRole === role || player.ctRole === role
           );
@@ -1977,7 +2015,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      console.log(`🔄 Returned ${filteredPlayers.length} players with live PIV calculations`);
+      console.log(`✅ Returned ${filteredPlayers.length} players with fresh PIV calculations`);
       res.json(filteredPlayers);
     } catch (error) {
       console.error("Error fetching players with live PIV calculations:", error);
