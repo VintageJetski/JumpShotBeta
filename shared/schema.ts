@@ -114,6 +114,7 @@ export interface PlayerWithPIV {
   metrics: PlayerMetrics;
   ctMetrics?: PlayerMetrics; // CT side metrics
   tMetrics?: PlayerMetrics;  // T side metrics
+  contractPrice?: number;    // Market value from managed_players
 }
 
 // Team with calculated TIR metrics
