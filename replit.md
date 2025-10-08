@@ -89,7 +89,16 @@ Measures how well a player fits into a CURRENT team lineup position, considering
 Measures how well a player from ANOTHER team could fit, using the same algorithm as FIT but with a generic TIR multiplier.
 
 ## Scout Feature Roadmap (High-Level)
-- **Phase 1: Team Analysis Dashboard**: Display comprehensive team strengths/weaknesses.
+- **Phase 1: Team Analysis Dashboard** ✅ COMPLETE: Displays 5 team metrics below roster in Scout page:
+  - Opening Duel Win Rate (52% elite threshold)
+  - Flash Assist Rate (45% elite threshold)
+  - AWP Kill Share (25% elite threshold)
+  - Trade Success Rate (55% elite threshold)
+  - Utility Damage per Throw (25 dmg elite threshold)
+  - Color-coded bars (green=strength, red=weakness) with top 3 highlights
+  - Real-time updates when players added/removed
+  - Warning shown when Supabase player_stats data unavailable
+  - NOTE: T/CT-Side Round Win Rates & Clutch Win Rate removed - require rounds/clutch data not in PlayerRawStats
 - **Phase 2: Player Valuation System**: Assign realistic market values based on PIV with role-based adjustments.
 - **Phase 3: Budget Constraint System**: Implement a budget slider for team building with filtering and validation.
 - **Phase 4: Intelligent Optimization**: AI-driven optimization identifying lineup weaknesses and suggesting players based on deficiency coverage.
