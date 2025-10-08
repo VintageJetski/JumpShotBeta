@@ -449,7 +449,7 @@ export class TeamAnalyticsEngine {
 
     // AWP utilization
     const awpShare = metrics.find(m => m.id === 'awp_kill_share');
-    if (awpShare && awpShare.value < 15) {
+    if (awpShare && awpShare.value < 10) {
       insights.push({
         type: 'weakness',
         metric: 'AWP Impact',
