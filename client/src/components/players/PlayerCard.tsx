@@ -33,8 +33,8 @@ const roleColors: Record<PlayerRole, string> = {
 export default function PlayerCard({ player, index }: PlayerCardProps) {
   const [, setLocation] = useLocation();
   
-  // Determine primary role for styling
-  const primaryRole = player.role;
+  // Determine primary role for styling - use T-side role for card color
+  const primaryRole = player.tRole || player.ctRole || PlayerRole.Support;
   const roleGradient = roleColors[primaryRole] || 'from-blue-700 to-blue-500';
   
   // Collect all unique roles to display
@@ -45,18 +45,13 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
     rolesToDisplay.add(PlayerRole.IGL);
   }
   
-  // Add primary role if it's not IGL
-  if (player.role !== PlayerRole.IGL) {
-    rolesToDisplay.add(player.role);
-  }
-  
-  // Add T role if it's different from primary role
-  if (player.tRole && player.tRole !== player.role && player.tRole !== PlayerRole.IGL) {
+  // Add T role
+  if (player.tRole && player.tRole !== PlayerRole.IGL) {
     rolesToDisplay.add(player.tRole);
   }
   
-  // Add CT role if it's different from primary and T role
-  if (player.ctRole && player.ctRole !== player.role && player.ctRole !== player.tRole && player.ctRole !== PlayerRole.IGL) {
+  // Add CT role if different from T role
+  if (player.ctRole && player.ctRole !== player.tRole && player.ctRole !== PlayerRole.IGL) {
     rolesToDisplay.add(player.ctRole);
   }
 
