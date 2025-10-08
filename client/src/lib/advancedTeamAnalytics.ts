@@ -183,11 +183,6 @@ export class TeamAnalyticsEngine {
       totalFlashesThrown += stats.flashesThrown || 0;
       totalAwpKills += stats.awpKills || 0;
       totalKills += stats.kills || 0;
-      
-      // DEBUG: Log AWP kills data
-      if ((stats.awpKills || 0) > 0) {
-        console.log(`🔫 AWP KILLS DEBUG: ${player.name} has ${stats.awpKills} AWP kills out of ${stats.kills} total kills`);
-      }
       totalTradeKills += stats.tradeKills || 0;
       totalTradeDeaths += stats.tradeDeaths || 0;
       

@@ -47,6 +47,7 @@ export class SupabaseDataAdapter {
       ct_total_util_dmg: supabasePlayer.ctTotalUtilDmg || 0,
       assisted_flashes: supabasePlayer.assistedFlashes,
       victim_blind_kills: supabasePlayer.victimBlindKills,
+      awp_kills: supabasePlayer.awpKills || 0, // AWP kill mapping for Team Analytics
       pistol_kills: supabasePlayer.pistolKills || 0,
       flashes_thrown: supabasePlayer.flashesThrown,
       t_flashes_thrown: supabasePlayer.tFlashesThrown,
