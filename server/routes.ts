@@ -119,12 +119,10 @@ async function prewarmPlayersCache() {
       userName: result.name,
       name: result.name,
       team: result.team,
-      role: result.role as any,
-      secondaryRole: result.ctRole as any,
       tRole: result.tRole as any,
       ctRole: result.ctRole as any,
       isIGL: result.isIGL,
-      isMainAwper: result.role === 'AWP',
+      isMainAwper: result.tRole === 'AWP' || result.ctRole === 'AWP',
       piv: parseFloat(result.piv.toFixed(1)),
       authenticPIV: parseFloat(result.piv.toFixed(1)),
       tSidePIV: parseFloat(result.tSidePIV.toFixed(1)),
@@ -1135,7 +1133,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let filteredPlayers = playersWithLivePIV;
       if (role && role !== 'All Roles') {
         filteredPlayers = playersWithLivePIV.filter(player => 
-          player.role === role || player.secondaryRole === role
+          player.tRole === role || player.ctRole === role
         );
       }
       

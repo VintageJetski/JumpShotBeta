@@ -174,8 +174,8 @@ const calculateAuthenticFitScore = (
   let chemistryBonus = 0;
   if (currentTeamPlayers.length > 0) {
     const currentRoles = currentTeamPlayers.map(p => {
-      // Player already has PIV data from team API
-      return p.role || 'Unknown';
+      // Player already has PIV data from team API - use T-side role
+      return p.tRole || 'Unknown';
     });
     
     // Complementary role bonuses
@@ -198,10 +198,10 @@ const calculateAuthenticFitScore = (
   const finalScore = Math.round(baseFIT + roleBonus + performanceBonus + chemistryBonus + balanceBonus);
   
   // Debug logging for IGL calculations
-  if (positionRole === PlayerRole.IGL || player.role === PlayerRole.IGL) {
+  if (positionRole === PlayerRole.IGL || player.tRole === PlayerRole.IGL) {
     console.log(`🎯 IGL FIT Debug for ${player.name}:`, {
       positionRole,
-      playerRole: player.role,
+      playerRole: player.tRole,
       roleMultiplier,
       baseFIT,
       roleBonus,
@@ -313,12 +313,12 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
         if (roleFilter !== "ANY") {
           if (selectedPosition) {
             const position = positions.find(p => p.id === selectedPosition);
-            if (position && position.role !== player.role && 
+            if (position && position.role !== player.tRole && 
                 player.tRole !== position.role && 
                 player.ctRole !== position.role) {
               return false;
             }
-          } else if (player.role !== roleFilter && 
+          } else if (player.tRole !== roleFilter && 
                     player.tRole !== roleFilter && 
                     player.ctRole !== roleFilter) {
             return false;
@@ -360,9 +360,9 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
             if (playerWithScout) {
               newPositions[index].player = playerWithScout;
               
-              // Set position role based on player's primary role
-              if (teamPlayer.role) {
-                newPositions[index].role = teamPlayer.role as PlayerRole;
+              // Set position role based on player's T-side role
+              if (teamPlayer.tRole) {
+                newPositions[index].role = teamPlayer.tRole as PlayerRole;
               }
             }
           }
@@ -395,9 +395,9 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
             // Add the player to the empty position
             newPositions[emptyPositionIndex].player = playerWithScout;
             
-            // Try to match the position role with the player's primary role
-            if (playerWithScout.role) {
-              newPositions[emptyPositionIndex].role = playerWithScout.role;
+            // Try to match the position role with the player's T-side role
+            if (playerWithScout.tRole) {
+              newPositions[emptyPositionIndex].role = playerWithScout.tRole;
             }
             
             // Update positions
@@ -574,7 +574,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     
     // First, look for an IGL
     const iglPlayer = sortedPlayers.find(p => 
-      p.role === PlayerRole.IGL && 
+      (p.tRole === PlayerRole.IGL || p.ctRole === PlayerRole.IGL) && 
       !assignedPlayerIds.has(p.id));
     
     if (iglPlayer) {
@@ -587,7 +587,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     
     // Then look for an AWP
     const awpPlayer = sortedPlayers.find(p => 
-      p.role === PlayerRole.AWP && 
+      (p.tRole === PlayerRole.AWP || p.ctRole === PlayerRole.AWP) && 
       !assignedPlayerIds.has(p.id));
     
     if (awpPlayer) {
@@ -603,7 +603,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       if (!position.player) {
         // Find the best player for this role who hasn't been assigned
         const bestPlayer = sortedPlayers.find(p => 
-          (p.role === position.role || p.tRole === position.role || p.ctRole === position.role) && 
+          (p.tRole === position.role || p.ctRole === position.role) && 
           !assignedPlayerIds.has(p.id));
         
         if (bestPlayer) {
@@ -642,7 +642,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     const suggestions = playersWithScoutMetrics
       .filter(p => 
         !existingPlayerIds.includes(p.id) && 
-        (p.role === position.role || p.tRole === position.role || p.ctRole === position.role)
+        (p.tRole === position.role || p.ctRole === position.role)
       )
       .sort((a, b) => b.scoutMetrics.overall - a.scoutMetrics.overall)
       .slice(0, 3);

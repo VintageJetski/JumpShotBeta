@@ -93,10 +93,8 @@ export interface PlayerWithPIV {
   id: string;
   name: string;
   team: string;
-  role: PlayerRole;        // Primary role (determined from CT and T roles)
-  secondaryRole?: PlayerRole; // Secondary role
-  tRole?: PlayerRole;      // T side role
-  ctRole?: PlayerRole;     // CT side role
+  tRole: PlayerRole;       // T side role (from managed_players)
+  ctRole: PlayerRole;      // CT side role (from managed_players)
   isIGL?: boolean;         // Is in-game leader
   isMainAwper?: boolean;   // Is the team's main AWPer
   piv: number;             // Player Impact Value (legacy)

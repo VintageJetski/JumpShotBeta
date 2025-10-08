@@ -5,7 +5,6 @@ export interface PlayerWithCurrentData {
   id: string;
   name: string;
   team: string;
-  role: PlayerRole;
   tRole: PlayerRole;
   ctRole: PlayerRole;
   isIGL: boolean;
@@ -187,8 +186,8 @@ export function calculatePlayerScoutData(
       performance
     },
     // Include side-specific PIV data from enhanced API
-    tSidePIV: player.tSidePIV || player.tPIV,
-    ctSidePIV: player.ctSidePIV || player.ctPIV,
+    tSidePIV: player.tPIV,
+    ctSidePIV: player.ctPIV,
     
     // Include dynamic metrics from enhanced API if available
     dynamicMetrics: {
@@ -207,38 +206,38 @@ export function calculatePlayerScoutData(
  */
 function calculateRoleScore(player: PlayerWithCurrentData, team: TeamWithCurrentData): number {
   // Get existing team roles
-  const teamRoles = team.players.map(p => p.role);
+  const teamRoles = team.players.map(p => p.tRole);
   
   // Base score using authentic PIV data (scale from 0-2 PIV range to 30-100 score)
   const baseScore = Math.min(100, Math.max(30, (player.piv * 35) + 30));
   
   // Check if team already has player's role
-  const hasRole = teamRoles.includes(player.role);
+  const hasRole = teamRoles.includes(player.tRole);
   
   // Check if team already has enough players with the role
-  const roleCount = teamRoles.filter(r => r === player.role).length;
+  const roleCount = teamRoles.filter(r => r === player.tRole).length;
   
   // Adjust score based on role uniqueness
   let roleUniquenessModifier = 1.0;
   
   // Every team needs one IGL
-  if (player.role === PlayerRole.IGL && !teamRoles.includes(PlayerRole.IGL)) {
+  if (player.tRole === PlayerRole.IGL && !teamRoles.includes(PlayerRole.IGL)) {
     roleUniquenessModifier = 1.5;
   }
   // Every team needs one AWP
-  else if (player.role === PlayerRole.AWP && !teamRoles.includes(PlayerRole.AWP)) {
+  else if (player.tRole === PlayerRole.AWP && !teamRoles.includes(PlayerRole.AWP)) {
     roleUniquenessModifier = 1.4;
   }
   // Every team needs 1-2 entry players
-  else if (player.role === PlayerRole.Spacetaker && roleCount < 2) {
+  else if (player.tRole === PlayerRole.Spacetaker && roleCount < 2) {
     roleUniquenessModifier = 1.3;
   }
   // Need 1-2 support players
-  else if (player.role === PlayerRole.Support && roleCount < 2) {
+  else if (player.tRole === PlayerRole.Support && roleCount < 2) {
     roleUniquenessModifier = 1.2;
   }
   // Lurkers are good but not essential in high numbers
-  else if (player.role === PlayerRole.Lurker && roleCount < 1) {
+  else if (player.tRole === PlayerRole.Lurker && roleCount < 1) {
     roleUniquenessModifier = 1.1;
   }
   // Penalize for role redundancy
@@ -329,9 +328,9 @@ function detectTeamStyle(team: TeamWithCurrentData): 'aggression' | 'structured'
   if (players.length === 0) return 'adaptive';
   
   // Analyze team composition for style indicators
-  const entryPlayers = players.filter(p => p.role === PlayerRole.Spacetaker).length;
-  const supportPlayers = players.filter(p => p.role === PlayerRole.Support).length;
-  const lurkers = players.filter(p => p.role === PlayerRole.Lurker).length;
+  const entryPlayers = players.filter(p => p.tRole === PlayerRole.Spacetaker).length;
+  const supportPlayers = players.filter(p => p.tRole === PlayerRole.Support).length;
+  const lurkers = players.filter(p => p.tRole === PlayerRole.Lurker).length;
   
   // Aggression-Heavy: Multiple entry players, fewer support players
   if (entryPlayers >= 2 && supportPlayers <= 1) {
@@ -358,7 +357,7 @@ function analyzePlayerStyle(player: PlayerWithCurrentData, allPlayers: PlayerWit
   // Base style from role assignment
   let aggression = 0, structure = 0, adaptability = 50;
   
-  switch (player.role) {
+  switch (player.tRole) {
     case PlayerRole.Spacetaker:
       aggression = 80; structure = 20; adaptability = 60;
       break;
@@ -417,7 +416,7 @@ function calculateStyleCompatibility(
  * Calculate role network synergy using TIR role balance principles
  */
 function calculateRoleNetworkSynergy(player: PlayerWithCurrentData, team: TeamWithCurrentData): number {
-  const teamRoles = team.players.map(p => p.role);
+  const teamRoles = team.players.map(p => p.tRole);
   
   // Calculate role balance using TIR methodology
   const roleDistribution = {
@@ -431,11 +430,11 @@ function calculateRoleNetworkSynergy(player: PlayerWithCurrentData, team: TeamWi
   };
   
   // Optimal distribution: 1 IGL, 1 AWP, 1-2 Spacetaker, 1-2 Support, 0-1 Lurker, 1 Anchor
-  const currentCount = roleDistribution[player.role] || 0;
+  const currentCount = roleDistribution[player.tRole] || 0;
   
   let synergyScore = 50; // Base score
   
-  switch (player.role) {
+  switch (player.tRole) {
     case PlayerRole.IGL:
       synergyScore = currentCount === 0 ? 90 : 20; // Exactly one IGL needed
       break;
@@ -501,8 +500,8 @@ function detectAntiSynergyPatterns(player: PlayerWithCurrentData, team: TeamWith
   let penalty = 0;
   
   // Role redundancy penalty (TIR anti-synergy principle)
-  const roleCount = team.players.filter(p => p.role === player.role).length;
-  if (roleCount >= 2 && (player.role === PlayerRole.IGL || player.role === PlayerRole.AWP)) {
+  const roleCount = team.players.filter(p => p.tRole === player.tRole).length;
+  if (roleCount >= 2 && (player.tRole === PlayerRole.IGL || player.tRole === PlayerRole.AWP)) {
     penalty += 0.4; // Heavy penalty for duplicate core roles
   } else if (roleCount >= 3) {
     penalty += 0.3; // Penalty for excessive role duplication
@@ -527,10 +526,10 @@ function detectAntiSynergyPatterns(player: PlayerWithCurrentData, team: TeamWith
  */
 function calculateStyleMismatchPenalty(player: PlayerWithCurrentData, teamStyle: 'aggression' | 'structured' | 'adaptive'): number {
   // Extreme mismatches get penalized
-  if (teamStyle === 'aggression' && player.role === PlayerRole.Support) {
+  if (teamStyle === 'aggression' && player.tRole === PlayerRole.Support) {
     return 0.15; // Support player in aggro team
   }
-  if (teamStyle === 'structured' && player.role === PlayerRole.Lurker) {
+  if (teamStyle === 'structured' && player.tRole === PlayerRole.Lurker) {
     return 0.10; // Lurker in structured team
   }
   
@@ -601,11 +600,11 @@ function analyzePlayerStyleCompatibility(player: PlayerWithCurrentData, teamStyl
   const baseScore = 70;
   
   // Calculate aggression indicator from role and PIV distribution
-  const isAggressiveRole = [PlayerRole.Spacetaker, PlayerRole.Lurker].includes(player.role);
+  const isAggressiveRole = [PlayerRole.Spacetaker, PlayerRole.Lurker].includes(player.tRole);
   const hasAggressivePIV = (player.tPIV || 0) > (player.ctPIV || 0);
   
   // Calculate structured indicator
-  const isStructuredRole = [PlayerRole.IGL, PlayerRole.Support, PlayerRole.Anchor].includes(player.role);
+  const isStructuredRole = [PlayerRole.IGL, PlayerRole.Support, PlayerRole.Anchor].includes(player.tRole);
   const hasBalancedPIV = Math.abs((player.tPIV || 0) - (player.ctPIV || 0)) < 0.15;
   
   // Style compatibility scoring
