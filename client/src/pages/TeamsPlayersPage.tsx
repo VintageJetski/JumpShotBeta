@@ -498,7 +498,8 @@ export default function TeamsPlayersPage() {
                         player={player}
                         field="countryCode"
                         value={player.countryCode || ''}
-                        type="text"
+                        type="select"
+                        options={['US', 'BR', 'DK', 'FR', 'SE', 'UK', 'DE', 'UA', 'RU', 'PL', 'Other']}
                       />
                     </TableCell>
                     <TableCell>
@@ -506,7 +507,8 @@ export default function TeamsPlayersPage() {
                         player={player}
                         field="age"
                         value={player.age?.toString() || ''}
-                        type="text"
+                        type="select"
+                        options={Array.from({length: 20}, (_, i) => (i + 18).toString())}
                       />
                     </TableCell>
                     <TableCell>
@@ -514,7 +516,8 @@ export default function TeamsPlayersPage() {
                         player={player}
                         field="contractPrice"
                         value={player.contractPrice?.toString() || ''}
-                        type="text"
+                        type="select"
+                        options={['50000', '100000', '200000', '300000', '500000', '750000', '1000000']}
                       />
                     </TableCell>
                     <TableCell>
@@ -522,7 +525,8 @@ export default function TeamsPlayersPage() {
                         player={player}
                         field="contractEnd"
                         value={player.contractEnd || ''}
-                        type="text"
+                        type="select"
+                        options={['2024', '2025', '2026', '2027', '2028', '2029', '2030']}
                       />
                     </TableCell>
                   </TableRow>

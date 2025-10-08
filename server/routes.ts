@@ -2090,6 +2090,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }));
       
       console.log(`✅ Returned ${enhancedPlayers.length} players with tPIV/ctPIV for Scout`);
+      
+      // Prevent caching to ensure fresh PIV data
+      res.set({
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+      
       res.json(enhancedPlayers);
     } catch (error) {
       console.error("Error fetching enhanced players:", error);
@@ -2209,6 +2217,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Sort by TIR descending
       teams.sort((a, b) => b.tir - a.tir);
+      
+      // Prevent caching to ensure fresh PIV/TIR data
+      res.set({
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
       
       res.json(teams);
     } catch (error) {
