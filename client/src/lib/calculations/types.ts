@@ -40,7 +40,7 @@ export interface PlayerRawStats {
   tSmokesThrown: number;
   smokesThrownInPistolRound: number;
   totalUtilityThrown: number;
-  awp_kills: number;
+  awpKills: number;
   pistolKills: number;
   tradeKills: number;
   tradeDeaths: number;

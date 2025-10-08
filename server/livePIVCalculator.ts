@@ -37,7 +37,11 @@ export interface AuthenticPlayerData {
   ct_total_util_dmg: number;
   assisted_flashes: number;
   victim_blind_kills: number;
+  
+  // Weapon-specific kills
   pistol_kills: number;
+  awp_kills: number;
+  
   flashes_thrown: number;
   t_flashes_thrown: number;
   ct_flashes_thrown: number;
@@ -668,7 +672,7 @@ export class LivePIVCalculator {
           totalUtilDmg: player.total_util_dmg || 0,
           tradeKills: player.trade_kills || 0,
           tradeDeaths: player.trade_deaths || 0,
-          awpKills: 0,
+          awpKills: player.awp_kills || 0,
           adrTSide: player.adr_t_side,
           adrCtSide: player.adr_ct_side,
           kastTSide: player.kast_t_side,
@@ -1713,7 +1717,7 @@ export class LivePIVCalculator {
           totalUtilDmg: player.total_util_dmg || 0,
           tradeKills: player.trade_kills || 0,
           tradeDeaths: player.trade_deaths || 0,
-          awpKills: 0,
+          awpKills: player.awp_kills || 0,
           adrTSide: player.adr_t_side,
           adrCtSide: player.adr_ct_side,
           kastTSide: player.kast_t_side,

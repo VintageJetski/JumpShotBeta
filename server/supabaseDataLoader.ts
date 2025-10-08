@@ -543,6 +543,11 @@ export class SupabaseDataLoader {
 
         // Map normalized data back to flat PlayerRawStats structure (camelCase)
         // Adapter layer will convert camelCase → snake_case for PIV calculator
+        // DEBUG: Log AWP kills from Supabase
+        if (kills?.awp_kills > 0) {
+          console.log(`🔫 SUPABASE AWP DATA: ${rosterPlayer?.name} has ${kills.awp_kills} AWP kills (steamId: ${steamId})`);
+        }
+        
         return {
           steamId,
           userName: rosterPlayer?.name || 'Unknown Player', // ✅ Use authoritative name from managed_players

@@ -3,11 +3,11 @@ import { PlayerRole } from '@shared/schema';
 import { calculateEcoForceConversion, calculate5v4Conversion, calculateRifleRoundWinRate } from './economicMetrics';
 
 /**
- * Calculate AWP Kill Share for a player using authentic CSV data
+ * Calculate AWP Kill Share for a player using authentic data
  */
 export function calculateAWPKillShare(stats: PlayerRawStats): number {
-  // Use awp_kills from CSV, handle missing data gracefully
-  const awpKills = stats.awp_kills || 0;
+  // Use awpKills from rawStats (camelCase format)
+  const awpKills = stats.awpKills || 0;
   return stats.kills > 0 ? awpKills / stats.kills : 0;
 }
 
