@@ -2021,6 +2021,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhanced Players endpoint - Returns players with tPIV/ctPIV for Scout feature
+  app.get("/api/enhanced/players", async (req: Request, res: Response) => {
+    try {
+      console.log('🎯 GET /api/enhanced/players - Creating fresh PIV calculator instance...');
+      
+      // Load fresh roster from managed_players
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const { eq } = await import('drizzle-orm');
+      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+      
+      const rosterData = rawRosterData.map(player => ({
+        name: player.name,
+        steam_id: String(player.steamId),
+        team: player.team,
+        t_role: player.tRole,
+        ct_role: player.ctRole,
+        igl: player.igl
+      }));
+      
+      console.log(`📊 Active roster: ${rosterData.length} players`);
+      
+      // Load Supabase data with event filtering
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
+      const { LivePIVCalculator } = await import('./livePIVCalculator');
+      
+      const eventFilter = req.query.eventFilter as string | undefined;
+      const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+        supabaseDataLoader.loadPlayerStats(eventFilter, rosterData),
+        supabaseDataLoader.loadClutchData(eventFilter),
+        supabaseDataLoader.loadRoundData(eventFilter)
+      ]);
+      
+      // Adapt data for PIV calculator
+      const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
+      
+      // Create fresh calculator instance
+      const freshPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+      await freshPIVCalculator.loadRoleAssignments();
+      
+      // Calculate PIV using 4-stage system
+      const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV();
+      
+      // Map to Scout-compatible format with tPIV and ctPIV
+      const enhancedPlayers = playersWithLivePIV.map(player => ({
+        id: player.id,
+        steamId: player.id,
+        name: player.name,
+        team: player.team,
+        tRole: player.tRole,
+        ctRole: player.ctRole,
+        isIGL: player.isIGL,
+        piv: player.piv,
+        tPIV: player.tSidePIV,      // Map tSidePIV to tPIV for backward compatibility
+        ctPIV: player.ctSidePIV,    // Map ctSidePIV to ctPIV for backward compatibility
+        tSidePIV: player.tSidePIV,  // Keep new naming too
+        ctSidePIV: player.ctSidePIV, // Keep new naming too
+        kd: player.kd,
+        primaryMetric: player.primaryMetric,
+        rawStats: player.rawStats,
+        metrics: {
+          icf: ((player.tSidePIV + player.ctSidePIV) / 2) * 0.15 // Approximate ICF
+        }
+      }));
+      
+      console.log(`✅ Returned ${enhancedPlayers.length} players with tPIV/ctPIV for Scout`);
+      res.json(enhancedPlayers);
+    } catch (error) {
+      console.error("Error fetching enhanced players:", error);
+      res.status(500).json({ error: "Failed to fetch enhanced players" });
+    }
+  });
+
   // Teams endpoint - CLEAN ARCHITECTURE: No synthetic calculations
   app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
@@ -2093,12 +2169,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teams = await Promise.all(Array.from(teamMap.values()).map(async team => {
         const avgPIV = team.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / team.players.length;
         
-        // For now, return basic team data without complex TIR calculation
+        // Map players with tPIV/ctPIV for Scout compatibility
         const teamPlayers = team.players.map((player: any) => ({
           name: player.name,
           steamId: player.id,
-          tRole: player.role || 'Support', ctRole: player.ctRole || 'Anchor', igl: player.isIGL || false,
-          piv: player.finalPIV || player.piv
+          tRole: player.tRole || player.role || 'Support',
+          ctRole: player.ctRole || 'Anchor',
+          igl: player.isIGL || false,
+          piv: player.piv,
+          tPIV: player.tSidePIV,      // Map for Scout FIT calculation
+          ctPIV: player.ctSidePIV,    // Map for Scout FIT calculation
+          tSidePIV: player.tSidePIV,  // Keep new naming
+          ctSidePIV: player.ctSidePIV, // Keep new naming
+          kd: player.kd,
+          primaryMetric: player.primaryMetric,
+          rawStats: player.rawStats
         }));
         
         // Sophisticated TIR calculation using Economic Synergy system

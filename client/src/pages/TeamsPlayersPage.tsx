@@ -20,6 +20,12 @@ interface TeamPlayer {
   ctRole: string;
   igl: boolean;
   isActive: boolean;
+  playerImageUrl?: string;
+  countryCode?: string;
+  age?: number;
+  contractPrice?: number;
+  contractEnd?: string;
+  specialistMaps?: string[];
 }
 
 const T_SIDE_ROLES = ['Spacetaker', 'Lurker', 'Support', 'AWP'];
@@ -355,6 +361,10 @@ export default function TeamsPlayersPage() {
                   <TableHead>CT-Side Role</TableHead>
                   <TableHead>IGL</TableHead>
                   <TableHead>Active</TableHead>
+                  <TableHead>Country</TableHead>
+                  <TableHead>Age</TableHead>
+                  <TableHead>Contract Price</TableHead>
+                  <TableHead>Contract End</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -481,6 +491,38 @@ export default function TeamsPlayersPage() {
                         field="isActive"
                         value={player.isActive}
                         type="switch"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <EditableCell 
+                        player={player}
+                        field="countryCode"
+                        value={player.countryCode || ''}
+                        type="text"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <EditableCell 
+                        player={player}
+                        field="age"
+                        value={player.age?.toString() || ''}
+                        type="text"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <EditableCell 
+                        player={player}
+                        field="contractPrice"
+                        value={player.contractPrice?.toString() || ''}
+                        type="text"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <EditableCell 
+                        player={player}
+                        field="contractEnd"
+                        value={player.contractEnd || ''}
+                        type="text"
                       />
                     </TableCell>
                   </TableRow>
