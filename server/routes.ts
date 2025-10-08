@@ -1771,9 +1771,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { playerName, field, value } = req.body;
       
-      // Build update object
+      // Build update object with type conversion for numeric fields
       const updateData: any = {};
-      updateData[field] = value;
+      
+      // Convert string values to appropriate types for numeric fields
+      if (field === 'contractPrice' || field === 'age') {
+        updateData[field] = value ? parseInt(value, 10) : null;
+      } else {
+        updateData[field] = value;
+      }
+      
       updateData.updatedAt = new Date();
       
       // Update in PostgreSQL
