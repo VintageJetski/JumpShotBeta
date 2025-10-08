@@ -360,8 +360,8 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
               newPositions[index].player = {
                 ...teamPlayer, // Keep original PIV data from team
                 ...playerWithScout, // Add scout metrics
-                tPIV: teamPlayer.tPIV || teamPlayer.tSidePIV || playerWithScout.tPIV || 0,
-                ctPIV: teamPlayer.ctPIV || teamPlayer.ctSidePIV || playerWithScout.ctPIV || 0
+                tPIV: teamPlayer.tPIV || playerWithScout.tPIV || 0,
+                ctPIV: teamPlayer.ctPIV || playerWithScout.ctPIV || 0
               } as PlayerWithScout;
               
               // Set position role based on player's T-side role

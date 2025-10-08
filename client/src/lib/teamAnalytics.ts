@@ -31,6 +31,16 @@ export function calculateTeamAnalytics(players: PlayerWithOptionalStats[]): Team
     };
   }
 
+  // Check if any player has rawStats - if not, return empty to trigger warning
+  const hasRawStats = players.some(p => p.rawStats && Object.keys(p.rawStats).length > 0);
+  if (!hasRawStats) {
+    return {
+      metrics: [],
+      topStrengths: [],
+      topWeaknesses: []
+    };
+  }
+
   // Aggregate player stats
   let totalFirstKills = 0;
   let totalFirstDeaths = 0;
@@ -42,12 +52,6 @@ export function calculateTeamAnalytics(players: PlayerWithOptionalStats[]): Team
   let totalTradeDeaths = 0;
   let totalUtilityDamage = 0;
   let totalUtilityThrown = 0;
-  let totalClutchWins = 0;
-  let totalClutchAttempts = 0;
-  let tRoundsTotal = 0;
-  let tRoundsWon = 0;
-  let ctRoundsTotal = 0;
-  let ctRoundsWon = 0;
 
   players.forEach(player => {
     if (!player.rawStats) return;
@@ -74,11 +78,8 @@ export function calculateTeamAnalytics(players: PlayerWithOptionalStats[]): Team
     totalUtilityDamage += stats.totalUtilDmg || stats.utilityDamage || 0;
     totalUtilityThrown += stats.totalUtilityThrown || 0;
     
-    // Round wins (approximate from player stats)
-    tRoundsWon += stats.tRoundsWon || 0;
-    tRoundsTotal += stats.tRoundsWon || 0; // Will be normalized
-    ctRoundsWon += stats.ctRoundsWon || 0;
-    ctRoundsTotal += stats.ctRoundsWon || 0; // Will be normalized
+    // Note: Round win percentages removed - requires rounds-played data not available in PlayerRawStats
+    // Would need to aggregate from rounds table separately
     
     // Clutch stats (if available in metrics)
     if (player.metrics) {
@@ -107,22 +108,9 @@ export function calculateTeamAnalytics(players: PlayerWithOptionalStats[]): Team
   const utilityDamageEfficiency = totalUtilityThrown > 0 
     ? (totalUtilityDamage / totalUtilityThrown) 
     : 0;
-    
-  // Round win percentages (normalized by player count)
-  const playerCount = players.length || 1;
-  const tRoundWinPct = tRoundsTotal > 0 
-    ? (tRoundsWon / (tRoundsTotal / playerCount)) * 100 
-    : 50; // Default to 50% if no data
-    
-  const ctRoundWinPct = ctRoundsTotal > 0 
-    ? (ctRoundsWon / (ctRoundsTotal / playerCount)) * 100 
-    : 50; // Default to 50% if no data
-    
-  const clutchWinRate = totalClutchAttempts > 0 
-    ? (totalClutchWins / totalClutchAttempts) * 100 
-    : 40; // Default to 40% if no clutch data yet
 
   // Define benchmarks (elite thresholds)
+  // Note: Removed T-Side/CT-Side Round Win Rate and Clutch Win Rate - requires data not in PlayerRawStats
   const metrics: TeamAnalytic[] = [
     {
       name: 'Opening Duel Win Rate',
@@ -153,31 +141,10 @@ export function calculateTeamAnalytics(players: PlayerWithOptionalStats[]): Team
       rank: 0
     },
     {
-      name: 'T-Side Round Win Rate',
-      value: tRoundWinPct,
-      benchmark: 50, // 50% is balanced
-      isStrength: tRoundWinPct >= 50,
-      rank: 0
-    },
-    {
-      name: 'CT-Side Round Win Rate',
-      value: ctRoundWinPct,
-      benchmark: 50, // 50% is balanced
-      isStrength: ctRoundWinPct >= 50,
-      rank: 0
-    },
-    {
       name: 'Utility Damage per Throw',
       value: utilityDamageEfficiency,
       benchmark: 25, // Elite threshold (25 damage per utility thrown)
       isStrength: utilityDamageEfficiency >= 25,
-      rank: 0
-    },
-    {
-      name: 'Clutch Win Rate',
-      value: clutchWinRate,
-      benchmark: 40, // Elite threshold
-      isStrength: clutchWinRate >= 40,
       rank: 0
     }
   ];

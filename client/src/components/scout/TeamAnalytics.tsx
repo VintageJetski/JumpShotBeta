@@ -11,7 +11,20 @@ export default function TeamAnalytics({ analytics }: TeamAnalyticsProps) {
   const { metrics, topStrengths, topWeaknesses } = analytics;
 
   if (!metrics || metrics.length === 0) {
-    return null;
+    return (
+      <div className="space-y-6" data-testid="team-analytics">
+        <div className="flex items-center gap-2">
+          <Target className="h-5 w-5 text-blue-400" />
+          <h3 className="text-lg font-semibold text-white">Team Performance Analysis</h3>
+        </div>
+        <Card className="bg-yellow-500/10 border-yellow-500/20 p-4">
+          <p className="text-yellow-400 text-sm">
+            Team analytics unavailable - raw statistics data not loaded from Supabase.
+            Populate the player_stats table to enable detailed team analysis.
+          </p>
+        </Card>
+      </div>
+    );
   }
 
   const formatValue = (name: string, value: number) => {
