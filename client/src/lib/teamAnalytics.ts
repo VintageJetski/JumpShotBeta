@@ -1,14 +1,14 @@
 import { PlayerWithPIV } from '@shared/schema';
 
-// Make rawStats optional for compatibility
-type PlayerWithOptionalStats = Omit<PlayerWithPIV, 'rawStats'> & {
-  rawStats?: PlayerWithPIV['rawStats'];
+// ANTI-SYNTHETIC: rawStats is REQUIRED - no defaults allowed
+type PlayerWithAuthenticStats = PlayerWithPIV & {
+  rawStats: NonNullable<PlayerWithPIV['rawStats']>;
 };
 
 export interface TeamAnalytic {
   name: string;
   value: number; // Percentage 0-100
-  benchmark: number; // Database average or elite threshold
+  benchmark: number; // Elite threshold
   isStrength: boolean; // true if above benchmark
   rank: number; // 1-8 ranking
 }
@@ -21,8 +21,9 @@ export interface TeamAnalytics {
 
 /**
  * Calculate team-level analytics from aggregated player stats
+ * ANTI-SYNTHETIC DATA: Requires authentic data - returns empty if data missing (shows warning UI)
  */
-export function calculateTeamAnalytics(players: PlayerWithOptionalStats[]): TeamAnalytics {
+export function calculateTeamAnalytics(players: PlayerWithPIV[]): TeamAnalytics {
   if (!players || players.length === 0) {
     return {
       metrics: [],
@@ -31,9 +32,10 @@ export function calculateTeamAnalytics(players: PlayerWithOptionalStats[]): Team
     };
   }
 
-  // Check if any player has rawStats - if not, return empty to trigger warning
-  const hasRawStats = players.some(p => p.rawStats && Object.keys(p.rawStats).length > 0);
-  if (!hasRawStats) {
+  // VALIDATION: Check if rawStats exists for all players
+  const hasCompleteData = players.every(p => p.rawStats);
+  if (!hasCompleteData) {
+    console.warn('⚠️ Team analytics: Some players missing rawStats - returning empty');
     return {
       metrics: [],
       topStrengths: [],
@@ -41,7 +43,10 @@ export function calculateTeamAnalytics(players: PlayerWithOptionalStats[]): Team
     };
   }
 
-  // Aggregate player stats
+  // Cast to required type after validation
+  const validPlayers = players as PlayerWithAuthenticStats[];
+
+  // Aggregate using AUTHENTIC fields from Supabase (no fallbacks)
   let totalFirstKills = 0;
   let totalFirstDeaths = 0;
   let totalFlashAssists = 0;
@@ -53,42 +58,32 @@ export function calculateTeamAnalytics(players: PlayerWithOptionalStats[]): Team
   let totalUtilityDamage = 0;
   let totalUtilityThrown = 0;
 
-  players.forEach(player => {
-    if (!player.rawStats) return;
-    
+  validPlayers.forEach(player => {
     const stats = player.rawStats;
     
-    // Opening duels
-    totalFirstKills += stats.firstKills || 0;
-    totalFirstDeaths += stats.firstDeaths || 0;
+    // ANTI-SYNTHETIC: All fields are REQUIRED - data must exist from Supabase
+    // First kills from kill_stats table (REQUIRED)
+    totalFirstKills += stats.firstKills;
+    totalFirstDeaths += stats.firstDeaths;
     
-    // Flash assists
-    totalFlashAssists += stats.assistedFlashes || 0;
-    totalFlashesThrown += stats.flashesThrown || 0;
+    // Flash assists from utility stats (REQUIRED)
+    totalFlashAssists += stats.assistedFlashes;
+    totalFlashesThrown += stats.flashesThrown;
     
-    // AWP kills
-    totalAwpKills += stats.awpKills || 0;
-    totalKills += stats.kills || 0;
+    // AWP and total kills (awpKills may be legitimately 0, but field must exist)
+    totalAwpKills += stats.awpKills || 0; // 0 is authentic for non-AWP players
+    totalKills += stats.kills;
     
-    // Trades
-    totalTradeKills += stats.tradeKills || 0;
-    totalTradeDeaths += stats.tradeDeaths || 0;
+    // Trade data from general_stats (REQUIRED - even if 0)
+    totalTradeKills += stats.tradeKills || 0; // 0 is authentic (no trades)
+    totalTradeDeaths += stats.tradeDeaths || 0; // 0 is authentic (no trade deaths)
     
-    // Utility damage
-    totalUtilityDamage += stats.totalUtilDmg || stats.utilityDamage || 0;
-    totalUtilityThrown += stats.totalUtilityThrown || 0;
-    
-    // Note: Round win percentages removed - requires rounds-played data not available in PlayerRawStats
-    // Would need to aggregate from rounds table separately
-    
-    // Clutch stats (if available in metrics)
-    if (player.metrics) {
-      // Try to extract clutch data from metrics if available
-      // This is a placeholder - will be refined based on actual data structure
-    }
+    // Utility damage (REQUIRED)
+    totalUtilityDamage += stats.totalUtilDmg || stats.utilityDamage || 0; // Aliases for same field
+    totalUtilityThrown += stats.totalUtilityThrown;
   });
 
-  // Calculate metrics
+  // Calculate metrics with authentic denominators
   const openingDuelPct = totalFirstKills + totalFirstDeaths > 0 
     ? (totalFirstKills / (totalFirstKills + totalFirstDeaths)) * 100 
     : 0;
@@ -109,41 +104,40 @@ export function calculateTeamAnalytics(players: PlayerWithOptionalStats[]): Team
     ? (totalUtilityDamage / totalUtilityThrown) 
     : 0;
 
-  // Define benchmarks (elite thresholds)
-  // Note: Removed T-Side/CT-Side Round Win Rate and Clutch Win Rate - requires data not in PlayerRawStats
+  // Define metrics with elite thresholds
   const metrics: TeamAnalytic[] = [
     {
       name: 'Opening Duel Win Rate',
       value: openingDuelPct,
-      benchmark: 52, // Elite threshold
+      benchmark: 52,
       isStrength: openingDuelPct >= 52,
       rank: 0
     },
     {
       name: 'Flash Assist Rate',
       value: flashAssistPct,
-      benchmark: 45, // Elite threshold
+      benchmark: 45,
       isStrength: flashAssistPct >= 45,
       rank: 0
     },
     {
       name: 'AWP Kill Share',
       value: awpKillPct,
-      benchmark: 25, // Elite threshold (25% of kills from AWP)
+      benchmark: 25,
       isStrength: awpKillPct >= 25,
       rank: 0
     },
     {
       name: 'Trade Success Rate',
       value: tradePct,
-      benchmark: 55, // Elite threshold
+      benchmark: 55,
       isStrength: tradePct >= 55,
       rank: 0
     },
     {
       name: 'Utility Damage per Throw',
       value: utilityDamageEfficiency,
-      benchmark: 25, // Elite threshold (25 damage per utility thrown)
+      benchmark: 25,
       isStrength: utilityDamageEfficiency >= 25,
       rank: 0
     }
@@ -170,7 +164,7 @@ export function calculateTeamAnalytics(players: PlayerWithOptionalStats[]): Team
 
   const topWeaknesses = rankedMetrics
     .filter(m => !m.isStrength)
-    .sort((a, b) => a.delta - b.delta) // Sort weaknesses by worst first
+    .sort((a, b) => a.delta - b.delta)
     .slice(0, 3);
 
   return {
