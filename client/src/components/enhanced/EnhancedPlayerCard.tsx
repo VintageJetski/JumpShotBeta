@@ -50,7 +50,8 @@ const getTIRLevel = (tir: number) => {
 };
 
 export default function EnhancedPlayerCard({ player, onClick }: EnhancedPlayerCardProps) {
-  const RoleIcon = roleIcons[player.role] || Users;
+  const displayRole = player.role || player.tRole || player.ctRole || PlayerRole.Support;
+  const RoleIcon = roleIcons[displayRole] || Users;
   const tirLevel = getTIRLevel(player.tirContribution);
 
   return (
@@ -87,12 +88,12 @@ export default function EnhancedPlayerCard({ player, onClick }: EnhancedPlayerCa
 
           {/* Role badge */}
           <div className="flex items-center gap-2 mb-4">
-            <div className={`p-2 rounded-full ${getRoleColor(player.role)}`}>
+            <div className={`p-2 rounded-full ${getRoleColor(displayRole)}`}>
               <RoleIcon className="h-4 w-4 text-white" />
             </div>
             <div>
               <Badge variant="secondary" className="bg-gray-800 text-gray-300">
-                {player.role}
+                {displayRole}
               </Badge>
               {player.secondaryRole && (
                 <Badge variant="outline" className="ml-1 text-xs border-gray-600">

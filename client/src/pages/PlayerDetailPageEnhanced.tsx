@@ -149,7 +149,8 @@ function calculateMetricBreakdowns(player: PlayerWithPIV) {
     }
   };
 
-  return roleMetrics[player.role as keyof typeof roleMetrics] || {};
+  const displayRole = player.role || player.tRole || player.ctRole || 'Support';
+  return roleMetrics[displayRole as keyof typeof roleMetrics] || {};
 }
 
 export default function PlayerDetailPageEnhanced() {
@@ -188,7 +189,8 @@ export default function PlayerDetailPageEnhanced() {
     );
   }
 
-  const roleConfig = roleConfigs[player.role as keyof typeof roleConfigs];
+  const displayRole = player.role || player.tRole || player.ctRole || 'Support';
+  const roleConfig = roleConfigs[displayRole as keyof typeof roleConfigs];
   const RoleIcon = roleConfig?.icon || User;
   const metricBreakdowns = calculateMetricBreakdowns(player);
 
@@ -303,7 +305,7 @@ export default function PlayerDetailPageEnhanced() {
                       tickCount={5}
                     />
                     <RechartsRadar
-                      name={player.role}
+                      name={displayRole}
                       dataKey="value"
                       stroke="hsl(var(--primary))"
                       fill="hsl(var(--primary))"
@@ -311,7 +313,7 @@ export default function PlayerDetailPageEnhanced() {
                       strokeWidth={2}
                     />
                     <Tooltip 
-                      formatter={(value: number) => [`${value.toFixed(1)}%`, player.role]}
+                      formatter={(value: number) => [`${value.toFixed(1)}%`, displayRole]}
                     />
                   </RadarChart>
                 </ResponsiveContainer>

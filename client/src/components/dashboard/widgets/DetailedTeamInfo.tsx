@@ -199,10 +199,10 @@ const DetailedTeamInfo: React.FC<DetailedTeamInfoProps> = ({ teamId }) => {
                 
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-1">
-                    <span className={getRoleColor(player.role)}>
-                      {getRoleIcon(player.role)}
+                    <span className={getRoleColor(player.tRole || player.ctRole || '')}>
+                      {getRoleIcon(player.tRole || player.ctRole || '')}
                     </span>
-                    <span className="text-xs truncate max-w-[60px]">{player.role}</span>
+                    <span className="text-xs truncate max-w-[60px]">{player.tRole || player.ctRole || "N/A"}</span>
                   </div>
                   
                   <div className="text-xs font-medium text-blue-500 whitespace-nowrap">

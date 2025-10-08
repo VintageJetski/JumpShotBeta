@@ -51,8 +51,8 @@ const DetailedPlayerInfo: React.FC<DetailedPlayerInfoProps> = ({ playerId }) => 
       <CardHeader className="pb-2 flex flex-row items-center justify-between">
         <CardTitle className="text-md truncate max-w-[60%]">{player.name}</CardTitle>
         <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 text-xs">
-          {getRoleIcon(player.role)}
-          <span className="truncate max-w-[70px]">{player.role}</span>
+          {getRoleIcon(player.tRole || player.ctRole || "")}
+          <span className="truncate max-w-[70px]">{player.tRole || player.ctRole || "N/A"}</span>
         </div>
       </CardHeader>
       <CardContent>
@@ -97,7 +97,7 @@ const DetailedPlayerInfo: React.FC<DetailedPlayerInfoProps> = ({ playerId }) => 
           <div>
             <h4 className="text-sm font-medium mb-2">Key Metrics</h4>
             <div className="space-y-2">
-              {player.metrics?.topMetrics?.[player.role]?.map((metric, index) => (
+              {player.metrics?.topMetrics?.[player.tRole || player.ctRole || '']?.map((metric, index) => (
                 <div key={index} className="flex justify-between items-center">
                   <span className="text-xs text-muted-foreground max-w-[65%] truncate" title={metric.metricName}>
                     {metric.metricName}

@@ -38,7 +38,7 @@ export default function SearchPlayersPage() {
   });
   
   // Filter players based on search criteria and advanced filters
-  const filteredPlayers = (players || []).filter((player: PlayerWithCurrentData) => {
+  const filteredPlayers = (Array.isArray(players) ? players : []).filter((player: PlayerWithCurrentData) => {
     // Basic search
     const matchesSearch = searchQuery === '' || 
       player.name.toLowerCase().includes(searchQuery.toLowerCase()) ||

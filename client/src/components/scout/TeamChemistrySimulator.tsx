@@ -63,10 +63,6 @@ const calculateAuthenticFitScore = (
   // Check for PIV data in correct fields (teams API uses tSidePIV/ctSidePIV)
   const tPIV = player.tPIV || player.tSidePIV || 0;
   const ctPIV = player.ctPIV || player.ctSidePIV || 0;
-  
-  if (!tPIV || !ctPIV) {
-    return 0; // No score without PIV data
-  }
 
   const playerOverallPIV = (tPIV + ctPIV) / 2;
   const positionRole = position.role;
@@ -358,7 +354,13 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
             );
             
             if (playerWithScout) {
-              newPositions[index].player = playerWithScout;
+              // Merge team player data (with tPIV/ctPIV) and scout metrics
+              newPositions[index].player = {
+                ...teamPlayer, // Keep original PIV data from team
+                ...playerWithScout, // Add scout metrics
+                tPIV: teamPlayer.tPIV || teamPlayer.tSidePIV || playerWithScout.tPIV || 0,
+                ctPIV: teamPlayer.ctPIV || teamPlayer.ctSidePIV || playerWithScout.ctPIV || 0
+              } as PlayerWithScout;
               
               // Set position role based on player's T-side role
               if (teamPlayer.tRole) {
