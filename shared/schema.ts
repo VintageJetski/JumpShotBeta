@@ -6,6 +6,11 @@ import { z } from "zod";
 export const managedTeams = pgTable("managed_teams", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
+  teamLogoUrl: text("team_logo_url"),
+  primaryColor: text("primary_color"),
+  secondaryColor: text("secondary_color"),
+  foundedYear: integer("founded_year"),
+  region: text("region"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -19,6 +24,12 @@ export const managedPlayers = pgTable("managed_players", {
   ctRole: text("ct_role").notNull(), // CT-side role
   igl: boolean("igl").default(false).notNull(), // In-Game Leader
   isActive: boolean("is_active").default(true).notNull(),
+  playerImageUrl: text("player_image_url"),
+  countryCode: text("country_code"),
+  age: integer("age"),
+  contractPrice: integer("contract_price"),
+  contractEnd: text("contract_end"),
+  specialistMaps: text("specialist_maps").array(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
