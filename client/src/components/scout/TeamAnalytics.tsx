@@ -56,7 +56,6 @@ export default function TeamAnalytics({ analytics }: TeamAnalyticsProps) {
     <div className="space-y-6" data-testid="team-analytics">
       {/* Header */}
       <div className="flex items-center gap-2">
-        <Target className="h-5 w-5 text-blue-400" />
         <h3 className="text-lg font-semibold text-white">Team Performance Analysis</h3>
       </div>
 
@@ -199,67 +198,69 @@ export default function TeamAnalytics({ analytics }: TeamAnalyticsProps) {
           return (
             <div key={category} className="space-y-2">
               <div className="text-xs text-gray-500 uppercase tracking-wider">{categoryNames[category]}</div>
-              {categoryMetrics.map((metric, index) => {
-                const maxValue = metric.name.includes('Damage') ? 100 : 100;
-                const barWidth = Math.min((metric.value / maxValue) * 100, 100);
-                const benchmarkPosition = (metric.benchmark / maxValue) * 100;
-                const isOutlier = metric.isOutlier;
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
+                {categoryMetrics.map((metric, index) => {
+                  const maxValue = metric.name.includes('Damage') ? 100 : 100;
+                  const barWidth = Math.min((metric.value / maxValue) * 100, 100);
+                  const benchmarkPosition = (metric.benchmark / maxValue) * 100;
+                  const isOutlier = metric.isOutlier;
 
-                return (
-                  <motion.div
-                    key={metric.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.03 }}
-                    className={`space-y-1 ${isOutlier ? 'p-2 rounded-lg bg-slate-800/50' : ''}`}
-                    data-testid={`metric-${metric.id}`}
-                  >
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-300 flex items-center gap-2">
-                        {metric.name}
-                        {isOutlier && (
-                          <span className="text-xs px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">
-                            Outlier
-                          </span>
-                        )}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <span className={`font-medium ${
-                          metric.value >= metric.benchmark ? 'text-green-400' : 'text-red-400'
-                        }`}>
-                          {formatValue(metric.name, metric.value)}
+                  return (
+                    <motion.div
+                      key={metric.id}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: index * 0.03 }}
+                      className={`space-y-1 ${isOutlier ? 'p-2 rounded-lg bg-slate-800/50' : ''}`}
+                      data-testid={`metric-${metric.id}`}
+                    >
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-gray-300 flex items-center gap-1.5">
+                          {metric.name}
+                          {isOutlier && (
+                            <span className="text-xs px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">
+                              Outlier
+                            </span>
+                          )}
                         </span>
-                        {isOutlier && (
-                          <span className="text-xs text-blue-400">
-                            {metric.percentile > 50 ? 'Top' : 'Bottom'} {
-                              metric.percentile > 50 
-                                ? (100 - metric.percentile).toFixed(0) 
-                                : metric.percentile.toFixed(0)
-                            }%
+                        <div className="flex items-center gap-2">
+                          <span className={`font-medium ${
+                            metric.value >= metric.benchmark ? 'text-green-400' : 'text-red-400'
+                          }`}>
+                            {formatValue(metric.name, metric.value)}
                           </span>
-                        )}
+                          {isOutlier && (
+                            <span className="text-xs text-blue-400">
+                              {metric.percentile > 50 ? 'Top' : 'Bottom'} {
+                                metric.percentile > 50 
+                                  ? (100 - metric.percentile).toFixed(0) 
+                                  : metric.percentile.toFixed(0)
+                              }%
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    
-                    <div className="relative h-2 bg-gray-800 rounded-full overflow-hidden">
-                      <div 
-                        className="absolute top-0 bottom-0 w-0.5 bg-gray-500 z-10"
-                        style={{ left: `${benchmarkPosition}%` }}
-                      />
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${barWidth}%` }}
-                        transition={{ duration: 0.5, delay: index * 0.03 }}
-                        className={`h-full rounded-full ${
-                          metric.value >= metric.benchmark
-                            ? 'bg-gradient-to-r from-green-600 to-green-400' 
-                            : 'bg-gradient-to-r from-red-600 to-red-400'
-                        }`}
-                      />
-                    </div>
-                  </motion.div>
-                );
-              })}
+                      
+                      <div className="relative h-2 bg-gray-800 rounded-full overflow-hidden">
+                        <div 
+                          className="absolute top-0 bottom-0 w-0.5 bg-gray-500 z-10"
+                          style={{ left: `${benchmarkPosition}%` }}
+                        />
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${barWidth}%` }}
+                          transition={{ duration: 0.5, delay: index * 0.03 }}
+                          className={`h-full rounded-full ${
+                            metric.value >= metric.benchmark
+                              ? 'bg-gradient-to-r from-green-600 to-green-400' 
+                              : 'bg-gradient-to-r from-red-600 to-red-400'
+                          }`}
+                        />
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
             </div>
           );
         })}
