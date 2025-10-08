@@ -1,6 +1,6 @@
 # Overview
 
-The CS2 Analytics Platform is a full-stack application for analyzing Counter-Strike 2 player and team performance using authentic match data. It calculates Player Impact Value (PIV) and Team Impact Rating (TIR) to offer insights for scouting, team composition, and match prediction, moving beyond traditional statistics. The platform's ambition is to provide a robust analytical tool for the competitive CS2 scene.
+The CS2 Analytics Platform analyzes Counter-Strike 2 player and team performance using authentic match data. It calculates Player Impact Value (PIV) and Team Impact Rating (TIR) to provide insights for scouting, team composition, and match prediction, moving beyond traditional statistics. The platform's ambition is to offer a robust analytical tool for the competitive CS2 scene.
 
 # User Preferences
 
@@ -58,7 +58,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 The system follows a strict 6-step data pipeline:
 1.  **Roster Management**: `/teams-players` frontend manages `managed_players` table (steam_id, player name, T/CT roles, IGL status, active status).
 2.  **PIV Weight Configuration**: `/piv-weightings` frontend dynamically configures PIV formulas and component weights per player role.
-3.  **Raw Data Source**: Supabase is the ONLY source for authentic tournament performance data, joined with `managed_players` by `steam_id`. No CSV fallbacks.
+3.  **Raw Data Source**: Supabase is the ONLY source for authentic tournament performance data, joined with `managed_players` by `steam_id`.
 4.  **PIV Calculation**: Backend calculates PIV values using `managed_players` roles, dynamic weights, and Supabase data.
 5.  **TIR Calculation**: PIV values feed into TIR calculations, using dynamic weights from `/tir-weightings` frontend.
 6.  **Clean API Distribution**: Dedicated APIs serve PIV and TIR data to respective features.
@@ -70,90 +70,35 @@ The system follows a strict 6-step data pipeline:
 -   **Dynamic Weights**: All PIV/TIR weights are frontend-configured.
 -   **Live Calculations**: PIV and TIR are calculated on-demand, not stored.
 -   **Roster-First Filtering**: All Supabase queries are constrained to `managed_players` steamIDs.
--   **SteamID Precision Fix**: JavaScript `Number.MAX_SAFE_INTEGER` precision loss for large `steam_id` values is resolved via Query-Level String Casting (`steam_id::text`).
+-   **SteamID Precision Fix**: JavaScript `Number.MAX_SAFE_INTEGER` precision loss for large `steam_id` values is resolved via Query-Level String Casting (`steam_id::text`) and explicit string conversions at all data pipeline stages.
 
-## Critical PIV Issues
-### Resolved
--   **Synthetic ×100 Multiplier** (FIXED): Backend and frontend now display pure formula values in authentic 0-7 range without synthetic multipliers.
--   **Field Name Mapping Verification** (October 5, 2025): Investigated potential rounds data loss. Confirmed all field mappings (ADR, KAST, rounds, utility, etc.) correctly convert from PlayerRawStats (camelCase) to AuthenticPlayerData (snake_case) via SupabaseDataAdapter. Data flows correctly: Supabase (194 records) → Aggregation → Adapter → PIV Calculator (82 players). No bugs found.
--   **OSM Variation Fixed** (October 5, 2025): Opponent Strength Modifier now shows authentic varying values (0.968, 1.024, 1.028, etc.) instead of being stuck at 1.0.
--   **BigInt Scientific Notation Issue** (October 6, 2025): CRITICAL FIX - JavaScript BigInt precision loss causing Supabase query failures.
-    
-    **Root Cause**: Steam IDs are 17-digit numbers stored as `text` in PostgreSQL. When Drizzle ORM reads these from `managed_players` table, JavaScript can convert them to numbers. Numbers with 17+ digits exceed `Number.MAX_SAFE_INTEGER` (9,007,199,254,740,991) and get converted to scientific notation (e.g., `76561197960690195` becomes `7.65612E+16`). When these scientific notation strings are passed to Supabase queries expecting bigint values, the query fails with "invalid input syntax for type bigint: 7.65612E+16".
-    
-    **Technical Details**:
-    - Drizzle schema correctly defines steamId as `text("steam_id")` in `managed_players` table
-    - JavaScript still coerces large text numbers to Number type during ORM operations
-    - Scientific notation strings (7.65612E+16) are invalid for Supabase bigint columns
-    - Issue occurs at multiple pipeline stages where steamIds are read/transformed
-    
-    **Comprehensive Fix Strategy** (3-Layer Defense):
-    1. **Layer 1 - Initial Read** (`server/routes.ts` line 196): Convert steamId to string when reading from `managed_players` and transforming to RosterPlayer format:
-       ```typescript
-       steam_id: String(player.steamId) // CRITICAL: Prevent scientific notation
-       ```
-    
-    2. **Layer 2 - Array Processing** (`server/supabaseDataLoader.ts` lines 77-79): Convert steamId to string when processing rosterPlayers array:
-       ```typescript
-       const steamIdString = String(player.steam_id);
-       rosterMap.set(steamIdString, player);
-       rosterSteamIds.push(steamIdString);
-       ```
-    
-    3. **Layer 3 - All Usage Points** (`server/routes.ts`): Apply String() conversion to ALL player.steamId references (lines 90, 238, 900, 1013, 1844, 2246, 2283, 2296, 2328):
-       ```typescript
-       steamId: String(player.steamId) // Convert to string
-       steam_id: String(player.steamId) // Convert to string
-       String(player.steamId) // In function calls
-       ```
-    
-    **Additional Safeguards Already in Place**:
-    - Supabase queries use `::text` casting on steamId columns
-    - `supabaseDataAdapter.ts` uses String() conversion when processing results
-    - All steamId fields are typed as `string` in TypeScript interfaces
-    
-    **Symptoms Before Fix**:
-    - Production deployment showed "invalid input syntax for type bigint" errors
-    - Players missing from results due to failed Supabase queries
-    - PIV values changing unexpectedly as previously-missing data was restored
-    
-    **Verification**: After fix, development logs show successful loading of 82 players with no BigInt conversion errors. Production deployment will verify full resolution.
+## Scout Feature Architecture
 
--   **Shared PIV Calculator Singleton Eliminated** (October 7, 2025): ARCHITECTURAL FIX - Removed stale shared singleton pattern causing incomplete rosters in Scout feature.
-    
-    **Root Cause**: Scout feature used `/api/enhanced/players` and `/api/enhanced/teams` endpoints which relied on a shared `livePIVCalculator` singleton initialized at server startup. This singleton was hydrated with only 18 players, causing Scout to show incomplete team rosters (1-2 players per team). Meanwhile, Players feature used POST `/api/players` which created fresh calculator instances with all 82 active players.
-    
-    **Technical Details**:
-    - Shared singleton was initialized once at server startup (line 180-230 in routes.ts)
-    - No refresh mechanism - stale data persisted throughout server lifetime
-    - Different endpoints using different data sources created inconsistent behavior
-    - Violated "Live Calculations" principle from Data Flow section
-    
-    **Architecture Change** (Fresh Instance Pattern):
-    1. **Removed singleton initialization** from server startup - eliminated singleton hydration logic
-    2. **Removed singleton imports** - eliminated `livePIVCalculator` import and `globalLivePIVCalculator` variable
-    3. **Updated GET `/api/enhanced/players`** (line 1959-2027): Now creates fresh `LivePIVCalculator` instance per request with full roster from `managed_players`
-    4. **Updated GET `/api/enhanced/teams`** (line 2030-2098): Now creates fresh `LivePIVCalculator` instance per request, matching proven pattern from POST `/api/players`
-    
-    **Note**: Some legacy endpoints (GET `/api/players`, GET `/api/teams/:name`, GET `/api/scout/team-fit`) still reference the old singleton and will need updating. These are not actively used by Scout feature which now uses the enhanced endpoints.
-    
-    **Benefits**:
-    - All endpoints now use identical data loading pattern
-    - Fresh roster data on every request - no stale data
-    - Consistent behavior across Players and Scout features
-    - Aligns with "live calculation" architectural principle
-    - Supports event filtering on all endpoints
-    
-    **Verification**: Scout feature now displays complete team rosters (all 82 players distributed correctly across teams). Team Chemistry Simulator shows full 5-player lineups with accurate FIT scores.
+### Role Data Source
+Player roles come EXCLUSIVELY from `managed_players` table via `tRole` and `ctRole` fields. The `player.role` field has been removed from the codebase.
 
-### Unresolved
--   **Sample Size Problem**: Weak players ranking high due to normalization without considering sample size, leading to unreliable PIV rankings.
--   **Event Filtering Bug**: PIV varies illogically with event selection because player stats are aggregated across events they didn't participate in.
+### Player & Team Metadata Storage
+- Player presentation metadata (image URL, country code, age, contract price, contract end, specialist maps) is stored in the `managed_players` table.
+- Team presentation data (name, logo URL, primary/secondary colors, founded year, region) is stored in the `managed_teams` table.
+- Images are stored locally in `attached_assets/players/` and `attached_assets/teams/`, with database storing relative paths resolved by Vite.
 
-## Tactical Analysis Principles
--   Major chokepoints (e.g., Banana, Apartments, Middle) are prioritized for tactical value (95%) over bomb sites (70%), key angles (70%), support positions (60%), and spawns (0%).
--   Presence in zones without combat contributes to tactical advantage.
--   Display sorts zones by contest intensity.
+### FIT Score Calculation
+Measures how well a player fits into a CURRENT team lineup position, considering role-specific base scaling, TIR synergy multiplier, performance tier bonuses, role chemistry matrix, side balance bonus, and sigmoid compression.
+
+### POT Score Calculation
+Measures how well a player from ANOTHER team could fit, using the same algorithm as FIT but with a generic TIR multiplier.
+
+## Scout Feature Roadmap (High-Level)
+- **Phase 1: Team Analysis Dashboard**: Display comprehensive team strengths/weaknesses.
+- **Phase 2: Player Valuation System**: Assign realistic market values based on PIV with role-based adjustments.
+- **Phase 3: Budget Constraint System**: Implement a budget slider for team building with filtering and validation.
+- **Phase 4: Intelligent Optimization**: AI-driven optimization identifying lineup weaknesses and suggesting players based on deficiency coverage.
+- **Phase 5: Multi-Criteria Optimization Modes**: Offer various optimization strategies (Balanced, Chemistry, Star Power, Specialist, Budget).
+- **Phase 6: Alternative Lineups & Transparency**: Generate and compare multiple lineup options with reasoning.
+- **Phase 7: Constraint-Based Optimization**: Allow user-customizable rules and filters.
+- **Phase 8: Team Identity Preservation**: Soft optimization that keeps core players intact while suggesting limited swaps.
+- **Phase 9: Undo/Redo & History**: Enable experimentation with lineup history and comparison.
+- **Phase 10: Deep Learning Layer (Future)**: ML model to validate synergy predictions and provide AI confidence scores.
 
 # External Dependencies
 
