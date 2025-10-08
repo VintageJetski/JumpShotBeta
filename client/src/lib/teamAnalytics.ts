@@ -7,10 +7,12 @@ type PlayerWithAuthenticStats = PlayerWithPIV & {
 
 export interface TeamAnalytic {
   name: string;
-  value: number; // Percentage 0-100
-  benchmark: number; // Elite threshold
-  isStrength: boolean; // true if above benchmark
-  rank: number; // 1-8 ranking
+  value: number;
+  benchmark: number;
+  isStrength: boolean;
+  rank: number;
+  zScore?: number;
+  percentile?: number;
 }
 
 export interface TeamAnalytics {
@@ -46,7 +48,7 @@ export function calculateTeamAnalytics(players: PlayerWithPIV[]): TeamAnalytics 
   // Cast to required type after validation
   const validPlayers = players as PlayerWithAuthenticStats[];
 
-  // Aggregate using AUTHENTIC fields from Supabase (no fallbacks)
+  // Aggregate using AUTHENTIC fields from Supabase (snake_case)
   let totalFirstKills = 0;
   let totalFirstDeaths = 0;
   let totalFlashAssists = 0;
@@ -57,30 +59,42 @@ export function calculateTeamAnalytics(players: PlayerWithPIV[]): TeamAnalytics 
   let totalTradeDeaths = 0;
   let totalUtilityDamage = 0;
   let totalUtilityThrown = 0;
+  let totalTRoundsWon = 0;
+  let totalCTRoundsWon = 0;
+  let totalRounds = 0;
 
   validPlayers.forEach(player => {
     const stats = player.rawStats;
     
-    // ANTI-SYNTHETIC: All fields are REQUIRED - data must exist from Supabase
-    // First kills from kill_stats table (REQUIRED)
-    totalFirstKills += stats.firstKills;
-    totalFirstDeaths += stats.firstDeaths;
+    // CORRECT FIELD NAMES from PlayerRawStats (camelCase)
+    // First kills from kill_stats table
+    totalFirstKills += (stats.tFirstKills || 0) + (stats.ctFirstKills || 0);
+    totalFirstDeaths += (stats.tFirstDeaths || 0) + (stats.ctFirstDeaths || 0);
     
-    // Flash assists from utility stats (REQUIRED)
-    totalFlashAssists += stats.assistedFlashes;
-    totalFlashesThrown += stats.flashesThrown;
+    // Flash assists from utility stats
+    totalFlashAssists += stats.assistedFlashes || 0;
+    totalFlashesThrown += stats.flashesThrown || 0;
     
-    // AWP and total kills (awpKills may be legitimately 0, but field must exist)
-    totalAwpKills += stats.awpKills || 0; // 0 is authentic for non-AWP players
-    totalKills += stats.kills;
+    // AWP and total kills
+    totalAwpKills += stats.awpKills || 0; // May be legitimately 0
+    totalKills += stats.kills || 0;
     
-    // Trade data from general_stats (REQUIRED - even if 0)
-    totalTradeKills += stats.tradeKills || 0; // 0 is authentic (no trades)
-    totalTradeDeaths += stats.tradeDeaths || 0; // 0 is authentic (no trade deaths)
+    // Trade data from general_stats
+    totalTradeKills += stats.tradeKills || 0;
+    totalTradeDeaths += stats.tradeDeaths || 0;
     
-    // Utility damage (REQUIRED)
-    totalUtilityDamage += stats.totalUtilDmg || stats.utilityDamage || 0; // Aliases for same field
-    totalUtilityThrown += stats.totalUtilityThrown;
+    // Utility damage
+    totalUtilityDamage += stats.totalUtilDmg || 0;
+    // Calculate total utility thrown from individual grenade counts
+    totalUtilityThrown += (stats.flashesThrown || 0) + 
+                         (stats.heThrown || 0) + 
+                         (stats.infernosThrown || 0) + 
+                         (stats.smokesThrown || 0);
+    
+    // Round context for side specialization
+    totalTRoundsWon += stats.tRoundsWon || 0;
+    totalCTRoundsWon += stats.ctRoundsWon || 0;
+    totalRounds += stats.totalRoundsWon || 0;
   });
 
   // Calculate metrics with authentic denominators
@@ -102,6 +116,15 @@ export function calculateTeamAnalytics(players: PlayerWithPIV[]): TeamAnalytics 
     
   const utilityDamageEfficiency = totalUtilityThrown > 0 
     ? (totalUtilityDamage / totalUtilityThrown) 
+    : 0;
+
+  // Side specialization metrics
+  const tSideWinRate = totalRounds > 0 
+    ? (totalTRoundsWon / totalRounds) * 100 
+    : 0;
+    
+  const ctSideWinRate = totalRounds > 0 
+    ? (totalCTRoundsWon / totalRounds) * 100 
     : 0;
 
   // Define metrics with elite thresholds
@@ -139,6 +162,20 @@ export function calculateTeamAnalytics(players: PlayerWithPIV[]): TeamAnalytics 
       value: utilityDamageEfficiency,
       benchmark: 25,
       isStrength: utilityDamageEfficiency >= 25,
+      rank: 0
+    },
+    {
+      name: 'T-Side Win Rate',
+      value: tSideWinRate,
+      benchmark: 48,
+      isStrength: tSideWinRate >= 48,
+      rank: 0
+    },
+    {
+      name: 'CT-Side Win Rate',
+      value: ctSideWinRate,
+      benchmark: 52,
+      isStrength: ctSideWinRate >= 52,
       rank: 0
     }
   ];

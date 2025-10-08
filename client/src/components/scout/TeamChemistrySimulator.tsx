@@ -41,7 +41,7 @@ import {
   PlayerWithCurrentData, 
   TeamWithCurrentData 
 } from "@/lib/scoutCalculator";
-import { calculateTeamAnalytics } from "@/lib/teamAnalytics";
+import { TeamAnalyticsEngine } from "@/lib/advancedTeamAnalytics";
 import TeamAnalytics from "./TeamAnalytics";
 
 // Define player with scout data interface
@@ -1012,10 +1012,11 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
             <Card className="mt-6 bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm shadow-2xl">
               <CardContent className="pt-6">
                 <TeamAnalytics 
-                  analytics={calculateTeamAnalytics(
+                  analytics={TeamAnalyticsEngine.calculateAnalytics(
                     positions
                       .filter(p => p.player !== null)
-                      .map(p => p.player!)
+                      .map(p => p.player!) as any,
+                    (players || []) as any
                   )} 
                 />
               </CardContent>

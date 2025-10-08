@@ -2232,6 +2232,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // GET /api/team/clutch-stats/:teamName - Get aggregated clutch statistics for a team
+  app.get("/api/team/clutch-stats/:teamName", async (req: Request, res: Response) => {
+    try {
+      const { teamName } = req.params;
+      const { clutchProcessor } = await import('./clutchDataProcessor.js');
+      
+      // Get all players for this team
+      const playersData = await db.select().from(managedPlayers);
+      const teamPlayers = playersData.filter(p => p.team === teamName);
+      
+      if (teamPlayers.length === 0) {
+        return res.status(404).json({ error: "Team not found" });
+      }
+      
+      // Aggregate clutch stats for all team players
+      const teamClutchStats = {
+        totalClutches: 0,
+        clutchesWon: 0,
+        clutchConversionRate: 0,
+        clutchByScenario: {
+          '1v1': { attempts: 0, wins: 0, rate: 0 },
+          '1v2': { attempts: 0, wins: 0, rate: 0 },
+          '1v3': { attempts: 0, wins: 0, rate: 0 },
+          '1v4+': { attempts: 0, wins: 0, rate: 0 }
+        },
+        clutchBySide: {
+          ct: { attempts: 0, wins: 0, rate: 0 },
+          t: { attempts: 0, wins: 0, rate: 0 }
+        }
+      };
+      
+      // Aggregate stats from all players
+      teamPlayers.forEach(player => {
+        const steamId = String(player.steamId);
+        const playerClutchStats = clutchProcessor.getPlayerClutchStats(steamId);
+        
+        if (playerClutchStats) {
+          teamClutchStats.totalClutches += playerClutchStats.totalClutches;
+          teamClutchStats.clutchesWon += playerClutchStats.clutchesWon;
+          
+          // Aggregate scenario stats
+          Object.keys(teamClutchStats.clutchByScenario).forEach(scenario => {
+            const key = scenario as keyof typeof teamClutchStats.clutchByScenario;
+            teamClutchStats.clutchByScenario[key].attempts += playerClutchStats.clutchByScenario[key].attempts;
+            teamClutchStats.clutchByScenario[key].wins += playerClutchStats.clutchByScenario[key].wins;
+          });
+          
+          // Aggregate side stats
+          teamClutchStats.clutchBySide.ct.attempts += playerClutchStats.clutchBySide.ct.attempts;
+          teamClutchStats.clutchBySide.ct.wins += playerClutchStats.clutchBySide.ct.wins;
+          teamClutchStats.clutchBySide.t.attempts += playerClutchStats.clutchBySide.t.attempts;
+          teamClutchStats.clutchBySide.t.wins += playerClutchStats.clutchBySide.t.wins;
+        }
+      });
+      
+      // Calculate rates
+      teamClutchStats.clutchConversionRate = teamClutchStats.totalClutches > 0
+        ? (teamClutchStats.clutchesWon / teamClutchStats.totalClutches) * 100
+        : 0;
+      
+      Object.keys(teamClutchStats.clutchByScenario).forEach(scenario => {
+        const key = scenario as keyof typeof teamClutchStats.clutchByScenario;
+        const attempts = teamClutchStats.clutchByScenario[key].attempts;
+        teamClutchStats.clutchByScenario[key].rate = attempts > 0
+          ? (teamClutchStats.clutchByScenario[key].wins / attempts) * 100
+          : 0;
+      });
+      
+      teamClutchStats.clutchBySide.ct.rate = teamClutchStats.clutchBySide.ct.attempts > 0
+        ? (teamClutchStats.clutchBySide.ct.wins / teamClutchStats.clutchBySide.ct.attempts) * 100
+        : 0;
+      teamClutchStats.clutchBySide.t.rate = teamClutchStats.clutchBySide.t.attempts > 0
+        ? (teamClutchStats.clutchBySide.t.wins / teamClutchStats.clutchBySide.t.attempts) * 100
+        : 0;
+      
+      res.json(teamClutchStats);
+    } catch (error) {
+      console.error("Error fetching team clutch stats:", error);
+      res.status(500).json({ error: "Failed to fetch team clutch stats" });
+    }
+  });
+
   // GET /api/database/health - Check database connectivity
   app.get("/api/database/health", async (req: Request, res: Response) => {
     try {

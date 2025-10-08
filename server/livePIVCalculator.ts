@@ -635,6 +635,50 @@ export class LivePIVCalculator {
             break;
         }
         
+        // Convert AuthenticPlayerData (snake_case) to PlayerRawStats (camelCase) for frontend
+        const rawStats = {
+          steamId: player.steamId,
+          userName: player.userName,
+          teamName: player.teamName,
+          kills: player.kills,
+          deaths: player.deaths,
+          assists: player.assists,
+          kd: player.kd,
+          totalRoundsWon: player.total_rounds_won,
+          tRoundsWon: player.t_rounds_won,
+          ctRoundsWon: player.ct_rounds_won,
+          tFirstKills: player.t_first_kills,
+          ctFirstKills: player.ct_first_kills,
+          tFirstDeaths: player.t_first_deaths,
+          ctFirstDeaths: player.ct_first_deaths,
+          assistedFlashes: player.assisted_flashes,
+          flashesThrown: player.flashes_thrown,
+          tFlashesThrown: player.t_flashes_thrown || 0,
+          ctFlashesThrown: player.ct_flashes_thrown || 0,
+          heThrown: 0,
+          tHeThrown: 0,
+          ctHeThrown: 0,
+          infernosThrown: 0,
+          tInfernosThrown: 0,
+          ctInfernosThrown: 0,
+          smokesThrown: 0,
+          tSmokesThrown: 0,
+          ctSmokesThrown: 0,
+          totalUtilityThrown: 0,
+          totalUtilDmg: player.total_util_dmg || 0,
+          tradeKills: player.trade_kills || 0,
+          tradeDeaths: player.trade_deaths || 0,
+          awpKills: 0,
+          adrTSide: player.adr_t_side,
+          adrCtSide: player.adr_ct_side,
+          kastTSide: player.kast_t_side,
+          kastCtSide: player.kast_ct_side,
+          "2k": player["2k"] || 0,
+          "3k": player["3k"] || 0,
+          "4k": player["4k"] || 0,
+          "5k": player["5k"] || 0
+        };
+        
         finalResults.push({
           id: steamId,
           name: player.userName,
@@ -647,7 +691,7 @@ export class LivePIVCalculator {
           tSidePIV: finalPIVData.tSide,
           ctSidePIV: finalPIVData.ctSide,
           kd: player.kd,
-          rawStats: player,
+          rawStats: rawStats as any,
           primaryMetric
         });
         
@@ -1636,6 +1680,50 @@ export class LivePIVCalculator {
             break;
         }
         
+        // Convert AuthenticPlayerData (snake_case) to PlayerRawStats (camelCase) for frontend
+        const rawStats = {
+          steamId: player.steamId,
+          userName: player.userName,
+          teamName: player.teamName,
+          kills: player.kills,
+          deaths: player.deaths,
+          assists: player.assists,
+          kd: player.kd,
+          totalRoundsWon: player.total_rounds_won,
+          tRoundsWon: player.t_rounds_won,
+          ctRoundsWon: player.ct_rounds_won,
+          tFirstKills: player.t_first_kills,
+          ctFirstKills: player.ct_first_kills,
+          tFirstDeaths: player.t_first_deaths,
+          ctFirstDeaths: player.ct_first_deaths,
+          assistedFlashes: player.assisted_flashes,
+          flashesThrown: player.flashes_thrown,
+          tFlashesThrown: player.t_flashes_thrown || 0,
+          ctFlashesThrown: player.ct_flashes_thrown || 0,
+          heThrown: 0,
+          tHeThrown: 0,
+          ctHeThrown: 0,
+          infernosThrown: 0,
+          tInfernosThrown: 0,
+          ctInfernosThrown: 0,
+          smokesThrown: 0,
+          tSmokesThrown: 0,
+          ctSmokesThrown: 0,
+          totalUtilityThrown: 0,
+          totalUtilDmg: player.total_util_dmg || 0,
+          tradeKills: player.trade_kills || 0,
+          tradeDeaths: player.trade_deaths || 0,
+          awpKills: 0,
+          adrTSide: player.adr_t_side,
+          adrCtSide: player.adr_ct_side,
+          kastTSide: player.kast_t_side,
+          kastCtSide: player.kast_ct_side,
+          "2k": player["2k"] || 0,
+          "3k": player["3k"] || 0,
+          "4k": player["4k"] || 0,
+          "5k": player["5k"] || 0
+        };
+        
         results.push({
           id: steamId,
           name: player.userName,
@@ -1648,7 +1736,7 @@ export class LivePIVCalculator {
           tSidePIV: pivData.tSide,
           ctSidePIV: pivData.ctSide,
           kd: player.kd,
-          rawStats: player,
+          rawStats: rawStats as any,
           primaryMetric
         });
         
