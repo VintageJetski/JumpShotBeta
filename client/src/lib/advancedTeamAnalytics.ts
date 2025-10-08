@@ -235,7 +235,7 @@ export class TeamAnalyticsEngine {
         value: totalFlashesThrown > 0 
           ? (totalFlashAssists / totalFlashesThrown) * 100 
           : 0,
-        benchmark: 40,
+        benchmark: 30,
         zScore: 0,
         percentile: 50,
         isOutlier: false,
@@ -245,7 +245,7 @@ export class TeamAnalyticsEngine {
         id: 'utility_damage_efficiency',
         name: 'Utility Damage per Throw',
         value: totalUtilityThrown > 0 ? totalUtilityDamage / totalUtilityThrown : 0,
-        benchmark: 22,
+        benchmark: 15,
         zScore: 0,
         percentile: 50,
         isOutlier: false,
