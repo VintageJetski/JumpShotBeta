@@ -32,9 +32,9 @@ export default function SearchPlayersPage() {
   const [showOnlyAvailable, setShowOnlyAvailable] = useState(false);
   const [mustBeIGL, setMustBeIGL] = useState(false);
   
-  // Fetch players data using current API
+  // Fetch players data using enhanced API (avoids PIV weight requirement)
   const { data: players = [], isLoading, error } = useQuery<PlayerWithCurrentData[]>({
-    queryKey: ['/api/players'],
+    queryKey: ['/api/enhanced/players'],
   });
   
   // Filter players based on search criteria and advanced filters
