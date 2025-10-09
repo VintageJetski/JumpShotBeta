@@ -99,7 +99,15 @@ Measures how well a player from ANOTHER team could fit, using the same algorithm
   - Real-time updates when players added/removed
   - Warning shown when Supabase player_stats data unavailable
   - NOTE: T/CT-Side Round Win Rates & Clutch Win Rate removed - require rounds/clutch data not in PlayerRawStats
-- **Phase 2: Player Valuation System**: Assign realistic market values based on PIV with role-based adjustments.
+- **Phase 2: Player Valuation System** ✅ COMPLETE: Identify undervalued players using PIV-to-Value analysis
+  - Value Rating formula: (League_Avg_Price_Per_PIV / Player_Price_Per_PIV) × 100
+  - Value tiers: Bargain (>120), Good Value (100-120), Fair (80-100), Expensive (50-80), Overpriced (<50)
+  - contractPrice field added to PlayerWithPIV interface, enriched via /api/enhanced/teams
+  - Scout UI displays contract prices in player cards
+  - Transfer Market page (/transfer-market): Search, budget slider ($0-$2.5M), sort by Value Rating/PIV/Price
+  - Free players (price=0) get Infinity rating (ultimate bargains)
+  - Utility functions: formatContractPrice(), getValueTierColor(), getValueTierLabel()
+  - Comprehensive e2e testing with playwright validation
 - **Phase 3: Budget Constraint System**: Implement a budget slider for team building with filtering and validation.
 - **Phase 4: Intelligent Optimization**: AI-driven optimization identifying lineup weaknesses and suggesting players based on deficiency coverage.
 - **Phase 5: Multi-Criteria Optimization Modes**: Offer various optimization strategies (Balanced, Chemistry, Star Power, Specialist, Budget).
