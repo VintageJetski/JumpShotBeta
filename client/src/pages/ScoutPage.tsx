@@ -2,14 +2,16 @@ import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Search, Users, GitMerge, ArrowRight } from "lucide-react";
+import { Search, Users, GitMerge, ArrowRight, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import TeamChemistrySimulator from "@/components/scout/TeamChemistrySimulator";
+import TransferMarketPage from "./TransferMarketPage";
 
 // Define the tabs for the Scout page
 enum ScoutTab {
   TeamSelector = "team-selector",
-  PlayerSearch = "player-search"
+  PlayerSearch = "player-search",
+  TransferMarket = "transfer-market"
 }
 
 export default function ScoutPage() {
@@ -49,7 +51,7 @@ export default function ScoutPage() {
             onValueChange={(value) => setActiveTab(value as ScoutTab)}
             className="w-full md:w-auto"
           >
-            <TabsList className="grid grid-cols-2 w-full md:w-[400px] bg-slate-800/50 border border-slate-700/50 backdrop-blur-sm">
+            <TabsList className="grid grid-cols-3 w-full md:w-[600px] bg-slate-800/50 border border-slate-700/50 backdrop-blur-sm">
               <TabsTrigger 
                 value={ScoutTab.TeamSelector} 
                 className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-600 data-[state=active]:to-blue-600 data-[state=active]:text-white transition-all"
@@ -65,6 +67,14 @@ export default function ScoutPage() {
               >
                 <Search className="h-4 w-4" />
                 <span>Player Search</span>
+              </TabsTrigger>
+              <TabsTrigger 
+                value={ScoutTab.TransferMarket} 
+                className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-600 data-[state=active]:to-blue-600 data-[state=active]:text-white transition-all"
+                data-testid="tab-transfer-market"
+              >
+                <TrendingUp className="h-4 w-4" />
+                <span>Transfer Market</span>
               </TabsTrigger>
             </TabsList>
             
@@ -103,6 +113,10 @@ export default function ScoutPage() {
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value={ScoutTab.TransferMarket} className="mt-6">
+              <TransferMarketPage />
             </TabsContent>
           </Tabs>
         </div>
