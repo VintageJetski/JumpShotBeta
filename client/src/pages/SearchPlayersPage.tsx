@@ -46,7 +46,6 @@ export default function SearchPlayersPage() {
       
     // Role filter
     const matchesRole = roleFilter === 'ANY' || 
-      player.role === roleFilter || 
       player.tRole === roleFilter || 
       player.ctRole === roleFilter;
       
@@ -58,7 +57,7 @@ export default function SearchPlayersPage() {
     
     return matchesSearch && matchesRole && meetsPIV && meetsKD && 
       meetsIGLRequirement && meetsAvailabilityRequirement;
-  }).sort((a: PlayerWithPIV, b: PlayerWithPIV) => b.piv - a.piv);
+  }).sort((a, b) => b.piv - a.piv);
 
   // Handle displaying an error
   useEffect(() => {
@@ -225,7 +224,7 @@ export default function SearchPlayersPage() {
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredPlayers.map((player: PlayerWithPIV) => (
+                {filteredPlayers.map((player) => (
                   <Card key={player.id} className="overflow-hidden hover:shadow-md transition-shadow">
                     <CardHeader className="pb-2">
                       <div className="flex justify-between items-start">

@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { PlayerRole } from "@shared/types";
 
 interface RoleBadgeProps {
-  role: PlayerRole;
+  role: PlayerRole | undefined;
   className?: string;
   size?: string;
   isIGL?: boolean;  // Added to support isIGL prop in PlayerDetailPage
@@ -20,7 +20,7 @@ export default function RoleBadge({ role, className = "", size = "", isIGL = fal
     [PlayerRole.Rotator]: { bg: "bg-sky-500", text: "text-white" },
   };
 
-  const { bg, text } = roleColors[role] || { bg: "bg-gray-500", text: "text-white" };
+  const { bg, text } = role ? (roleColors[role] || { bg: "bg-gray-500", text: "text-white" }) : { bg: "bg-gray-500", text: "text-white" };
 
   // Apply size classes
   let sizeClasses = "";
@@ -39,7 +39,7 @@ export default function RoleBadge({ role, className = "", size = "", isIGL = fal
   
   return (
     <Badge className={`${bg} ${text} ${sizeClasses} ${className}`}>
-      {isIGL ? 'IGL-' : ''}{role}
+      {isIGL ? 'IGL-' : ''}{role || 'Unknown'}
     </Badge>
   );
 }
