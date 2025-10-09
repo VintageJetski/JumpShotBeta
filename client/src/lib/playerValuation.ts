@@ -4,7 +4,7 @@
  */
 
 export interface PlayerValuation {
-  contractPrice: number;
+  price: number;
   piv: number;
   pricePerPIV: number;
   valueRating: number; // >100 = undervalued, =100 = fair, <100 = overvalued
@@ -25,16 +25,16 @@ export interface PlayerValuation {
 export function calculatePlayerValuation(
   playerPrice: number,
   playerPIV: number,
-  allPlayers: Array<{ contractPrice?: number; authenticPIV?: number }>
+  allPlayers: Array<{ price?: number; authenticPIV?: number }>
 ): PlayerValuation {
   // Filter players with both price and PIV data
   const playersWithData = allPlayers.filter(
-    p => p.contractPrice && p.contractPrice > 0 && p.authenticPIV && p.authenticPIV > 0
+    p => p.price && p.price > 0 && p.authenticPIV && p.authenticPIV > 0
   );
 
   // Calculate league average Price Per PIV
   const pricePerPIVValues = playersWithData.map(
-    p => p.contractPrice! / p.authenticPIV!
+    p => p.price! / p.authenticPIV!
   );
   
   const leagueAvgPricePerPIV = pricePerPIVValues.length > 0
@@ -73,7 +73,7 @@ export function calculatePlayerValuation(
   }
 
   return {
-    contractPrice: playerPrice,
+    price: playerPrice,
     piv: playerPIV,
     pricePerPIV: playerPricePerPIV,
     valueRating,

@@ -27,7 +27,7 @@ export const managedPlayers = pgTable("managed_players", {
   playerImageUrl: text("player_image_url"),
   countryCode: text("country_code"),
   age: integer("age"),
-  contractPrice: integer("contract_price"),
+  price: integer("price"),
   contractEnd: text("contract_end"),
   specialistMaps: text("specialist_maps").array(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -114,7 +114,10 @@ export interface PlayerWithPIV {
   metrics: PlayerMetrics;
   ctMetrics?: PlayerMetrics; // CT side metrics
   tMetrics?: PlayerMetrics;  // T side metrics
-  contractPrice?: number;    // Market value from managed_players
+  price?: number;    // Market value from managed_players
+  age?: number;      // Player age
+  countryCode?: string; // Country code (e.g., 'RU', 'FR', 'BA')
+  contractEnd?: string; // Contract end date (e.g., '2026', '2027')
 }
 
 // Team with calculated TIR metrics

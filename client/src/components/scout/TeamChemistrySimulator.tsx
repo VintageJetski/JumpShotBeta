@@ -47,7 +47,7 @@ import { formatContractPrice } from "@/lib/playerValuation";
 
 // Define player with scout data interface
 interface PlayerWithScout extends PlayerWithCurrentData, PlayerScoutData {
-  contractPrice?: number;
+  price?: number;
 }
 
 // Define a position interface for the squad builder
@@ -1119,9 +1119,9 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                         </div>
                         <div className="font-medium text-blue-400">{player.piv.toFixed(1)}</div>
                       </div>
-                      {player.contractPrice !== undefined && player.contractPrice > 0 && (
+                      {player.price !== undefined && player.price > 0 && (
                         <div className="text-xs text-emerald-400 font-medium" data-testid={`text-contract-price-${player.id}`}>
-                          {formatContractPrice(player.contractPrice)}
+                          {formatContractPrice(player.price)}
                         </div>
                       )}
                     </div>

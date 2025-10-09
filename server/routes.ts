@@ -1775,7 +1775,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updateData: any = {};
       
       // Convert string values to appropriate types for numeric fields
-      if (field === 'contractPrice' || field === 'age') {
+      if (field === 'price' || field === 'age') {
         updateData[field] = value ? parseInt(value, 10) : null;
       } else {
         updateData[field] = value;
@@ -2132,8 +2132,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         igl: player.igl
       }));
       
-      // Create contractPrice lookup map from managed_players
-      const contractPriceMap = new Map(rawRosterData.map(p => [String(p.steamId), p.contractPrice || 0]));
+      // Create price lookup map from managed_players
+      const priceMap = new Map(rawRosterData.map(p => [String(p.steamId), p.price || 0]));
       
       console.log(`📊 Active roster: ${rosterData.length} players`);
       
@@ -2202,7 +2202,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           kd: player.kd,
           primaryMetric: player.primaryMetric,
           rawStats: player.rawStats,
-          contractPrice: contractPriceMap.get(String(player.id)) || 0  // Add market value from managed_players
+          price: priceMap.get(String(player.id)) || 0,  // Add market value from managed_players
+          age: rawRosterData.find(p => String(p.steamId) === String(player.id))?.age,
+          countryCode: rawRosterData.find(p => String(p.steamId) === String(player.id))?.countryCode,
+          contractEnd: rawRosterData.find(p => String(p.steamId) === String(player.id))?.contractEnd
         }));
         
         // Sophisticated TIR calculation using Economic Synergy system

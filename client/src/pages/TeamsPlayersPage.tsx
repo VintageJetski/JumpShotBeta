@@ -23,7 +23,7 @@ interface TeamPlayer {
   playerImageUrl?: string;
   countryCode?: string;
   age?: number;
-  contractPrice?: number;
+  price?: number;
   contractEnd?: string;
   specialistMaps?: string[];
 }
@@ -514,8 +514,8 @@ export default function TeamsPlayersPage() {
                     <TableCell>
                       <EditableCell 
                         player={player}
-                        field="contractPrice"
-                        value={player.contractPrice?.toString() || ''}
+                        field="price"
+                        value={player.price?.toString() || ''}
                         type="select"
                         options={['50000', '100000', '200000', '300000', '500000', '750000', '1000000']}
                       />

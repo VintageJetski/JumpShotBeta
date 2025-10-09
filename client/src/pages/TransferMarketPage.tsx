@@ -64,7 +64,7 @@ export default function TransferMarketPage() {
     const valuations = allPlayers.map(player => {
       const valuation = calculatePlayerValuation(
         player.piv || player.authenticPIV || 0,
-        player.contractPrice || 0,
+        player.price || 0,
         allPlayers
       );
 
@@ -91,7 +91,7 @@ export default function TransferMarketPage() {
 
     // Apply budget filter
     filtered = filtered.filter(item => 
-      (item.player.contractPrice || 0) <= budgetMax
+      (item.player.price || 0) <= budgetMax
     );
 
     // Apply sorting
@@ -104,7 +104,7 @@ export default function TransferMarketPage() {
       } else if (sortBy === "piv") {
         return (b.player.piv || 0) - (a.player.piv || 0);
       } else {
-        return (b.player.contractPrice || 0) - (a.player.contractPrice || 0);
+        return (b.player.price || 0) - (a.player.price || 0);
       }
     });
 
@@ -242,7 +242,7 @@ export default function TransferMarketPage() {
                           {(player.piv || player.authenticPIV || 0).toFixed(1)}
                         </TableCell>
                         <TableCell className="text-right font-medium text-emerald-400" data-testid={`text-price-${player.id}`}>
-                          {formatContractPrice(player.contractPrice || 0)}
+                          {formatContractPrice(player.price || 0)}
                         </TableCell>
                         <TableCell className="text-right font-medium text-cyan-400" data-testid={`text-value-rating-${player.id}`}>
                           {valuation.valueRating === Infinity 
