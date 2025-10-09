@@ -1092,6 +1092,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           authenticPIV: parseFloat(result.piv.toFixed(1)),
           tSidePIV: parseFloat(result.tSidePIV.toFixed(1)),
           ctSidePIV: parseFloat(result.ctSidePIV.toFixed(1)),
+          tPIV: parseFloat(result.tSidePIV.toFixed(1)),      // Backward compatibility alias
+          ctPIV: parseFloat(result.ctSidePIV.toFixed(1)),    // Backward compatibility alias
           
           // Primary metric from 4-stage calculation
           primaryMetric: result.primaryMetric,
