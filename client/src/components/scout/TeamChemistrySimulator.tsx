@@ -32,7 +32,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Users, Trash2, RefreshCw, PlusCircle, UserSearch } from "lucide-react";
+import { Search, Users, Trash2, RefreshCw, PlusCircle, UserSearch, ArrowLeft } from "lucide-react";
 import RoleBadge from "@/components/ui/role-badge";
 import { PlayerRole } from "@shared/types";
 import { 
@@ -765,6 +765,16 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
         
         <div className="flex gap-2">
           <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => setSelectedTeam(null)}
+            className="mr-2"
+            data-testid="button-back"
+          >
+            <ArrowLeft className="h-4 w-4 mr-1" />
+            Back
+          </Button>
+          <Button 
             variant="outline" 
             onClick={handleRefreshData}
             disabled={isRefreshing}
@@ -774,14 +784,6 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
             {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
-          </Button>
-          <Button 
-            variant="outline" 
-            onClick={() => setSelectedTeam(null)}
-            className="bg-slate-800/50 border-slate-600 hover:bg-slate-700"
-            data-testid="button-change-team"
-          >
-            Change Team
           </Button>
           <Button 
             variant="outline" 
