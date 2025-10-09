@@ -2132,6 +2132,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         igl: player.igl
       }));
       
+      // Create contractPrice lookup map from managed_players
+      const contractPriceMap = new Map(rawRosterData.map(p => [String(p.steamId), p.contractPrice || 0]));
+      
       console.log(`📊 Active roster: ${rosterData.length} players`);
       
       // Load Supabase data with event filtering
@@ -2198,7 +2201,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ctSidePIV: player.ctSidePIV, // Keep new naming
           kd: player.kd,
           primaryMetric: player.primaryMetric,
-          rawStats: player.rawStats
+          rawStats: player.rawStats,
+          contractPrice: contractPriceMap.get(String(player.id)) || 0  // Add market value from managed_players
         }));
         
         // Sophisticated TIR calculation using Economic Synergy system

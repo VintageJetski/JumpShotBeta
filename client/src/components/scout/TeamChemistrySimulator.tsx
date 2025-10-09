@@ -43,9 +43,12 @@ import {
 } from "@/lib/scoutCalculator";
 import { TeamAnalyticsEngine } from "@/lib/advancedTeamAnalytics";
 import TeamAnalytics from "./TeamAnalytics";
+import { formatContractPrice } from "@/lib/playerValuation";
 
 // Define player with scout data interface
-interface PlayerWithScout extends PlayerWithCurrentData, PlayerScoutData {}
+interface PlayerWithScout extends PlayerWithCurrentData, PlayerScoutData {
+  contractPrice?: number;
+}
 
 // Define a position interface for the squad builder
 interface Position {
@@ -1101,19 +1104,26 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="grid grid-cols-2 gap-x-3 text-xs">
-                      <div className="text-slate-400">POT</div>
-                      <div className="text-slate-400">PIV</div>
-                      <div className="font-medium text-cyan-400">
-                        {selectedPosition && teams ? 
-                          calculateAuthenticFitScore(
-                            player, 
-                            positions.find(p => p.id === selectedPosition) || { id: '', name: '', role: PlayerRole.Support, player: null },
-                            positions.filter(p => p.player !== null).map(p => p.player!),
-                            teams
-                          ) : 0}
+                    <div className="space-y-1">
+                      <div className="grid grid-cols-2 gap-x-3 text-xs">
+                        <div className="text-slate-400">POT</div>
+                        <div className="text-slate-400">PIV</div>
+                        <div className="font-medium text-cyan-400">
+                          {selectedPosition && teams ? 
+                            calculateAuthenticFitScore(
+                              player, 
+                              positions.find(p => p.id === selectedPosition) || { id: '', name: '', role: PlayerRole.Support, player: null },
+                              positions.filter(p => p.player !== null).map(p => p.player!),
+                              teams
+                            ) : 0}
+                        </div>
+                        <div className="font-medium text-blue-400">{player.piv.toFixed(1)}</div>
                       </div>
-                      <div className="font-medium text-blue-400">{player.piv.toFixed(1)}</div>
+                      {player.contractPrice !== undefined && player.contractPrice > 0 && (
+                        <div className="text-xs text-emerald-400 font-medium" data-testid={`text-contract-price-${player.id}`}>
+                          {formatContractPrice(player.contractPrice)}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
