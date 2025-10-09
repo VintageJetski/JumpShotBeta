@@ -499,7 +499,7 @@ export default function TeamsPlayersPage() {
                         field="countryCode"
                         value={player.countryCode || ''}
                         type="select"
-                        options={['US', 'BR', 'DK', 'FR', 'SE', 'UK', 'DE', 'UA', 'RU', 'PL', 'Other']}
+                        options={['AU', 'BA', 'BE', 'BR', 'CA', 'CN', 'DE', 'DK', 'ES', 'FI', 'FR', 'HU', 'IL', 'KZ', 'LV', 'MK', 'MN', 'NO', 'PL', 'RU', 'SE', 'SK', 'TR', 'UA', 'UK', 'US', 'Other']}
                       />
                     </TableCell>
                     <TableCell>
