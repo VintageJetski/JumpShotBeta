@@ -32,27 +32,27 @@ interface PlayerWithPIV {
     deaths: number;
     assists: number;
     kd: number;
-    adr_t_side: number;
-    adr_ct_side: number;
-    kast_t_side: number;
-    kast_ct_side: number;
-    trade_kills: number;
-    trade_deaths: number;
-    t_first_kills: number;
-    ct_first_kills: number;
-    t_first_deaths: number;
-    ct_first_deaths: number;
+    adrTSide: number;
+    adrCtSide: number;
+    kastTSide: number;
+    kastCtSide: number;
+    tradeKills: number;
+    tradeDeaths: number;
+    tFirstKills: number;
+    ctFirstKills: number;
+    tFirstDeaths: number;
+    ctFirstDeaths: number;
     "2k": number;
     "3k": number;
     "4k": number;
     "5k": number;
-    total_util_dmg: number;
+    totalUtilDmg: number;
     assisted_flashes: number;
     victim_blind_kills: number;
     pistol_kills: number;
-    t_rounds_won: number;
-    ct_rounds_won: number;
-    total_rounds_won: number;
+    tRoundsWon: number;
+    ctRoundsWon: number;
+    totalRoundsWon: number;
   };
 }
 
@@ -95,50 +95,51 @@ function calculateMetricBreakdowns(player: PlayerWithPIV) {
   const { rawStats } = player;
   
   // Core performance metrics
-  const totalRounds = rawStats.t_rounds_won + rawStats.ct_rounds_won;
-  const totalADR = ((rawStats.adr_t_side || 0) + (rawStats.adr_ct_side || 0)) / 2;
-  const totalKAST = ((rawStats.kast_t_side || 0) + (rawStats.kast_ct_side || 0)) / 2;
-  const firstKillRate = (rawStats.t_first_kills + rawStats.ct_first_kills) / totalRounds;
-  const firstDeathRate = (rawStats.t_first_deaths + rawStats.ct_first_deaths) / totalRounds;
-  const tradeEfficiency = rawStats.trade_kills / Math.max(rawStats.trade_kills + rawStats.trade_deaths, 1);
-  const utilityPerRound = rawStats.total_util_dmg / totalRounds;
-  const multiKillRate = (rawStats["2k"] + rawStats["3k"] + rawStats["4k"] + rawStats["5k"]) / totalRounds;
+  const totalRounds = (rawStats.tRoundsWon || 0) + (rawStats.ctRoundsWon || 0);
+  const safeTotalRounds = Math.max(totalRounds, 1); // Prevent division by zero
+  const totalADR = ((rawStats.adrTSide || 0) + (rawStats.adrCtSide || 0)) / 2;
+  const totalKAST = ((rawStats.kastTSide || 0) + (rawStats.kastCtSide || 0)) / 2;
+  const firstKillRate = totalRounds > 0 ? (rawStats.tFirstKills + rawStats.ctFirstKills) / totalRounds : 0;
+  const firstDeathRate = totalRounds > 0 ? (rawStats.tFirstDeaths + rawStats.ctFirstDeaths) / totalRounds : 0;
+  const tradeEfficiency = rawStats.tradeKills / Math.max(rawStats.tradeKills + rawStats.tradeDeaths, 1);
+  const utilityPerRound = totalRounds > 0 ? (rawStats.totalUtilDmg || 0) / totalRounds : 0;
+  const multiKillRate = totalRounds > 0 ? (rawStats["2k"] + rawStats["3k"] + rawStats["4k"] + rawStats["5k"]) / totalRounds : 0;
   
   // Role-specific calculations
   const roleMetrics = {
     Support: {
-      "Utility Impact": Math.min(100, (rawStats.total_util_dmg / 50)),
+      "Utility Impact": Math.min(100, (rawStats.totalUtilDmg / 50)),
       "Flash Efficiency": Math.min(100, (rawStats.assisted_flashes / totalRounds) * 100),
-      "Trade Support": Math.min(100, (rawStats.trade_kills / rawStats.kills) * 100),
+      "Trade Support": Math.min(100, (rawStats.tradeKills / rawStats.kills) * 100),
       "KAST Performance": totalKAST * 100,
     },
     AWP: {
       "ADR Performance": Math.min(100, totalADR / 1.2),
-      "Opening Success": Math.min(100, ((rawStats.t_first_kills + rawStats.ct_first_kills) / Math.max((rawStats.t_first_kills + rawStats.ct_first_kills + rawStats.t_first_deaths + rawStats.ct_first_deaths), 1)) * 100),
+      "Opening Success": Math.min(100, ((rawStats.tFirstKills + rawStats.ctFirstKills) / Math.max((rawStats.tFirstKills + rawStats.ctFirstKills + rawStats.tFirstDeaths + rawStats.ctFirstDeaths), 1)) * 100),
       "Multi-kill Context": Math.min(100, multiKillRate * 100),
-      "Trade Avoidance": Math.min(100, (1 - (rawStats.trade_deaths / rawStats.deaths)) * 100),
+      "Trade Avoidance": Math.min(100, (1 - (rawStats.tradeDeaths / rawStats.deaths)) * 100),
       "Consistency": totalKAST * 100
     },
     Spacetaker: {
-      "ADR Combat": Math.min(100, (rawStats.adr_t_side || 0) / 1.2),
-      "Entry Success": Math.min(100, (rawStats.t_first_kills / Math.max(rawStats.t_first_kills + rawStats.t_first_deaths, 1)) * 100),
-      "Trade Generation": Math.min(100, (rawStats.trade_kills / rawStats.kills) * 100),
+      "ADR Combat": Math.min(100, (rawStats.adrTSide || 0) / 1.2),
+      "Entry Success": Math.min(100, (rawStats.tFirstKills / Math.max(rawStats.tFirstKills + rawStats.tFirstDeaths, 1)) * 100),
+      "Trade Generation": Math.min(100, (rawStats.tradeKills / rawStats.kills) * 100),
       "Multi-kill Impact": Math.min(100, multiKillRate * 100),
-      "T-Side KAST": (rawStats.kast_t_side || 0) * 100
+      "T-Side KAST": (rawStats.kastTSide || 0) * 100
     },
     Lurker: {
-      "Non-Entry Kills": Math.min(100, ((rawStats.kills - rawStats.t_first_kills) / rawStats.t_rounds_won) * 50),
-      "KAST Foundation": (rawStats.kast_t_side || 0) * 100,
+      "Non-Entry Kills": Math.min(100, ((rawStats.kills - rawStats.tFirstKills) / rawStats.tRoundsWon) * 50),
+      "KAST Foundation": (rawStats.kastTSide || 0) * 100,
       "Multi-kill Context": Math.min(100, multiKillRate * 100),
-      "Trade Avoidance": Math.min(100, (1 - (rawStats.trade_deaths / rawStats.deaths)) * 100),
+      "Trade Avoidance": Math.min(100, (1 - (rawStats.tradeDeaths / rawStats.deaths)) * 100),
       "Flash Elimination": Math.min(100, (rawStats.victim_blind_kills / rawStats.kills) * 100)
     },
     Anchor: {
-      "Utility Effectiveness": Math.min(100, (rawStats.total_util_dmg / 25)),
-      "Site Hold Success": Math.min(100, (rawStats.ct_first_kills / Math.max(rawStats.ct_first_kills + rawStats.ct_first_deaths, 1)) * 100),
-      "CT-Side KAST": (rawStats.kast_ct_side || 0) * 100,
+      "Utility Effectiveness": Math.min(100, (rawStats.totalUtilDmg / 25)),
+      "Site Hold Success": Math.min(100, (rawStats.ctFirstKills / Math.max(rawStats.ctFirstKills + rawStats.ctFirstDeaths, 1)) * 100),
+      "CT-Side KAST": (rawStats.kastCtSide || 0) * 100,
       "Multi-kill Defense": Math.min(100, multiKillRate * 100),
-      "Survival Rate": Math.min(100, (1 - (rawStats.trade_deaths / rawStats.deaths)) * 100)
+      "Survival Rate": Math.min(100, (1 - (rawStats.tradeDeaths / rawStats.deaths)) * 100)
     },
     IGL: {
       "Strategic ADR": Math.min(100, totalADR / 1.0),
@@ -206,22 +207,22 @@ export default function PlayerDetailPageEnhanced() {
     { 
       side: 'T-Side', 
       PIV: player.tSidePIV || 0, 
-      ADR: player.rawStats.adr_t_side || 0, 
-      KAST: (player.rawStats.kast_t_side || 0) * 100,
-      FirstKills: player.rawStats.t_first_kills,
-      FirstDeaths: player.rawStats.t_first_deaths
+      ADR: player.rawStats.adrTSide || 0, 
+      KAST: (player.rawStats.kastTSide || 0) * 100,
+      FirstKills: player.rawStats.tFirstKills,
+      FirstDeaths: player.rawStats.tFirstDeaths
     },
     { 
       side: 'CT-Side', 
       PIV: player.ctSidePIV || 0, 
-      ADR: player.rawStats.adr_ct_side || 0, 
-      KAST: (player.rawStats.kast_ct_side || 0) * 100,
-      FirstKills: player.rawStats.ct_first_kills,
-      FirstDeaths: player.rawStats.ct_first_deaths
+      ADR: player.rawStats.adrCtSide || 0, 
+      KAST: (player.rawStats.kastCtSide || 0) * 100,
+      FirstKills: player.rawStats.ctFirstKills,
+      FirstDeaths: player.rawStats.ctFirstDeaths
     }
   ];
 
-  const totalRounds = player.rawStats.t_rounds_won + player.rawStats.ct_rounds_won;
+  const totalRounds = player.rawStats.tRoundsWon + player.rawStats.ctRoundsWon;
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -341,19 +342,19 @@ export default function PlayerDetailPageEnhanced() {
                     <div className="flex justify-between text-sm">
                       <span>Average ADR</span>
                       <span className="font-semibold">
-                        {(((player.rawStats.adr_t_side || 0) + (player.rawStats.adr_ct_side || 0)) / 2).toFixed(1)}
+                        {(((player.rawStats.adrTSide || 0) + (player.rawStats.adrCtSide || 0)) / 2).toFixed(1)}
                       </span>
                     </div>
-                    <Progress value={Math.min(100, (((player.rawStats.adr_t_side || 0) + (player.rawStats.adr_ct_side || 0)) / 2) / 1.2)} className="h-2" />
+                    <Progress value={Math.min(100, (((player.rawStats.adrTSide || 0) + (player.rawStats.adrCtSide || 0)) / 2) / 1.2)} className="h-2" />
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span>KAST %</span>
                       <span className="font-semibold">
-                        {((((player.rawStats.kast_t_side || 0) + (player.rawStats.kast_ct_side || 0)) / 2) * 100).toFixed(1)}%
+                        {((((player.rawStats.kastTSide || 0) + (player.rawStats.kastCtSide || 0)) / 2) * 100).toFixed(1)}%
                       </span>
                     </div>
-                    <Progress value={((player.rawStats.kast_t_side || 0) + (player.rawStats.kast_ct_side || 0)) / 2 * 100} className="h-2" />
+                    <Progress value={((player.rawStats.kastTSide || 0) + (player.rawStats.kastCtSide || 0)) / 2 * 100} className="h-2" />
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
@@ -434,23 +435,23 @@ export default function PlayerDetailPageEnhanced() {
                 <div className="space-y-3">
                   <div className="flex justify-between">
                     <span>ADR</span>
-                    <span className="font-semibold">{(player.rawStats.adr_t_side || 0).toFixed(1)}</span>
+                    <span className="font-semibold">{(player.rawStats.adrTSide || 0).toFixed(1)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>KAST</span>
-                    <span className="font-semibold">{((player.rawStats.kast_t_side || 0) * 100).toFixed(1)}%</span>
+                    <span className="font-semibold">{((player.rawStats.kastTSide || 0) * 100).toFixed(1)}%</span>
                   </div>
                   <div className="flex justify-between">
                     <span>First Kills</span>
-                    <span className="font-semibold">{player.rawStats.t_first_kills}</span>
+                    <span className="font-semibold">{player.rawStats.tFirstKills}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>First Deaths</span>
-                    <span className="font-semibold">{player.rawStats.t_first_deaths}</span>
+                    <span className="font-semibold">{player.rawStats.tFirstDeaths}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Rounds Won</span>
-                    <span className="font-semibold">{player.rawStats.t_rounds_won}</span>
+                    <span className="font-semibold">{player.rawStats.tRoundsWon}</span>
                   </div>
                 </div>
               </CardContent>
@@ -494,23 +495,23 @@ export default function PlayerDetailPageEnhanced() {
                 <div className="space-y-3">
                   <div className="flex justify-between">
                     <span>ADR</span>
-                    <span className="font-semibold">{(player.rawStats.adr_ct_side || 0).toFixed(1)}</span>
+                    <span className="font-semibold">{(player.rawStats.adrCtSide || 0).toFixed(1)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>KAST</span>
-                    <span className="font-semibold">{((player.rawStats.kast_ct_side || 0) * 100).toFixed(1)}%</span>
+                    <span className="font-semibold">{((player.rawStats.kastCtSide || 0) * 100).toFixed(1)}%</span>
                   </div>
                   <div className="flex justify-between">
                     <span>First Kills</span>
-                    <span className="font-semibold">{player.rawStats.ct_first_kills}</span>
+                    <span className="font-semibold">{player.rawStats.ctFirstKills}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>First Deaths</span>
-                    <span className="font-semibold">{player.rawStats.ct_first_deaths}</span>
+                    <span className="font-semibold">{player.rawStats.ctFirstDeaths}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Rounds Won</span>
-                    <span className="font-semibold">{player.rawStats.ct_rounds_won}</span>
+                    <span className="font-semibold">{player.rawStats.ctRoundsWon}</span>
                   </div>
                 </div>
               </CardContent>
@@ -602,16 +603,16 @@ export default function PlayerDetailPageEnhanced() {
                     <TableBody>
                       <TableRow>
                         <TableCell>Trade Kills</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.trade_kills}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.tradeKills}</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>Trade Deaths</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.trade_deaths}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.tradeDeaths}</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>Trade Efficiency</TableCell>
                         <TableCell className="font-semibold">
-                          {(player.rawStats.trade_kills / Math.max(player.rawStats.trade_kills + player.rawStats.trade_deaths, 1) * 100).toFixed(1)}%
+                          {(player.rawStats.tradeKills / Math.max(player.rawStats.tradeKills + player.rawStats.tradeDeaths, 1) * 100).toFixed(1)}%
                         </TableCell>
                       </TableRow>
                     </TableBody>
@@ -625,11 +626,13 @@ export default function PlayerDetailPageEnhanced() {
                     <TableBody>
                       <TableRow>
                         <TableCell>Total Utility Damage</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.total_util_dmg}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.totalUtilDmg}</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>Utility per Round</TableCell>
-                        <TableCell className="font-semibold">{(player.rawStats.total_util_dmg / totalRounds).toFixed(1)}</TableCell>
+                        <TableCell className="font-semibold">
+                          {totalRounds > 0 ? ((player.rawStats.totalUtilDmg || 0) / totalRounds).toFixed(1) : '0.0'}
+                        </TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>Assisted Flashes</TableCell>
@@ -658,16 +661,16 @@ export default function PlayerDetailPageEnhanced() {
                       </TableRow>
                       <TableRow>
                         <TableCell>T-Side Rounds</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.t_rounds_won}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.tRoundsWon}</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>CT-Side Rounds</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.ct_rounds_won}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.ctRoundsWon}</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>Round Win Rate</TableCell>
                         <TableCell className="font-semibold">
-                          {(player.rawStats.total_rounds_won / totalRounds * 100).toFixed(1)}%
+                          {totalRounds > 0 ? ((player.rawStats.totalRoundsWon || 0) / totalRounds * 100).toFixed(1) : '0.0'}%
                         </TableCell>
                       </TableRow>
                     </TableBody>
@@ -681,19 +684,19 @@ export default function PlayerDetailPageEnhanced() {
                     <TableBody>
                       <TableRow>
                         <TableCell>T-Side First Kills</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.t_first_kills}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.tFirstKills}</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>T-Side First Deaths</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.t_first_deaths}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.tFirstDeaths}</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>CT-Side First Kills</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.ct_first_kills}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.ctFirstKills}</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>CT-Side First Deaths</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.ct_first_deaths}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.ctFirstDeaths}</TableCell>
                       </TableRow>
                     </TableBody>
                   </Table>

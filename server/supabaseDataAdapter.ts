@@ -21,19 +21,19 @@ export class SupabaseDataAdapter {
       assists: supabasePlayer.assists,
       kd: supabasePlayer.kd,
       
-      // Side-specific authentic metrics - FIXED: Correct camelCase field names
+      // Side-specific authentic metrics - SupabaseDataLoader provides camelCase
       adr_t_side: supabasePlayer.adrTSide || 0,
       adr_ct_side: supabasePlayer.adrCtSide || 0,
       kast_t_side: supabasePlayer.kastTSide || 0,
       kast_ct_side: supabasePlayer.kastCtSide || 0,
       
-      // Combat metrics - direct field mapping
+      // Combat metrics - SupabaseDataLoader provides camelCase
       trade_kills: supabasePlayer.tradeKills || 0,
       trade_deaths: supabasePlayer.tradeDeaths || 0,
-      t_first_kills: supabasePlayer.tFirstKills,
-      ct_first_kills: supabasePlayer.ctFirstKills, 
-      t_first_deaths: supabasePlayer.tFirstDeaths,
-      ct_first_deaths: supabasePlayer.ctFirstDeaths,
+      t_first_kills: supabasePlayer.tFirstKills || 0,
+      ct_first_kills: supabasePlayer.ctFirstKills || 0,
+      t_first_deaths: supabasePlayer.tFirstDeaths || 0,
+      ct_first_deaths: supabasePlayer.ctFirstDeaths || 0,
       
       // Multi-kill authentic data - FIXED: Use individual 2k/3k/4k/5k fields from Supabase
       "2k": supabasePlayer["2k"] || 0,
@@ -41,22 +41,22 @@ export class SupabaseDataAdapter {
       "4k": supabasePlayer["4k"] || 0,
       "5k": supabasePlayer["5k"] || 0,
       
-      // Utility metrics - FIXED: Correct camelCase field names
-      total_util_dmg: supabasePlayer.totalUtilDmg || supabasePlayer.utilityDamage || 0,
+      // Utility metrics - SupabaseDataLoader provides camelCase
+      total_util_dmg: supabasePlayer.totalUtilDmg || 0,
       t_total_util_dmg: supabasePlayer.tTotalUtilDmg || 0,
       ct_total_util_dmg: supabasePlayer.ctTotalUtilDmg || 0,
-      assisted_flashes: supabasePlayer.assistedFlashes,
-      victim_blind_kills: supabasePlayer.victimBlindKills,
-      awp_kills: supabasePlayer.awpKills || 0, // AWP kill mapping for Team Analytics
+      assisted_flashes: supabasePlayer.assistedFlashes || 0,
+      victim_blind_kills: supabasePlayer.victimBlindKills || 0,
+      awp_kills: supabasePlayer.awpKills || 0,
       pistol_kills: supabasePlayer.pistolKills || 0,
-      flashes_thrown: supabasePlayer.flashesThrown,
-      t_flashes_thrown: supabasePlayer.tFlashesThrown,
-      ct_flashes_thrown: supabasePlayer.ctFlashesThrown,
+      flashes_thrown: supabasePlayer.flashesThrown || 0,
+      t_flashes_thrown: supabasePlayer.tFlashesThrown || 0,
+      ct_flashes_thrown: supabasePlayer.ctFlashesThrown || 0,
       
-      // Round context - direct mapping
-      t_rounds_won: supabasePlayer.tRoundsWon,
-      ct_rounds_won: supabasePlayer.ctRoundsWon,
-      total_rounds_won: supabasePlayer.totalRoundsWon,
+      // Round context - SupabaseDataLoader provides camelCase
+      t_rounds_won: supabasePlayer.tRoundsWon || 0,
+      ct_rounds_won: supabasePlayer.ctRoundsWon || 0,
+      total_rounds_won: supabasePlayer.totalRoundsWon || 0,
       
       // Eco round data - initialize to 0, will be calculated
       eco_rounds: 0
