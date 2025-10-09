@@ -839,7 +839,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                             {...provided.droppableProps}
                           >
                             <CardHeader className="p-3">
-                              <CardTitle className="text-sm flex justify-end items-center">
+                              <CardTitle className="text-sm flex justify-center items-center">
                                 {position.player && (
                                   <div className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
                                     {position.player.piv.toFixed(2)}
@@ -866,9 +866,14 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                       <div className="text-xl font-bold truncate mb-1 text-white">
                                         {position.player?.name || ''}
                                       </div>
-                                      <div className="text-sm text-slate-400 mb-4">
+                                      <div className="text-sm text-slate-400 mb-1">
                                         {position.player?.team || ''}
                                       </div>
+                                      {position.player?.price !== undefined && (
+                                        <div className="text-xs text-green-400 mb-3 font-semibold">
+                                          {formatContractPrice(position.player.price)}
+                                        </div>
+                                      )}
                                       
                                       {position.player && (
                                         <>
@@ -924,15 +929,6 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                           data-testid={`button-remove-${position.id}`}
                                         >
                                           <Trash2 className="h-3 w-3" />
-                                        </Button>
-                                        <Button 
-                                          variant="outline" 
-                                          size="sm" 
-                                          className="h-8 px-3 text-xs bg-slate-800/50 border-slate-600 hover:bg-slate-700"
-                                          onClick={() => findReplacements(position.id)}
-                                          data-testid={`button-replace-${position.id}`}
-                                        >
-                                          Replace
                                         </Button>
                                       </div>
                                     </div>
