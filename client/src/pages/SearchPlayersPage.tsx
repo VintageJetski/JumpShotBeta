@@ -297,7 +297,7 @@ export default function SearchPlayersPage() {
                       </div>
                     </CardContent>
                     
-                    <CardFooter className="bg-gray-50 flex-col space-y-2">
+                    <CardFooter className="flex-col space-y-2">
                       <div className="flex justify-between w-full">
                         <Button 
                           variant="ghost" 
@@ -313,22 +313,14 @@ export default function SearchPlayersPage() {
                           size="sm" 
                           className="text-xs"
                           onClick={() => {
-                            // Navigate to comparison page
-                            setLocation(`/compare?player1=${player.id}`);
+                            // Navigate to player comparisons page
+                            setLocation(`/player-comparisons?player1=${player.id}`);
                           }}
                         >
                           <ArrowUpRight className="w-3.5 h-3.5 mr-1" />
                           Compare
                         </Button>
                       </div>
-                      <Button
-                        variant="default"
-                        size="sm"
-                        className="w-full text-xs"
-                        onClick={() => addPlayerToTeam(player.id)}
-                      >
-                        Add to Team
-                      </Button>
                     </CardFooter>
                   </Card>
                 ))}
