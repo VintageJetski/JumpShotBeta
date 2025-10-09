@@ -1728,7 +1728,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tRole: player.tRole,
           ctRole: player.ctRole,
           igl: player.igl,
-          isActive: player.isActive
+          isActive: player.isActive,
+          playerImageUrl: player.playerImageUrl,
+          countryCode: player.countryCode,
+          age: player.age,
+          price: player.price,
+          contractEnd: player.contractEnd,
+          specialistMaps: player.specialistMaps
         })),
         ...emptyTeams
       ];
