@@ -71,6 +71,7 @@ The system follows a strict 6-step data pipeline:
 -   **Live Calculations**: PIV and TIR are calculated on-demand, not stored.
 -   **Roster-First Filtering**: All Supabase queries are constrained to `managed_players` steamIDs.
 -   **SteamID Precision Fix**: JavaScript `Number.MAX_SAFE_INTEGER` precision loss for large `steam_id` values is resolved via Query-Level String Casting (`steam_id::text`) and explicit string conversions at all data pipeline stages.
+-   **Field Naming Convention**: System uses camelCase throughout - SupabaseDataLoader converts Supabase snake_case to camelCase (PlayerRawStats interface), SupabaseDataAdapter converts to snake_case for AuthenticPlayerData, LivePIVCalculator returns camelCase rawStats to API, frontend consumes camelCase. Critical fix (Oct 2025): Adapter rounds fields (tRoundsWon, ctRoundsWon) now correctly read camelCase from loader; frontend PlayerDetailPageEnhanced updated to expect camelCase (adrTSide, kastTSide, totalUtilDmg, etc.) with safe division guards to prevent NaN.
 
 ## Scout Feature Architecture
 
