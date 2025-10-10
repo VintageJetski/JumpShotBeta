@@ -94,18 +94,6 @@ export default function TeamDetailPage() {
       }
     },
     {
-      header: "Role",
-      accessorKey: "role",
-      cell: ({ row }: any) => {
-        // Use simpler role display without secondary roles for the new system
-        return (
-          <RoleBadge 
-            role={row.original.role}
-          />
-        );
-      }
-    },
-    {
       header: "PIV",
       accessorKey: "piv",
       cell: ({ row }: any) => {

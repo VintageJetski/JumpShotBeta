@@ -47,9 +47,9 @@ interface PlayerWithPIV {
     "4k": number;
     "5k": number;
     totalUtilDmg: number;
-    assisted_flashes: number;
-    victim_blind_kills: number;
-    pistol_kills: number;
+    assistedFlashes: number;
+    victimBlindKills: number;
+    pistolKills: number;
     tRoundsWon: number;
     ctRoundsWon: number;
     totalRoundsWon: number;
@@ -109,7 +109,7 @@ function calculateMetricBreakdowns(player: PlayerWithPIV) {
   const roleMetrics = {
     Support: {
       "Utility Impact": Math.min(100, (rawStats.totalUtilDmg / 50)),
-      "Flash Efficiency": Math.min(100, (rawStats.assisted_flashes / totalRounds) * 100),
+      "Flash Efficiency": Math.min(100, (rawStats.assistedFlashes / totalRounds) * 100),
       "Trade Support": Math.min(100, (rawStats.tradeKills / rawStats.kills) * 100),
       "KAST Performance": totalKAST * 100,
     },
@@ -132,7 +132,7 @@ function calculateMetricBreakdowns(player: PlayerWithPIV) {
       "KAST Foundation": (rawStats.kastTSide || 0) * 100,
       "Multi-kill Context": Math.min(100, multiKillRate * 100),
       "Trade Avoidance": Math.min(100, (1 - (rawStats.tradeDeaths / rawStats.deaths)) * 100),
-      "Flash Elimination": Math.min(100, (rawStats.victim_blind_kills / rawStats.kills) * 100)
+      "Flash Elimination": Math.min(100, (rawStats.victimBlindKills / rawStats.kills) * 100)
     },
     Anchor: {
       "Utility Effectiveness": Math.min(100, (rawStats.totalUtilDmg / 25)),
@@ -144,9 +144,9 @@ function calculateMetricBreakdowns(player: PlayerWithPIV) {
     IGL: {
       "Strategic ADR": Math.min(100, totalADR / 1.0),
       "Trade Efficiency": Math.min(100, tradeEfficiency * 100),
-      "Team Coordination": Math.min(100, ((rawStats.assists + rawStats.assisted_flashes) / totalRounds) * 20),
+      "Team Coordination": Math.min(100, ((rawStats.assists + rawStats.assistedFlashes) / totalRounds) * 20),
       "Leadership KAST": totalKAST * 100,
-      "Economic Discipline": Math.min(100, (rawStats.pistol_kills / totalRounds) * 100)
+      "Economic Discipline": Math.min(100, (rawStats.pistolKills / totalRounds) * 100)
     }
   };
 
@@ -636,15 +636,15 @@ export default function PlayerDetailPageEnhanced() {
                       </TableRow>
                       <TableRow>
                         <TableCell>Assisted Flashes</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.assisted_flashes}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.assistedFlashes}</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>Victim Blind Kills</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.victim_blind_kills}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.victimBlindKills}</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>Pistol Kills</TableCell>
-                        <TableCell className="font-semibold">{player.rawStats.pistol_kills}</TableCell>
+                        <TableCell className="font-semibold">{player.rawStats.pistolKills}</TableCell>
                       </TableRow>
                     </TableBody>
                   </Table>
