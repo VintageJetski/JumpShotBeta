@@ -73,6 +73,12 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Budget Constraint System**: Implements a budget slider ($250K-$5M) with dynamic salary tracking, smart replacement logic, and affordability indicators for player search and team optimization. All player addition paths are budget-validated.
 - **Team Analysis Dashboard**: Displays 5 key team metrics (Opening Duel Win Rate, Flash Assist Rate, AWP Kill Share, Trade Success Rate, Utility Damage per Throw) with color-coded indicators and real-time updates.
 - **Player Valuation System**: Identifies undervalued players using a PIV-to-Value formula, displaying contract prices and value tiers (Bargain, Good Value, Fair, Expensive, Overpriced). Includes a Transfer Market page for searching and filtering.
+- **Intelligent Optimization (Phase 4)**: Deficiency-driven team optimization system with:
+  - **Deficiency Detection**: Analyzes 7 core metrics (Opening Duel Win Rate, Flash Assist Rate, AWP Kill Share, Trade Success Rate, T-side PIV, CT-side PIV, Clutch Win Rate) against benchmarks
+  - **Role Effectiveness Scorers**: Dedicated calculators for all 7 roles (AWP, Spacetaker, Support, IGL, Lurker, Anchor, Rotator) using role-specific metrics
+  - **Optimization Algorithm**: Scores candidates using 50% role effectiveness + 30% deficiency coverage + 20% chemistry fit
+  - **DeficiencyPanel UI**: Real-time display of top 3 team weaknesses with severity indicators, progress bars, and benchmark comparisons
+  - **Reasoning System**: Each optimization explains which deficiencies are being addressed and why the player was selected
 
 # External Dependencies
 
