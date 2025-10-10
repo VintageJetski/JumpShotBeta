@@ -35,12 +35,12 @@ export default function ScoutPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
       <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-center mb-8 animate-in slide-in-from-top duration-500">
-          <Tabs 
-            value={activeTab} 
-            onValueChange={(value) => setActiveTab(value as ScoutTab)}
-            className="w-full md:w-auto"
-          >
+        <Tabs 
+          value={activeTab} 
+          onValueChange={(value) => setActiveTab(value as ScoutTab)}
+          className="mb-8 animate-in slide-in-from-top duration-500"
+        >
+          <div className="flex justify-center">
             <TabsList className="grid grid-cols-3 w-full md:w-[600px] bg-slate-800/50 border border-slate-700/50 backdrop-blur-sm">
               <TabsTrigger 
                 value={ScoutTab.TeamSelector} 
@@ -67,8 +67,9 @@ export default function ScoutPage() {
                 <span>Transfer Market</span>
               </TabsTrigger>
             </TabsList>
+          </div>
             
-            <TabsContent value={ScoutTab.TeamSelector} className="mt-6">
+          <TabsContent value={ScoutTab.TeamSelector} className="mt-6">
               <TeamChemistrySimulator selectedPlayerId={selectedPlayerId} />
             </TabsContent>
             
@@ -109,7 +110,6 @@ export default function ScoutPage() {
               <TransferMarketPage />
             </TabsContent>
           </Tabs>
-        </div>
       </div>
     </div>
   );
