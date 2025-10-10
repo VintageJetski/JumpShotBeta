@@ -58,19 +58,33 @@ function calculatePriority(severity: DeficiencySeverity, deficit: number): numbe
 
 /**
  * Extract raw stats from player data with fallbacks
+ * Maps actual Supabase field names (camelCase) to expected values
  */
 function extractPlayerStats(player: PlayerWithPIV) {
+  const rawStats = player.rawStats || {};
+  
   return {
-    openingKills: player.rawStats?.openingKills || 0,
-    openingDeaths: player.rawStats?.openingDeaths || 0,
-    flashAssists: player.rawStats?.flashAssists || 0,
-    totalFlashes: player.rawStats?.totalFlashes || 0,
-    awpKills: player.rawStats?.awpKills || 0,
-    totalKills: player.rawStats?.totalKills || 0,
-    tradeKills: player.rawStats?.tradeKills || 0,
-    tradeDeaths: player.rawStats?.tradeDeaths || 0,
-    clutchWins: player.rawStats?.clutchWins || 0,
-    clutchAttempts: player.rawStats?.clutchAttempts || 0,
+    // Opening duels: use t/ct first kills/deaths (camelCase fields)
+    openingKills: (rawStats.tFirstKills || 0) + (rawStats.ctFirstKills || 0),
+    openingDeaths: (rawStats.tFirstDeaths || 0) + (rawStats.ctFirstDeaths || 0),
+    
+    // Flash assists: use assistedFlashes from rawStats (camelCase)
+    flashAssists: rawStats.assistedFlashes || 0,
+    totalFlashes: rawStats.flashesThrown || (rawStats.tFlashesThrown || 0) + (rawStats.ctFlashesThrown || 0),
+    
+    // AWP kills and total kills (camelCase)
+    awpKills: rawStats.awpKills || 0,
+    totalKills: rawStats.kills || 0,
+    
+    // Trade stats (camelCase)
+    tradeKills: rawStats.tradeKills || 0,
+    tradeDeaths: rawStats.tradeDeaths || 0,
+    
+    // Clutch stats: use clutchWins/Attempts if available, otherwise derive from rawStats
+    clutchWins: player.clutchWins || rawStats.clutchWins || 0,
+    clutchAttempts: player.clutchAttempts || rawStats.clutchAttempts || 0,
+    
+    // PIV values
     tSidePIV: player.tSidePIV || player.tPIV || 0,
     ctSidePIV: player.ctSidePIV || player.ctPIV || 0
   };
@@ -90,6 +104,18 @@ function calculateTeamMetrics(players: PlayerWithPIV[]) {
       ctSideAvgPIV: 0,
       clutchWinRate: 0
     };
+  }
+
+  // Debug: Log first player's rawStats to see what data we have
+  if (players.length > 0 && players[0].rawStats) {
+    console.log('🔍 DEFICIENCY DEBUG - First player rawStats keys:', Object.keys(players[0].rawStats));
+    console.log('🔍 DEFICIENCY DEBUG - Sample rawStats:', {
+      tFirstKills: players[0].rawStats.tFirstKills,
+      ctFirstKills: players[0].rawStats.ctFirstKills,
+      assistedFlashes: players[0].rawStats.assistedFlashes,
+      awp_kills: players[0].rawStats.awp_kills,
+      kills: players[0].rawStats.kills
+    });
   }
 
   // Aggregate raw stats
