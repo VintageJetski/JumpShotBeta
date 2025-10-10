@@ -48,6 +48,8 @@ import { formatContractPrice } from "@/lib/playerValuation";
 // Define player with scout data interface
 interface PlayerWithScout extends PlayerWithCurrentData, PlayerScoutData {
   price?: number;
+  contractPrice?: number;
+  isAffordable?: boolean;
 }
 
 // Define a position interface for the squad builder
@@ -238,6 +240,9 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  
+  // Phase 3: Budget Constraint System
+  const [teamBudget, setTeamBudget] = useState<number>(1500000); // Default $1.5M
 
   // Fetch teams data using enhanced API with authentic TIR calculations
   const { data: teams, isLoading: isLoadingTeams, refetch: refetchTeams } = useQuery<TeamWithCurrentData[]>({
@@ -335,6 +340,30 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       })
       .sort((a: PlayerWithScout, b: PlayerWithScout) => b.scoutMetrics.overall - a.scoutMetrics.overall);
   }, [playersWithScoutMetrics, roleFilter, searchQuery, positions, selectedPosition]);
+
+  // Phase 3: Budget Calculations
+  const currentTeamSalary = useMemo(() => {
+    return positions.reduce((total, position) => {
+      const playerPrice = position.player?.price || position.player?.contractPrice || 0;
+      return total + playerPrice;
+    }, 0);
+  }, [positions]);
+
+  const availableBudget = teamBudget - currentTeamSalary;
+
+  // Check if a player fits within the budget
+  const canAffordPlayer = (player: PlayerWithScout): boolean => {
+    const playerPrice = player.price || player.contractPrice || 0;
+    return availableBudget >= playerPrice;
+  };
+
+  // Filter players by budget in addition to other filters
+  const budgetFilteredPlayers = useMemo(() => {
+    return filteredPlayers.map(player => ({
+      ...player,
+      isAffordable: canAffordPlayer(player)
+    }));
+  }, [filteredPlayers, availableBudget]);
 
   // Initialize positions when team is selected
   useEffect(() => {
@@ -493,6 +522,17 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
 
   // Handle player selection for a position
   const handlePlayerSelect = (positionId: string, player: PlayerWithScout) => {
+    // Phase 3: Budget validation
+    const playerPrice = player.price || player.contractPrice || 0;
+    if (!canAffordPlayer(player)) {
+      toast({
+        title: "Budget Exceeded",
+        description: `This player would exceed your ${formatContractPrice(teamBudget)} budget. ${formatContractPrice(playerPrice)} needed but only ${formatContractPrice(availableBudget)} available.`,
+        variant: "destructive"
+      });
+      return;
+    }
+
     const newPositions = [...positions];
     const position = newPositions.find(p => p.id === positionId);
     
@@ -807,6 +847,67 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       </CardHeader>
       
       <div className="mt-6">
+        {/* Phase 3: Budget Slider */}
+        <Card className="mb-6 bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-xl text-slate-200">Team Budget</CardTitle>
+            <CardDescription className="text-slate-400">
+              Manage your team's budget constraint ($250k - $5M)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-sm text-slate-400">Budget Limit</span>
+                <span className="text-2xl font-bold text-cyan-400">{formatContractPrice(teamBudget)}</span>
+              </div>
+              <Slider
+                value={[teamBudget]}
+                onValueChange={(values) => setTeamBudget(values[0])}
+                min={250000}
+                max={5000000}
+                step={50000}
+                className="w-full"
+                data-testid="slider-team-budget"
+              />
+              <div className="flex justify-between text-xs text-slate-500">
+                <span>$250K</span>
+                <span>$5M</span>
+              </div>
+            </div>
+            
+            <div className="pt-4 border-t border-slate-700">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-sm text-slate-400">Current Team Salary</span>
+                <span className={`text-xl font-bold ${
+                  currentTeamSalary > teamBudget 
+                    ? 'text-red-500' 
+                    : currentTeamSalary > teamBudget * 0.9 
+                    ? 'text-yellow-500' 
+                    : 'text-green-500'
+                }`}>
+                  {formatContractPrice(currentTeamSalary)} / {formatContractPrice(teamBudget)}
+                </span>
+              </div>
+              
+              {currentTeamSalary > teamBudget && (
+                <div className="mt-2 p-2 bg-red-900/20 border border-red-500/30 rounded-md">
+                  <p className="text-sm text-red-400">
+                    ⚠️ Budget exceeded by {formatContractPrice(currentTeamSalary - teamBudget)}
+                  </p>
+                </div>
+              )}
+              
+              <div className="mt-2 flex justify-between text-sm">
+                <span className="text-slate-400">Available Budget</span>
+                <span className={`font-semibold ${availableBudget < 0 ? 'text-red-500' : 'text-green-500'}`}>
+                  {formatContractPrice(availableBudget)}
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         <div>
           <Card className="bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm shadow-2xl">
             <CardHeader>
@@ -1078,54 +1179,86 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
             </div>
             
             <div className="space-y-2 max-h-[300px] overflow-y-auto">
-              {filteredPlayers.map((player) => (
-                <div
-                  key={player.id}
-                  className="flex items-center border border-slate-700 rounded-lg p-3 hover:bg-gradient-to-r hover:from-cyan-600/20 hover:to-blue-600/20 hover:border-cyan-500/50 cursor-pointer transition-all duration-200 bg-slate-800/30"
-                  onClick={() => selectedPosition && handlePlayerSelect(selectedPosition, player)}
-                  data-testid={`player-search-${player.id}`}
-                >
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center text-white text-sm font-bold mr-3 shadow-lg">
-                    {Math.round(player.scoutMetrics.roleScore)}
-                  </div>
-                  <div className="flex-1">
-                    <div className="font-medium text-slate-200">{player.name}</div>
-                    <div className="text-xs text-slate-400">
-                      <span>{player.team}</span>
+              {budgetFilteredPlayers.map((player) => {
+                const playerPrice = player.price || player.contractPrice || 0;
+                const isAffordable = player.isAffordable !== false;
+                
+                return (
+                  <div
+                    key={player.id}
+                    className={`flex items-center border rounded-lg p-3 transition-all duration-200 ${
+                      isAffordable 
+                        ? 'border-slate-700 hover:bg-gradient-to-r hover:from-cyan-600/20 hover:to-blue-600/20 hover:border-cyan-500/50 cursor-pointer bg-slate-800/30' 
+                        : 'border-slate-800 bg-slate-900/20 opacity-50 cursor-not-allowed'
+                    }`}
+                    onClick={() => {
+                      if (isAffordable && selectedPosition) {
+                        handlePlayerSelect(selectedPosition, player);
+                      } else if (!isAffordable) {
+                        toast({
+                          title: "Can't Afford",
+                          description: `${player.name} costs ${formatContractPrice(playerPrice)} but you only have ${formatContractPrice(availableBudget)} available.`,
+                          variant: "destructive"
+                        });
+                      }
+                    }}
+                    data-testid={`player-search-${player.id}`}
+                  >
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold mr-3 shadow-lg ${
+                      isAffordable ? 'bg-gradient-to-br from-cyan-500 to-blue-500' : 'bg-gradient-to-br from-slate-600 to-slate-700'
+                    }`}>
+                      {Math.round(player.scoutMetrics.roleScore)}
                     </div>
-                    <div className="text-xs flex items-center gap-2 mt-1">
-                      <span className="text-amber-400 font-medium">T:</span>
-                      <RoleBadge role={player.tRole} size="xs" />
-                      <span className="text-blue-400 font-medium">CT:</span>
-                      <RoleBadge role={player.ctRole} size="xs" />
-                      {player.isIGL && <Badge variant="outline" className="text-xs ml-1 border-purple-500 text-purple-300">IGL</Badge>}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="space-y-1">
-                      <div className="grid grid-cols-2 gap-x-3 text-xs">
-                        <div className="text-slate-400">POT</div>
-                        <div className="text-slate-400">PIV</div>
-                        <div className="font-medium text-cyan-400">
-                          {selectedPosition && teams ? 
-                            calculateAuthenticFitScore(
-                              player, 
-                              positions.find(p => p.id === selectedPosition) || { id: '', name: '', role: PlayerRole.Support, player: null },
-                              positions.filter(p => p.player !== null).map(p => p.player!),
-                              teams
-                            ) : 0}
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <div className={`font-medium ${isAffordable ? 'text-slate-200' : 'text-slate-500'}`}>
+                          {player.name}
                         </div>
-                        <div className="font-medium text-blue-400">{player.piv.toFixed(1)}</div>
+                        {!isAffordable && (
+                          <Badge variant="destructive" className="text-xs">Can't Afford</Badge>
+                        )}
                       </div>
-                      {player.price !== undefined && player.price > 0 && (
-                        <div className="text-xs text-emerald-400 font-medium" data-testid={`text-contract-price-${player.id}`}>
-                          {formatContractPrice(player.price)}
+                      <div className="text-xs text-slate-400">
+                        <span>{player.team}</span>
+                      </div>
+                      <div className="text-xs flex items-center gap-2 mt-1">
+                        <span className="text-amber-400 font-medium">T:</span>
+                        <RoleBadge role={player.tRole} size="xs" />
+                        <span className="text-blue-400 font-medium">CT:</span>
+                        <RoleBadge role={player.ctRole} size="xs" />
+                        {player.isIGL && <Badge variant="outline" className="text-xs ml-1 border-purple-500 text-purple-300">IGL</Badge>}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="space-y-1">
+                        <div className="grid grid-cols-2 gap-x-3 text-xs">
+                          <div className="text-slate-400">POT</div>
+                          <div className="text-slate-400">PIV</div>
+                          <div className={`font-medium ${isAffordable ? 'text-cyan-400' : 'text-slate-500'}`}>
+                            {selectedPosition && teams ? 
+                              calculateAuthenticFitScore(
+                                player, 
+                                positions.find(p => p.id === selectedPosition) || { id: '', name: '', role: PlayerRole.Support, player: null },
+                                positions.filter(p => p.player !== null).map(p => p.player!),
+                                teams
+                              ) : 0}
+                          </div>
+                          <div className={`font-medium ${isAffordable ? 'text-blue-400' : 'text-slate-500'}`}>
+                            {player.piv.toFixed(1)}
+                          </div>
                         </div>
-                      )}
+                        {playerPrice > 0 && (
+                          <div className={`text-xs font-medium ${
+                            isAffordable ? 'text-emerald-400' : 'text-red-400'
+                          }`} data-testid={`text-contract-price-${player.id}`}>
+                            {formatContractPrice(playerPrice)}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
           

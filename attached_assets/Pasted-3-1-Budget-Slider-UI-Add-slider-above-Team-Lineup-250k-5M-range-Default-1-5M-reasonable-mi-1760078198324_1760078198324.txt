@@ -1,0 +1,227 @@
+3.1 Budget Slider UI
+Add slider above Team Lineup: $250k - $5M range
+Default: $1.5M (reasonable mid-tier team budget)
+Display: Current team salary vs budget (e.g., "$1.2M / $1.5M")
+Color coding: Green if under, Red if over
+3.2 Budget-Aware Filtering
+Filter player search results by available budget
+Gray out players who would exceed budget
+Show "Can't afford" tooltip on expensive players
+3.3 Budget Validation
+Block adding players if exceeds budget
+Show warning toast: "This player would exceed your $X budget"
+Suggest cheaper alternatives at same position
+Deliverables: Budget slider with real-time validation and budget-aware player filtering
+
+PHASE 4: Intelligent Optimization - Deficiency Detection (Week 4-5)
+Goal: Build AI-driven optimization that identifies and fixes lineup weaknesses
+
+4.1 Deficiency Analysis Engine
+For current lineup, calculate:
+
+Opening duel deficit: If < 52% (database avg), flag as "Needs entry fraggers"
+Flash assist deficit: If < 45%, flag as "Needs utility support"
+AWP kill deficit: If < 25% of kills from AWP, flag as "Weak AWP presence"
+Trade deficit: If < 55%, flag as "Poor trade discipline"
+T-side deficit: If T-PIV average < 0.85, flag as "Weak T-side execution"
+CT-side deficit: If CT-PIV average < 0.85, flag as "Weak CT-side holds"
+Clutch deficit: If clutch win rate < 40%, flag as "Weak clutch potential"
+4.2 Metric-Based Player Scoring
+Instead of generic overall score, calculate role-specific effectiveness:
+
+// For AWP position:
+awpEffectiveness = (
+  awpKills × 3.0 +
+  openingPickRate × 2.5 +
+  entryDenialRate × 2.0 +
+  angleHoldSuccess × 1.5 +
+  ctSidePIV × 1.0
+) / normalizationFactor
+// For Spacetaker position:
+entryEffectiveness = (
+  openingDuelWinRate × 3.0 +
+  firstBloodImpact × 2.5 +
+  tradeConversionRate × 2.0 +
+  tSidePIV × 1.5
+) / normalizationFactor
+// For Support position:
+supportEffectiveness = (
+  flashAssistRate × 3.0 +
+  utilitySetupEfficiency × 2.5 +
+  tradeSupportRate × 2.0 +
+  economicImpact × 1.5
+) / normalizationFactor
+4.3 Deficiency-Driven Selection
+Optimization logic:
+
+Identify top 3 team deficiencies
+For each empty position, score candidates by:
+Role effectiveness score (50% weight)
+Deficiency coverage score (30% weight) - Does player fix weak areas?
+Chemistry fit (20% weight)
+Select player with highest combined score
+Recalculate team metrics after each addition
+Repeat until all positions filled
+Example:
+
+Current lineup weak in opening duels (48%)
+AWP position open
+Candidates: Player A (generic high PIV) vs Player B (high opening pick rate)
+Player B wins because fixes critical deficiency despite lower overall PIV
+Deliverables: Smart optimization that prioritizes fixing team weaknesses over raw PIV
+
+PHASE 5: Multi-Criteria Optimization Modes (Week 5-6)
+Goal: Give users multiple optimization strategies
+
+5.1 Optimization Mode Selector
+Add dropdown next to "Auto-Optimize" button:
+
+Balanced (default): Maximize overall team score
+Chemistry: Prioritize role synergy and existing team cohesion
+Star Power: Maximize top 3 PIV values (superstar strategy)
+Specialist: Fill deficiencies with role specialists
+Budget: Maximize value within budget constraints
+5.2 Mode-Specific Algorithms
+Each mode uses different scoring weights:
+
+// Balanced Mode:
+score = roleEffectiveness × 0.4 + chemistry × 0.3 + deficiencyCoverage × 0.3
+// Chemistry Mode:
+score = chemistry × 0.6 + roleEffectiveness × 0.3 + synergy × 0.1
+// Star Power Mode:
+score = overallPIV × 0.7 + roleEffectiveness × 0.2 + chemistry × 0.1
+// Specialist Mode:
+score = deficiencyCoverage × 0.6 + roleEffectiveness × 0.3 + chemistry × 0.1
+// Budget Mode:
+score = (roleEffectiveness / playerValue) × 0.5 + chemistry × 0.3 + deficiencyCoverage × 0.2
+Deliverables: Dropdown with 5 optimization modes, each with distinct selection logic
+
+PHASE 6: Alternative Lineups & Transparency (Week 6-7)
+Goal: Show multiple options and explain decisions
+
+6.1 Generate Alternative Lineups
+Run optimization 5 times with slight weight variations
+Store top 5 unique lineups (by player composition)
+Score each lineup on: overall PIV, chemistry, deficiency coverage, budget
+6.2 Lineup Comparison UI
+Show side-by-side cards:
+
+┌─────────────────────┐  ┌─────────────────────┐  ┌─────────────────────┐
+│ LINEUP A (Current)  │  │ LINEUP B            │  │ LINEUP C            │
+│ Overall: 87.4       │  │ Overall: 86.1       │  │ Overall: 85.3       │
+│ Chemistry: 92       │  │ Chemistry: 94 ⭐    │  │ Chemistry: 88       │
+│ Deficiency Fix: 78  │  │ Deficiency Fix: 85 ⭐│  │ Deficiency Fix: 82  │
+│ Budget: $1.4M       │  │ Budget: $1.6M       │  │ Budget: $1.2M ⭐    │
+│                     │  │                     │  │                     │
+│ [5 player names]    │  │ [5 player names]    │  │ [5 player names]    │
+│                     │  │                     │  │                     │
+│ [Apply Lineup]      │  │ [Apply Lineup]      │  │ [Apply Lineup]      │
+└─────────────────────┘  └─────────────────────┘  └─────────────────────┘
+6.3 Optimization Reasoning Panel
+For each selected player, show:
+
+✅ ZywOo selected for AWP
+   • FIT Score: 103 (Elite)
+   • Role Match: AWP ↔ AWP (Perfect)
+   • Fixes Deficiency: Opening Duels (+12% boost)
+   • Trade-off: None (Best available)
+✅ donk selected for Entry
+   • FIT Score: 116 (Elite)  
+   • Role Match: Spacetaker ↔ Spacetaker (Perfect)
+   • Fixes Deficiency: T-Side Execution (+8% boost)
+   • Trade-off: Chose aggression (+15) over consistency (-3)
+Deliverables: Alternative lineup comparison + transparent reasoning for each selection
+
+PHASE 7: Constraint-Based Optimization (Week 7)
+Goal: Let users customize optimization rules
+
+7.1 Constraint UI
+Add "Advanced Options" expandable panel:
+
+Lock Players: Toggle locks on specific positions
+PIV Thresholds: Min/max PIV sliders (e.g., "only players with PIV > 1.2")
+Side Balance: Enforce T/CT PIV difference < X
+Role Requirements: "Must have IGL", "Must have dedicated AWP"
+Nationality: Filter by nationality (if data available)
+Budget: Already covered in Phase 3
+7.2 Constraint Validation
+Check constraints before adding each player
+Skip players who violate constraints
+If no valid players found, show warning: "No players match your constraints for Position X"
+Deliverables: Advanced constraints panel with 5-7 customizable rules
+
+PHASE 8: Team Identity Preservation (Week 8)
+Goal: Soft optimization that keeps core intact
+
+8.1 Core Player Detection
+Automatically identify "core" players:
+
+IGL (always core)
+Top 2 PIV players on team
+Players with FIT score > 95 (perfect fit)
+8.2 Soft Optimize Mode
+Add "Soft Optimize" button:
+
+Keep 3 core players locked
+Only suggest 1-2 player swaps for weakest positions
+Show before/after comparison
+8.3 Impact Preview
+Before applying optimization, show:
+
+OPTIMIZATION PREVIEW
+Changes: 2 players
+• Remove: Player X (FIT: 72) → Add: Player Y (FIT: 94)
+• Remove: Player Z (FIT: 68) → Add: Player W (FIT: 89)
+Core Preserved: ✅ IGL, Star1, Star2 unchanged
+Expected Impact:
+• Overall Score: 82 → 87 (+5)
+• Opening Duels: 48% → 56% (+8%)
+• Team Chemistry: 88 → 91 (+3)
+[Cancel] [Apply Changes]
+Deliverables: Soft optimize mode + impact preview before applying changes
+
+PHASE 9: Undo/Redo & History (Week 8)
+Goal: Allow experimentation without risk
+
+9.1 Lineup History Stack
+Store last 10 lineup configurations
+Track: positions, players, timestamp
+9.2 Undo/Redo Buttons
+"Undo" button: Restore previous lineup
+"Redo" button: Restore forward if undone
+Keyboard shortcuts: Ctrl+Z, Ctrl+Shift+Z
+9.3 Comparison View
+"Compare with Previous" button
+Show delta indicators: "+5 chemistry", "-$200k budget", "+2 AWP effectiveness"
+Deliverables: Full undo/redo system with comparison view
+
+PHASE 10: Deep Learning Layer (Future)
+Goal: ML model to validate synergy predictions
+
+10.1 Data Collection
+Collect: Team compositions + actual tournament results
+Features: Player PIVs, role distribution, team metrics
+Labels: Actual tournament placements, match win rates
+10.2 Model Training
+Train gradient boosting model (XGBoost or LightGBM)
+Predict: Team's expected tournament win rate
+Validate synergy formula against real outcomes
+10.3 Integration
+Show "AI Confidence: 87%" next to synergy score
+Highlight when AI disagrees with formula
+Use as validation layer for optimizations
+Deliverables: ML model that validates/refines synergy predictions (FUTURE)
+
+Summary: 9-Phase Rollout Plan
+Phase	Focus	Duration	Key Deliverable
+1	Team Analysis Dashboard	Week 1-2	Strengths/weaknesses panel
+2	Player Valuation	Week 2	PIV-based salary system
+3	Budget Constraints	Week 3	Budget slider + validation
+4	Intelligent Optimization	Week 4-5	Deficiency-driven selection
+5	Multi-Criteria Modes	Week 5-6	5 optimization strategies
+6	Alternatives & Transparency	Week 6-7	Lineup comparison + reasoning
+7	Constraint-Based	Week 7	Advanced constraint rules
+8	Team Identity Preservation	Week 8	Soft optimize mode
+9	Undo/Redo	Week 8	History + comparison
+10	Deep Learning (Future)	TBD	ML validation layer
+Total Timeline: 8 weeks for Phases 1-9, Phase 10 as future enhancement
