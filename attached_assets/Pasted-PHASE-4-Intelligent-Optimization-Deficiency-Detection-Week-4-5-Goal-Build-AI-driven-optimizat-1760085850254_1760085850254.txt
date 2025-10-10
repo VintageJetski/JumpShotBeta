@@ -1,0 +1,56 @@
+PHASE 4: Intelligent Optimization - Deficiency Detection (Week 4-5)
+Goal: Build AI-driven optimization that identifies and fixes lineup weaknesses
+
+4.1 Deficiency Analysis Engine
+For current lineup, calculate:
+
+Opening duel deficit: If < 52% (database avg), flag as "Needs entry fraggers"
+Flash assist deficit: If < 45%, flag as "Needs utility support"
+AWP kill deficit: If < 25% of kills from AWP, flag as "Weak AWP presence"
+Trade deficit: If < 55%, flag as "Poor trade discipline"
+T-side deficit: If T-PIV average < 0.85, flag as "Weak T-side execution"
+CT-side deficit: If CT-PIV average < 0.85, flag as "Weak CT-side holds"
+Clutch deficit: If clutch win rate < 40%, flag as "Weak clutch potential"
+4.2 Metric-Based Player Scoring
+Instead of generic overall score, calculate role-specific effectiveness:
+
+// For AWP position:
+awpEffectiveness = (
+  awpKills × 3.0 +
+  openingPickRate × 2.5 +
+  entryDenialRate × 2.0 +
+  angleHoldSuccess × 1.5 +
+  ctSidePIV × 1.0
+) / normalizationFactor
+// For Spacetaker position:
+entryEffectiveness = (
+  openingDuelWinRate × 3.0 +
+  firstBloodImpact × 2.5 +
+  tradeConversionRate × 2.0 +
+  tSidePIV × 1.5
+) / normalizationFactor
+// For Support position:
+supportEffectiveness = (
+  flashAssistRate × 3.0 +
+  utilitySetupEfficiency × 2.5 +
+  tradeSupportRate × 2.0 +
+  economicImpact × 1.5
+) / normalizationFactor
+4.3 Deficiency-Driven Selection
+Optimization logic:
+
+Identify top 3 team deficiencies
+For each empty position, score candidates by:
+Role effectiveness score (50% weight)
+Deficiency coverage score (30% weight) - Does player fix weak areas?
+Chemistry fit (20% weight)
+Select player with highest combined score
+Recalculate team metrics after each addition
+Repeat until all positions filled
+Example:
+
+Current lineup weak in opening duels (48%)
+AWP position open
+Candidates: Player A (generic high PIV) vs Player B (high opening pick rate)
+Player B wins because fixes critical deficiency despite lower overall PIV
+Deliverables: Smart optimization that prioritizes fixing team weaknesses over raw PIV
