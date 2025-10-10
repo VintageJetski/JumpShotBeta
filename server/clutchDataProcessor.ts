@@ -121,14 +121,15 @@ export class ClutchDataProcessor {
     console.log(`🔍 CLUTCH DATA: ${this.clutchData.length} clutch situations for ${uniqueSteamIds.size} unique steamIds`);
     console.log(`🔍 Sample steamIds in clutch data:`, Array.from(uniqueSteamIds).slice(0, 5));
     
-    // Check for The MongolZ steamIds
-    const mongolzIds = ['76561198838822582', '76561198920720017', '76561198959824088', '76561198966340160', '76561199203563345'];
+    // Check for The MongolZ steamIds (convert to numbers for comparison)
+    const mongolzIds = [76561198838822582, 76561198920720017, 76561198959824088, 76561198966340160, 76561199203563345];
     const mongolzFound = mongolzIds.filter(id => uniqueSteamIds.has(id));
     console.log(`🔍 The MongolZ steamIds in clutch data: ${mongolzFound.length}/5 found`, mongolzFound);
 
     // Initialize player stats
     this.clutchData.forEach(clutch => {
-      const steamId = clutch.clutcher_steamid;
+      // Convert numeric steamId to string for Map key (preserves precision for large steamIds)
+      const steamId = String(clutch.clutcher_steamid);
       if (!playerStats.has(steamId)) {
         playerStats.set(steamId, {
           steamId,
@@ -153,7 +154,8 @@ export class ClutchDataProcessor {
         stats.clutchSurvivalCount++;
       }
 
-      if (clutch.clutch_outcome === 'won') {
+      // clutch_outcome is converted to number by supabaseDataLoader (1 = won, 0 = lost)
+      if (clutch.clutch_outcome === 1) {
         stats.clutchesWon++;
       }
 
@@ -163,13 +165,13 @@ export class ClutchDataProcessor {
                       clutch.opponents_at_start === 3 ? '1v3' : '1v4+';
       
       stats.scenarios[scenario]++;
-      if (clutch.clutch_outcome === 'won') {
+      if (clutch.clutch_outcome === 1) {
         stats.scenarioWins[scenario]++;
       }
 
       // Categorize by side
       stats.sides[clutch.clutcher_team_side]++;
-      if (clutch.clutch_outcome === 'won') {
+      if (clutch.clutch_outcome === 1) {
         stats.sideWins[clutch.clutcher_team_side]++;
       }
 
@@ -246,6 +248,7 @@ export class ClutchDataProcessor {
   }
 
   public getPlayerClutchStats(steamId: string): PlayerClutchStats | null {
+    // Direct string lookup - Map uses string keys to preserve steamId precision
     const stats = this.playerClutchStats.get(steamId);
     if (!stats) {
       console.log(`🔍 CLUTCH LOOKUP MISS: steamId=${steamId} not in map (map size: ${this.playerClutchStats.size})`);

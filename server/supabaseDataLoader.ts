@@ -742,8 +742,12 @@ export class SupabaseDataLoader {
       
       // Apply roster filtering if provided
       if (rosterSteamIds && rosterSteamIds.length > 0) {
-        clutchQuery = clutchQuery.in('clutcher_steamid::text', rosterSteamIds);
-        console.log(`🎯 Roster filtering clutches to ${rosterSteamIds.length} steamIds`);
+        // Convert string steamIds to numbers for exact matching against bigint column
+        const numericSteamIds = rosterSteamIds
+          .filter(id => id && id.trim() !== '')
+          .map(id => parseInt(id, 10));
+        clutchQuery = clutchQuery.in('clutcher_steamid', numericSteamIds);
+        console.log(`🎯 Roster filtering clutches to ${rosterSteamIds.length} steamIds (converted to numeric for exact matching)`);
       }
       
       const { data: clutchData, error: clutchError } = await clutchQuery;
