@@ -2125,6 +2125,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Map players with tPIV/ctPIV for Scout compatibility
         const { clutchProcessor } = await import('./clutchDataProcessor.js');
+        await clutchProcessor.waitForInitialization();
         const teamPlayers = team.players.map((player: any) => {
           const clutchStats = clutchProcessor.getPlayerClutchStats(String(player.id));
           return {
@@ -2193,6 +2194,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { teamName } = req.params;
       const { clutchProcessor } = await import('./clutchDataProcessor.js');
+      await clutchProcessor.waitForInitialization();
       
       // Get all players for this team
       const playersData = await db.select().from(managedPlayers);
