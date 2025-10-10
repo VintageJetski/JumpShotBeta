@@ -484,7 +484,22 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     if (source.droppableId === 'player-search' && destination.droppableId.startsWith('position-')) {
       const positionId = destination.droppableId.replace('position-', '');
       const playerIndex = source.index;
-      const player = filteredPlayers[playerIndex];
+      const player = budgetFilteredPlayers[playerIndex]; // Use budgetFilteredPlayers instead of filteredPlayers
+      
+      // Phase 3: Budget validation for drag-and-drop
+      if (!canAffordPlayer(player, positionId)) {
+        const position = positions.find(p => p.id === positionId);
+        const currentPlayerPrice = position?.player ? (position.player.price || position.player.contractPrice || 0) : 0;
+        const effectiveAvailable = availableBudget + currentPlayerPrice;
+        const playerPrice = player.price || player.contractPrice || 0;
+        
+        toast({
+          title: "Budget Exceeded",
+          description: `Cannot add ${player.name}. ${formatContractPrice(playerPrice)} needed but only ${formatContractPrice(effectiveAvailable)} available after releasing current player.`,
+          variant: "destructive"
+        });
+        return; // Prevent the drag operation
+      }
       
       // Update the position with the player
       const newPositions = [...positions];
@@ -505,7 +520,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       }
     }
     
-    // Handle position swapping
+    // Handle position swapping (swaps always maintain budget since it's just rearranging)
     if (source.droppableId.startsWith('position-') && destination.droppableId.startsWith('position-')) {
       const sourceId = source.droppableId.replace('position-', '');
       const destId = destination.droppableId.replace('position-', '');
@@ -515,7 +530,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       const destPos = newPositions.find(p => p.id === destId);
       
       if (sourcePos && destPos) {
-        // Swap players between positions
+        // Swap players between positions (no budget check needed - just rearranging)
         const tempPlayer = sourcePos.player;
         sourcePos.player = destPos.player;
         destPos.player = tempPlayer;
@@ -628,6 +643,29 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
   const optimizeTeamComposition = () => {
     const newPositions = [...positions];
     
+    // Phase 3: Budget-aware optimization with running total tracking
+    let runningTotalSalary = newPositions.reduce((total, pos) => {
+      const playerPrice = pos.player?.price || pos.player?.contractPrice || 0;
+      return total + playerPrice;
+    }, 0);
+    
+    const tryAssignPlayer = (position: Position, player: PlayerWithScout): boolean => {
+      const playerPrice = player.price || player.contractPrice || 0;
+      const currentPlayerPrice = position.player ? (position.player.price || position.player.contractPrice || 0) : 0;
+      
+      // Calculate new total if we make this assignment
+      const newTotal = runningTotalSalary - currentPlayerPrice + playerPrice;
+      
+      if (newTotal > teamBudget) {
+        return false; // Would exceed budget
+      }
+      
+      // Update running total and assign player
+      runningTotalSalary = newTotal;
+      position.player = player;
+      return true;
+    };
+    
     // Sort players by their role score
     const sortedPlayers = [...playersWithScoutMetrics]
       .sort((a, b) => b.scoutMetrics.overall - a.scoutMetrics.overall);
@@ -642,8 +680,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     
     if (iglPlayer) {
       const iglPosition = newPositions.find(p => p.role === PlayerRole.IGL);
-      if (iglPosition) {
-        iglPosition.player = iglPlayer;
+      if (iglPosition && tryAssignPlayer(iglPosition, iglPlayer)) {
         assignedPlayerIds.add(iglPlayer.id);
       }
     }
@@ -655,13 +692,13 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     
     if (awpPlayer) {
       const awpPosition = newPositions.find(p => p.role === PlayerRole.AWP);
-      if (awpPosition) {
-        awpPosition.player = awpPlayer;
+      if (awpPosition && tryAssignPlayer(awpPosition, awpPlayer)) {
         assignedPlayerIds.add(awpPlayer.id);
       }
     }
     
     // Fill remaining positions with best role fit
+    let budgetExceeded = false;
     for (const position of newPositions) {
       if (!position.player) {
         // Find the best player for this role who hasn't been assigned
@@ -669,15 +706,24 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
           (p.tRole === position.role || p.ctRole === position.role) && 
           !assignedPlayerIds.has(p.id));
         
-        if (bestPlayer) {
-          position.player = bestPlayer;
+        if (bestPlayer && tryAssignPlayer(position, bestPlayer)) {
           assignedPlayerIds.add(bestPlayer.id);
         } else {
-          // If no perfect role match, just take the highest scored available player
-          const anyPlayer = sortedPlayers.find(p => !assignedPlayerIds.has(p.id));
-          if (anyPlayer) {
-            position.player = anyPlayer;
-            assignedPlayerIds.add(anyPlayer.id);
+          // If no perfect role match or can't afford, try next best available player
+          // Use running total for affordability check instead of stale state
+          const currentPosPrice = position.player ? (position.player.price || position.player.contractPrice || 0) : 0;
+          const availableForThisSlot = teamBudget - (runningTotalSalary - currentPosPrice);
+          
+          const affordablePlayers = sortedPlayers.filter(p => {
+            if (assignedPlayerIds.has(p.id)) return false;
+            const playerPrice = p.price || p.contractPrice || 0;
+            return playerPrice <= availableForThisSlot;
+          });
+          
+          if (affordablePlayers.length > 0 && tryAssignPlayer(position, affordablePlayers[0])) {
+            assignedPlayerIds.add(affordablePlayers[0].id);
+          } else {
+            budgetExceeded = true;
           }
         }
       }
@@ -686,10 +732,18 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     setPositions(newPositions);
     calculateTeamChemistry(newPositions);
     
-    toast({
-      title: "Team Optimized",
-      description: "The team composition has been optimized based on player roles and synergy.",
-    });
+    if (budgetExceeded) {
+      toast({
+        title: "Partial Optimization",
+        description: "Some positions couldn't be filled due to budget constraints. Consider increasing your budget.",
+        variant: "destructive"
+      });
+    } else {
+      toast({
+        title: "Team Optimized",
+        description: "The team composition has been optimized based on player roles, synergy, and budget.",
+      });
+    }
   };
 
   // Find replacement suggestions for a position
@@ -716,6 +770,21 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
 
   // Replace a player with a suggested replacement
   const replacePlayer = (positionId: string, player: PlayerWithScout) => {
+    // Phase 3: Budget validation for replacement suggestions
+    if (!canAffordPlayer(player, positionId)) {
+      const position = positions.find(p => p.id === positionId);
+      const currentPlayerPrice = position?.player ? (position.player.price || position.player.contractPrice || 0) : 0;
+      const effectiveAvailable = availableBudget + currentPlayerPrice;
+      const playerPrice = player.price || player.contractPrice || 0;
+      
+      toast({
+        title: "Budget Exceeded",
+        description: `Cannot replace with ${player.name}. ${formatContractPrice(playerPrice)} needed but only ${formatContractPrice(effectiveAvailable)} available.`,
+        variant: "destructive"
+      });
+      return;
+    }
+    
     const newPositions = [...positions];
     const position = newPositions.find(p => p.id === positionId);
     
