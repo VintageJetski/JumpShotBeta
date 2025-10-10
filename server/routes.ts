@@ -2124,25 +2124,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const avgPIV = team.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / team.players.length;
         
         // Map players with tPIV/ctPIV for Scout compatibility
-        const teamPlayers = team.players.map((player: any) => ({
-          name: player.name,
-          steamId: player.id,
-          tRole: player.tRole || player.role || 'Support',
-          ctRole: player.ctRole || 'Anchor',
-          igl: player.isIGL || false,
-          piv: player.piv,
-          tPIV: player.tSidePIV,      // Map for Scout FIT calculation
-          ctPIV: player.ctSidePIV,    // Map for Scout FIT calculation
-          tSidePIV: player.tSidePIV,  // Keep new naming
-          ctSidePIV: player.ctSidePIV, // Keep new naming
-          kd: player.kd,
-          primaryMetric: player.primaryMetric,
-          rawStats: player.rawStats,
-          price: priceMap.get(String(player.id)) || 0,  // Add market value from managed_players
-          age: rawRosterData.find(p => String(p.steamId) === String(player.id))?.age,
-          countryCode: rawRosterData.find(p => String(p.steamId) === String(player.id))?.countryCode,
-          contractEnd: rawRosterData.find(p => String(p.steamId) === String(player.id))?.contractEnd
-        }));
+        const { clutchProcessor } = await import('./clutchDataProcessor.js');
+        const teamPlayers = team.players.map((player: any) => {
+          const clutchStats = clutchProcessor.getPlayerClutchStats(String(player.id));
+          return {
+            name: player.name,
+            steamId: player.id,
+            tRole: player.tRole || player.role || 'Support',
+            ctRole: player.ctRole || 'Anchor',
+            igl: player.isIGL || false,
+            piv: player.piv,
+            tPIV: player.tSidePIV,      // Map for Scout FIT calculation
+            ctPIV: player.ctSidePIV,    // Map for Scout FIT calculation
+            tSidePIV: player.tSidePIV,  // Keep new naming
+            ctSidePIV: player.ctSidePIV, // Keep new naming
+            kd: player.kd,
+            primaryMetric: player.primaryMetric,
+            rawStats: player.rawStats,
+            clutchWins: clutchStats?.clutchesWon || 0,
+            clutchAttempts: clutchStats?.totalClutches || 0,
+            price: priceMap.get(String(player.id)) || 0,  // Add market value from managed_players
+            age: rawRosterData.find(p => String(p.steamId) === String(player.id))?.age,
+            countryCode: rawRosterData.find(p => String(p.steamId) === String(player.id))?.countryCode,
+            contractEnd: rawRosterData.find(p => String(p.steamId) === String(player.id))?.contractEnd
+          };
+        });
         
         // Sophisticated TIR calculation using Economic Synergy system
         const { loadRoundData } = await import('./roundAnalytics.js');
