@@ -2542,6 +2542,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Scout Deficiency Analysis endpoint
+  app.post('/api/scout/analyze-deficiencies', async (req: Request, res: Response) => {
+    try {
+      const { players } = req.body;
+      
+      if (!players || !Array.isArray(players)) {
+        return res.status(400).json({ message: 'Players array required' });
+      }
+
+      const { analyzeTeamDeficiencies } = await import('./deficiencyAnalyzer');
+      const analysis = analyzeTeamDeficiencies(players);
+      
+      console.log(`🎯 Deficiency analysis completed: ${analysis.deficiencies.length} deficiencies found`);
+      res.json(analysis);
+    } catch (error) {
+      console.error('Error analyzing deficiencies:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
   // Match Predictor API endpoints  
   app.get('/api/match-predictor/teams', async (req: Request, res: Response) => {
     try {
