@@ -35,17 +35,7 @@ export default function ScoutPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
       <div className="container mx-auto px-4 py-8">
-        {/* Netflix-style header with gradient text */}
-        <div className="mb-8 animate-in fade-in duration-700">
-          <h1 className="text-5xl font-bold bg-gradient-to-r from-cyan-400 via-blue-500 to-blue-600 bg-clip-text text-transparent mb-2">
-            Scout 2.0
-          </h1>
-          <p className="text-slate-400 text-lg">
-            Build, optimize, and analyze CS2 team compositions
-          </p>
-        </div>
-
-        <div className="flex justify-end mb-8 animate-in slide-in-from-top duration-500">
+        <div className="flex justify-center mb-8 animate-in slide-in-from-top duration-500">
           <Tabs 
             value={activeTab} 
             onValueChange={(value) => setActiveTab(value as ScoutTab)}

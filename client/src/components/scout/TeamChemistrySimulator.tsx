@@ -932,67 +932,6 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       </CardHeader>
       
       <div className="mt-6">
-        {/* Phase 3: Budget Slider */}
-        <Card className="mb-6 bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-xl text-slate-200">Team Budget</CardTitle>
-            <CardDescription className="text-slate-400">
-              Manage your team's budget constraint ($250k - $5M)
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-sm text-slate-400">Budget Limit</span>
-                <span className="text-2xl font-bold text-cyan-400">{formatContractPrice(teamBudget)}</span>
-              </div>
-              <Slider
-                value={[teamBudget]}
-                onValueChange={(values) => setTeamBudget(values[0])}
-                min={250000}
-                max={5000000}
-                step={50000}
-                className="w-full"
-                data-testid="slider-team-budget"
-              />
-              <div className="flex justify-between text-xs text-slate-500">
-                <span>$250K</span>
-                <span>$5M</span>
-              </div>
-            </div>
-            
-            <div className="pt-4 border-t border-slate-700">
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-sm text-slate-400">Current Team Salary</span>
-                <span className={`text-xl font-bold ${
-                  currentTeamSalary > teamBudget 
-                    ? 'text-red-500' 
-                    : currentTeamSalary > teamBudget * 0.9 
-                    ? 'text-yellow-500' 
-                    : 'text-green-500'
-                }`}>
-                  {formatContractPrice(currentTeamSalary)} / {formatContractPrice(teamBudget)}
-                </span>
-              </div>
-              
-              {currentTeamSalary > teamBudget && (
-                <div className="mt-2 p-2 bg-red-900/20 border border-red-500/30 rounded-md">
-                  <p className="text-sm text-red-400">
-                    ⚠️ Budget exceeded by {formatContractPrice(currentTeamSalary - teamBudget)}
-                  </p>
-                </div>
-              )}
-              
-              <div className="mt-2 flex justify-between text-sm">
-                <span className="text-slate-400">Available Budget</span>
-                <span className={`font-semibold ${availableBudget < 0 ? 'text-red-500' : 'text-green-500'}`}>
-                  {formatContractPrice(availableBudget)}
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
         <div>
           <Card className="bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm shadow-2xl">
             <CardHeader>
@@ -1198,6 +1137,62 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                   ))}
                 </div>
               </DragDropContext>
+            </CardContent>
+          </Card>
+
+          {/* Phase 3: Budget Slider - Compact version below Team Lineup */}
+          <Card className="mt-4 bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm shadow-lg">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base text-slate-200">Team Budget</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 pb-3">
+              <div className="flex justify-between items-center">
+                <span className="text-xs text-slate-400">Budget Limit</span>
+                <span className="text-lg font-bold text-cyan-400">{formatContractPrice(teamBudget)}</span>
+              </div>
+              <Slider
+                value={[teamBudget]}
+                onValueChange={(values) => setTeamBudget(values[0])}
+                min={250000}
+                max={5000000}
+                step={50000}
+                className="w-full"
+                data-testid="slider-team-budget"
+              />
+              <div className="flex justify-between text-xs text-slate-500">
+                <span>$250K</span>
+                <span>$5M</span>
+              </div>
+              
+              <div className="pt-2 border-t border-slate-700/50 space-y-1">
+                <div className="flex justify-between items-center">
+                  <span className="text-xs text-slate-400">Current Team Salary</span>
+                  <span className={`text-base font-bold ${
+                    currentTeamSalary > teamBudget 
+                      ? 'text-red-500' 
+                      : currentTeamSalary > teamBudget * 0.9 
+                      ? 'text-yellow-500' 
+                      : 'text-green-500'
+                  }`}>
+                    {formatContractPrice(currentTeamSalary)} / {formatContractPrice(teamBudget)}
+                  </span>
+                </div>
+                
+                {currentTeamSalary > teamBudget && (
+                  <div className="p-1.5 bg-red-900/20 border border-red-500/30 rounded-md">
+                    <p className="text-xs text-red-400">
+                      ⚠️ Budget exceeded by {formatContractPrice(currentTeamSalary - teamBudget)}
+                    </p>
+                  </div>
+                )}
+                
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-400">Available Budget</span>
+                  <span className={`font-semibold ${availableBudget < 0 ? 'text-red-500' : 'text-green-500'}`}>
+                    {formatContractPrice(availableBudget)}
+                  </span>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
