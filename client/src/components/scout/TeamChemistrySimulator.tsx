@@ -351,19 +351,30 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
 
   const availableBudget = teamBudget - currentTeamSalary;
 
-  // Check if a player fits within the budget
-  const canAffordPlayer = (player: PlayerWithScout): boolean => {
+  // Check if a player fits within the budget (accounting for position replacement)
+  const canAffordPlayer = (player: PlayerWithScout, positionId?: string): boolean => {
     const playerPrice = player.price || player.contractPrice || 0;
-    return availableBudget >= playerPrice;
+    
+    // If replacing an existing player, add their salary back to available budget
+    let effectiveAvailableBudget = availableBudget;
+    if (positionId) {
+      const position = positions.find(p => p.id === positionId);
+      if (position?.player) {
+        const currentPlayerPrice = position.player.price || position.player.contractPrice || 0;
+        effectiveAvailableBudget += currentPlayerPrice;
+      }
+    }
+    
+    return effectiveAvailableBudget >= playerPrice;
   };
 
-  // Filter players by budget in addition to other filters
+  // Filter players by budget in addition to other filters (accounting for selected position)
   const budgetFilteredPlayers = useMemo(() => {
     return filteredPlayers.map(player => ({
       ...player,
-      isAffordable: canAffordPlayer(player)
+      isAffordable: canAffordPlayer(player, selectedPosition || undefined)
     }));
-  }, [filteredPlayers, availableBudget]);
+  }, [filteredPlayers, availableBudget, selectedPosition, positions]);
 
   // Initialize positions when team is selected
   useEffect(() => {
@@ -522,12 +533,17 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
 
   // Handle player selection for a position
   const handlePlayerSelect = (positionId: string, player: PlayerWithScout) => {
-    // Phase 3: Budget validation
+    // Phase 3: Budget validation (accounts for replacing existing player)
     const playerPrice = player.price || player.contractPrice || 0;
-    if (!canAffordPlayer(player)) {
+    if (!canAffordPlayer(player, positionId)) {
+      // Calculate effective budget for error message
+      const position = positions.find(p => p.id === positionId);
+      const currentPlayerPrice = position?.player ? (position.player.price || position.player.contractPrice || 0) : 0;
+      const effectiveAvailable = availableBudget + currentPlayerPrice;
+      
       toast({
         title: "Budget Exceeded",
-        description: `This player would exceed your ${formatContractPrice(teamBudget)} budget. ${formatContractPrice(playerPrice)} needed but only ${formatContractPrice(availableBudget)} available.`,
+        description: `This player would exceed your ${formatContractPrice(teamBudget)} budget. ${formatContractPrice(playerPrice)} needed but only ${formatContractPrice(effectiveAvailable)} available after releasing current player.`,
         variant: "destructive"
       });
       return;
@@ -959,9 +975,16 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                       ref={provided.innerRef}
                                       {...provided.draggableProps}
                                       {...provided.dragHandleProps}
-                                      className={`w-full text-center relative transition-all duration-200 ${
+                                      className={`w-full text-center relative transition-all duration-200 cursor-pointer group ${
                                         snapshot.isDragging ? 'scale-110 rotate-3' : ''
                                       }`}
+                                      onClick={(e) => {
+                                        // Only open dialog if not clicking the remove button
+                                        if (!(e.target as HTMLElement).closest('button')) {
+                                          openSearchDialog(position.id);
+                                        }
+                                      }}
+                                      data-testid={`card-player-${position.id}`}
                                     >
                                       {/* Player name and team */}
                                       <div className="text-xl font-bold truncate mb-1 text-white">

@@ -4,13 +4,24 @@ The CS2 Analytics Platform analyzes Counter-Strike 2 player and team performance
 
 # Recent Changes (Oct 10, 2025)
 
-## Data Flow Integrity Fixes
+## Phase 3: Budget Constraint System (COMPLETE)
+- **Budget Slider**: Implemented $250K-$5M range with $50K steps, default $1.5M budget
+- **Real-Time Salary Tracking**: Current team salary dynamically calculates from player prices, color-coded display (green/yellow/red)
+- **Smart Replacement Logic**: Budget validation accounts for releasing incumbent player's salary when calculating affordability
+- **Affordability Indicators**: Player search shows visual indicators (grayed out, "Can't Afford" badges) for budget-exceeding players
+- **Budget Warnings**: Toast notifications for budget violations, exceeded budget alerts with detailed breakdowns
+- **Proper UX Flow**: Users should click filled positions to replace players (system accounts for released salary). Remove-then-add flow treats position as empty.
+
+## Data Flow Integrity Fixes  
 - **Round Data camelCase Conversion**: Fixed SupabaseDataLoader to properly convert round data from snake_case to camelCase (ct_team_clan_name → ctTeam, round_num → roundNum, ct_buy_type → ctBuyType, winner_clan_name → winnerTeam, etc.)
 - **Teams Page UI Update**: Removed redundant "ROLE" column from teams table, keeping only "T-SIDE ROLE" and "CT-SIDE ROLE" columns for clarity
 - **Round-Based Performance Metrics**: Verified working correctly with proper camelCase data flow (pistolRoundWinRate, econEfficiencyRatio, fullBuyWinRate, forceRoundWinRate, etc.)
 - **Player Detail Pages**: Confirmed camelCase field usage for all player stats (assistedFlashes, victimBlindKills, pistolKills)
 
 ## Testing Results
+- ✅ Budget slider and salary tracking working correctly
+- ✅ Smart replacement logic accounts for released player salaries
+- ✅ Affordability filtering prevents budget violations
 - ✅ Round metrics API returns correct data for all teams (Team Falcons: Full Buy 75%, Team Spirit: Full Buy 65%)
 - ✅ Teams page displays properly with T-SIDE and CT-SIDE role columns
 - ✅ Round-Based Performance Metrics section loads without errors
