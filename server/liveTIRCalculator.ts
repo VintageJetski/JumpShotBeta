@@ -64,21 +64,30 @@ export function transformToTIRTeamData(
   rawPlayers: any[],
   roundData: any[]
 ): TIRTeamData {
-  // Transform player data
+  // Transform player data - STANDARD: Extract from rawStats with camelCase
   console.log(`🔍 transformToTIRTeamData for ${teamName}: ${rawPlayers.length} players`);
-  const players: TIRPlayerData[] = rawPlayers.map(player => ({
-    id: player.steamId || player.id,
-    name: player.name,
-    finalPIV: player.finalPIV || player.piv || 0,
-    role: player.role || 'Support',
-    trade_kills: player.trade_kills || 0,
-    trade_deaths: player.trade_deaths || 0,
-    deaths: player.deaths || 0,
-    assisted_flashes: player.assisted_flashes || 0,
-    total_flashes: player.total_flashes || 0,
-    adr_t_side: player.adr_t_side || 0,
-    adr_ct_side: player.adr_ct_side || 0,
-  }));
+  const players: TIRPlayerData[] = rawPlayers.map(player => {
+    const rawStats = player.rawStats || {};
+    
+    return {
+      id: player.steamId || player.id,
+      name: player.name,
+      finalPIV: player.finalPIV || player.piv || 0,
+      // Use tRole as primary, ctRole as fallback - NO HARDCODED DEFAULTS
+      role: player.tRole || player.ctRole || (() => {
+        console.warn(`⚠️ Player ${player.name} missing role data - using 'Unknown'`);
+        return 'Unknown';
+      })(),
+      // Extract from rawStats with camelCase
+      tradeKills: rawStats.tradeKills || 0,
+      tradeDeaths: rawStats.tradeDeaths || 0,
+      deaths: rawStats.deaths || 0,
+      assistedFlashes: rawStats.assistedFlashes || 0,
+      totalFlashes: rawStats.flashesThrown || 0,
+      adrTSide: rawStats.adrTSide || 0,
+      adrCtSide: rawStats.adrCtSide || 0,
+    };
+  });
   
   // Calculate economic performance from round data
   const economicData = calculateTeamEconomicPerformance(teamName, roundData);
@@ -92,43 +101,44 @@ export function transformToTIRTeamData(
 }
 
 /**
- * Calculate team economic performance from round data
+ * Calculate team economic performance from round data - STANDARD: camelCase fields
  */
 function calculateTeamEconomicPerformance(teamName: string, roundData: any[]): {
-  pistol_wins: number;
-  pistol_total: number;
-  full_buy_wins: number;
-  full_buy_total: number;
-  total_rounds: number;
+  pistolWins: number;
+  pistolTotal: number;
+  fullBuyWins: number;
+  fullBuyTotal: number;
+  totalRounds: number;
 } {
-  let pistol_wins = 0;
-  let pistol_total = 0;
-  let full_buy_wins = 0;
-  let full_buy_total = 0;
+  let pistolWins = 0;
+  let pistolTotal = 0;
+  let fullBuyWins = 0;
+  let fullBuyTotal = 0;
   
   // Process round data to extract economic performance
   roundData.forEach(round => {
-    const isPistolRound = round.roundNum === 1 || round.roundNum === 13;
-    const isFullBuyRound = round.CT_buy_type === 'Full' || round.T_buy_type === 'Full';
-    const teamWon = round.winner === teamName;
+    // Pistol rounds detected via buyType === 'Pistol' (not boolean, string label)
+    const isPistolRound = round.ctBuyType === 'Pistol' || round.tBuyType === 'Pistol';
+    const isFullBuyRound = round.ctBuyType === 'Full' || round.tBuyType === 'Full';
+    const teamWon = round.winnerTeam === teamName;
     
     if (isPistolRound) {
-      pistol_total++;
-      if (teamWon) pistol_wins++;
+      pistolTotal++;
+      if (teamWon) pistolWins++;
     }
     
     if (isFullBuyRound) {
-      full_buy_total++;
-      if (teamWon) full_buy_wins++;
+      fullBuyTotal++;
+      if (teamWon) fullBuyWins++;
     }
   });
   
   return {
-    pistol_wins,
-    pistol_total,
-    full_buy_wins,
-    full_buy_total,
-    total_rounds: roundData.length
+    pistolWins,
+    pistolTotal,
+    fullBuyWins,
+    fullBuyTotal,
+    totalRounds: roundData.length
   };
 }
 

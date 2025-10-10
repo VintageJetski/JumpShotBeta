@@ -146,15 +146,15 @@ export function calculateEconomicTIR(baseTIR: number, teamData: TIRTeamData, wei
   // 1. Pistol Round Performance: teamPistolWins / pistolRounds
   const pistolPerformance = teamData.pistolTotal > 0 ? teamData.pistolWins / teamData.pistolTotal : 0;
   
-  // 2. Economic Discipline: survival_rate in force-buy rounds
+  // 2. Economic Discipline: survivalRate in force-buy rounds - STANDARD: camelCase fields
   let economicDiscipline = 0;
   if (roundData) {
     const forceRounds = roundData.filter(round => 
-      (round.CT_team_clan_name === teamData.name && round.CT_buy_type === 'Semi-Buy') ||
-      (round.T_team_clan_name === teamData.name && round.T_buy_type === 'Semi-Buy')
+      (round.ctTeam === teamData.name && round.ctBuyType === 'Semi-Buy') ||
+      (round.tTeam === teamData.name && round.tBuyType === 'Semi-Buy')
     );
     const survivedForceRounds = forceRounds.filter(round => 
-      round.winner_clan_name === teamData.name ||
+      round.winnerTeam === teamData.name ||
       (round.reason !== 'ct_killed' && round.reason !== 't_killed')
     );
     economicDiscipline = forceRounds.length > 0 ? survivedForceRounds.length / forceRounds.length : 0;
