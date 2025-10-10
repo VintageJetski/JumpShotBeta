@@ -1,7 +1,3 @@
-import { parse } from 'csv-parse/sync';
-import { readFileSync } from 'fs';
-import { join } from 'path';
-
 // Clutch data interfaces
 export interface ClutchSituation {
   round_num: number;
@@ -39,62 +35,48 @@ export interface PlayerClutchStats {
 export class ClutchDataProcessor {
   private clutchData: ClutchSituation[] = [];
   private playerClutchStats: Map<string, PlayerClutchStats> = new Map();
+  private initializationPromise: Promise<void>;
+  private isInitialized = false;
 
   constructor() {
-    this.initializeAsync();
+    this.initializationPromise = this.initializeAsync();
   }
 
   private async initializeAsync(): Promise<void> {
     await this.loadClutchData();
     this.processClutchStats();
+    this.isInitialized = true;
+  }
+
+  /**
+   * Wait for clutch data to finish loading from Supabase
+   * Routes should await this before accessing clutch stats
+   */
+  public async waitForInitialization(): Promise<void> {
+    await this.initializationPromise;
   }
 
   private async loadClutchData(): Promise<void> {
     try {
-      // Try Supabase first, fall back to CSV if connection fails
+      // Supabase-only loading - no CSV fallback per replit.md
       const { supabaseDataLoader } = await import('./supabaseDataLoader');
       await supabaseDataLoader.initialize();
-      console.log(`Loading clutch data from Supabase database...`);
+      console.log(`🔄 Loading clutch data from Supabase database...`);
       
       const supabaseClutchData = await supabaseDataLoader.loadClutchData();
+      
       if (supabaseClutchData.length > 0) {
         this.clutchData = supabaseClutchData;
         console.log(`✅ Loaded ${this.clutchData.length} clutch situations from Supabase`);
-        return;
+      } else {
+        console.log(`⚠️ No clutch data found in Supabase - clutch stats will be 0`);
+        this.clutchData = [];
       }
       
-      // If no data from Supabase, fall back to CSV
-      throw new Error('No clutch data found in Supabase');
-      
     } catch (error) {
-      console.error('Error loading clutch data from Supabase, falling back to CSV:', error);
-      
-      // Fallback to CSV loading
-      const csvPath = join(process.cwd(), 'attached_assets', 'CS Data Points - clutches (IEM_Katowice_2025)_1754313980385.csv');
-      const csvContent = readFileSync(csvPath, 'utf-8');
-      
-      const records = parse(csvContent, {
-        columns: true,
-        skip_empty_lines: true,
-        cast: (value, { column }) => {
-          if (column === 'round_num' || column === 'opponents_at_start' || column === 'clutch_kills') {
-            return parseInt(value) || 0;
-          }
-          if (column === 'round_won' || column === 'clutcher_survived_round') {
-            return value.toLowerCase() === 'true';
-          }
-          if (column === 'clutcher_team_side') {
-            return value.toLowerCase() as 'ct' | 't';
-          }
-          if (column === 'clutch_outcome') {
-            return value.toLowerCase() as 'won' | 'lost' | 'save';
-          }
-          return value;
-        }
-      });
-
-      this.clutchData = records;
-      console.log(`🔄 Fallback: Loaded ${this.clutchData.length} clutch situations from CSV`);
+      console.error(`❌ Error loading clutch data from Supabase:`, error);
+      console.log(`⚠️ Clutch stats will be unavailable (all values will be 0)`);
+      this.clutchData = [];
     }
   }
 
