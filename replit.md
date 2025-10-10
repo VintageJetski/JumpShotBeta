@@ -71,7 +71,50 @@ The system follows a strict 6-step data pipeline:
 -   **Live Calculations**: PIV and TIR are calculated on-demand, not stored.
 -   **Roster-First Filtering**: All Supabase queries are constrained to `managed_players` steamIDs.
 -   **SteamID Precision Fix**: JavaScript `Number.MAX_SAFE_INTEGER` precision loss for large `steam_id` values is resolved via Query-Level String Casting (`steam_id::text`) and explicit string conversions at all data pipeline stages.
--   **Field Naming Convention**: System uses camelCase throughout - SupabaseDataLoader converts Supabase snake_case to camelCase (PlayerRawStats interface), SupabaseDataAdapter converts to snake_case for AuthenticPlayerData, LivePIVCalculator returns camelCase rawStats to API, frontend consumes camelCase. Critical fix (Oct 2025): Adapter rounds fields (tRoundsWon, ctRoundsWon) now correctly read camelCase from loader; frontend PlayerDetailPageEnhanced updated to expect camelCase (adrTSide, kastTSide, totalUtilDmg, etc.) with safe division guards to prevent NaN.
+
+### **DEFINITIVE NAMING CONVENTION STANDARD** (Oct 2025)
+**RULE: camelCase EVERYWHERE internally. snake_case ONLY at Supabase boundary.**
+
+**Data Flow with Single Conversion Point:**
+```
+Supabase Database (snake_case: trade_kills, adr_t_side, ct_buy_type)
+    ↓
+[SupabaseDataLoader] ← ONLY conversion point (snake_case → camelCase)
+    ↓
+PlayerRawStats Interface (camelCase: tradeKills, adrTSide, ctBuyType)
+    ↓
+ALL Internal Systems (PIV, TIR, Scout) use camelCase
+    ↓
+APIs return camelCase
+    ↓
+Frontend consumes camelCase
+    ↓
+[ONLY convert to snake_case when writing back to Supabase]
+```
+
+**Interfaces & Types:**
+- `PlayerRawStats`: camelCase (tradeKills, tradeDeaths, assistedFlashes, flashesThrown, adrTSide, adrCtSide)
+- `TIRPlayerData`: camelCase (tradeKills, tradeDeaths, assistedFlashes, totalFlashes, adrTSide, adrCtSide)
+- `TIRTeamData`: camelCase (pistolWins, pistolTotal, fullBuyWins, fullBuyTotal, totalRounds)
+- `RoundData`: camelCase (ctBuyType, tBuyType, winnerTeam, ctTeam, tTeam, roundNum)
+
+**Critical Field Mappings:**
+- Supabase `trade_kills` → Internal `tradeKills`
+- Supabase `assisted_flashes` → Internal `assistedFlashes`
+- Supabase `adr_t_side` → Internal `adrTSide`
+- Supabase `ct_buy_type` → Internal `ctBuyType`
+- Supabase `winner_team` → Internal `winnerTeam`
+
+**Pistol Round Detection:** Use `buyType === 'Pistol'` (string label, not boolean)
+
+**Role Detection:** Use `tRole` or `ctRole` from managed_players - NO hardcoded 'Support' fallbacks
+
+**Why This Matters:**
+- Eliminates back-and-forth conversions that cause data loss
+- Prevents field name mismatches (the root cause of 5+ TIR calculation failures)
+- Provides single source of truth for naming
+- Type safety via TypeScript interfaces
+- Performance: No redundant conversions
 
 ## Scout Feature Architecture
 
