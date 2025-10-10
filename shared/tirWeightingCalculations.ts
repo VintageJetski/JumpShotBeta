@@ -9,34 +9,34 @@
 
 import { getCurrentTIRWeightings, type TIRComponentWeights } from './tirWeightings.js';
 
-// Player data interface for TIR calculations
+// Player data interface for TIR calculations - STANDARD: camelCase everywhere
 export interface TIRPlayerData {
   id: string;
   name: string;
   finalPIV: number;
   role: string;
   // Trade network data
-  trade_kills: number;
-  trade_deaths: number;
+  tradeKills: number;
+  tradeDeaths: number;
   deaths: number;
   // Utility coordination data
-  assisted_flashes: number;
-  total_flashes: number;
+  assistedFlashes: number;
+  totalFlashes: number;
   // ADR data for Economic Synergy calculations
-  adr_t_side?: number;
-  adr_ct_side?: number;
+  adrTSide?: number;
+  adrCtSide?: number;
 }
 
-// Team-level aggregated data for TIR calculation
+// Team-level aggregated data for TIR calculation - STANDARD: camelCase everywhere
 export interface TIRTeamData {
   name: string;
   players: TIRPlayerData[];
   // Economic performance data
-  pistol_wins: number;
-  pistol_total: number;
-  full_buy_wins: number;
-  full_buy_total: number;
-  total_rounds: number;
+  pistolWins: number;
+  pistolTotal: number;
+  fullBuyWins: number;
+  fullBuyTotal: number;
+  totalRounds: number;
 }
 
 // TIR calculation result
@@ -78,14 +78,14 @@ export function calculateBaseTIR(teamData: TIRTeamData, weights: TIRComponentWei
   // Individual PIV Aggregation
   const individualPIVSum = teamData.players.reduce((sum, player) => sum + player.finalPIV, 0);
   
-  // Trade Network Efficiency: team_trade_kills / team_total_deaths
-  const totalTradeKills = teamData.players.reduce((sum, player) => sum + player.trade_kills, 0);
+  // Trade Network Efficiency: teamTradeKills / teamTotalDeaths
+  const totalTradeKills = teamData.players.reduce((sum, player) => sum + player.tradeKills, 0);
   const totalDeaths = teamData.players.reduce((sum, player) => sum + player.deaths, 0);
   const tradeNetworkEfficiency = totalDeaths > 0 ? totalTradeKills / totalDeaths : 0;
   
-  // Utility Coordination: assisted_flashes / total_flashes
-  const totalAssistedFlashes = teamData.players.reduce((sum, player) => sum + player.assisted_flashes, 0);
-  const totalFlashes = teamData.players.reduce((sum, player) => sum + player.total_flashes, 0);
+  // Utility Coordination: assistedFlashes / totalFlashes
+  const totalAssistedFlashes = teamData.players.reduce((sum, player) => sum + player.assistedFlashes, 0);
+  const totalFlashes = teamData.players.reduce((sum, player) => sum + player.totalFlashes, 0);
   const utilityCoordination = totalFlashes > 0 ? totalAssistedFlashes / totalFlashes : 0;
   
   // Role Balance: Calculate role distribution quality
@@ -143,8 +143,8 @@ export function calculateEconomicTIR(baseTIR: number, teamData: TIRTeamData, wei
     };
   }
   
-  // 1. Pistol Round Performance: team_pistol_wins / pistol_rounds
-  const pistolPerformance = teamData.pistol_total > 0 ? teamData.pistol_wins / teamData.pistol_total : 0;
+  // 1. Pistol Round Performance: teamPistolWins / pistolRounds
+  const pistolPerformance = teamData.pistolTotal > 0 ? teamData.pistolWins / teamData.pistolTotal : 0;
   
   // 2. Economic Discipline: survival_rate in force-buy rounds
   let economicDiscipline = 0;
@@ -160,9 +160,9 @@ export function calculateEconomicTIR(baseTIR: number, teamData: TIRTeamData, wei
     economicDiscipline = forceRounds.length > 0 ? survivedForceRounds.length / forceRounds.length : 0;
   }
   
-  // 3. Full-Buy Efficiency: adr_team / tournament_average
+  // 3. Full-Buy Efficiency: adrTeam / tournamentAverage
   const teamTotalADR = teamData.players.reduce((sum, player) => {
-    return sum + (player.adr_t_side || 0) + (player.adr_ct_side || 0);
+    return sum + (player.adrTSide || 0) + (player.adrCtSide || 0);
   }, 0);
   
   // Calculate tournament average ADR from all available teams (authentic calculation)
