@@ -737,17 +737,15 @@ export class SupabaseDataLoader {
       // Fetch clutch data for all selected events using event_id filtering
       let clutchQuery = supabase
         .from('clutches_data')
-        .select('*')
+        .select('*, clutcher_steamid::text')
         .in('event_id', eventIds);
       
       // Apply roster filtering if provided
       if (rosterSteamIds && rosterSteamIds.length > 0) {
-        // Convert string steamIds to numbers for exact matching against bigint column
-        const numericSteamIds = rosterSteamIds
-          .filter(id => id && id.trim() !== '')
-          .map(id => parseInt(id, 10));
-        clutchQuery = clutchQuery.in('clutcher_steamid', numericSteamIds);
-        console.log(`🎯 Roster filtering clutches to ${rosterSteamIds.length} steamIds (converted to numeric for exact matching)`);
+        // Use ::text casting to preserve steamId precision (per SteamID Precision Fix in replit.md)
+        const validSteamIds = rosterSteamIds.filter(id => id && id.trim() !== '');
+        clutchQuery = clutchQuery.in('clutcher_steamid::text', validSteamIds);
+        console.log(`🎯 Roster filtering clutches to ${validSteamIds.length} steamIds (using ::text casting for precision)`);
       }
       
       const { data: clutchData, error: clutchError } = await clutchQuery;
@@ -756,7 +754,7 @@ export class SupabaseDataLoader {
 
       // Transform clutch data to format expected by PIV calculator
       const mappedClutchData = clutchData.map(clutch => ({
-        clutcher_steamid: clutch.clutcher_steamid,
+        clutcher_steamid: clutch.clutcher_steamid, // Already string from ::text casting in SELECT
         clutcher_name: 'Unknown Player', // Will be resolved by PIV calculator
         round_num: clutch.round_num || 0,
         demo_file_name: clutch.match_name || '',
