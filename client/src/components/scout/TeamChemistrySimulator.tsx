@@ -43,6 +43,7 @@ import {
 } from "@/lib/scoutCalculator";
 import { TeamAnalyticsEngine } from "@/lib/advancedTeamAnalytics";
 import TeamAnalytics from "./TeamAnalytics";
+import DeficiencyPanel, { DeficiencyAnalysis } from "./DeficiencyPanel";
 import { formatContractPrice } from "@/lib/playerValuation";
 
 // Define player with scout data interface
@@ -243,6 +244,10 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
   
   // Phase 3: Budget Constraint System
   const [teamBudget, setTeamBudget] = useState<number>(1500000); // Default $1.5M
+  
+  // Phase 4: Deficiency Analysis
+  const [deficiencyAnalysis, setDeficiencyAnalysis] = useState<DeficiencyAnalysis | null>(null);
+  const [isAnalyzingDeficiencies, setIsAnalyzingDeficiencies] = useState(false);
 
   // Fetch teams data using enhanced API with authentic TIR calculations
   const { data: teams, isLoading: isLoadingTeams, refetch: refetchTeams } = useQuery<TeamWithCurrentData[]>({
@@ -467,6 +472,41 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     }
   }, [selectedPlayerId, players, playersWithScoutMetrics, positions, toast]);
 
+  // Phase 4: Auto-analyze deficiencies when team composition changes
+  useEffect(() => {
+    const analyzeDeficiencies = async () => {
+      const currentPlayers = positions
+        .filter(p => p.player !== null)
+        .map(p => p.player!);
+      
+      if (currentPlayers.length === 0) {
+        setDeficiencyAnalysis(null);
+        return;
+      }
+      
+      setIsAnalyzingDeficiencies(true);
+      
+      try {
+        const response = await fetch('/api/scout/analyze-deficiencies', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ players: currentPlayers })
+        });
+        
+        if (response.ok) {
+          const analysis = await response.json();
+          setDeficiencyAnalysis(analysis);
+        }
+      } catch (error) {
+        console.error('Failed to analyze deficiencies:', error);
+      } finally {
+        setIsAnalyzingDeficiencies(false);
+      }
+    };
+    
+    analyzeDeficiencies();
+  }, [positions]);
+
   // Handle team selection
   const handleTeamSelect = (teamName: string) => {
     const team = teams?.find(t => t.name === teamName) || null;
@@ -640,10 +680,36 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
   };
 
   // Auto-optimize team composition
-  const optimizeTeamComposition = () => {
+  const optimizeTeamComposition = async () => {
     const newPositions = [...positions];
     
-    // Phase 3: Budget-aware optimization with running total tracking
+    // STEP 1: Analyze current lineup deficiencies
+    const currentPlayers = newPositions
+      .filter(p => p.player !== null)
+      .map(p => p.player!);
+    
+    let deficiencyAnalysis = null;
+    let topDeficiencies: any[] = [];
+    
+    if (currentPlayers.length > 0) {
+      try {
+        const response = await fetch('/api/scout/analyze-deficiencies', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ players: currentPlayers })
+        });
+        
+        if (response.ok) {
+          deficiencyAnalysis = await response.json();
+          topDeficiencies = deficiencyAnalysis.topThreeDeficiencies || [];
+          console.log('🎯 Top Deficiencies:', topDeficiencies.map((d: any) => d.flag).join(', '));
+        }
+      } catch (error) {
+        console.error('Failed to analyze deficiencies:', error);
+      }
+    }
+    
+    // STEP 2: Budget tracking with running total
     let runningTotalSalary = newPositions.reduce((total, pos) => {
       const playerPrice = pos.player?.price || pos.player?.contractPrice || 0;
       return total + playerPrice;
@@ -653,28 +719,93 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       const playerPrice = player.price || player.contractPrice || 0;
       const currentPlayerPrice = position.player ? (position.player.price || position.player.contractPrice || 0) : 0;
       
-      // Calculate new total if we make this assignment
       const newTotal = runningTotalSalary - currentPlayerPrice + playerPrice;
       
       if (newTotal > teamBudget) {
-        return false; // Would exceed budget
+        return false;
       }
       
-      // Update running total and assign player
       runningTotalSalary = newTotal;
       position.player = player;
       return true;
     };
     
-    // Sort players by their role score
-    const sortedPlayers = [...playersWithScoutMetrics]
-      .sort((a, b) => b.scoutMetrics.overall - a.scoutMetrics.overall);
+    // STEP 3: Calculate deficiency coverage for each candidate
+    const calculateDeficiencyCoverage = (player: PlayerWithScout): number => {
+      if (!topDeficiencies || topDeficiencies.length === 0) return 50;
+      
+      let totalCoverage = 0;
+      let totalWeight = 0;
+      
+      for (const def of topDeficiencies) {
+        const weight = def.priority / 10;
+        let playerMetric = 0;
+        
+        switch (def.metric) {
+          case 'openingDuelWinRate':
+            const ok = player.rawStats?.openingKills || 0;
+            const od = player.rawStats?.openingDeaths || 0;
+            playerMetric = ok + od > 0 ? (ok / (ok + od)) * 100 : 0;
+            break;
+          case 'flashAssistRate':
+            const fa = player.rawStats?.flashAssists || 0;
+            const tf = player.rawStats?.totalFlashes || 1;
+            playerMetric = (fa / tf) * 100;
+            break;
+          case 'awpKillShare':
+            const awk = player.rawStats?.awpKills || 0;
+            const tk = player.rawStats?.totalKills || 1;
+            playerMetric = (awk / tk) * 100;
+            break;
+          case 'tradeSuccessRate':
+            const trk = player.rawStats?.tradeKills || 0;
+            const trd = player.rawStats?.tradeDeaths || 0;
+            playerMetric = trk + trd > 0 ? (trk / (trk + trd)) * 100 : 0;
+            break;
+          case 'tSideAvgPIV':
+            playerMetric = ((player.tPIV || player.tSidePIV || 0) * 100);
+            break;
+          case 'ctSideAvgPIV':
+            playerMetric = ((player.ctPIV || player.ctSidePIV || 0) * 100);
+            break;
+        }
+        
+        const benchmarkValue = def.metric.includes('PIV') ? def.benchmark * 100 : def.benchmark;
+        const coverageAmount = Math.min(1.0, playerMetric / benchmarkValue);
+        totalCoverage += coverageAmount * weight;
+        totalWeight += weight;
+      }
+      
+      return totalWeight > 0 ? (totalCoverage / totalWeight) * 100 : 50;
+    };
     
-    // Track players we've already assigned
+    // STEP 4: Score candidates with new weighting
+    const scoredCandidates = [...playersWithScoutMetrics].map(player => {
+      const roleEffectiveness = player.scoutMetrics?.overall || 50;
+      const deficiencyCoverage = calculateDeficiencyCoverage(player);
+      const chemistryFit = player.scoutMetrics?.fit || player.scoutMetrics?.pot || 50;
+      
+      const combinedScore = 
+        (roleEffectiveness * 0.50) +
+        (deficiencyCoverage * 0.30) +
+        (chemistryFit * 0.20);
+      
+      return {
+        ...player,
+        combinedScore,
+        deficiencyCoverage,
+        roleEffectiveness,
+        chemistryFit
+      };
+    });
+    
+    scoredCandidates.sort((a, b) => b.combinedScore - a.combinedScore);
+    
+    // STEP 5: Assign players with priority roles first
     const assignedPlayerIds = new Set<string>();
     
-    // First, look for an IGL
-    const iglPlayer = sortedPlayers.find(p => 
+    // IGL first
+    const iglPlayer = scoredCandidates.find(p => 
       (p.tRole === PlayerRole.IGL || p.ctRole === PlayerRole.IGL) && 
       !assignedPlayerIds.has(p.id));
     
@@ -685,8 +816,8 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       }
     }
     
-    // Then look for an AWP
-    const awpPlayer = sortedPlayers.find(p => 
+    // AWP second
+    const awpPlayer = scoredCandidates.find(p => 
       (p.tRole === PlayerRole.AWP || p.ctRole === PlayerRole.AWP) && 
       !assignedPlayerIds.has(p.id));
     
@@ -697,24 +828,21 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
       }
     }
     
-    // Fill remaining positions with best role fit
+    // STEP 6: Fill remaining positions
     let budgetExceeded = false;
     for (const position of newPositions) {
       if (!position.player) {
-        // Find the best player for this role who hasn't been assigned
-        const bestPlayer = sortedPlayers.find(p => 
+        const bestPlayer = scoredCandidates.find(p => 
           (p.tRole === position.role || p.ctRole === position.role) && 
           !assignedPlayerIds.has(p.id));
         
         if (bestPlayer && tryAssignPlayer(position, bestPlayer)) {
           assignedPlayerIds.add(bestPlayer.id);
         } else {
-          // If no perfect role match or can't afford, try next best available player
-          // Use running total for affordability check instead of stale state
           const currentPosPrice = position.player ? (position.player.price || position.player.contractPrice || 0) : 0;
           const availableForThisSlot = teamBudget - (runningTotalSalary - currentPosPrice);
           
-          const affordablePlayers = sortedPlayers.filter(p => {
+          const affordablePlayers = scoredCandidates.filter(p => {
             if (assignedPlayerIds.has(p.id)) return false;
             const playerPrice = p.price || p.contractPrice || 0;
             return playerPrice <= availableForThisSlot;
@@ -735,12 +863,12 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     if (budgetExceeded) {
       toast({
         title: "Partial Optimization",
-        description: "Some positions couldn't be filled due to budget constraints. Consider increasing your budget.",
+        description: "Some positions couldn't be filled due to budget constraints.",
         variant: "destructive"
       });
     } else {
       toast({
-        title: "Team Optimized",
+        title: "Team Optimized with Deficiency Detection",
         description: "The team composition has been optimized based on player roles, synergy, and budget.",
       });
     }
@@ -1196,7 +1324,17 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
             </CardContent>
           </Card>
 
-          {/* Team Analytics - Below Roster */}
+          {/* Deficiency Analysis - Below Team Budget */}
+          {selectedTeam && positions.some(p => p.player !== null) && (
+            <div className="mt-6">
+              <DeficiencyPanel 
+                analysis={deficiencyAnalysis}
+                isLoading={isAnalyzingDeficiencies}
+              />
+            </div>
+          )}
+
+          {/* Team Analytics - Below Deficiency Panel */}
           {selectedTeam && positions.some(p => p.player !== null) && (
             <Card className="mt-6 bg-gradient-to-br from-slate-900/90 to-slate-800/90 border-slate-700/50 backdrop-blur-sm shadow-2xl">
               <CardContent className="pt-6">
