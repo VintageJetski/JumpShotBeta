@@ -2,6 +2,20 @@
 
 The CS2 Analytics Platform analyzes Counter-Strike 2 player and team performance using authentic match data. It calculates Player Impact Value (PIV) and Team Impact Rating (TIR) to provide insights for scouting, team composition, and match prediction, moving beyond traditional statistics. The platform's ambition is to offer a robust analytical tool for the competitive CS2 scene.
 
+# Recent Changes (Oct 10, 2025)
+
+## Data Flow Integrity Fixes
+- **Round Data camelCase Conversion**: Fixed SupabaseDataLoader to properly convert round data from snake_case to camelCase (ct_team_clan_name → ctTeam, round_num → roundNum, ct_buy_type → ctBuyType, winner_clan_name → winnerTeam, etc.)
+- **Teams Page UI Update**: Removed redundant "ROLE" column from teams table, keeping only "T-SIDE ROLE" and "CT-SIDE ROLE" columns for clarity
+- **Round-Based Performance Metrics**: Verified working correctly with proper camelCase data flow (pistolRoundWinRate, econEfficiencyRatio, fullBuyWinRate, forceRoundWinRate, etc.)
+- **Player Detail Pages**: Confirmed camelCase field usage for all player stats (assistedFlashes, victimBlindKills, pistolKills)
+
+## Testing Results
+- ✅ Round metrics API returns correct data for all teams (Team Falcons: Full Buy 75%, Team Spirit: Full Buy 65%)
+- ✅ Teams page displays properly with T-SIDE and CT-SIDE role columns
+- ✅ Round-Based Performance Metrics section loads without errors
+- ✅ All data flows maintain camelCase internally with snake_case only at Supabase boundary
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language. NO placation phrases like "you're absolutely right/correct" - provide facts only, even if negative. Tell user directly if they're doing something incorrect.
