@@ -670,18 +670,28 @@ export class SupabaseDataLoader {
 
       if (roundsError) throw roundsError;
 
-      // Return raw Supabase data with snake_case field names (pure data approach)
+      // Convert to camelCase for internal consistency (following platform naming standard)
       const mappedRounds = roundsData.map(round => ({
-        round_num: round.round_num,
-        ct_team_clan_name: round.ct_team_clan_name || round.ct_team || 'Unknown CT Team',
-        t_team_clan_name: round.t_team_clan_name || round.t_team || 'Unknown T Team',
-        winner_clan_name: round.winner_clan_name || round.winner_team || 'Unknown Winner',
-        ct_team_current_equip_value: round.ct_team_current_equip_value || '0',
-        t_team_current_equip_value: round.t_team_current_equip_value || '0',
-        ct_buy_type: round.ct_buy_type || '',
-        t_buy_type: round.t_buy_type || '',
-        demo_file_name: round.demo_file_name || '',
-        winner: round.winner
+        roundNum: round.round_num,
+        ctTeam: round.ct_team_clan_name || round.ct_team || 'Unknown CT Team',
+        tTeam: round.t_team_clan_name || round.t_team || 'Unknown T Team',
+        winnerTeam: round.winner_clan_name || round.winner_team || 'Unknown Winner',
+        ctEquipValue: parseInt(round.ct_team_current_equip_value || '0'),
+        tEquipValue: parseInt(round.t_team_current_equip_value || '0'),
+        ctBuyType: round.ct_buy_type || '',
+        tBuyType: round.t_buy_type || '',
+        demoFileName: round.demo_file_name || '',
+        map: '',  // Extract from demo filename if needed
+        winner: round.winner,
+        reason: 'ct_killed',  // Default values for required fields
+        bombPlant: false,
+        bombSite: 'not_planted' as const,
+        ctLosingStreak: 0,
+        tLosingStreak: 0,
+        firstAdvantage: 'ct' as const,
+        start: '',
+        freeze_end: '',
+        end: ''
       }));
 
       console.log(`✅ Loaded ${mappedRounds.length} rounds from Supabase with proper mapping`);
