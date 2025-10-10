@@ -78,8 +78,8 @@ export const DEFAULT_TIR_WEIGHTINGS: TIRComponentWeights = {
   iglSupportSynergy: 1.30,
   supportSpacetakerSynergy: 1.25,
   
-  // TIR Scale
-  finalTIRScaleDivisor: 85,  // Changed from 8.5 to properly scale to 0-100 range
+  // TIR Scale - Divides final TIR value before scaling to 0-100 range
+  finalTIRScaleDivisor: 8.5,  // Correct divisor for proper TIR scaling
   tirScaleMultiplier: 100,
 };
 
