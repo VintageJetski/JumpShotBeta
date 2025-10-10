@@ -1,3 +1,5 @@
+console.log(`🔍 clutchDataProcessor.ts module loading...`);
+
 // Clutch data interfaces
 export interface ClutchSituation {
   round_num: number;
@@ -39,13 +41,16 @@ export class ClutchDataProcessor {
   private isInitialized = false;
 
   constructor() {
+    console.log(`🚀 ClutchDataProcessor constructor called - starting initialization...`);
     this.initializationPromise = this.initializeAsync();
   }
 
   private async initializeAsync(): Promise<void> {
+    console.log(`🔄 ClutchDataProcessor.initializeAsync() started`);
     await this.loadClutchData();
     this.processClutchStats();
     this.isInitialized = true;
+    console.log(`✅ ClutchDataProcessor initialization complete - ${this.playerClutchStats.size} players with clutch stats`);
   }
 
   /**
@@ -58,18 +63,46 @@ export class ClutchDataProcessor {
 
   private async loadClutchData(): Promise<void> {
     try {
+      // Load roster steamIds from managed_players table
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('../shared/schema');
+      const { eq } = await import('drizzle-orm');
+      
+      const activePlayers = await db
+        .select({
+          steamId: managedPlayers.steamId,
+        })
+        .from(managedPlayers)
+        .where(eq(managedPlayers.isActive, true));
+      
+      // Filter out empty/null/undefined steamIds to prevent Supabase bigint casting errors
+      const rosterSteamIds = activePlayers
+        .map(p => String(p.steamId))
+        .filter(id => id && id.trim() !== '' && id !== 'null' && id !== 'undefined');
+      
+      console.log(`🔍 CLUTCH PROCESSOR: Loaded ${rosterSteamIds.length} valid roster steamIds from ${activePlayers.length} players`);
+      console.log(`🔍 CLUTCH PROCESSOR: Sample roster steamIds:`, rosterSteamIds.slice(0, 5));
+      
+      // Check for MongolZ steamIds in roster
+      const mongolzIds = ['76561198838822582', '76561198920720017', '76561198959824088', '76561198966340160', '76561199203563345'];
+      const mongolzInRoster = mongolzIds.filter(id => rosterSteamIds.includes(id));
+      console.log(`🔍 CLUTCH PROCESSOR: The MongolZ steamIds in roster: ${mongolzInRoster.length}/5`, mongolzInRoster);
+      
       // Supabase-only loading - no CSV fallback per replit.md
       const { supabaseDataLoader } = await import('./supabaseDataLoader');
       await supabaseDataLoader.initialize();
       console.log(`🔄 Loading clutch data from Supabase database...`);
       
-      const supabaseClutchData = await supabaseDataLoader.loadClutchData();
+      // Pass roster steamIds to filter clutch data
+      const supabaseClutchData = await supabaseDataLoader.loadClutchData('All Events', rosterSteamIds);
+      
+      console.log(`🔍 CLUTCH PROCESSOR: Received ${supabaseClutchData.length} clutch situations from Supabase`);
       
       if (supabaseClutchData.length > 0) {
         this.clutchData = supabaseClutchData;
         console.log(`✅ Loaded ${this.clutchData.length} clutch situations from Supabase`);
       } else {
-        console.log(`⚠️ No clutch data found in Supabase - clutch stats will be 0`);
+        console.log(`⚠️ No clutch data found in Supabase for roster players - clutch stats will be 0`);
         this.clutchData = [];
       }
       
@@ -82,6 +115,16 @@ export class ClutchDataProcessor {
 
   private processClutchStats(): void {
     const playerStats: Map<string, any> = new Map();
+
+    // Debug: Log unique steamIds
+    const uniqueSteamIds = new Set(this.clutchData.map(c => c.clutcher_steamid));
+    console.log(`🔍 CLUTCH DATA: ${this.clutchData.length} clutch situations for ${uniqueSteamIds.size} unique steamIds`);
+    console.log(`🔍 Sample steamIds in clutch data:`, Array.from(uniqueSteamIds).slice(0, 5));
+    
+    // Check for The MongolZ steamIds
+    const mongolzIds = ['76561198838822582', '76561198920720017', '76561198959824088', '76561198966340160', '76561199203563345'];
+    const mongolzFound = mongolzIds.filter(id => uniqueSteamIds.has(id));
+    console.log(`🔍 The MongolZ steamIds in clutch data: ${mongolzFound.length}/5 found`, mongolzFound);
 
     // Initialize player stats
     this.clutchData.forEach(clutch => {
@@ -203,7 +246,14 @@ export class ClutchDataProcessor {
   }
 
   public getPlayerClutchStats(steamId: string): PlayerClutchStats | null {
-    return this.playerClutchStats.get(steamId) || null;
+    const stats = this.playerClutchStats.get(steamId);
+    if (!stats) {
+      console.log(`🔍 CLUTCH LOOKUP MISS: steamId=${steamId} not in map (map size: ${this.playerClutchStats.size})`);
+      // Log first 5 keys in map for debugging
+      const sampleKeys = Array.from(this.playerClutchStats.keys()).slice(0, 5);
+      console.log(`🔍 Sample keys in playerClutchStats:`, sampleKeys);
+    }
+    return stats || null;
   }
 
   public getAllClutchStats(): PlayerClutchStats[] {

@@ -31,6 +31,7 @@ import {
   clearTIRCache,
   validateTIRTeamData
 } from './liveTIRCalculator.js';
+import { clutchProcessor } from './clutchDataProcessor.js';
 // PIV Weightings imports - defines calculation FORMULAS, not stored metrics
 import { 
   rcsComponents, 
@@ -2193,8 +2194,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/team/clutch-stats/:teamName", async (req: Request, res: Response) => {
     try {
       const { teamName } = req.params;
-      const { clutchProcessor } = await import('./clutchDataProcessor.js');
+      console.log(`🔍 CLUTCH ROUTE: Using clutchProcessor, waiting for initialization...`);
       await clutchProcessor.waitForInitialization();
+      console.log(`🔍 CLUTCH ROUTE: Initialization complete!`);
       
       // Get all players for this team
       const playersData = await db.select().from(managedPlayers);
@@ -2222,9 +2224,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       // Aggregate stats from all players
+      console.log(`🔍 Team ${teamName} has ${teamPlayers.length} players`);
       teamPlayers.forEach(player => {
         const steamId = String(player.steamId);
+        console.log(`🔍 Looking up clutch stats for ${player.name} (${steamId})`);
         const playerClutchStats = clutchProcessor.getPlayerClutchStats(steamId);
+        console.log(`🔍 Found clutch stats for ${player.name}:`, playerClutchStats ? 'YES' : 'NO');
         
         if (playerClutchStats) {
           teamClutchStats.totalClutches += playerClutchStats.totalClutches;
