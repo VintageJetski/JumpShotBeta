@@ -734,23 +734,63 @@ export class SupabaseDataLoader {
       const eventIds = events.map(e => e.event_id);
       console.log(`🎯 Loading clutches from events: ${events.map(e => e.event_name).join(', ')} (${events.length} events total)`);
 
-      // Fetch clutch data for all selected events using event_id filtering
-      let clutchQuery = supabase
-        .from('clutches_data')
-        .select('*, clutcher_steamid::text')
-        .in('event_id', eventIds);
+      // Prepare roster filter
+      const validSteamIds = rosterSteamIds && rosterSteamIds.length > 0 
+        ? rosterSteamIds.filter(id => id && id.trim() !== '')
+        : [];
       
-      // Apply roster filtering if provided
-      if (rosterSteamIds && rosterSteamIds.length > 0) {
-        // Use ::text casting to preserve steamId precision (per SteamID Precision Fix in replit.md)
-        const validSteamIds = rosterSteamIds.filter(id => id && id.trim() !== '');
-        clutchQuery = clutchQuery.in('clutcher_steamid::text', validSteamIds);
+      if (validSteamIds.length > 0) {
         console.log(`🎯 Roster filtering clutches to ${validSteamIds.length} steamIds (using ::text casting for precision)`);
       }
-      
-      const { data: clutchData, error: clutchError } = await clutchQuery;
 
-      if (clutchError) throw clutchError;
+      // Pagination setup to handle Supabase's default 1000-row limit
+      const BATCH_SIZE = 1000;
+      let allClutchData: any[] = [];
+      let start = 0;
+      let hasMore = true;
+      let batchCount = 0;
+
+      console.log(`📊 Fetching clutch data in batches of ${BATCH_SIZE}...`);
+
+      while (hasMore) {
+        // Build query for current batch with deterministic ordering
+        let batchQuery = supabase
+          .from('clutches_data')
+          .select('*, clutcher_steamid::text')
+          .in('event_id', eventIds)
+          .order('id', { ascending: true })  // Ensure deterministic pagination
+          .range(start, start + BATCH_SIZE - 1);
+        
+        // Apply roster filtering if provided
+        if (validSteamIds.length > 0) {
+          batchQuery = batchQuery.in('clutcher_steamid::text', validSteamIds);
+        }
+        
+        const { data, error } = await batchQuery;
+
+        if (error) throw error;
+
+        batchCount++;
+        const recordsInBatch = data ? data.length : 0;
+        const endRow = recordsInBatch > 0 ? start + recordsInBatch - 1 : start;
+        console.log(`  📦 Batch ${batchCount}: Loaded ${recordsInBatch} records (rows ${start}-${endRow})`);
+
+        // Accumulate results
+        if (data && data.length > 0) {
+          allClutchData.push(...data);  // More efficient than concat
+        }
+
+        // Check if we got less than BATCH_SIZE (means we're done)
+        if (!data || data.length < BATCH_SIZE) {
+          hasMore = false;
+        } else {
+          start += BATCH_SIZE;
+        }
+      }
+
+      console.log(`✅ Pagination complete: Loaded ${allClutchData.length} total clutch records across ${batchCount} batch(es)`);
+
+      const clutchData = allClutchData;
 
       // Transform clutch data to format expected by PIV calculator
       const mappedClutchData = clutchData.map(clutch => ({
