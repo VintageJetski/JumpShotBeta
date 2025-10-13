@@ -121,8 +121,8 @@ export class ClutchDataProcessor {
     console.log(`🔍 CLUTCH DATA: ${this.clutchData.length} clutch situations for ${uniqueSteamIds.size} unique steamIds`);
     console.log(`🔍 Sample steamIds in clutch data:`, Array.from(uniqueSteamIds).slice(0, 5));
     
-    // Check for The MongolZ steamIds (convert to numbers for comparison)
-    const mongolzIds = [76561198838822582, 76561198920720017, 76561198959824088, 76561198966340160, 76561199203563345];
+    // Check for The MongolZ steamIds (use strings to match Set type)
+    const mongolzIds = ['76561198838822582', '76561198920720017', '76561198959824088', '76561198966340160', '76561199203563345'];
     const mongolzFound = mongolzIds.filter(id => uniqueSteamIds.has(id));
     console.log(`🔍 The MongolZ steamIds in clutch data: ${mongolzFound.length}/5 found`, mongolzFound);
 
