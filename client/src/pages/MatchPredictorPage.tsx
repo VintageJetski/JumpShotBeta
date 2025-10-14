@@ -88,10 +88,10 @@ function calculateRoleCoverage(players: PlayerWithPIV[]): number {
   
   // Check for necessary roles
   const hasIGL = players.some(p => p.isIGL);
-  const hasAWP = players.some(p => p.role === "AWP");
-  const hasEntry = players.some(p => p.role === "Spacetaker" || p.tRole === "Spacetaker");
-  const hasSupport = players.some(p => p.role === "Support" || p.tRole === "Support");
-  const hasLurker = players.some(p => p.role === "Lurker" || p.tRole === "Lurker");
+  const hasAWP = players.some(p => p.tRole === "AWP" || p.ctRole === "AWP");
+  const hasEntry = players.some(p => p.tRole === "Spacetaker");
+  const hasSupport = players.some(p => p.tRole === "Support" || p.ctRole === "Support");
+  const hasLurker = players.some(p => p.tRole === "Lurker");
   
   // Calculate percentage
   let coverage = 60; // Base coverage

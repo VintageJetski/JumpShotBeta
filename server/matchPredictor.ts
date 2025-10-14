@@ -1,0 +1,495 @@
+import { TeamWithTIR, PlayerWithPIV } from '@shared/schema';
+import { Request, Response } from 'express';
+
+interface PredictionFactors {
+  basePrediction: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      tirComparison: number;
+      avgPIVComparison: number;
+    };
+  };
+  mapSpecific: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      mapWinRate: number;
+      sideAdvantages: number;
+      pickPreference: number;
+    };
+  };
+  economic: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      econEfficiency: number;
+      forceBuySuccess: number;
+      fullBuyWinRate: number;
+    };
+  };
+  momentum: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      pistolRoundWR: number;
+      comebackFactor: number;
+      closingFactor: number;
+    };
+  };
+  headToHead: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      previousMatchups: number;
+      mapSpecificH2H: number;
+    };
+  };
+  deficiency: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      criticalDeficiencies: number;
+      exploitableWeaknesses: number;
+    };
+  };
+}
+
+interface PredictionResponse {
+  team1Name: string;
+  team2Name: string;
+  team1WinProbability: number;
+  team2WinProbability: number;
+  confidence: 'low' | 'medium' | 'high';
+  factors: PredictionFactors;
+  insights: string[];
+  mapName?: string;
+}
+
+/**
+ * Calculate base prediction: TIR (20%) + Average PIV (15%)
+ */
+function calculateBasePrediction(
+  team1: TeamWithTIR,
+  team2: TeamWithTIR,
+  team1Players: PlayerWithPIV[],
+  team2Players: PlayerWithPIV[]
+): { team1Score: number; team2Score: number; breakdown: any } {
+  // TIR comparison (20% of total, so 0.20 / 0.35 = 0.571 of base)
+  const team1TIR = team1.tir || 1.0;
+  const team2TIR = team2.tir || 1.0;
+  const tirRatio = team1TIR / (team1TIR + team2TIR);
+  const tirScore = (tirRatio - 0.5) * 2; // Convert to -1 to 1 scale
+  
+  // Average PIV comparison (15% of total, so 0.15 / 0.35 = 0.429 of base)
+  const team1AvgPIV = team1Players.length > 0 
+    ? team1Players.reduce((sum, p) => sum + (p.piv || 1.0), 0) / team1Players.length
+    : 1.0;
+  const team2AvgPIV = team2Players.length > 0
+    ? team2Players.reduce((sum, p) => sum + (p.piv || 1.0), 0) / team2Players.length
+    : 1.0;
+  const pivRatio = team1AvgPIV / (team1AvgPIV + team2AvgPIV);
+  const pivScore = (pivRatio - 0.5) * 2;
+  
+  // Weighted combination
+  const team1Score = tirScore * 0.571 + pivScore * 0.429;
+  
+  return {
+    team1Score,
+    team2Score: -team1Score,
+    breakdown: {
+      tirComparison: tirScore,
+      avgPIVComparison: pivScore
+    }
+  };
+}
+
+/**
+ * Calculate map-specific prediction: Map win rate (10%) + Side advantages (7%) + Pick preference (3%)
+ */
+async function calculateMapSpecific(
+  team1Name: string,
+  team2Name: string,
+  mapName?: string
+): Promise<{ team1Score: number; team2Score: number; breakdown: any }> {
+  try {
+    // If no map specified, return neutral
+    if (!mapName) {
+      return {
+        team1Score: 0,
+        team2Score: 0,
+        breakdown: { mapWinRate: 0, sideAdvantages: 0, pickPreference: 0 }
+      };
+    }
+    
+    const { analyzeMapPool } = await import('./mapPoolAnalyzer');
+    const [team1MapData, team2MapData] = await Promise.all([
+      analyzeMapPool(team1Name),
+      analyzeMapPool(team2Name)
+    ]);
+    
+    const map1 = team1MapData.mapPool[mapName.toLowerCase()];
+    const map2 = team2MapData.mapPool[mapName.toLowerCase()];
+    
+    // Map win rate comparison (50% of map-specific, 10% total)
+    const winRate1 = map1?.winRate || 0.5;
+    const winRate2 = map2?.winRate || 0.5;
+    const winRateScore = (winRate1 - winRate2);
+    
+    // Side advantages (35% of map-specific, 7% total)
+    const ctAdvantage1 = (map1?.ctWinRate || 0.5) - 0.5;
+    const ctAdvantage2 = (map2?.ctWinRate || 0.5) - 0.5;
+    const sideScore = (ctAdvantage1 - ctAdvantage2);
+    
+    // Pick preference (15% of map-specific, 3% total)
+    const pickRate1 = map1?.pickRate || 0;
+    const pickRate2 = map2?.pickRate || 0;
+    const pickScore = (pickRate1 - pickRate2);
+    
+    const team1Score = winRateScore * 0.5 + sideScore * 0.35 + pickScore * 0.15;
+    
+    return {
+      team1Score,
+      team2Score: -team1Score,
+      breakdown: {
+        mapWinRate: winRateScore,
+        sideAdvantages: sideScore,
+        pickPreference: pickScore
+      }
+    };
+  } catch (error) {
+    console.error('Error calculating map-specific factors:', error);
+    return {
+      team1Score: 0,
+      team2Score: 0,
+      breakdown: { mapWinRate: 0, sideAdvantages: 0, pickPreference: 0 }
+    };
+  }
+}
+
+/**
+ * Fetch round metrics for economic/momentum analysis
+ */
+async function getRoundMetrics(teamName: string): Promise<any> {
+  try {
+    const { calculateTeamRoundMetrics } = await import('./roundAnalytics');
+    const { loadRoundData } = await import('./roundAnalytics');
+    
+    const rounds = await loadRoundData();
+    const metrics = calculateTeamRoundMetrics(rounds, teamName);
+    return metrics;
+  } catch (error) {
+    console.error(`Error fetching round metrics for ${teamName}:`, error);
+    return null;
+  }
+}
+
+/**
+ * Calculate economic prediction: Econ efficiency (8%) + Force buy (4%) + Full buy (3%)
+ */
+async function calculateEconomic(
+  team1Name: string,
+  team2Name: string
+): Promise<{ team1Score: number; team2Score: number; breakdown: any }> {
+  const [metrics1, metrics2] = await Promise.all([
+    getRoundMetrics(team1Name),
+    getRoundMetrics(team2Name)
+  ]);
+  
+  if (!metrics1 || !metrics2) {
+    return {
+      team1Score: 0,
+      team2Score: 0,
+      breakdown: { econEfficiency: 0, forceBuySuccess: 0, fullBuyWinRate: 0 }
+    };
+  }
+  
+  // Econ efficiency ratio (53% of economic, 8% total)
+  const econDiff = (metrics1.econEfficiencyRatio - metrics2.econEfficiencyRatio) / 10;
+  const econScore = Math.max(-1, Math.min(1, econDiff));
+  
+  // Force buy success (27% of economic, 4% total)
+  const forceDiff = metrics1.forceRoundWinRate - metrics2.forceRoundWinRate;
+  const forceScore = forceDiff;
+  
+  // Full buy win rate (20% of economic, 3% total)
+  const fullBuyDiff = metrics1.fullBuyWinRate - metrics2.fullBuyWinRate;
+  const fullBuyScore = fullBuyDiff;
+  
+  const team1Score = econScore * 0.53 + forceScore * 0.27 + fullBuyScore * 0.20;
+  
+  return {
+    team1Score,
+    team2Score: -team1Score,
+    breakdown: {
+      econEfficiency: econScore,
+      forceBuySuccess: forceScore,
+      fullBuyWinRate: fullBuyScore
+    }
+  };
+}
+
+/**
+ * Calculate momentum prediction: Pistol WR (4%) + Comeback (3%) + Closing (3%)
+ */
+async function calculateMomentum(
+  team1Name: string,
+  team2Name: string
+): Promise<{ team1Score: number; team2Score: number; breakdown: any }> {
+  const [metrics1, metrics2] = await Promise.all([
+    getRoundMetrics(team1Name),
+    getRoundMetrics(team2Name)
+  ]);
+  
+  if (!metrics1 || !metrics2) {
+    return {
+      team1Score: 0,
+      team2Score: 0,
+      breakdown: { pistolRoundWR: 0, comebackFactor: 0, closingFactor: 0 }
+    };
+  }
+  
+  // Pistol round WR (40% of momentum, 4% total)
+  const pistolDiff = metrics1.pistolRoundWinRate - metrics2.pistolRoundWinRate;
+  
+  // Comeback factor (30% of momentum, 3% total)
+  const comebackDiff = metrics1.comebackFactor - metrics2.comebackFactor;
+  
+  // Closing factor (30% of momentum, 3% total)
+  const closingDiff = metrics1.closingFactor - metrics2.closingFactor;
+  
+  const team1Score = pistolDiff * 0.4 + comebackDiff * 0.3 + closingDiff * 0.3;
+  
+  return {
+    team1Score,
+    team2Score: -team1Score,
+    breakdown: {
+      pistolRoundWR: pistolDiff,
+      comebackFactor: comebackDiff,
+      closingFactor: closingDiff
+    }
+  };
+}
+
+/**
+ * Calculate H2H prediction: Previous matchups (6%) + Map-specific H2H (4%)
+ */
+async function calculateHeadToHead(
+  team1Name: string,
+  team2Name: string,
+  mapName?: string
+): Promise<{ team1Score: number; team2Score: number; breakdown: any }> {
+  try {
+    const { analyzeHeadToHead } = await import('./headToHeadAnalyzer');
+    const h2hData = await analyzeHeadToHead(team1Name, team2Name);
+    
+    // If no H2H data, return neutral
+    if (h2hData.totalMatches === 0) {
+      return {
+        team1Score: 0,
+        team2Score: 0,
+        breakdown: { previousMatchups: 0, mapSpecificH2H: 0 }
+      };
+    }
+    
+    // Previous matchups (60% of H2H, 6% total)
+    const winRateDiff = h2hData.team1WinRate - 0.5; // Center around 0.5
+    const matchupScore = winRateDiff * 2; // Scale to -1 to 1
+    
+    // Map-specific H2H (40% of H2H, 4% total)
+    let mapH2HScore = 0;
+    if (mapName) {
+      const mapData = h2hData.mapBreakdown.find(m => 
+        m.mapName.toLowerCase() === mapName.toLowerCase()
+      );
+      if (mapData) {
+        const mapWinRateDiff = mapData.team1WinRate - 0.5;
+        mapH2HScore = mapWinRateDiff * 2;
+      }
+    }
+    
+    const team1Score = matchupScore * 0.6 + mapH2HScore * 0.4;
+    
+    return {
+      team1Score,
+      team2Score: -team1Score,
+      breakdown: {
+        previousMatchups: matchupScore,
+        mapSpecificH2H: mapH2HScore
+      }
+    };
+  } catch (error) {
+    console.error('Error calculating H2H factors:', error);
+    return {
+      team1Score: 0,
+      team2Score: 0,
+      breakdown: { previousMatchups: 0, mapSpecificH2H: 0 }
+    };
+  }
+}
+
+/**
+ * Calculate deficiency prediction: Critical count (6%) + Exploitable (4%)
+ */
+async function calculateDeficiency(
+  team1Players: PlayerWithPIV[],
+  team2Players: PlayerWithPIV[]
+): Promise<{ team1Score: number; team2Score: number; breakdown: any }> {
+  try {
+    const { analyzeTeamDeficiencies } = await import('./deficiencyAnalyzer');
+    
+    const [analysis1, analysis2] = await Promise.all([
+      analyzeTeamDeficiencies(team1Players),
+      analyzeTeamDeficiencies(team2Players)
+    ]);
+    
+    // Count critical deficiencies (60% of deficiency, 6% total)
+    const critical1 = analysis1.deficiencies.filter(d => d.severity === 'critical').length;
+    const critical2 = analysis2.deficiencies.filter(d => d.severity === 'critical').length;
+    const criticalDiff = critical2 - critical1; // Reverse: more deficiencies = worse
+    const criticalScore = Math.max(-1, Math.min(1, criticalDiff / 3));
+    
+    // Exploitable weaknesses (40% of deficiency, 4% total)
+    const severe1 = analysis1.deficiencies.filter(d => d.severity === 'high').length;
+    const severe2 = analysis2.deficiencies.filter(d => d.severity === 'high').length;
+    const severeDiff = severe2 - severe1;
+    const severeScore = Math.max(-1, Math.min(1, severeDiff / 5));
+    
+    const team1Score = criticalScore * 0.6 + severeScore * 0.4;
+    
+    return {
+      team1Score,
+      team2Score: -team1Score,
+      breakdown: {
+        criticalDeficiencies: criticalScore,
+        exploitableWeaknesses: severeScore
+      }
+    };
+  } catch (error) {
+    console.error('Error calculating deficiency factors:', error);
+    return {
+      team1Score: 0,
+      team2Score: 0,
+      breakdown: { criticalDeficiencies: 0, exploitableWeaknesses: 0 }
+    };
+  }
+}
+
+/**
+ * Generate insights based on prediction factors
+ */
+function generateInsights(factors: PredictionFactors, team1Name: string, team2Name: string): string[] {
+  const insights: string[] = [];
+  
+  // Base prediction insights
+  if (Math.abs(factors.basePrediction.team1Score) > 0.3) {
+    const leader = factors.basePrediction.team1Score > 0 ? team1Name : team2Name;
+    insights.push(`${leader} has superior base metrics (TIR + PIV)`);
+  }
+  
+  // Map-specific insights
+  if (Math.abs(factors.mapSpecific.team1Score) > 0.2) {
+    const leader = factors.mapSpecific.team1Score > 0 ? team1Name : team2Name;
+    insights.push(`${leader} shows stronger map-specific performance`);
+  }
+  
+  // Economic insights
+  if (Math.abs(factors.economic.team1Score) > 0.2) {
+    const leader = factors.economic.team1Score > 0 ? team1Name : team2Name;
+    insights.push(`${leader} demonstrates better economic management`);
+  }
+  
+  // Momentum insights
+  if (Math.abs(factors.momentum.team1Score) > 0.15) {
+    const leader = factors.momentum.team1Score > 0 ? team1Name : team2Name;
+    insights.push(`${leader} has momentum advantage (pistol rounds, comebacks)`);
+  }
+  
+  // H2H insights
+  if (Math.abs(factors.headToHead.team1Score) > 0.2) {
+    const leader = factors.headToHead.team1Score > 0 ? team1Name : team2Name;
+    insights.push(`${leader} dominates the head-to-head matchup history`);
+  }
+  
+  // Deficiency insights
+  if (Math.abs(factors.deficiency.team1Score) > 0.2) {
+    const leader = factors.deficiency.team1Score > 0 ? team1Name : team2Name;
+    const weaker = factors.deficiency.team1Score > 0 ? team2Name : team1Name;
+    insights.push(`${weaker} has exploitable deficiencies that ${leader} can target`);
+  }
+  
+  return insights;
+}
+
+/**
+ * Main prediction function combining all factors
+ */
+export async function predictMatch(
+  team1: TeamWithTIR,
+  team2: TeamWithTIR,
+  team1Players: PlayerWithPIV[],
+  team2Players: PlayerWithPIV[],
+  mapName?: string
+): Promise<PredictionResponse> {
+  console.log(`🎯 Predicting match: ${team1.name} vs ${team2.name}${mapName ? ` on ${mapName}` : ''}`);
+  
+  // Calculate all factors in parallel
+  const [base, mapSpecific, economic, momentum, h2h, deficiency] = await Promise.all([
+    Promise.resolve(calculateBasePrediction(team1, team2, team1Players, team2Players)),
+    calculateMapSpecific(team1.name, team2.name, mapName),
+    calculateEconomic(team1.name, team2.name),
+    calculateMomentum(team1.name, team2.name),
+    calculateHeadToHead(team1.name, team2.name, mapName),
+    calculateDeficiency(team1Players, team2Players)
+  ]);
+  
+  // Weight distribution from replit.md
+  const factors: PredictionFactors = {
+    basePrediction: { ...base, weight: 0.35 },
+    mapSpecific: { ...mapSpecific, weight: 0.20 },
+    economic: { ...economic, weight: 0.15 },
+    momentum: { ...momentum, weight: 0.10 },
+    headToHead: { ...h2h, weight: 0.10 },
+    deficiency: { ...deficiency, weight: 0.10 }
+  };
+  
+  // Calculate weighted final score
+  const team1FinalScore = 
+    base.team1Score * 0.35 +
+    mapSpecific.team1Score * 0.20 +
+    economic.team1Score * 0.15 +
+    momentum.team1Score * 0.10 +
+    h2h.team1Score * 0.10 +
+    deficiency.team1Score * 0.10;
+  
+  // Convert to probability (0-1 scale)
+  // Score ranges from -1 to 1, convert to 0-1 probability
+  const team1Probability = 0.5 + (team1FinalScore * 0.4); // Max swing of 40% from 50%
+  const team1WinProbability = Math.max(0.1, Math.min(0.9, team1Probability)); // Clamp 10-90%
+  const team2WinProbability = 1 - team1WinProbability;
+  
+  // Determine confidence level
+  const spread = Math.abs(team1WinProbability - 0.5);
+  const confidence: 'low' | 'medium' | 'high' = 
+    spread > 0.25 ? 'high' :
+    spread > 0.15 ? 'medium' : 'low';
+  
+  const insights = generateInsights(factors, team1.name, team2.name);
+  
+  return {
+    team1Name: team1.name,
+    team2Name: team2.name,
+    team1WinProbability: team1WinProbability * 100,
+    team2WinProbability: team2WinProbability * 100,
+    confidence,
+    factors,
+    insights,
+    mapName
+  };
+}

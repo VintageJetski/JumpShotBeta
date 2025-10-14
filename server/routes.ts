@@ -2657,51 +2657,118 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Match Predictor: Comprehensive Prediction (uses all data sources)
   app.post('/api/match-predictor/predict', async (req: Request, res: Response) => {
     try {
-      const { team1, team2, map } = req.body;
+      const { team1Name, team2Name, mapName } = req.body;
       
-      if (!team1 || !team2) {
-        return res.status(400).json({ message: 'Both teams required for prediction' });
+      if (!team1Name || !team2Name) {
+        return res.status(400).json({ message: 'Both team1Name and team2Name required for prediction' });
       }
 
-      const teams = await storage.getAllTeams();
-      const team1Data = teams.find(t => t.name === team1);
-      const team2Data = teams.find(t => t.name === team2);
+      console.log(`🎯 Match prediction requested: ${team1Name} vs ${team2Name}${mapName ? ` on ${mapName}` : ''}`);
+
+      // Fetch team data with TIR from enhanced/teams endpoint
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const { eq } = await import('drizzle-orm');
+      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
       
-      if (!team1Data || !team2Data) {
+      const rosterData = rawRosterData.map(player => ({
+        name: player.name,
+        steam_id: String(player.steamId),
+        team: player.team,
+        t_role: player.tRole,
+        ct_role: player.ctRole,
+        igl: player.igl
+      }));
+      
+      // Load Supabase data
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
+      const { LivePIVCalculator } = await import('./livePIVCalculator');
+      
+      const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+        supabaseDataLoader.loadPlayerStats(undefined, rosterData),
+        supabaseDataLoader.loadClutchData(undefined),
+        supabaseDataLoader.loadRoundData(undefined)
+      ]);
+      
+      const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
+      
+      const { completePivWeightings } = await import('../shared/pivWeightings');
+      const componentWeights = completePivWeightings.map(w => ({
+        id: w.id,
+        role: w.role as any,
+        component: w.component as any,
+        weight: w.weight,
+        metricName: w.metricName,
+        baseline: w.baseline,
+        description: w.description,
+        csvDataSource: w.csvDataSource,
+        side: w.side
+      }));
+      
+      const livePIVCalculator = new LivePIVCalculator(
+        adaptedPlayerData,
+        adaptedClutchData,
+        adaptedRoundData,
+        rosterData,
+        componentWeights
+      );
+      
+      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
+      
+      // Find team players
+      const team1Players = playersWithLivePIV.filter((p: any) => p.team === team1Name);
+      const team2Players = playersWithLivePIV.filter((p: any) => p.team === team2Name);
+      
+      if (team1Players.length === 0 || team2Players.length === 0) {
         return res.status(404).json({ message: 'One or both teams not found' });
       }
-
-      // Simple prediction based on TIR values - uses authentic tournament data
-      const tirDifference = team1Data.tir - team2Data.tir;
-      const baseWinRate = 0.5 + (tirDifference / 200); // Normalize to 0-1 range
-      const team1WinProbability = Math.max(0.1, Math.min(0.9, baseWinRate));
       
-      const prediction = {
-        team1: {
-          name: team1,
-          winProbability: Math.round(team1WinProbability * 100),
-          tir: team1Data.tir
-        },
-        team2: {
-          name: team2,
-          winProbability: Math.round((1 - team1WinProbability) * 100),
-          tir: team2Data.tir
-        },
-        map: map || 'Overall',
-        confidence: Math.abs(tirDifference) > 50 ? 'High' : Math.abs(tirDifference) > 20 ? 'Medium' : 'Low',
-        factors: [
-          `TIR Advantage: ${tirDifference > 0 ? team1 : team2} (+${Math.abs(tirDifference).toFixed(1)})`,
-          map ? `Map: ${map}` : 'Overall comparison',
-          'Based on authentic IEM Katowice 2025 data'
-        ]
-      };
+      // Calculate TIR for both teams
+      const { calculateTeamTIR } = await import('./authenticTIRCalculator');
+      const team1TIR = await calculateTeamTIR(team1Players, team1Name);
+      const team2TIR = await calculateTeamTIR(team2Players, team2Name);
       
+      const team1Data = { name: team1Name, tir: team1TIR, ...team1TIR } as any;
+      const team2Data = { name: team2Name, tir: team2TIR, ...team2TIR } as any;
+      
+      // Use comprehensive prediction algorithm
+      const { predictMatch } = await import('./matchPredictor');
+      const prediction = await predictMatch(
+        team1Data,
+        team2Data,
+        team1Players.map((p: any) => ({
+          ...p,
+          id: p.id || p.steamId,
+          tRole: p.role,
+          ctRole: p.ctRole || 'Anchor',
+          isIGL: p.isIGL || false,
+          piv: p.finalPIV || p.piv
+        })),
+        team2Players.map((p: any) => ({
+          ...p,
+          id: p.id || p.steamId,
+          tRole: p.role,
+          ctRole: p.ctRole || 'Anchor',
+          isIGL: p.isIGL || false,
+          piv: p.finalPIV || p.piv
+        })),
+        mapName
+      );
+      
+      console.log(`✅ Prediction complete: ${team1Name} ${prediction.team1WinProbability.toFixed(1)}% vs ${team2Name} ${prediction.team2WinProbability.toFixed(1)}%`);
       res.json(prediction);
     } catch (error) {
       console.error('Error generating match prediction:', error);
-      res.status(500).json({ message: 'Internal server error' });
+      res.status(500).json({ 
+        message: 'Internal server error',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 
