@@ -142,7 +142,7 @@ function calculateMetricBreakdowns(player: PlayerWithPIV) {
       "KAST Foundation": (rawStats.kastTSide || 0) * 100,
       "Multi-kill Context": Math.min(100, multiKillRate * 100),
       "Trade Avoidance": Math.min(100, (1 - (rawStats.tradeDeaths / rawStats.deaths)) * 100),
-      "Flash Elimination": Math.min(100, (rawStats.victimBlindKills / rawStats.kills) * 100)
+      "Flash Elimination": rawStats.kills > 0 ? Math.min(100, ((rawStats.victimBlindKills || 0) / rawStats.kills) * 100) : 0
     },
     Anchor: {
       "Utility Effectiveness": Math.min(100, (rawStats.totalUtilDmg / 25)),
