@@ -56,6 +56,16 @@ interface PlayerWithPIV {
   };
 }
 
+// Role effectiveness grading based on PIV score
+function getRoleEffectivenessGrade(pivScore: number): string {
+  if (pivScore >= 3.0) return 'S';
+  if (pivScore >= 2.5) return 'A';
+  if (pivScore >= 2.0) return 'B';
+  if (pivScore >= 1.5) return 'C';
+  if (pivScore >= 1.0) return 'D';
+  return 'F';
+}
+
 // Role configuration for comprehensive analysis
 const roleConfigs = {
   Support: {
@@ -225,26 +235,6 @@ export default function PlayerDetailPageEnhanced() {
     value: value,
     fullMark: 100
   }));
-
-  // Performance comparison data
-  const sideComparison = [
-    { 
-      side: 'T-Side', 
-      PIV: player.tSidePIV || 0, 
-      ADR: player.rawStats.adrTSide || 0, 
-      KAST: (player.rawStats.kastTSide || 0) * 100,
-      FirstKills: player.rawStats.tFirstKills,
-      FirstDeaths: player.rawStats.tFirstDeaths
-    },
-    { 
-      side: 'CT-Side', 
-      PIV: player.ctSidePIV || 0, 
-      ADR: player.rawStats.adrCtSide || 0, 
-      KAST: (player.rawStats.kastCtSide || 0) * 100,
-      FirstKills: player.rawStats.ctFirstKills,
-      FirstDeaths: player.rawStats.ctFirstDeaths
-    }
-  ];
 
   const totalRounds = player.rawStats.tRoundsWon + player.rawStats.ctRoundsWon;
 
@@ -417,24 +407,71 @@ export default function PlayerDetailPageEnhanced() {
             </CardContent>
           </Card>
 
-          {/* Side-by-Side Performance Comparison */}
+          {/* Role Effectiveness Panel */}
           <Card>
             <CardHeader>
-              <CardTitle>T-Side vs CT-Side Performance</CardTitle>
+              <CardTitle>Role Effectiveness by Side</CardTitle>
             </CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={sideComparison}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="side" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="PIV" fill="hsl(var(--primary))" name="PIV Rating" />
-                  <Bar dataKey="ADR" fill="hsl(var(--secondary))" name="ADR" />
-                  <Bar dataKey="KAST" fill="hsl(var(--muted))" name="KAST %" />
-                </BarChart>
-              </ResponsiveContainer>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* T-Side Role Effectiveness */}
+                <div className="space-y-4 p-4 rounded-lg border bg-card">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5 text-orange-500" />
+                      <span className="font-semibold">T-Side</span>
+                    </div>
+                    <Badge variant="outline" className="text-sm">
+                      {player.tRole}
+                    </Badge>
+                  </div>
+                  <div className="text-center space-y-2">
+                    <div className="text-4xl font-bold text-primary">
+                      {getRoleEffectivenessGrade(player.tSidePIV)}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {player.tRole} Effectiveness
+                    </div>
+                    <div className="text-2xl font-semibold">
+                      {player.tSidePIV.toFixed(2)}
+                    </div>
+                    <div className="text-xs text-muted-foreground">PIV Score</div>
+                  </div>
+                  <Progress 
+                    value={Math.min(100, (player.tSidePIV / 4) * 100)} 
+                    className="h-2" 
+                  />
+                </div>
+
+                {/* CT-Side Role Effectiveness */}
+                <div className="space-y-4 p-4 rounded-lg border bg-card">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Shield className="h-5 w-5 text-blue-500" />
+                      <span className="font-semibold">CT-Side</span>
+                    </div>
+                    <Badge variant="outline" className="text-sm">
+                      {player.ctRole}
+                    </Badge>
+                  </div>
+                  <div className="text-center space-y-2">
+                    <div className="text-4xl font-bold text-primary">
+                      {getRoleEffectivenessGrade(player.ctSidePIV)}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {player.ctRole} Effectiveness
+                    </div>
+                    <div className="text-2xl font-semibold">
+                      {player.ctSidePIV.toFixed(2)}
+                    </div>
+                    <div className="text-xs text-muted-foreground">PIV Score</div>
+                  </div>
+                  <Progress 
+                    value={Math.min(100, (player.ctSidePIV / 4) * 100)} 
+                    className="h-2" 
+                  />
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

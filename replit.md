@@ -2,6 +2,13 @@
 
 The CS2 Analytics Platform offers in-depth analysis of Counter-Strike 2 player and team performance, leveraging authentic match data. Its primary goal is to calculate Player Impact Value (PIV) and Team Impact Rating (TIR) to provide unique insights for scouting, optimizing team compositions, and predicting match outcomes. The platform aims to be a leading analytical tool for the competitive CS2 ecosystem, moving beyond conventional statistics.
 
+## Recent Changes (Oct 14, 2025)
+- **Player Detail Page Enhancement**: Replaced basic "T-Side vs CT-Side Performance" bar chart with Role Effectiveness panel showing:
+  - Side-specific role assignments (T-Role and CT-Role)
+  - Letter grade effectiveness ratings (S/A/B/C/D/F based on PIV thresholds)
+  - Precise PIV scores for each side
+  - Clean two-column layout with progress indicators
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language. NO placation phrases like "you're absolutely right/correct" - provide facts only, even if negative. Tell user directly if they're doing something incorrect.
