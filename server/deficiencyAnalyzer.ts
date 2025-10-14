@@ -113,7 +113,7 @@ function calculateTeamMetrics(players: PlayerWithPIV[]) {
       tFirstKills: players[0].rawStats.tFirstKills,
       ctFirstKills: players[0].rawStats.ctFirstKills,
       assistedFlashes: players[0].rawStats.assistedFlashes,
-      awp_kills: players[0].rawStats.awp_kills,
+      awpKills: players[0].rawStats.awpKills,
       kills: players[0].rawStats.kills
     });
   }
@@ -148,6 +148,24 @@ function calculateTeamMetrics(players: PlayerWithPIV[]) {
     totalTSidePIV += stats.tSidePIV;
     totalCTSidePIV += stats.ctSidePIV;
   }
+
+  // DEBUG: Log clutch data (always log to track all teams)
+  const teamName = players[0]?.teamName;
+  console.log(`🔍 CLUTCH DEBUG for ${teamName}:`, {
+    playerCount: players.length,
+    players: players.map(p => ({
+      name: p.name,
+      clutchWins: extractPlayerStats(p).clutchWins,
+      clutchAttempts: extractPlayerStats(p).clutchAttempts,
+      rawStatsClutchWins: p.rawStats?.clutchWins,
+      rawStatsClutchAttempts: p.rawStats?.clutchAttempts,
+      playerClutchWins: p.clutchWins,
+      playerClutchAttempts: p.clutchAttempts
+    })),
+    totalClutchWins,
+    totalClutchAttempts,
+    calculatedRate: totalClutchAttempts > 0 ? (totalClutchWins / totalClutchAttempts) * 100 : 0
+  });
 
   // Calculate rates with safeguards
   const openingDuelWinRate = totalOpeningKills + totalOpeningDeaths > 0

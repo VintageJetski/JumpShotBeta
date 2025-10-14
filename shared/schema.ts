@@ -93,12 +93,14 @@ export interface PlayerWithPIV {
   id: string;
   name: string;
   team: string;
+  teamName?: string;       // Team name (alias for team)
   tRole: PlayerRole;       // T side role (from managed_players)
   ctRole: PlayerRole;      // CT side role (from managed_players)
   isIGL?: boolean;         // Is in-game leader
   isMainAwper?: boolean;   // Is the team's main AWPer
   piv: number;             // Player Impact Value (legacy)
   authenticPIV?: number;   // Authentic PIV using tournament data (0-100 scale)
+  finalPIV?: number;       // Final calculated PIV (used in deficiency analysis)
   ctPIV?: number;          // CT side PIV (legacy)
   tPIV?: number;           // T side PIV (legacy)
   ctSidePIV?: number;      // CT side authentic PIV
@@ -106,6 +108,8 @@ export interface PlayerWithPIV {
   tIGLPIV?: number;        // T side IGL leadership PIV (only for IGLs)
   ctIGLPIV?: number;       // CT side IGL leadership PIV (only for IGLs)
   kd: number;
+  clutchWins?: number;     // Total clutch rounds won (for deficiency analysis)
+  clutchAttempts?: number; // Total clutch rounds attempted (for deficiency analysis)
   primaryMetric: {
     name: string;
     value: number;
@@ -325,6 +329,8 @@ export interface PlayerRawStats {
   "3k"?: number;
   "4k"?: number;
   "5k"?: number;
+  clutchWins?: number;     // Clutch rounds won (for deficiency analysis)
+  clutchAttempts?: number; // Clutch rounds attempted (for deficiency analysis)
 }
 
 // Player metrics for PIV calculation
