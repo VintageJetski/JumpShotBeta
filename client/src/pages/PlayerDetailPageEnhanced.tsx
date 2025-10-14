@@ -58,10 +58,10 @@ interface PlayerWithPIV {
 
 // Role effectiveness grading based on PIV score
 function getRoleEffectivenessGrade(pivScore: number): string {
-  if (pivScore >= 3.0) return 'S';
-  if (pivScore >= 2.5) return 'A';
-  if (pivScore >= 2.0) return 'B';
-  if (pivScore >= 1.5) return 'C';
+  if (pivScore >= 2.0) return 'S';
+  if (pivScore >= 1.6) return 'A';
+  if (pivScore >= 1.3) return 'B';
+  if (pivScore >= 1.1) return 'C';
   if (pivScore >= 1.0) return 'D';
   return 'F';
 }
