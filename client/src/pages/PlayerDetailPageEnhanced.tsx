@@ -163,6 +163,18 @@ export default function PlayerDetailPageEnhanced() {
   
   // Find the specific player from the dynamic PIV data
   const player = players?.find(p => p.id === params?.id) || null;
+  
+  // DEBUG: Log player data
+  if (player) {
+    console.log('🔍 PlayerDetailPage DEBUG:', {
+      playerName: player.name,
+      playerId: player.id,
+      playerPIV: player.piv,
+      paramsId: params?.id,
+      totalPlayers: players?.length
+    });
+  }
+  
   const isLoading = playersLoading;
   const error = !playersLoading && !player ? new Error('Player not found') : null;
 

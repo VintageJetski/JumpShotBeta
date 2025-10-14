@@ -87,7 +87,7 @@ export default function TeamDetailPage() {
             </div>
             <div className="ml-4">
               <div className="text-sm font-medium">{player.name}</div>
-              <div className="text-sm text-gray-400">{player.id}</div>
+              <div className="text-sm text-gray-400">{player.steamId || player.id}</div>
             </div>
           </div>
         );
@@ -132,8 +132,9 @@ export default function TeamDetailPage() {
       cell: ({ row }: any) => (
         <div className="text-right">
           <button 
-            onClick={() => setLocation(`/players/${row.original.id}`)}
+            onClick={() => setLocation(`/players/${row.original.steamId || row.original.id}`)}
             className="text-primary hover:text-primary-light"
+            data-testid={`button-player-details-${row.original.name}`}
           >
             Player Details
           </button>

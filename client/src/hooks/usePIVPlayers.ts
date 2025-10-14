@@ -19,7 +19,7 @@ interface PIVWeightings {
  */
 export function usePIVPlayers(roleFilter?: string, eventFilter?: string) {
   return useQuery<PlayerWithPIV[]>({
-    queryKey: ["/api/players-with-piv", eventFilter],
+    queryKey: ["/api/players-with-piv", eventFilter, "v2"], // v2 to invalidate old cache
     queryFn: async () => {
       console.log('🎯 Fetching PIV weightings first...');
       
@@ -72,9 +72,9 @@ export function usePIVPlayers(roleFilter?: string, eventFilter?: string) {
       
       return playersData;
     },
-    staleTime: Infinity, // Never auto-refresh - PIV weights only change when user saves
+    staleTime: 30 * 1000, // 30 seconds - refetch if data is older than 30s to pick up weight changes
     gcTime: 10 * 60 * 1000, // 10 minutes
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true, // Refetch when user returns to tab to get latest PIV values
     refetchInterval: false, // Disable automatic polling
     retry: 3, // Retry 3 times for 202 "still loading" responses
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000) // Exponential backoff: 1s, 2s, 4s
