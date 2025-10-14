@@ -8,6 +8,12 @@ The CS2 Analytics Platform offers in-depth analysis of Counter-Strike 2 player a
   - Letter grade effectiveness ratings (S/A/B/C/D/F based on PIV thresholds)
   - Precise PIV scores for each side
   - Clean two-column layout with progress indicators
+- **Match Predictor Overhaul (In Progress)**: Complete redesign using authentic Supabase data
+  - **Phase 1**: Map pool analysis using `matches` table (game_number, map_name)
+  - **Phase 2**: Head-to-head analysis with real match history
+  - **Phase 3**: Enhanced prediction algorithm with real data sources
+  - **Phase 4**: Frontend cleanup - remove ALL synthetic/hash-based data
+  - **Phase 5**: Map veto simulator with strategic recommendations
 
 # User Preferences
 
@@ -87,6 +93,24 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
   - **Optimization Algorithm**: Scores candidates using 50% role effectiveness + 30% deficiency coverage + 20% chemistry fit
   - **DeficiencyPanel UI**: Real-time display of top 3 team weaknesses with severity indicators, progress bars, and benchmark comparisons
   - **Reasoning System**: Each optimization explains which deficiencies are being addressed and why the player was selected
+
+## Match Predictor Feature
+- **Prediction Algorithm**: Multi-factor analysis using authentic Supabase data with weighted components:
+  - **Base Prediction (35%)**: TIR comparison (20%) + Average PIV (15%)
+  - **Map-Specific Analysis (20%)**: Map win rate (10%) + Side-specific advantages (7%) + Pick preference (3%)
+  - **Economic Analysis (15%)**: Economic efficiency ratio (8%) + Force buy success (4%) + Full buy win rate (3%)
+  - **Momentum Factors (10%)**: Pistol round WR (4%) + Comeback factor (3%) + Closing factor (3%)
+  - **Head-to-Head (10%)**: Previous matchups (6%) + Map-specific H2H (4%) - *Falls back to other factors if no H2H data*
+  - **Deficiency Analysis (10%)**: Critical deficiency count (6%) + Exploitable weakness identification (4%)
+- **Map Pool Analysis**: Uses Supabase `matches` table (`game_number`, `map_name`) to identify:
+  - Team map preferences and win rates per map
+  - Insta-bans (maps never played)
+  - Pick rates and comfort picks
+  - Side-specific performance (CT/T win rates) from `TeamRoundMetrics`
+- **Head-to-Head History**: Analyzes previous matchups from `matches` table with recent form tracking
+- **Economic Metrics**: Real data from `TeamRoundMetrics.econEfficiencyRatio`, force buy WR, recovery index
+- **Deficiency Integration**: Leverages Scout's deficiency analyzer to identify exploitable team weaknesses
+- **Map Veto Simulator**: Interactive ban/pick simulation with strategic recommendations based on map pool data
 
 # External Dependencies
 

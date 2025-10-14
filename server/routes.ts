@@ -41,6 +41,7 @@ import {
   osmComponents,
   pivFormulaWeights
 } from '../shared/pivWeightings.js';
+import { analyzeMapPool } from './mapPoolAnalyzer.js';
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -2611,6 +2612,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching teams for match predictor:', error);
       res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
+  // Match Predictor: Map Pool Analysis
+  app.get('/api/match-predictor/map-analysis/:teamName', async (req: Request, res: Response) => {
+    try {
+      const { teamName } = req.params;
+      console.log(`🗺️ Map pool analysis requested for: ${teamName}`);
+      
+      const analysis = await analyzeMapPool(teamName);
+      res.json(analysis);
+    } catch (error) {
+      console.error('Error analyzing map pool:', error);
+      res.status(500).json({ 
+        error: 'Failed to analyze map pool', 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      });
     }
   });
 
