@@ -200,25 +200,25 @@ export function analyzeTeamDeficiencies(
   const deficiencies: TeamDeficiency[] = [];
   const strengths: TeamDeficiency[] = [];
 
-  // 1. Opening Duel Win Rate (Benchmark: 52%)
-  const openingDuelDeficit = 52 - metrics.openingDuelWinRate;
+  // 1. Opening Duel Win Rate (Benchmark: 45%)
+  const openingDuelDeficit = 45 - metrics.openingDuelWinRate;
   if (openingDuelDeficit > 0) {
     deficiencies.push({
       metric: 'openingDuelWinRate',
       name: 'Opening Duel Win Rate',
       currentValue: metrics.openingDuelWinRate,
-      benchmark: 52,
+      benchmark: 45,
       deficit: openingDuelDeficit,
-      severity: calculateSeverity(openingDuelDeficit, 52),
+      severity: calculateSeverity(openingDuelDeficit, 45),
       flag: 'Needs entry fraggers',
-      priority: calculatePriority(calculateSeverity(openingDuelDeficit, 52), openingDuelDeficit)
+      priority: calculatePriority(calculateSeverity(openingDuelDeficit, 45), openingDuelDeficit)
     });
   } else {
     strengths.push({
       metric: 'openingDuelWinRate',
       name: 'Opening Duel Win Rate',
       currentValue: metrics.openingDuelWinRate,
-      benchmark: 52,
+      benchmark: 45,
       deficit: 0,
       severity: 'low',
       flag: 'Strong entry fragging',
@@ -226,25 +226,25 @@ export function analyzeTeamDeficiencies(
     });
   }
 
-  // 2. Flash Assist Rate (Benchmark: 45%)
-  const flashAssistDeficit = 45 - metrics.flashAssistRate;
+  // 2. Flash Assist Rate (Benchmark: 5%)
+  const flashAssistDeficit = 5 - metrics.flashAssistRate;
   if (flashAssistDeficit > 0) {
     deficiencies.push({
       metric: 'flashAssistRate',
       name: 'Flash Assist Rate',
       currentValue: metrics.flashAssistRate,
-      benchmark: 45,
+      benchmark: 5,
       deficit: flashAssistDeficit,
-      severity: calculateSeverity(flashAssistDeficit, 45),
+      severity: calculateSeverity(flashAssistDeficit, 5),
       flag: 'Needs utility support',
-      priority: calculatePriority(calculateSeverity(flashAssistDeficit, 45), flashAssistDeficit)
+      priority: calculatePriority(calculateSeverity(flashAssistDeficit, 5), flashAssistDeficit)
     });
   } else {
     strengths.push({
       metric: 'flashAssistRate',
       name: 'Flash Assist Rate',
       currentValue: metrics.flashAssistRate,
-      benchmark: 45,
+      benchmark: 5,
       deficit: 0,
       severity: 'low',
       flag: 'Strong utility support',
@@ -252,25 +252,25 @@ export function analyzeTeamDeficiencies(
     });
   }
 
-  // 3. AWP Kill Share (Benchmark: 25%)
-  const awpKillDeficit = 25 - metrics.awpKillShare;
+  // 3. AWP Kill Share (Benchmark: 8%)
+  const awpKillDeficit = 8 - metrics.awpKillShare;
   if (awpKillDeficit > 0) {
     deficiencies.push({
       metric: 'awpKillShare',
       name: 'AWP Kill Share',
       currentValue: metrics.awpKillShare,
-      benchmark: 25,
+      benchmark: 8,
       deficit: awpKillDeficit,
-      severity: calculateSeverity(awpKillDeficit, 25),
+      severity: calculateSeverity(awpKillDeficit, 8),
       flag: 'Weak AWP presence',
-      priority: calculatePriority(calculateSeverity(awpKillDeficit, 25), awpKillDeficit)
+      priority: calculatePriority(calculateSeverity(awpKillDeficit, 8), awpKillDeficit)
     });
   } else {
     strengths.push({
       metric: 'awpKillShare',
       name: 'AWP Kill Share',
       currentValue: metrics.awpKillShare,
-      benchmark: 25,
+      benchmark: 8,
       deficit: 0,
       severity: 'low',
       flag: 'Strong AWP presence',
@@ -278,25 +278,25 @@ export function analyzeTeamDeficiencies(
     });
   }
 
-  // 4. Trade Success Rate (Benchmark: 55%)
-  const tradeSuccessDeficit = 55 - metrics.tradeSuccessRate;
+  // 4. Trade Success Rate (Benchmark: 45%)
+  const tradeSuccessDeficit = 45 - metrics.tradeSuccessRate;
   if (tradeSuccessDeficit > 0) {
     deficiencies.push({
       metric: 'tradeSuccessRate',
       name: 'Trade Success Rate',
       currentValue: metrics.tradeSuccessRate,
-      benchmark: 55,
+      benchmark: 45,
       deficit: tradeSuccessDeficit,
-      severity: calculateSeverity(tradeSuccessDeficit, 55),
+      severity: calculateSeverity(tradeSuccessDeficit, 45),
       flag: 'Poor trade discipline',
-      priority: calculatePriority(calculateSeverity(tradeSuccessDeficit, 55), tradeSuccessDeficit)
+      priority: calculatePriority(calculateSeverity(tradeSuccessDeficit, 45), tradeSuccessDeficit)
     });
   } else {
     strengths.push({
       metric: 'tradeSuccessRate',
       name: 'Trade Success Rate',
       currentValue: metrics.tradeSuccessRate,
-      benchmark: 55,
+      benchmark: 45,
       deficit: 0,
       severity: 'low',
       flag: 'Strong trade discipline',
@@ -304,25 +304,25 @@ export function analyzeTeamDeficiencies(
     });
   }
 
-  // 5. T-Side Average PIV (Benchmark: 0.85)
-  const tSideDeficit = (0.85 - metrics.tSideAvgPIV) * 100; // Convert to percentage for consistency
-  if (metrics.tSideAvgPIV < 0.85) {
+  // 5. T-Side Average PIV (Benchmark: 1.3)
+  const tSideDeficit = (1.3 - metrics.tSideAvgPIV) * 100; // Convert to percentage for consistency
+  if (metrics.tSideAvgPIV < 1.3) {
     deficiencies.push({
       metric: 'tSideAvgPIV',
       name: 'T-Side Average PIV',
       currentValue: metrics.tSideAvgPIV,
-      benchmark: 0.85,
+      benchmark: 1.3,
       deficit: tSideDeficit,
-      severity: calculateSeverity(tSideDeficit, 85),
+      severity: calculateSeverity(tSideDeficit, 130),
       flag: 'Weak T-side execution',
-      priority: calculatePriority(calculateSeverity(tSideDeficit, 85), tSideDeficit)
+      priority: calculatePriority(calculateSeverity(tSideDeficit, 130), tSideDeficit)
     });
   } else {
     strengths.push({
       metric: 'tSideAvgPIV',
       name: 'T-Side Average PIV',
       currentValue: metrics.tSideAvgPIV,
-      benchmark: 0.85,
+      benchmark: 1.3,
       deficit: 0,
       severity: 'low',
       flag: 'Strong T-side execution',
@@ -330,25 +330,25 @@ export function analyzeTeamDeficiencies(
     });
   }
 
-  // 6. CT-Side Average PIV (Benchmark: 0.85)
-  const ctSideDeficit = (0.85 - metrics.ctSideAvgPIV) * 100;
-  if (metrics.ctSideAvgPIV < 0.85) {
+  // 6. CT-Side Average PIV (Benchmark: 1.3)
+  const ctSideDeficit = (1.3 - metrics.ctSideAvgPIV) * 100;
+  if (metrics.ctSideAvgPIV < 1.3) {
     deficiencies.push({
       metric: 'ctSideAvgPIV',
       name: 'CT-Side Average PIV',
       currentValue: metrics.ctSideAvgPIV,
-      benchmark: 0.85,
+      benchmark: 1.3,
       deficit: ctSideDeficit,
-      severity: calculateSeverity(ctSideDeficit, 85),
+      severity: calculateSeverity(ctSideDeficit, 130),
       flag: 'Weak CT-side holds',
-      priority: calculatePriority(calculateSeverity(ctSideDeficit, 85), ctSideDeficit)
+      priority: calculatePriority(calculateSeverity(ctSideDeficit, 130), ctSideDeficit)
     });
   } else {
     strengths.push({
       metric: 'ctSideAvgPIV',
       name: 'CT-Side Average PIV',
       currentValue: metrics.ctSideAvgPIV,
-      benchmark: 0.85,
+      benchmark: 1.3,
       deficit: 0,
       severity: 'low',
       flag: 'Strong CT-side holds',
@@ -356,25 +356,25 @@ export function analyzeTeamDeficiencies(
     });
   }
 
-  // 7. Clutch Win Rate (Benchmark: 40%)
-  const clutchWinDeficit = 40 - metrics.clutchWinRate;
+  // 7. Clutch Win Rate (Benchmark: 30%)
+  const clutchWinDeficit = 30 - metrics.clutchWinRate;
   if (clutchWinDeficit > 0) {
     deficiencies.push({
       metric: 'clutchWinRate',
       name: 'Clutch Win Rate',
       currentValue: metrics.clutchWinRate,
-      benchmark: 40,
+      benchmark: 30,
       deficit: clutchWinDeficit,
-      severity: calculateSeverity(clutchWinDeficit, 40),
+      severity: calculateSeverity(clutchWinDeficit, 30),
       flag: 'Weak clutch potential',
-      priority: calculatePriority(calculateSeverity(clutchWinDeficit, 40), clutchWinDeficit)
+      priority: calculatePriority(calculateSeverity(clutchWinDeficit, 30), clutchWinDeficit)
     });
   } else {
     strengths.push({
       metric: 'clutchWinRate',
       name: 'Clutch Win Rate',
       currentValue: metrics.clutchWinRate,
-      benchmark: 40,
+      benchmark: 30,
       deficit: 0,
       severity: 'low',
       flag: 'Strong clutch potential',
