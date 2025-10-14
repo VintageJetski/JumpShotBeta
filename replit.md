@@ -8,12 +8,18 @@ The CS2 Analytics Platform offers in-depth analysis of Counter-Strike 2 player a
   - Letter grade effectiveness ratings (S/A/B/C/D/F based on PIV thresholds)
   - Precise PIV scores for each side
   - Clean two-column layout with progress indicators
-- **Match Predictor Overhaul (In Progress)**: Complete redesign using authentic Supabase data
-  - **Phase 1**: Map pool analysis using `matches` table (game_number, map_name)
-  - **Phase 2**: Head-to-head analysis with real match history
-  - **Phase 3**: Enhanced prediction algorithm with real data sources
-  - **Phase 4**: Frontend cleanup - remove ALL synthetic/hash-based data
-  - **Phase 5**: Map veto simulator with strategic recommendations
+- **Match Predictor Overhaul (Phase 4 Complete)**: Complete redesign using authentic Supabase data
+  - **Phase 1 ✅**: Map pool analysis using `matches` table (game_number, map_name)
+  - **Phase 2 ✅**: Head-to-head analysis with real match history
+  - **Phase 3 ✅**: Enhanced prediction algorithm with real data sources
+  - **Phase 4 ✅**: Frontend cleanup - removed ALL synthetic/hash-based data:
+    - Removed hash-based functions (getTeamStrength, getRoleStrength, getMapStrength)
+    - Removed client-side calculateWinProbability function
+    - Removed synthetic contextualFactors sliders and entire "Contextual Factors" tab
+    - Added real API integration with useMutation and auto-trigger
+    - Updated UI to display authentic prediction data (probabilities, confidence, insights, factor breakdown)
+    - "Run Map Analysis" button now triggers prediction and switches to Prediction tab
+  - **Phase 5 (Pending)**: Map veto simulator with strategic recommendations
 
 # User Preferences
 
