@@ -161,18 +161,30 @@ export default function PlayerDetailPageEnhanced() {
   // Use the same PIV data source as the Players page (dynamic calculation with weights)
   const { data: players, isLoading: playersLoading } = usePIVPlayers();
   
+  // DEBUG: Log ALL player data to diagnose the issue
+  console.log('🔍 PlayerDetailPage FULL DEBUG:', {
+    paramsId: params?.id,
+    paramsIdType: typeof params?.id,
+    totalPlayers: players?.length,
+    samplePlayerId: players?.[0]?.id,
+    samplePlayerIdType: typeof players?.[0]?.id,
+    samplePlayerName: players?.[0]?.name,
+    samplePlayerPIV: players?.[0]?.piv,
+    allPlayerIds: players?.map(p => p.id).slice(0, 5)
+  });
+  
   // Find the specific player from the dynamic PIV data
   const player = players?.find(p => p.id === params?.id) || null;
   
   // DEBUG: Log player data
   if (player) {
-    console.log('🔍 PlayerDetailPage DEBUG:', {
+    console.log('✅ Player FOUND:', {
       playerName: player.name,
       playerId: player.id,
-      playerPIV: player.piv,
-      paramsId: params?.id,
-      totalPlayers: players?.length
+      playerPIV: player.piv
     });
+  } else if (players && players.length > 0) {
+    console.error('❌ Player NOT FOUND! Params ID:', params?.id, 'does not match any player ID');
   }
   
   const isLoading = playersLoading;

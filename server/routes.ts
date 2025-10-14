@@ -968,16 +968,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const cacheAge = now - playersCache.timestamp;
       const hasComponentWeights = componentsToUse && Object.keys(componentsToUse).length > 0;
       
+      console.log(`🔍 CACHE DEBUG:`, {
+        hasComponentWeights,
+        componentCount: componentsToUse ? Object.keys(componentsToUse).length : 0,
+        hasCacheData: !!playersCache.data,
+        cacheEventFilter: playersCache.eventFilter,
+        currentEventFilter,
+        cacheAge: Math.round(cacheAge / 1000),
+        cacheTTL: Math.round(PLAYERS_CACHE_TTL / 1000)
+      });
+      
       if (!hasComponentWeights && playersCache.data && 
           playersCache.eventFilter === currentEventFilter && 
           cacheAge < PLAYERS_CACHE_TTL) {
-        console.log(`💾 Returning cached players data (${playersCache.data.length} players, cache age: ${Math.round(cacheAge / 1000)}s, event: ${currentEventFilter})`);
+        console.log(`💾 ❌ RETURNING CACHED DATA (${playersCache.data.length} players) - THIS IS THE BUG!`);
         return res.json(playersCache.data);
       }
       
       const reason = hasComponentWeights ? 'component weights provided - bypassing cache for fresh calculation' : 
                      (playersCache.data ? 'expired or event filter changed' : 'empty');
-      console.log(`🔄 Cache ${reason} - calculating fresh PIV data...`);
+      console.log(`🔄 ✅ Cache ${reason} - calculating fresh PIV data...`);
 
       console.log('🎯 POST: Received', Object.keys(components || {}).length, 'components');
       
