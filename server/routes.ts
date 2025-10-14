@@ -42,6 +42,7 @@ import {
   pivFormulaWeights
 } from '../shared/pivWeightings.js';
 import { analyzeMapPool } from './mapPoolAnalyzer.js';
+import { analyzeHeadToHead } from './headToHeadAnalyzer.js';
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -2627,6 +2628,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error analyzing map pool:', error);
       res.status(500).json({ 
         error: 'Failed to analyze map pool', 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      });
+    }
+  });
+
+  // Match Predictor: Head-to-Head Analysis
+  app.get('/api/match-predictor/head-to-head', async (req: Request, res: Response) => {
+    try {
+      const { team1, team2 } = req.query;
+      
+      if (!team1 || !team2 || typeof team1 !== 'string' || typeof team2 !== 'string') {
+        return res.status(400).json({ 
+          error: 'Both team1 and team2 query parameters required' 
+        });
+      }
+
+      console.log(`⚔️ Head-to-head analysis requested: ${team1} vs ${team2}`);
+      
+      const analysis = await analyzeHeadToHead(team1, team2);
+      res.json(analysis);
+    } catch (error) {
+      console.error('Error analyzing head-to-head:', error);
+      res.status(500).json({ 
+        error: 'Failed to analyze head-to-head matchup', 
         details: error instanceof Error ? error.message : 'Unknown error' 
       });
     }
