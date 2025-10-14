@@ -590,9 +590,9 @@ export class LivePIVCalculator {
     const teamTIRValues = await this.calculateTeamTIRFromPIV(stage1Results);
     console.log(`✅ STAGE 2 Complete: ${Object.keys(teamTIRValues).length} teams calculated`);
     
-    // STAGE 3: Calculate authentic OSM using Stage 2 TIR values
-    console.log('🚀 STAGE 3: Calculating authentic OSM using team TIR');
-    const authenticOSMValues = await this.calculateAuthenticOSM(stage1Results, teamTIRValues);
+    // STAGE 3: Calculate authentic OSM using Stage 2 TIR values with component weights
+    console.log('🚀 STAGE 3: Calculating authentic OSM using team TIR and component weights');
+    const authenticOSMValues = await this.calculateAuthenticOSM(stage1Results, teamTIRValues, componentWeights);
     console.log(`✅ STAGE 3 Complete: ${authenticOSMValues.size} OSM values calculated`);
     
     // STAGE 4: Calculate final PIV using authentic OSM
@@ -739,7 +739,8 @@ export class LivePIVCalculator {
    */
   private async calculateAuthenticOSM(
     stage1Results: Map<string, any>, 
-    teamTIRValues: Record<string, number>
+    teamTIRValues: Record<string, number>,
+    componentWeights: Record<string, PIVComponent>
   ): Promise<Map<string, number>> {
     const authenticOSMValues = new Map<string, number>();
     
@@ -763,7 +764,7 @@ export class LivePIVCalculator {
       const opponentTeams = Array.from(actualOpponents).filter(team => teamTIRValues[team] !== undefined);
       
       if (opponentTeams.length === 0) {
-        console.log(`🎯 Stage 3: Setting OSM=1.0 for ${playerName} (${steamId}) - no opponents found in roundData`);
+        console.warn(`⚠️ EXCEPTIONAL CASE: No opponents found for ${playerName} (${steamId}) in roundData - using OSM=1.0 (this should not happen with complete dataset)`);
         authenticOSMValues.set(steamId, 1.0);
         continue;
       }
@@ -785,12 +786,17 @@ export class LivePIVCalculator {
         ? opponentPIVs.reduce((sum, piv) => sum + piv, 0) / opponentPIVs.length
         : avgTournamentPIV; // Fallback to tournament average
       
-      // OSM formula: weighted combination of team and individual opponent strength
+      // OSM formula: weighted combination using DYNAMIC component weights from configuration
       const opponentTeamStrength = avgOpponentTIR / avgTournamentTIR;
       const opponentIndividualStrength = avgOpponentPIV / avgTournamentPIV;
       
-      const osm = (opponentTeamStrength * 0.7) + (opponentIndividualStrength * 0.3);
-      console.log(`🎯 Stage 3: ${playerName} faced ${opponentTeams.length} actual opponents, OSM=${osm.toFixed(3)} (team: ${opponentTeamStrength.toFixed(3)}, indiv: ${opponentIndividualStrength.toFixed(3)})`);
+      // Extract OSM component weights from configuration
+      const osmComponents = Object.values(componentWeights).filter(comp => comp.component === 'OSM');
+      const teamWeight = osmComponents.find(c => c.id === 'osm-team-strength')?.weight || 0.15;
+      const individualWeight = osmComponents.find(c => c.id === 'osm-individual-strength')?.weight || 0.85;
+      
+      const osm = (opponentTeamStrength * teamWeight) + (opponentIndividualStrength * individualWeight);
+      console.log(`🎯 Stage 3: ${playerName} faced ${opponentTeams.length} opponents, OSM=${osm.toFixed(3)} (team: ${opponentTeamStrength.toFixed(3)} * ${teamWeight}, indiv: ${opponentIndividualStrength.toFixed(3)} * ${individualWeight})`);
       authenticOSMValues.set(steamId, osm);
     }
     

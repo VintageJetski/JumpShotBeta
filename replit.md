@@ -64,6 +64,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **SteamID Precision Fix**: JavaScript `Number.MAX_SAFE_INTEGER` precision loss for large `steam_id` values is resolved via Query-Level String Casting (`steam_id::text`) and explicit string conversions.
 - **Naming Standard**: `camelCase` internally for all data and API responses. `snake_case` is used **only** at the Supabase boundary for database interaction.
     - Supabase `snake_case` (e.g., `trade_kills`) is converted to internal `camelCase` (e.g., `tradeKills`) by `SupabaseDataLoader`.
+- **PIV Consistency (Oct 14, 2025)**: Fixed architectural violation where `/api/enhanced/teams` and `/api/players` were returning different PIV values. Both endpoints now load component weights from `/api/piv-weightings` before calculation, use dynamic OSM weights (0.15 team/0.85 individual) from configuration instead of hardcoded 0.7/0.3, bypass stale cache when weights are provided, and return full precision values. Verified: m0NESY PIV=2.481310317866976 identical across all endpoints.
 
 ## Scout Feature
 - **Role Data**: Player roles derived exclusively from `managed_players` table (`tRole`, `ctRole`).

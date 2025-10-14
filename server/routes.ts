@@ -124,10 +124,10 @@ async function prewarmPlayersCache() {
       ctRole: result.ctRole as any,
       isIGL: result.isIGL,
       isMainAwper: result.tRole === 'AWP' || result.ctRole === 'AWP',
-      piv: parseFloat(result.piv.toFixed(1)),
-      authenticPIV: parseFloat(result.piv.toFixed(1)),
-      tSidePIV: parseFloat(result.tSidePIV.toFixed(1)),
-      ctSidePIV: parseFloat(result.ctSidePIV.toFixed(1)),
+      piv: result.piv,
+      authenticPIV: result.piv,
+      tSidePIV: result.tSidePIV,
+      ctSidePIV: result.ctSidePIV,
       primaryMetric: result.primaryMetric,
       adr: (result.rawStats as any).adrTotal || (result.rawStats as any).adr || 0,
       kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
@@ -933,20 +933,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('🔍 WEIGHTS OBJECT STRUCTURE:', JSON.stringify(weights, null, 2));
       }
       
-      // Check cache before expensive calculation
-      const currentEventFilter = eventFilter || 'All Events';
-      const now = Date.now();
-      const cacheAge = now - playersCache.timestamp;
-      
-      if (playersCache.data && 
-          playersCache.eventFilter === currentEventFilter && 
-          cacheAge < PLAYERS_CACHE_TTL) {
-        console.log(`💾 Returning cached players data (${playersCache.data.length} players, cache age: ${Math.round(cacheAge / 1000)}s, event: ${currentEventFilter})`);
-        return res.json(playersCache.data);
-      }
-      
-      console.log(`🔄 Cache ${playersCache.data ? 'expired or event filter changed' : 'empty'} - calculating fresh PIV data...`);
-      
       // Extract roleSpecificWeights properly from weights object
       let customWeights: PIVFormulaWeights | undefined;
       if (weights) {
@@ -974,6 +960,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         console.log(`✅ Loaded ${Object.keys(componentsToUse).length} components from pivWeightings`);
       }
+      
+      // CRITICAL FIX: ALWAYS bypass cache when component weights are provided (after loading if needed)
+      // Cache was built before component weight fixes, so must recalculate to get correct PIV values
+      const currentEventFilter = eventFilter || 'All Events';
+      const now = Date.now();
+      const cacheAge = now - playersCache.timestamp;
+      const hasComponentWeights = componentsToUse && Object.keys(componentsToUse).length > 0;
+      
+      if (!hasComponentWeights && playersCache.data && 
+          playersCache.eventFilter === currentEventFilter && 
+          cacheAge < PLAYERS_CACHE_TTL) {
+        console.log(`💾 Returning cached players data (${playersCache.data.length} players, cache age: ${Math.round(cacheAge / 1000)}s, event: ${currentEventFilter})`);
+        return res.json(playersCache.data);
+      }
+      
+      const reason = hasComponentWeights ? 'component weights provided - bypassing cache for fresh calculation' : 
+                     (playersCache.data ? 'expired or event filter changed' : 'empty');
+      console.log(`🔄 Cache ${reason} - calculating fresh PIV data...`);
 
       console.log('🎯 POST: Received', Object.keys(components || {}).length, 'components');
       
@@ -1088,13 +1092,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           isIGL: result.isIGL,
           isMainAwper: result.role === 'AWP',
           
-          // PIV Values with authentic OSM calculations
-          piv: parseFloat(result.piv.toFixed(1)),
-          authenticPIV: parseFloat(result.piv.toFixed(1)),
-          tSidePIV: parseFloat(result.tSidePIV.toFixed(1)),
-          ctSidePIV: parseFloat(result.ctSidePIV.toFixed(1)),
-          tPIV: parseFloat(result.tSidePIV.toFixed(1)),      // Backward compatibility alias
-          ctPIV: parseFloat(result.ctSidePIV.toFixed(1)),    // Backward compatibility alias
+          // PIV Values with authentic OSM calculations (full precision to match /api/enhanced/teams)
+          piv: result.piv,
+          authenticPIV: result.piv,
+          tSidePIV: result.tSidePIV,
+          ctSidePIV: result.ctSidePIV,
+          tPIV: result.tSidePIV,      // Backward compatibility alias
+          ctPIV: result.ctSidePIV,    // Backward compatibility alias
           
           // Primary metric from 4-stage calculation
           primaryMetric: result.primaryMetric,
