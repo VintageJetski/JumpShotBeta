@@ -84,6 +84,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Map Pool Analysis**: Uses `matches` table for team map preferences, win rates, insta-bans, and side performance.
 - **Economic Metrics**: Real data from `TeamRoundMetrics`.
 - **Deficiency Integration**: Leverages Scout's deficiency analyzer for exploitable weaknesses.
+- **Cache Architecture**: Match Predictor endpoints consume shared `playersCache` (60-minute TTL) maintained by POST /api/players, eliminating duplicate Supabase loads and PIV recalculations. TIR is calculated on-demand from cached player data.
 
 # External Dependencies
 

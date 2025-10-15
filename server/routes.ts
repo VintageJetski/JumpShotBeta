@@ -2675,25 +2675,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`🎯 Match prediction requested: ${team1Name} vs ${team2Name}${mapName ? ` on ${mapName}` : ''}`);
 
-      // Use shared storage service to get cached players and teams
-      const allPlayers = await storage.getAllPlayers();
-      const allTeams = await storage.getAllTeams();
+      // Use shared playersCache (maintained by POST /api/players with 60-minute TTL)
+      const now = Date.now();
+      const cacheAge = now - playersCache.timestamp;
       
-      // Find team players
-      const team1Players = allPlayers.filter(p => p.team === team1Name);
-      const team2Players = allPlayers.filter(p => p.team === team2Name);
+      if (!playersCache.data || cacheAge >= PLAYERS_CACHE_TTL) {
+        return res.status(503).json({ 
+          message: 'Player data cache is empty or expired. Please wait for cache to warm up.',
+          suggestion: 'Try again in a few seconds'
+        });
+      }
+      
+      const allPlayers = playersCache.data;
+      
+      // Find team players (cache already includes clutch stats, PIV, roles)
+      const team1Players = allPlayers.filter((p: any) => p.team === team1Name);
+      const team2Players = allPlayers.filter((p: any) => p.team === team2Name);
       
       if (team1Players.length === 0 || team2Players.length === 0) {
         return res.status(404).json({ message: 'One or both teams not found' });
       }
       
-      // Get team data with TIR from cache
-      const team1Data = allTeams.find(t => t.name === team1Name);
-      const team2Data = allTeams.find(t => t.name === team2Name);
+      // Calculate TIR for both teams on-the-fly
+      const { calculateTeamTIR } = await import('./authenticTIRCalculator');
+      const team1TIR = await calculateTeamTIR(team1Players, team1Name);
+      const team2TIR = await calculateTeamTIR(team2Players, team2Name);
       
-      if (!team1Data || !team2Data) {
-        return res.status(404).json({ message: 'Team TIR data not found' });
-      }
+      const team1Data = { name: team1Name, tir: team1TIR, ...team1TIR } as any;
+      const team2Data = { name: team2Name, tir: team2TIR, ...team2TIR } as any;
       
       // Use comprehensive prediction algorithm
       const { predictMatch } = await import('./matchPredictor');
@@ -2738,25 +2747,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`📊 Series prediction requested: ${team1Name} vs ${team2Name} (${seriesFormat})`);
       console.log(`📍 Maps: ${maps.join(', ')}`);
 
-      // Use shared storage service to get cached players and teams
-      const allPlayers = await storage.getAllPlayers();
-      const allTeams = await storage.getAllTeams();
+      // Use shared playersCache (maintained by POST /api/players with 60-minute TTL)
+      const now = Date.now();
+      const cacheAge = now - playersCache.timestamp;
       
-      // Find team players
-      const team1Players = allPlayers.filter(p => p.team === team1Name);
-      const team2Players = allPlayers.filter(p => p.team === team2Name);
+      if (!playersCache.data || cacheAge >= PLAYERS_CACHE_TTL) {
+        return res.status(503).json({ 
+          message: 'Player data cache is empty or expired. Please wait for cache to warm up.',
+          suggestion: 'Try again in a few seconds'
+        });
+      }
+      
+      const allPlayers = playersCache.data;
+      
+      // Find team players (cache already includes clutch stats, PIV, roles)
+      const team1Players = allPlayers.filter((p: any) => p.team === team1Name);
+      const team2Players = allPlayers.filter((p: any) => p.team === team2Name);
       
       if (team1Players.length === 0 || team2Players.length === 0) {
         return res.status(404).json({ message: 'One or both teams not found' });
       }
       
-      // Get team data with TIR from cache
-      const team1Data = allTeams.find(t => t.name === team1Name);
-      const team2Data = allTeams.find(t => t.name === team2Name);
+      // Calculate TIR for both teams on-the-fly
+      const { calculateTeamTIR } = await import('./authenticTIRCalculator');
+      const team1TIR = await calculateTeamTIR(team1Players, team1Name);
+      const team2TIR = await calculateTeamTIR(team2Players, team2Name);
       
-      if (!team1Data || !team2Data) {
-        return res.status(404).json({ message: 'Team TIR data not found' });
-      }
+      const team1Data = { name: team1Name, tir: team1TIR, ...team1TIR } as any;
+      const team2Data = { name: team2Name, tir: team2TIR, ...team2TIR } as any;
       
       // Use series prediction algorithm
       const { predictSeries } = await import('./seriesPredictor');
