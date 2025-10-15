@@ -117,6 +117,36 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Economic Metrics**: Real data from `TeamRoundMetrics.econEfficiencyRatio`, force buy WR, recovery index
 - **Deficiency Integration**: Leverages Scout's deficiency analyzer to identify exploitable team weaknesses
 - **Map Veto Simulator**: Interactive ban/pick simulation with strategic recommendations based on map pool data
+- **Best-of Series Prediction (Pending Implementation)**:
+  - **Series Format Selector**: Dropdown for BO1, BO3, BO5 formats
+  - **BO3 Logic**: User selects map order (Map 1, Map 2, Map 3) → Calculate scenarios:
+    - Team A 2-0: P(Map1_A) × P(Map2_A)
+    - Team A 2-1: [P(Map1_A) × P(Map2_B) × P(Map3_A)] + [P(Map1_B) × P(Map2_A) × P(Map3_A)]
+    - Team B 2-1: [P(Map1_A) × P(Map2_B) × P(Map3_B)] + [P(Map1_B) × P(Map2_A) × P(Map3_B)]
+    - Team B 2-0: P(Map1_B) × P(Map2_B)
+  - **BO5 Logic**: Same concept with 3-0, 3-1, 3-2 outcomes across 5 maps
+  - **Display**: Show most likely outcome with probability (e.g., "Team A 2-1: 47%")
+  - **Map Dependencies**: If 1-1 after two maps, Map 3 becomes effective BO1 with distinct probabilities
+- **Future Enhancement - Machine Learning Prediction Model**:
+  - **Training Dataset**: Extract features from historical matches (TIR, PIV, map preferences, economic metrics, deficiencies) labeled with actual outcomes from Supabase `matches` table
+  - **Model Options**: Gradient Boosting (XGBoost/LightGBM) for tabular data, Neural Network for non-linear relationships, or Ensemble combining formula-based + ML predictions
+  - **Feature Engineering**: Use existing calculated features (TIR, PIV, deficiency scores, map WR) + momentum features (recent form, win streaks) + H2H history embeddings
+  - **Implementation Path**: Phase 1 (Export training data), Phase 2 (Train model offline), Phase 3 (Deploy model inference), Phase 4 (Hybrid system: ML probability + formula-based insights)
+  - **Requirements**: Historical match outcome data (match winners, final scores), ~500+ matches for meaningful training
+  - **Timeline**: 2-3 week project requiring data preparation, model training, and integration
+
+## Map Winner Calculation (Pending Implementation)
+- **Current State**: No explicit `map_winner` column exists; can be computed from `rounds` table
+- **Calculation Method**: 
+  - Count rounds won by each team using `winner` column ('ct' or 't')
+  - Track team sides using `ct_team_clan_name` and `t_team_clan_name` (teams swap at half)
+  - First to 13 rounds wins (16 for OT, 19 for double OT, etc.)
+- **Proposed Enhancement**: Add `winner_team` and `final_score` columns to `matches` table for:
+  - Map pool analysis speed improvement
+  - H2H accuracy enhancement
+  - Map-specific prediction quality
+  - Historical statistics queries
+- **Benefits**: Enables map win %, map-specific H2H records, side preference analysis, comeback rate tracking
 
 # External Dependencies
 

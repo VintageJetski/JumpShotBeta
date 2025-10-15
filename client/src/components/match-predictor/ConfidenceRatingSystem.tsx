@@ -288,14 +288,6 @@ function ConfidenceFactorsView({
       icon: Activity,
       valueA: ratingA.confidenceFactors.matchupSpecificity * 100,
       valueB: ratingB.confidenceFactors.matchupSpecificity * 100,
-    },
-    {
-      id: 'playerStability',
-      name: 'Roster Stability',
-      description: 'Consistency in player performance',
-      icon: Users,
-      valueA: ratingA.confidenceFactors.playerStability * 100,
-      valueB: ratingB.confidenceFactors.playerStability * 100,
     }
   ];
   
