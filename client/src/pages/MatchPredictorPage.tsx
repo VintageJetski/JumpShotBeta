@@ -75,6 +75,27 @@ function ToggleOption({
   );
 }
 
+// Interface for team deficiency summary
+interface TeamDeficiency {
+  name: string;
+  currentValue: number;
+  benchmark: number;
+  deficit: number;
+  severity: string;
+  flag: string;
+}
+
+interface TeamStrength {
+  name: string;
+  currentValue: number;
+  flag: string;
+}
+
+interface TeamDeficiencySummary {
+  topDeficiencies: TeamDeficiency[];
+  strengths: TeamStrength[];
+}
+
 // Interface for prediction API response
 interface PredictionResult {
   team1Name: string;
@@ -83,14 +104,16 @@ interface PredictionResult {
   team2WinProbability: number;
   confidence: 'low' | 'medium' | 'high';
   factors: {
-    base: { team1Score: number; team2Score: number; };
-    mapSpecific: { team1Score: number; team2Score: number; };
-    economic: { team1Score: number; team2Score: number; };
-    momentum: { team1Score: number; team2Score: number; };
-    headToHead: { team1Score: number; team2Score: number; };
-    deficiency: { team1Score: number; team2Score: number; };
+    basePrediction: { team1Score: number; team2Score: number; weight: number; };
+    mapSpecific: { team1Score: number; team2Score: number; weight: number; };
+    economic: { team1Score: number; team2Score: number; weight: number; };
+    momentum: { team1Score: number; team2Score: number; weight: number; };
+    headToHead: { team1Score: number; team2Score: number; weight: number; };
+    deficiency: { team1Score: number; team2Score: number; weight: number; };
   };
   insights: string[];
+  team1Deficiencies?: TeamDeficiencySummary;
+  team2Deficiencies?: TeamDeficiencySummary;
 }
 
 // Interface for series prediction API response
@@ -612,6 +635,129 @@ export default function MatchPredictorPage() {
                           <p className="text-xs text-gray-300 flex-1">{insight}</p>
                         </div>
                       ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Team Deficiencies & Strengths */}
+              {predictionMutation.data && (predictionMutation.data.team1Deficiencies || predictionMutation.data.team2Deficiencies) && !showSeriesResult && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Target className="h-5 w-5 text-orange-400" />
+                      Team Analysis
+                    </CardTitle>
+                    <CardDescription>
+                      Deficiencies & strengths for each team
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-6">
+                      {/* Team 1 */}
+                      {predictionMutation.data.team1Deficiencies && (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2">
+                            <div className="h-6 w-6 bg-blue-900/30 rounded-full flex items-center justify-center text-xs font-bold">
+                              {predictionMutation.data.team1Name.substring(0, 2)}
+                            </div>
+                            <span className="font-medium text-sm">{predictionMutation.data.team1Name}</span>
+                          </div>
+                          
+                          {/* Deficiencies */}
+                          {predictionMutation.data.team1Deficiencies.topDeficiencies.length > 0 && (
+                            <div className="space-y-2">
+                              <div className="text-xs font-medium text-red-400">Deficiencies</div>
+                              {predictionMutation.data.team1Deficiencies.topDeficiencies.map((def, i) => (
+                                <div key={i} className="p-2 bg-red-900/10 rounded-lg border border-red-900/30" data-testid={`team1-deficiency-${i}`}>
+                                  <div className="flex items-center justify-between mb-1">
+                                    <span className="text-xs font-medium">{def.flag}</span>
+                                    <Badge variant="outline" className={`text-xs ${
+                                      def.severity === 'critical' ? 'border-red-500 text-red-400' :
+                                      def.severity === 'high' ? 'border-orange-500 text-orange-400' :
+                                      'border-yellow-500 text-yellow-400'
+                                    }`}>
+                                      {def.severity}
+                                    </Badge>
+                                  </div>
+                                  <div className="text-xs text-gray-400">
+                                    {def.name}: {def.currentValue.toFixed(1)}% (benchmark: {def.benchmark}%)
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          
+                          {/* Strengths */}
+                          {predictionMutation.data.team1Deficiencies.strengths.length > 0 && (
+                            <div className="space-y-2">
+                              <div className="text-xs font-medium text-green-400">Strengths</div>
+                              {predictionMutation.data.team1Deficiencies.strengths.slice(0, 3).map((strength, i) => (
+                                <div key={i} className="p-2 bg-green-900/10 rounded-lg border border-green-900/30" data-testid={`team1-strength-${i}`}>
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs font-medium text-green-400">{strength.flag}</span>
+                                    <span className="text-xs text-gray-400">{strength.currentValue.toFixed(1)}%</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Divider */}
+                      <div className="border-t border-gray-700" />
+
+                      {/* Team 2 */}
+                      {predictionMutation.data.team2Deficiencies && (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2">
+                            <div className="h-6 w-6 bg-gray-700 rounded-full flex items-center justify-center text-xs font-bold">
+                              {predictionMutation.data.team2Name.substring(0, 2)}
+                            </div>
+                            <span className="font-medium text-sm">{predictionMutation.data.team2Name}</span>
+                          </div>
+                          
+                          {/* Deficiencies */}
+                          {predictionMutation.data.team2Deficiencies.topDeficiencies.length > 0 && (
+                            <div className="space-y-2">
+                              <div className="text-xs font-medium text-red-400">Deficiencies</div>
+                              {predictionMutation.data.team2Deficiencies.topDeficiencies.map((def, i) => (
+                                <div key={i} className="p-2 bg-red-900/10 rounded-lg border border-red-900/30" data-testid={`team2-deficiency-${i}`}>
+                                  <div className="flex items-center justify-between mb-1">
+                                    <span className="text-xs font-medium">{def.flag}</span>
+                                    <Badge variant="outline" className={`text-xs ${
+                                      def.severity === 'critical' ? 'border-red-500 text-red-400' :
+                                      def.severity === 'high' ? 'border-orange-500 text-orange-400' :
+                                      'border-yellow-500 text-yellow-400'
+                                    }`}>
+                                      {def.severity}
+                                    </Badge>
+                                  </div>
+                                  <div className="text-xs text-gray-400">
+                                    {def.name}: {def.currentValue.toFixed(1)}% (benchmark: {def.benchmark}%)
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          
+                          {/* Strengths */}
+                          {predictionMutation.data.team2Deficiencies.strengths.length > 0 && (
+                            <div className="space-y-2">
+                              <div className="text-xs font-medium text-green-400">Strengths</div>
+                              {predictionMutation.data.team2Deficiencies.strengths.slice(0, 3).map((strength, i) => (
+                                <div key={i} className="p-2 bg-green-900/10 rounded-lg border border-green-900/30" data-testid={`team2-strength-${i}`}>
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs font-medium text-green-400">{strength.flag}</span>
+                                    <span className="text-xs text-gray-400">{strength.currentValue.toFixed(1)}%</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>

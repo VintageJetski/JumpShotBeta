@@ -61,6 +61,22 @@ interface PredictionFactors {
   };
 }
 
+interface TeamDeficiencySummary {
+  topDeficiencies: Array<{
+    name: string;
+    currentValue: number;
+    benchmark: number;
+    deficit: number;
+    severity: string;
+    flag: string;
+  }>;
+  strengths: Array<{
+    name: string;
+    currentValue: number;
+    flag: string;
+  }>;
+}
+
 interface PredictionResponse {
   team1Name: string;
   team2Name: string;
@@ -70,6 +86,8 @@ interface PredictionResponse {
   factors: PredictionFactors;
   insights: string[];
   mapName?: string;
+  team1Deficiencies?: TeamDeficiencySummary;
+  team2Deficiencies?: TeamDeficiencySummary;
 }
 
 /**
@@ -340,7 +358,13 @@ async function calculateHeadToHead(
 async function calculateDeficiency(
   team1Players: PlayerWithPIV[],
   team2Players: PlayerWithPIV[]
-): Promise<{ team1Score: number; team2Score: number; breakdown: any }> {
+): Promise<{ 
+  team1Score: number; 
+  team2Score: number; 
+  breakdown: any;
+  team1Analysis?: TeamDeficiencySummary;
+  team2Analysis?: TeamDeficiencySummary;
+}> {
   try {
     const { analyzeTeamDeficiencies } = await import('./deficiencyAnalyzer');
     
@@ -363,13 +387,48 @@ async function calculateDeficiency(
     
     const team1Score = criticalScore * 0.6 + severeScore * 0.4;
     
+    // Format deficiency summaries for frontend
+    const team1Analysis: TeamDeficiencySummary = {
+      topDeficiencies: analysis1.topThreeDeficiencies.map(d => ({
+        name: d.name,
+        currentValue: d.currentValue,
+        benchmark: d.benchmark,
+        deficit: d.deficit,
+        severity: d.severity,
+        flag: d.flag
+      })),
+      strengths: analysis1.strengths.map(s => ({
+        name: s.name,
+        currentValue: s.currentValue,
+        flag: s.flag
+      }))
+    };
+    
+    const team2Analysis: TeamDeficiencySummary = {
+      topDeficiencies: analysis2.topThreeDeficiencies.map(d => ({
+        name: d.name,
+        currentValue: d.currentValue,
+        benchmark: d.benchmark,
+        deficit: d.deficit,
+        severity: d.severity,
+        flag: d.flag
+      })),
+      strengths: analysis2.strengths.map(s => ({
+        name: s.name,
+        currentValue: s.currentValue,
+        flag: s.flag
+      }))
+    };
+    
     return {
       team1Score,
       team2Score: -team1Score,
       breakdown: {
         criticalDeficiencies: criticalScore,
         exploitableWeaknesses: severeScore
-      }
+      },
+      team1Analysis,
+      team2Analysis
     };
   } catch (error) {
     console.error('Error calculating deficiency factors:', error);
@@ -490,6 +549,8 @@ export async function predictMatch(
     confidence,
     factors,
     insights,
-    mapName
+    mapName,
+    team1Deficiencies: deficiency.team1Analysis,
+    team2Deficiencies: deficiency.team2Analysis
   };
 }
