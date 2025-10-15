@@ -1798,6 +1798,23 @@ export class LivePIVCalculator {
       rounds: this.roundData.length
     };
   }
+
+  /**
+   * Get clutch statistics for a specific player
+   * Returns clutchesWon and totalClutches for deficiency analysis
+   */
+  public getPlayerClutchStats(steamId: string): { clutchesWon: number; totalClutches: number } | null {
+    const playerClutches = this.clutchData.get(steamId);
+    if (!playerClutches || playerClutches.length === 0) {
+      return null;
+    }
+
+    const clutchesWon = playerClutches.filter(c => c.clutch_outcome === 1).length;
+    return {
+      clutchesWon,
+      totalClutches: playerClutches.length
+    };
+  }
 }
 
 // Export singleton instance with empty arrays (will be hydrated during initialization)

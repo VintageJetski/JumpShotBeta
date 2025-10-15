@@ -1091,6 +1091,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           igl: result.isIGL || false
         };
         
+        // Get clutch stats for this player from the PIV calculator
+        const clutchStats = eventFilteredPIVCalculator.getPlayerClutchStats(String(result.id));
+        
         return {
           id: result.id,
           steamId: result.id,
@@ -1120,6 +1123,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
           kd: result.kd || 0,
           rating: 0,
+          
+          // Clutch stats from PIV calculator
+          clutchWins: clutchStats?.clutchesWon || 0,
+          clutchAttempts: clutchStats?.totalClutches || 0,
           
           // Include full rawStats for player detail page
           rawStats: result.rawStats as any, // Type compatibility fix
@@ -2742,22 +2749,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const prediction = await predictMatch(
         team1Data,
         team2Data,
-        team1Players.map((p: any) => ({
-          ...p,
-          id: p.id || p.steamId,
-          tRole: p.role,
-          ctRole: p.ctRole || 'Anchor',
-          isIGL: p.isIGL || false,
-          piv: p.finalPIV || p.piv
-        })),
-        team2Players.map((p: any) => ({
-          ...p,
-          id: p.id || p.steamId,
-          tRole: p.role,
-          ctRole: p.ctRole || 'Anchor',
-          isIGL: p.isIGL || false,
-          piv: p.finalPIV || p.piv
-        })),
+        team1Players.map((p: any) => {
+          const clutchStats = livePIVCalculator.getPlayerClutchStats(String(p.id || p.steamId));
+          return {
+            ...p,
+            id: p.id || p.steamId,
+            tRole: p.role,
+            ctRole: p.ctRole || 'Anchor',
+            isIGL: p.isIGL || false,
+            piv: p.finalPIV || p.piv,
+            clutchWins: clutchStats?.clutchesWon || 0,
+            clutchAttempts: clutchStats?.totalClutches || 0
+          };
+        }),
+        team2Players.map((p: any) => {
+          const clutchStats = livePIVCalculator.getPlayerClutchStats(String(p.id || p.steamId));
+          return {
+            ...p,
+            id: p.id || p.steamId,
+            tRole: p.role,
+            ctRole: p.ctRole || 'Anchor',
+            isIGL: p.isIGL || false,
+            piv: p.finalPIV || p.piv,
+            clutchWins: clutchStats?.clutchesWon || 0,
+            clutchAttempts: clutchStats?.totalClutches || 0
+          };
+        }),
         mapName
       );
       
@@ -2863,23 +2880,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const team1Data = { name: team1Name, tir: team1TIR, ...team1TIR } as any;
       const team2Data = { name: team2Name, tir: team2TIR, ...team2TIR } as any;
       
-      const team1PlayerData = team1Players.map((p: any) => ({
-        ...p,
-        id: p.id || p.steamId,
-        tRole: p.role,
-        ctRole: p.ctRole || 'Anchor',
-        isIGL: p.isIGL || false,
-        piv: p.finalPIV || p.piv
-      }));
+      const team1PlayerData = team1Players.map((p: any) => {
+        const clutchStats = livePIVCalculator.getPlayerClutchStats(String(p.id || p.steamId));
+        return {
+          ...p,
+          id: p.id || p.steamId,
+          tRole: p.role,
+          ctRole: p.ctRole || 'Anchor',
+          isIGL: p.isIGL || false,
+          piv: p.finalPIV || p.piv,
+          clutchWins: clutchStats?.clutchesWon || 0,
+          clutchAttempts: clutchStats?.totalClutches || 0
+        };
+      });
       
-      const team2PlayerData = team2Players.map((p: any) => ({
-        ...p,
-        id: p.id || p.steamId,
-        tRole: p.role,
-        ctRole: p.ctRole || 'Anchor',
-        isIGL: p.isIGL || false,
-        piv: p.finalPIV || p.piv
-      }));
+      const team2PlayerData = team2Players.map((p: any) => {
+        const clutchStats = livePIVCalculator.getPlayerClutchStats(String(p.id || p.steamId));
+        return {
+          ...p,
+          id: p.id || p.steamId,
+          tRole: p.role,
+          ctRole: p.ctRole || 'Anchor',
+          isIGL: p.isIGL || false,
+          piv: p.finalPIV || p.piv,
+          clutchWins: clutchStats?.clutchesWon || 0,
+          clutchAttempts: clutchStats?.totalClutches || 0
+        };
+      });
       
       // Use series prediction algorithm
       const { predictSeries } = await import('./seriesPredictor');
