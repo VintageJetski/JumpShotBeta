@@ -53,12 +53,12 @@ function calculateBO3Scenarios(
   const team2_2_1 = (p1[0] * p2[1] * p2[2]) + (p2[0] * p1[1] * p2[2]);
   const team2_2_0 = p2[0] * p2[1];
 
-  // Convert back to percentages
+  // Convert back to percentages (outcome shows score from team1 perspective)
   return [
     { outcome: '2-0', probability: team1_2_0 * 100, teamName: team1Name },
     { outcome: '2-1', probability: team1_2_1 * 100, teamName: team1Name },
-    { outcome: '2-1', probability: team2_2_1 * 100, teamName: team2Name },
-    { outcome: '2-0', probability: team2_2_0 * 100, teamName: team2Name }
+    { outcome: '1-2', probability: team2_2_1 * 100, teamName: team2Name },
+    { outcome: '0-2', probability: team2_2_0 * 100, teamName: team2Name }
   ];
 }
 
@@ -116,13 +116,14 @@ function calculateBO5Scenarios(
     (p1[0] * p1[1] * p2[2] * p2[3])
   ) * p2[4];
 
+  // Return scenarios (outcome shows score from team1 perspective)
   return [
     { outcome: '3-0', probability: team1_3_0 * 100, teamName: team1Name },
     { outcome: '3-1', probability: team1_3_1 * 100, teamName: team1Name },
     { outcome: '3-2', probability: team1_3_2 * 100, teamName: team1Name },
-    { outcome: '3-2', probability: team2_3_2 * 100, teamName: team2Name },
-    { outcome: '3-1', probability: team2_3_1 * 100, teamName: team2Name },
-    { outcome: '3-0', probability: team2_3_0 * 100, teamName: team2Name }
+    { outcome: '2-3', probability: team2_3_2 * 100, teamName: team2Name },
+    { outcome: '1-3', probability: team2_3_1 * 100, teamName: team2Name },
+    { outcome: '0-3', probability: team2_3_0 * 100, teamName: team2Name }
   ];
 }
 
@@ -162,10 +163,10 @@ export async function predictSeries(
   let scenarios: SeriesScenario[];
   
   if (seriesFormat === 'BO1') {
-    // BO1 is just the single map prediction
+    // BO1 is just the single map prediction (outcome shows score from team1 perspective)
     scenarios = [
       { outcome: '1-0', probability: mapPredictions[0].team1Probability, teamName: team1.name },
-      { outcome: '1-0', probability: mapPredictions[0].team2Probability, teamName: team2.name }
+      { outcome: '0-1', probability: mapPredictions[0].team2Probability, teamName: team2.name }
     ];
   } else if (seriesFormat === 'BO3') {
     const mapProbs = mapPredictions.map(m => ({ team1: m.team1Probability, team2: m.team2Probability }));
