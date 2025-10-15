@@ -2675,106 +2675,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`🎯 Match prediction requested: ${team1Name} vs ${team2Name}${mapName ? ` on ${mapName}` : ''}`);
 
-      // Fetch team data with TIR from enhanced/teams endpoint
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      const { eq } = await import('drizzle-orm');
-      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
-      
-      const rosterData = rawRosterData.map(player => ({
-        name: player.name,
-        steam_id: String(player.steamId),
-        team: player.team,
-        t_role: player.tRole,
-        ct_role: player.ctRole,
-        igl: player.igl
-      }));
-      
-      // Load Supabase data
-      const { supabaseDataLoader } = await import('./supabaseDataLoader');
-      const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
-      const { LivePIVCalculator } = await import('./livePIVCalculator');
-      
-      const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
-        supabaseDataLoader.loadPlayerStats(undefined, rosterData),
-        supabaseDataLoader.loadClutchData(undefined),
-        supabaseDataLoader.loadRoundData(undefined)
-      ]);
-      
-      const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
-      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
-      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
-      
-      const { completePivWeightings } = await import('../shared/pivWeightings');
-      const componentWeights = completePivWeightings.map(w => ({
-        id: w.id,
-        role: w.role as any,
-        component: w.component as any,
-        weight: w.weight,
-        metricName: w.metricName,
-        baseline: w.baseline,
-        description: w.description,
-        csvDataSource: w.csvDataSource,
-        side: w.side
-      }));
-      
-      const livePIVCalculator = new LivePIVCalculator(
-        adaptedPlayerData,
-        adaptedClutchData,
-        adaptedRoundData,
-        rosterData,
-        componentWeights
-      );
-      
-      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
+      // Use shared storage service to get cached players and teams
+      const allPlayers = await storage.getAllPlayers();
+      const allTeams = await storage.getAllTeams();
       
       // Find team players
-      const team1Players = playersWithLivePIV.filter((p: any) => p.team === team1Name);
-      const team2Players = playersWithLivePIV.filter((p: any) => p.team === team2Name);
+      const team1Players = allPlayers.filter(p => p.team === team1Name);
+      const team2Players = allPlayers.filter(p => p.team === team2Name);
       
       if (team1Players.length === 0 || team2Players.length === 0) {
         return res.status(404).json({ message: 'One or both teams not found' });
       }
       
-      // Calculate TIR for both teams
-      const { calculateTeamTIR } = await import('./authenticTIRCalculator');
-      const team1TIR = await calculateTeamTIR(team1Players, team1Name);
-      const team2TIR = await calculateTeamTIR(team2Players, team2Name);
+      // Get team data with TIR from cache
+      const team1Data = allTeams.find(t => t.name === team1Name);
+      const team2Data = allTeams.find(t => t.name === team2Name);
       
-      const team1Data = { name: team1Name, tir: team1TIR, ...team1TIR } as any;
-      const team2Data = { name: team2Name, tir: team2TIR, ...team2TIR } as any;
+      if (!team1Data || !team2Data) {
+        return res.status(404).json({ message: 'Team TIR data not found' });
+      }
       
       // Use comprehensive prediction algorithm
       const { predictMatch } = await import('./matchPredictor');
       const prediction = await predictMatch(
         team1Data,
         team2Data,
-        team1Players.map((p: any) => {
-          const clutchStats = livePIVCalculator.getPlayerClutchStats(String(p.id || p.steamId));
-          return {
-            ...p,
-            id: p.id || p.steamId,
-            tRole: p.role,
-            ctRole: p.ctRole || 'Anchor',
-            isIGL: p.isIGL || false,
-            piv: p.finalPIV || p.piv,
-            clutchWins: clutchStats?.clutchesWon || 0,
-            clutchAttempts: clutchStats?.totalClutches || 0
-          };
-        }),
-        team2Players.map((p: any) => {
-          const clutchStats = livePIVCalculator.getPlayerClutchStats(String(p.id || p.steamId));
-          return {
-            ...p,
-            id: p.id || p.steamId,
-            tRole: p.role,
-            ctRole: p.ctRole || 'Anchor',
-            isIGL: p.isIGL || false,
-            piv: p.finalPIV || p.piv,
-            clutchWins: clutchStats?.clutchesWon || 0,
-            clutchAttempts: clutchStats?.totalClutches || 0
-          };
-        }),
+        team1Players,
+        team2Players,
         mapName
       );
       
@@ -2811,110 +2738,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`📊 Series prediction requested: ${team1Name} vs ${team2Name} (${seriesFormat})`);
       console.log(`📍 Maps: ${maps.join(', ')}`);
 
-      // Fetch team data (same as single match prediction)
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      const { eq } = await import('drizzle-orm');
-      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
-      
-      const rosterData = rawRosterData.map(player => ({
-        name: player.name,
-        steam_id: String(player.steamId),
-        team: player.team,
-        t_role: player.tRole,
-        ct_role: player.ctRole,
-        igl: player.igl
-      }));
-      
-      // Load Supabase data
-      const { supabaseDataLoader } = await import('./supabaseDataLoader');
-      const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
-      const { LivePIVCalculator } = await import('./livePIVCalculator');
-      
-      const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
-        supabaseDataLoader.loadPlayerStats(undefined, rosterData),
-        supabaseDataLoader.loadClutchData(undefined),
-        supabaseDataLoader.loadRoundData(undefined)
-      ]);
-      
-      const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
-      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
-      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
-      
-      const { completePivWeightings } = await import('../shared/pivWeightings');
-      const componentWeights = completePivWeightings.map(w => ({
-        id: w.id,
-        role: w.role as any,
-        component: w.component as any,
-        weight: w.weight,
-        metricName: w.metricName,
-        baseline: w.baseline,
-        description: w.description,
-        csvDataSource: w.csvDataSource,
-        side: w.side
-      }));
-      
-      const livePIVCalculator = new LivePIVCalculator(
-        adaptedPlayerData,
-        adaptedClutchData,
-        adaptedRoundData,
-        rosterData,
-        componentWeights
-      );
-      
-      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
+      // Use shared storage service to get cached players and teams
+      const allPlayers = await storage.getAllPlayers();
+      const allTeams = await storage.getAllTeams();
       
       // Find team players
-      const team1Players = playersWithLivePIV.filter((p: any) => p.team === team1Name);
-      const team2Players = playersWithLivePIV.filter((p: any) => p.team === team2Name);
+      const team1Players = allPlayers.filter(p => p.team === team1Name);
+      const team2Players = allPlayers.filter(p => p.team === team2Name);
       
       if (team1Players.length === 0 || team2Players.length === 0) {
         return res.status(404).json({ message: 'One or both teams not found' });
       }
       
-      // Calculate TIR for both teams
-      const { calculateTeamTIR } = await import('./authenticTIRCalculator');
-      const team1TIR = await calculateTeamTIR(team1Players, team1Name);
-      const team2TIR = await calculateTeamTIR(team2Players, team2Name);
+      // Get team data with TIR from cache
+      const team1Data = allTeams.find(t => t.name === team1Name);
+      const team2Data = allTeams.find(t => t.name === team2Name);
       
-      const team1Data = { name: team1Name, tir: team1TIR, ...team1TIR } as any;
-      const team2Data = { name: team2Name, tir: team2TIR, ...team2TIR } as any;
-      
-      const team1PlayerData = team1Players.map((p: any) => {
-        const clutchStats = livePIVCalculator.getPlayerClutchStats(String(p.id || p.steamId));
-        return {
-          ...p,
-          id: p.id || p.steamId,
-          tRole: p.role,
-          ctRole: p.ctRole || 'Anchor',
-          isIGL: p.isIGL || false,
-          piv: p.finalPIV || p.piv,
-          clutchWins: clutchStats?.clutchesWon || 0,
-          clutchAttempts: clutchStats?.totalClutches || 0
-        };
-      });
-      
-      const team2PlayerData = team2Players.map((p: any) => {
-        const clutchStats = livePIVCalculator.getPlayerClutchStats(String(p.id || p.steamId));
-        return {
-          ...p,
-          id: p.id || p.steamId,
-          tRole: p.role,
-          ctRole: p.ctRole || 'Anchor',
-          isIGL: p.isIGL || false,
-          piv: p.finalPIV || p.piv,
-          clutchWins: clutchStats?.clutchesWon || 0,
-          clutchAttempts: clutchStats?.totalClutches || 0
-        };
-      });
+      if (!team1Data || !team2Data) {
+        return res.status(404).json({ message: 'Team TIR data not found' });
+      }
       
       // Use series prediction algorithm
       const { predictSeries } = await import('./seriesPredictor');
       const seriesPrediction = await predictSeries(
         team1Data,
         team2Data,
-        team1PlayerData,
-        team2PlayerData,
+        team1Players,
+        team2Players,
         seriesFormat as 'BO1' | 'BO3' | 'BO5',
         maps
       );
