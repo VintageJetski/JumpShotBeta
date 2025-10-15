@@ -37,7 +37,6 @@ import { Progress } from "@/components/ui/progress";
 import { 
   Box, 
   TrendingUp, 
-  BarChart, 
   Users, 
   Map, 
   Zap,
@@ -110,14 +109,10 @@ export default function MatchPredictorPage() {
   const { data: allPlayers = [], isLoading: isLoadingPlayers } = usePIVPlayers();
   
   // Prediction API mutation
-  const predictionMutation = useMutation({
-    mutationFn: async (params: { team1Name: string; team2Name: string; mapName?: string }) => {
-      const response = await apiRequest(`/api/match-predictor/predict`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params),
-      });
-      return response as PredictionResult;
+  const predictionMutation = useMutation<PredictionResult, Error, { team1Name: string; team2Name: string; mapName?: string }>({
+    mutationFn: async (params) => {
+      const response = await apiRequest('POST', '/api/match-predictor/predict', params);
+      return await response.json();
     },
   });
   
@@ -168,7 +163,6 @@ export default function MatchPredictorPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold flex items-center">
-            <BarChart className="mr-2 h-8 w-8 text-primary" />
             Match Predictor
           </h1>
           <p className="text-gray-400 mt-1">
