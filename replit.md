@@ -2,6 +2,14 @@
 
 The CS2 Analytics Platform offers in-depth analysis of Counter-Strike 2 player and team performance, leveraging authentic match data. Its primary goal is to calculate Player Impact Value (PIV) and Team Impact Rating (TIR) to provide unique insights for scouting, optimizing team compositions, and predicting match outcomes. The platform aims to be a leading analytical tool for the competitive CS2 ecosystem, moving beyond conventional statistics.
 
+## Recent Changes (Oct 15, 2025)
+- **Best-of Series Prediction (Implemented)**: Complete BO3/BO5 series prediction system
+  - **Backend**: Created `server/seriesPredictor.ts` with BO3/BO5 scenario calculations
+  - **API**: New `/api/match-predictor/predict-series` POST endpoint
+  - **Frontend**: Series format selector (BO1/BO3/BO5), dynamic map order selectors, series outcome display
+  - **Algorithm**: Calculates all scenarios (2-0, 2-1 for BO3; 3-0, 3-1, 3-2 for BO5) using individual map probabilities
+  - **UI**: Displays most likely outcome, all scenarios with probabilities, and map-by-map breakdown
+
 ## Recent Changes (Oct 14, 2025)
 - **Player Detail Page Enhancement**: Replaced basic "T-Side vs CT-Side Performance" bar chart with Role Effectiveness panel showing:
   - Side-specific role assignments (T-Role and CT-Role)
@@ -116,17 +124,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Head-to-Head History**: Analyzes previous matchups from `matches` table with recent form tracking
 - **Economic Metrics**: Real data from `TeamRoundMetrics.econEfficiencyRatio`, force buy WR, recovery index
 - **Deficiency Integration**: Leverages Scout's deficiency analyzer to identify exploitable team weaknesses
-- **Map Veto Simulator**: Interactive ban/pick simulation with strategic recommendations based on map pool data
-- **Best-of Series Prediction (Pending Implementation)**:
-  - **Series Format Selector**: Dropdown for BO1, BO3, BO5 formats
-  - **BO3 Logic**: User selects map order (Map 1, Map 2, Map 3) → Calculate scenarios:
-    - Team A 2-0: P(Map1_A) × P(Map2_A)
-    - Team A 2-1: [P(Map1_A) × P(Map2_B) × P(Map3_A)] + [P(Map1_B) × P(Map2_A) × P(Map3_A)]
-    - Team B 2-1: [P(Map1_A) × P(Map2_B) × P(Map3_B)] + [P(Map1_B) × P(Map2_A) × P(Map3_B)]
-    - Team B 2-0: P(Map1_B) × P(Map2_B)
-  - **BO5 Logic**: Same concept with 3-0, 3-1, 3-2 outcomes across 5 maps
-  - **Display**: Show most likely outcome with probability (e.g., "Team A 2-1: 47%")
-  - **Map Dependencies**: If 1-1 after two maps, Map 3 becomes effective BO1 with distinct probabilities
+- **Map Veto Simulator (Pending Implementation)**: Interactive ban/pick simulation with strategic recommendations based on map pool data
 - **Future Enhancement - Machine Learning Prediction Model**:
   - **Training Dataset**: Extract features from historical matches (TIR, PIV, map preferences, economic metrics, deficiencies) labeled with actual outcomes from Supabase `matches` table
   - **Model Options**: Gradient Boosting (XGBoost/LightGBM) for tabular data, Neural Network for non-linear relationships, or Ensemble combining formula-based + ML predictions

@@ -2772,6 +2772,137 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Match Predictor: Series Prediction (BO3/BO5)
+  app.post('/api/match-predictor/predict-series', async (req: Request, res: Response) => {
+    try {
+      const { team1Name, team2Name, seriesFormat, maps } = req.body;
+      
+      if (!team1Name || !team2Name || !seriesFormat || !maps) {
+        return res.status(400).json({ 
+          message: 'team1Name, team2Name, seriesFormat, and maps are required' 
+        });
+      }
+
+      if (!['BO1', 'BO3', 'BO5'].includes(seriesFormat)) {
+        return res.status(400).json({ message: 'seriesFormat must be BO1, BO3, or BO5' });
+      }
+
+      if (!Array.isArray(maps)) {
+        return res.status(400).json({ message: 'maps must be an array' });
+      }
+
+      console.log(`📊 Series prediction requested: ${team1Name} vs ${team2Name} (${seriesFormat})`);
+      console.log(`📍 Maps: ${maps.join(', ')}`);
+
+      // Fetch team data (same as single match prediction)
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const { eq } = await import('drizzle-orm');
+      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+      
+      const rosterData = rawRosterData.map(player => ({
+        name: player.name,
+        steam_id: String(player.steamId),
+        team: player.team,
+        t_role: player.tRole,
+        ct_role: player.ctRole,
+        igl: player.igl
+      }));
+      
+      // Load Supabase data
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
+      const { LivePIVCalculator } = await import('./livePIVCalculator');
+      
+      const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+        supabaseDataLoader.loadPlayerStats(undefined, rosterData),
+        supabaseDataLoader.loadClutchData(undefined),
+        supabaseDataLoader.loadRoundData(undefined)
+      ]);
+      
+      const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
+      
+      const { completePivWeightings } = await import('../shared/pivWeightings');
+      const componentWeights = completePivWeightings.map(w => ({
+        id: w.id,
+        role: w.role as any,
+        component: w.component as any,
+        weight: w.weight,
+        metricName: w.metricName,
+        baseline: w.baseline,
+        description: w.description,
+        csvDataSource: w.csvDataSource,
+        side: w.side
+      }));
+      
+      const livePIVCalculator = new LivePIVCalculator(
+        adaptedPlayerData,
+        adaptedClutchData,
+        adaptedRoundData,
+        rosterData,
+        componentWeights
+      );
+      
+      const playersWithLivePIV = await livePIVCalculator.calculateFourStagePIV();
+      
+      // Find team players
+      const team1Players = playersWithLivePIV.filter((p: any) => p.team === team1Name);
+      const team2Players = playersWithLivePIV.filter((p: any) => p.team === team2Name);
+      
+      if (team1Players.length === 0 || team2Players.length === 0) {
+        return res.status(404).json({ message: 'One or both teams not found' });
+      }
+      
+      // Calculate TIR for both teams
+      const { calculateTeamTIR } = await import('./authenticTIRCalculator');
+      const team1TIR = await calculateTeamTIR(team1Players, team1Name);
+      const team2TIR = await calculateTeamTIR(team2Players, team2Name);
+      
+      const team1Data = { name: team1Name, tir: team1TIR, ...team1TIR } as any;
+      const team2Data = { name: team2Name, tir: team2TIR, ...team2TIR } as any;
+      
+      const team1PlayerData = team1Players.map((p: any) => ({
+        ...p,
+        id: p.id || p.steamId,
+        tRole: p.role,
+        ctRole: p.ctRole || 'Anchor',
+        isIGL: p.isIGL || false,
+        piv: p.finalPIV || p.piv
+      }));
+      
+      const team2PlayerData = team2Players.map((p: any) => ({
+        ...p,
+        id: p.id || p.steamId,
+        tRole: p.role,
+        ctRole: p.ctRole || 'Anchor',
+        isIGL: p.isIGL || false,
+        piv: p.finalPIV || p.piv
+      }));
+      
+      // Use series prediction algorithm
+      const { predictSeries } = await import('./seriesPredictor');
+      const seriesPrediction = await predictSeries(
+        team1Data,
+        team2Data,
+        team1PlayerData,
+        team2PlayerData,
+        seriesFormat as 'BO1' | 'BO3' | 'BO5',
+        maps
+      );
+      
+      console.log(`✅ Series prediction complete: Most likely outcome - ${seriesPrediction.mostLikelyOutcome.teamName} ${seriesPrediction.mostLikelyOutcome.outcome} (${seriesPrediction.mostLikelyOutcome.probability.toFixed(1)}%)`);
+      res.json(seriesPrediction);
+    } catch (error) {
+      console.error('Error generating series prediction:', error);
+      res.status(500).json({ 
+        message: 'Internal server error',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Health check endpoint
   app.get('/health', (req: Request, res: Response) => {
     res.status(200).json({ status: 'healthy', timestamp: new Date().toISOString() });

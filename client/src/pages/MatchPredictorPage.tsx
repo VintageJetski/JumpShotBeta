@@ -47,7 +47,8 @@ import {
   Award,
   Shield,
   Target,
-  Eye
+  Eye,
+  Trophy
 } from "lucide-react";
 import { PlayerWithPIV, TeamWithTIR } from "@shared/schema";
 import ConfidenceRatingSystem from "@/components/match-predictor/ConfidenceRatingSystem";
@@ -92,6 +93,27 @@ interface PredictionResult {
   insights: string[];
 }
 
+// Interface for series prediction API response
+interface SeriesScenario {
+  outcome: string;
+  probability: number;
+  teamName: string;
+}
+
+interface SeriesPredictionResult {
+  team1Name: string;
+  team2Name: string;
+  seriesFormat: 'BO1' | 'BO3' | 'BO5';
+  maps: string[];
+  scenarios: SeriesScenario[];
+  mostLikelyOutcome: SeriesScenario;
+  mapPredictions: Array<{
+    mapName: string;
+    team1Probability: number;
+    team2Probability: number;
+  }>;
+}
+
 export default function MatchPredictorPage() {
   const [team1Id, setTeam1Id] = useState<string>("");
   const [team2Id, setTeam2Id] = useState<string>("");
@@ -99,6 +121,11 @@ export default function MatchPredictorPage() {
   const [searchQuery2, setSearchQuery2] = useState<string>("");
   const [selectedMap, setSelectedMap] = useState<string>(""); 
   const [analysisTab, setAnalysisTab] = useState<string>("confidence");
+  
+  // Series prediction state
+  const [seriesFormat, setSeriesFormat] = useState<'BO1' | 'BO3' | 'BO5'>('BO1');
+  const [seriesMaps, setSeriesMaps] = useState<string[]>(['']);
+  const [showSeriesResult, setShowSeriesResult] = useState(false);
   
   // Fetch teams with TIR data for predictions
   const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
@@ -115,21 +142,36 @@ export default function MatchPredictorPage() {
       return await response.json();
     },
   });
+
+  // Series prediction mutation
+  const seriesPredictionMutation = useMutation<SeriesPredictionResult, Error, { team1Name: string; team2Name: string; seriesFormat: 'BO1' | 'BO3' | 'BO5'; maps: string[] }>({
+    mutationFn: async (params) => {
+      const response = await apiRequest('POST', '/api/match-predictor/predict-series', params);
+      return await response.json();
+    },
+  });
   
   // Filter players for selected teams using team names as identifiers
   const team1 = teams.find(t => t.name === team1Id);
   const team2 = teams.find(t => t.name === team2Id);
   
-  // Trigger prediction when teams or map change
+  // Update maps array when series format changes
   useEffect(() => {
-    if (team1 && team2) {
+    const mapCount = seriesFormat === 'BO1' ? 1 : seriesFormat === 'BO3' ? 3 : 5;
+    setSeriesMaps(Array(mapCount).fill(''));
+    setShowSeriesResult(false); // Reset series result when format changes
+  }, [seriesFormat]);
+
+  // Trigger prediction when teams or map change (BO1 only)
+  useEffect(() => {
+    if (team1 && team2 && seriesFormat === 'BO1') {
       predictionMutation.mutate({
         team1Name: team1.name,
         team2Name: team2.name,
         mapName: selectedMap || undefined,
       });
     }
-  }, [team1?.name, team2?.name, selectedMap]);
+  }, [team1?.name, team2?.name, selectedMap, seriesFormat]);
   
   const team1Players = allPlayers.filter(p => p.team === team1?.name);
   const team2Players = allPlayers.filter(p => p.team === team2?.name);
@@ -470,7 +512,87 @@ export default function MatchPredictorPage() {
         <div className="lg:col-span-4 space-y-6">
           {team1 && team2 && (
             <>
-              {predictionMutation.data && predictionMutation.data.insights && predictionMutation.data.insights.length > 0 && (
+              {/* Series Prediction Results */}
+              {showSeriesResult && seriesPredictionMutation.data && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Trophy className="h-5 w-5 text-yellow-400" />
+                      Series Outcome
+                    </CardTitle>
+                    <CardDescription>
+                      {seriesPredictionMutation.data.seriesFormat} prediction across {seriesPredictionMutation.data.maps.length} map(s)
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {/* Most Likely Outcome */}
+                      <div className="p-4 bg-gradient-to-br from-blue-900/30 to-purple-900/30 rounded-lg border border-blue-500/30">
+                        <div className="text-xs text-gray-400 mb-2">Most Likely Outcome</div>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <Award className="h-8 w-8 text-yellow-400" />
+                            <div>
+                              <div className="text-lg font-bold">{seriesPredictionMutation.data.mostLikelyOutcome.teamName}</div>
+                              <div className="text-sm text-gray-400">wins {seriesPredictionMutation.data.mostLikelyOutcome.outcome}</div>
+                            </div>
+                          </div>
+                          <div className="text-3xl font-bold text-blue-400">
+                            {seriesPredictionMutation.data.mostLikelyOutcome.probability.toFixed(1)}%
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* All Scenarios */}
+                      <div className="space-y-2">
+                        <div className="text-xs font-medium text-gray-400 mb-2">All Scenarios</div>
+                        {seriesPredictionMutation.data.scenarios.map((scenario, i) => {
+                          const isTeam1 = scenario.teamName === seriesPredictionMutation.data.team1Name;
+                          return (
+                            <div key={i} className="flex items-center gap-2">
+                              <div className={`flex-1 p-2 rounded-lg ${isTeam1 ? 'bg-blue-900/20' : 'bg-gray-800/30'}`}>
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <div className={`h-6 w-6 rounded-full flex items-center justify-center text-xs ${isTeam1 ? 'bg-blue-900/40' : 'bg-gray-700'}`}>
+                                      {scenario.teamName.substring(0, 2)}
+                                    </div>
+                                    <span className="text-sm font-medium">{scenario.teamName}</span>
+                                    <Badge variant="outline" className="text-xs">{scenario.outcome}</Badge>
+                                  </div>
+                                  <span className="text-sm font-bold">{scenario.probability.toFixed(1)}%</span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Map-by-Map Breakdown */}
+                      <div className="space-y-2">
+                        <div className="text-xs font-medium text-gray-400 mb-2">Map Predictions</div>
+                        {seriesPredictionMutation.data.mapPredictions.map((mapPred, i) => (
+                          <div key={i} className="p-2 bg-gray-800/30 rounded-lg">
+                            <div className="text-xs text-gray-400 mb-1">
+                              Map {i + 1}: {mapPred.mapName.replace('de_', '').charAt(0).toUpperCase() + mapPred.mapName.replace('de_', '').slice(1)}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1">
+                                <div className="flex items-center justify-between text-xs mb-1">
+                                  <span>{seriesPredictionMutation.data.team1Name}</span>
+                                  <span className="font-bold">{mapPred.team1Probability.toFixed(1)}%</span>
+                                </div>
+                                <Progress value={mapPred.team1Probability} className="h-1.5" />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {predictionMutation.data && predictionMutation.data.insights && predictionMutation.data.insights.length > 0 && !showSeriesResult && (
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -499,25 +621,64 @@ export default function MatchPredictorPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Box className="h-5 w-5 text-primary" />
-                    Map Selection
+                    Series Prediction
                   </CardTitle>
+                  <CardDescription>
+                    Configure match format and map order
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    <Select onValueChange={setSelectedMap} value={selectedMap}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a map" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="de_inferno">Inferno</SelectItem>
-                        <SelectItem value="de_mirage">Mirage</SelectItem>
-                        <SelectItem value="de_nuke">Nuke</SelectItem>
-                        <SelectItem value="de_overpass">Overpass</SelectItem>
-                        <SelectItem value="de_ancient">Ancient</SelectItem>
-                        <SelectItem value="de_vertigo">Vertigo</SelectItem>
-                        <SelectItem value="de_anubis">Anubis</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    {/* Series Format Selector */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Series Format</label>
+                      <Select 
+                        value={seriesFormat} 
+                        onValueChange={(value) => setSeriesFormat(value as 'BO1' | 'BO3' | 'BO5')}
+                      >
+                        <SelectTrigger data-testid="select-series-format">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="BO1">Best of 1 (BO1)</SelectItem>
+                          <SelectItem value="BO3">Best of 3 (BO3)</SelectItem>
+                          <SelectItem value="BO5">Best of 5 (BO5)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Map Order Selectors */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">
+                        Map Order {seriesFormat !== 'BO1' && `(${seriesMaps.length} maps)`}
+                      </label>
+                      <div className="space-y-2">
+                        {seriesMaps.map((map, index) => (
+                          <Select 
+                            key={index}
+                            value={map} 
+                            onValueChange={(value) => {
+                              const newMaps = [...seriesMaps];
+                              newMaps[index] = value;
+                              setSeriesMaps(newMaps);
+                            }}
+                          >
+                            <SelectTrigger data-testid={`select-map-${index + 1}`}>
+                              <SelectValue placeholder={`Map ${index + 1}`} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="de_inferno">Inferno</SelectItem>
+                              <SelectItem value="de_mirage">Mirage</SelectItem>
+                              <SelectItem value="de_nuke">Nuke</SelectItem>
+                              <SelectItem value="de_overpass">Overpass</SelectItem>
+                              <SelectItem value="de_ancient">Ancient</SelectItem>
+                              <SelectItem value="de_vertigo">Vertigo</SelectItem>
+                              <SelectItem value="de_anubis">Anubis</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        ))}
+                      </div>
+                    </div>
                     
                     <div className="p-3 bg-gray-800/30 rounded-lg">
                       <div className="flex items-center justify-between gap-2 mb-2">
@@ -537,7 +698,7 @@ export default function MatchPredictorPage() {
                       </div>
                       
                       <div className="text-center text-xs text-gray-400">
-                        Select a map to see detailed predictions
+                        {seriesFormat === 'BO1' ? 'Single map prediction' : `${seriesFormat} series with ${seriesMaps.length} maps`}
                       </div>
                     </div>
                     
@@ -545,20 +706,21 @@ export default function MatchPredictorPage() {
                       className="w-full" 
                       variant="secondary"
                       onClick={() => {
-                        if (team1 && team2) {
-                          predictionMutation.mutate({
+                        if (team1 && team2 && seriesMaps.every(m => m !== '')) {
+                          seriesPredictionMutation.mutate({
                             team1Name: team1.name,
                             team2Name: team2.name,
-                            mapName: selectedMap || undefined,
+                            seriesFormat,
+                            maps: seriesMaps
                           });
-                          // Switch to prediction tab to show results
-                          setAnalysisTab('prediction');
+                          setShowSeriesResult(true);
                         }
                       }}
-                      disabled={!team1 || !team2 || predictionMutation.isPending}
+                      disabled={!team1 || !team2 || seriesMaps.some(m => m === '') || seriesPredictionMutation.isPending}
+                      data-testid="button-run-series-prediction"
                     >
                       <AlignCenter className="h-4 w-4 mr-2" />
-                      {predictionMutation.isPending ? 'Analyzing...' : 'Run Map Analysis'}
+                      {seriesPredictionMutation.isPending ? 'Analyzing...' : `Run ${seriesFormat} Prediction`}
                     </Button>
                   </div>
                 </CardContent>
