@@ -410,6 +410,21 @@ export function calculateDeficiencyCoverage(
         const ca = getPlayerStat(player, 'clutchAttempts') || 1;
         playerMetric = (cw / ca) * 100;
         break;
+      case 'clutch1v1WinRate':
+        const c1v1w = (player as any).clutchByScenario?.['1v1']?.wins || 0;
+        const c1v1a = (player as any).clutchByScenario?.['1v1']?.attempts || 1;
+        playerMetric = (c1v1w / c1v1a) * 100;
+        break;
+      case 'clutch1v2WinRate':
+        const c1v2w = (player as any).clutchByScenario?.['1v2']?.wins || 0;
+        const c1v2a = (player as any).clutchByScenario?.['1v2']?.attempts || 1;
+        playerMetric = (c1v2w / c1v2a) * 100;
+        break;
+      case 'clutch1v3WinRate':
+        const c1v3w = (player as any).clutchByScenario?.['1v3']?.wins || 0;
+        const c1v3a = (player as any).clutchByScenario?.['1v3']?.attempts || 1;
+        playerMetric = (c1v3w / c1v3a) * 100;
+        break;
     }
 
     // Calculate coverage as percentage of benchmark met
