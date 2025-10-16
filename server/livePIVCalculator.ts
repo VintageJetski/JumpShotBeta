@@ -1801,18 +1801,59 @@ export class LivePIVCalculator {
 
   /**
    * Get clutch statistics for a specific player
-   * Returns clutchesWon and totalClutches for deficiency analysis
+   * Returns clutchesWon, totalClutches, and clutchByScenario for deficiency analysis
    */
-  public getPlayerClutchStats(steamId: string): { clutchesWon: number; totalClutches: number } | null {
+  public getPlayerClutchStats(steamId: string): { 
+    clutchesWon: number; 
+    totalClutches: number;
+    clutchByScenario: {
+      '1v1': { attempts: number; wins: number; rate: number };
+      '1v2': { attempts: number; wins: number; rate: number };
+      '1v3': { attempts: number; wins: number; rate: number };
+      '1v4+': { attempts: number; wins: number; rate: number };
+    };
+  } | null {
     const playerClutches = this.clutchData.get(steamId);
     if (!playerClutches || playerClutches.length === 0) {
       return null;
     }
 
     const clutchesWon = playerClutches.filter(c => c.clutch_outcome === 1).length;
+    
+    // Calculate scenario-specific clutch stats
+    const scenarios = {
+      '1v1': { attempts: 0, wins: 0, rate: 0 },
+      '1v2': { attempts: 0, wins: 0, rate: 0 },
+      '1v3': { attempts: 0, wins: 0, rate: 0 },
+      '1v4+': { attempts: 0, wins: 0, rate: 0 }
+    };
+
+    for (const clutch of playerClutches) {
+      const opponents = clutch.opponents_at_start;
+      let scenario: '1v1' | '1v2' | '1v3' | '1v4+';
+      
+      if (opponents === 1) scenario = '1v1';
+      else if (opponents === 2) scenario = '1v2';
+      else if (opponents === 3) scenario = '1v3';
+      else scenario = '1v4+';
+      
+      scenarios[scenario].attempts++;
+      if (clutch.clutch_outcome === 1) {
+        scenarios[scenario].wins++;
+      }
+    }
+
+    // Calculate rates
+    for (const scenario of Object.keys(scenarios) as Array<keyof typeof scenarios>) {
+      if (scenarios[scenario].attempts > 0) {
+        scenarios[scenario].rate = scenarios[scenario].wins / scenarios[scenario].attempts;
+      }
+    }
+
     return {
       clutchesWon,
-      totalClutches: playerClutches.length
+      totalClutches: playerClutches.length,
+      clutchByScenario: scenarios
     };
   }
 }

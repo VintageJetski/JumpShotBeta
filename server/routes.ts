@@ -1094,6 +1094,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Get clutch stats for this player from the PIV calculator
         const clutchStats = eventFilteredPIVCalculator.getPlayerClutchStats(String(result.id));
         
+        // Debug log for first player to verify clutchByScenario structure
+        if (result.id === fourStageResults[0].id) {
+          console.log(`🔍 CACHE DEBUG - First player clutch data:`, {
+            playerName: result.name,
+            hasClutchStats: !!clutchStats,
+            clutchStatsKeys: clutchStats ? Object.keys(clutchStats) : [],
+            clutchByScenario: clutchStats?.clutchByScenario,
+            clutchesWon: clutchStats?.clutchesWon,
+            totalClutches: clutchStats?.totalClutches
+          });
+        }
+        
         return {
           id: result.id,
           steamId: result.id,
@@ -1127,6 +1139,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Clutch stats from PIV calculator
           clutchWins: clutchStats?.clutchesWon || 0,
           clutchAttempts: clutchStats?.totalClutches || 0,
+          clutchByScenario: clutchStats?.clutchByScenario || {
+            '1v1': { wins: 0, attempts: 0, rate: 0 },
+            '1v2': { wins: 0, attempts: 0, rate: 0 },
+            '1v3': { wins: 0, attempts: 0, rate: 0 },
+            '1v4+': { wins: 0, attempts: 0, rate: 0 }
+          },
           
           // Include full rawStats for player detail page
           rawStats: result.rawStats as any, // Type compatibility fix
