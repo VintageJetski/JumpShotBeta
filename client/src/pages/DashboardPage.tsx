@@ -35,10 +35,8 @@ import { PlayerCombobox } from '@/components/ui/player-combobox';
 import { TeamCombobox } from '@/components/ui/team-combobox';
 
 // Import widget components
-import TopPlayersByPIVIncrease from '@/components/dashboard/widgets/TopPlayersByPIVIncrease';
 import DetailedPlayerInfo from '@/components/dashboard/widgets/DetailedPlayerInfo';
 import TopPlayersByRole from '@/components/dashboard/widgets/TopPlayersByRole';
-import TeamUpcomingMatches from '@/components/dashboard/widgets/TeamUpcomingMatches';
 import DetailedTeamInfo from '@/components/dashboard/widgets/DetailedTeamInfo';
 import DeficiencyHeatmap from '@/components/dashboard/widgets/DeficiencyHeatmap';
 import SidePerformanceSplit from '@/components/dashboard/widgets/SidePerformanceSplit';
@@ -46,10 +44,8 @@ import QuickStatsBar from '@/components/dashboard/QuickStatsBar';
 
 // Widget types
 const WIDGET_TYPES = {
-  TOP_PLAYERS_PIV_INCREASE: 'top_players_piv_increase',
   DETAILED_PLAYER_INFO: 'detailed_player_info',
   TOP_PLAYERS_BY_ROLE: 'top_players_by_role',
-  TEAM_UPCOMING_MATCHES: 'team_upcoming_matches',
   DETAILED_TEAM_INFO: 'detailed_team_info',
   DEFICIENCY_HEATMAP: 'deficiency_heatmap',
   SIDE_PERFORMANCE_SPLIT: 'side_performance_split',
@@ -57,10 +53,6 @@ const WIDGET_TYPES = {
 
 // Widget info for the UI
 const WIDGET_INFO = {
-  [WIDGET_TYPES.TOP_PLAYERS_PIV_INCREASE]: {
-    name: 'Top Players by PIV Increase',
-    description: 'Shows the top 10 players with the best increase in PIV',
-  },
   [WIDGET_TYPES.DETAILED_PLAYER_INFO]: {
     name: 'Detailed Player Information',
     description: 'Shows detailed information about a selected player',
@@ -69,17 +61,13 @@ const WIDGET_INFO = {
     name: 'Top Players by Role',
     description: 'Shows the top 10 players in a selected role',
   },
-  [WIDGET_TYPES.TEAM_UPCOMING_MATCHES]: {
-    name: 'Team Upcoming Matches',
-    description: 'Shows upcoming matches for a team with predictions',
-  },
   [WIDGET_TYPES.DETAILED_TEAM_INFO]: {
     name: 'Detailed Team Information',
     description: 'Shows detailed information about a selected team',
   },
   [WIDGET_TYPES.DEFICIENCY_HEATMAP]: {
-    name: 'Deficiency Heatmap',
-    description: 'Visual grid showing player weaknesses across key metrics',
+    name: 'Team Deficiency Analysis',
+    description: 'Team-level performance deficiencies and strengths',
   },
   [WIDGET_TYPES.SIDE_PERFORMANCE_SPLIT]: {
     name: 'Side Performance Split',
@@ -92,19 +80,10 @@ const DEFAULT_DASHBOARD = {
   name: 'Default Dashboard',
   layout: [
     {
-      id: 'top-players-piv-increase-1',
-      type: WIDGET_TYPES.TOP_PLAYERS_PIV_INCREASE,
-      config: { limit: 10 },
-      col: 1,
-      row: 1,
-      colSpan: 1,
-      rowSpan: 2,
-    },
-    {
       id: 'detailed-player-info-1',
       type: WIDGET_TYPES.DETAILED_PLAYER_INFO,
       config: { playerId: null },
-      col: 2,
+      col: 1,
       row: 1,
       colSpan: 1,
       rowSpan: 1,
@@ -113,17 +92,8 @@ const DEFAULT_DASHBOARD = {
       id: 'top-players-by-role-1',
       type: WIDGET_TYPES.TOP_PLAYERS_BY_ROLE,
       config: { role: 'AWP', limit: 10 },
-      col: 3,
-      row: 1,
-      colSpan: 1,
-      rowSpan: 1,
-    },
-    {
-      id: 'team-upcoming-matches-1',
-      type: WIDGET_TYPES.TEAM_UPCOMING_MATCHES,
-      config: { teamId: null, limit: 5 },
       col: 2,
-      row: 2,
+      row: 1,
       colSpan: 1,
       rowSpan: 1,
     },
@@ -132,7 +102,7 @@ const DEFAULT_DASHBOARD = {
       type: WIDGET_TYPES.DETAILED_TEAM_INFO,
       config: { teamId: null },
       col: 3,
-      row: 2,
+      row: 1,
       colSpan: 1,
       rowSpan: 1,
     },
@@ -162,7 +132,7 @@ export default function DashboardPage() {
   const [showDashboardDialog, setShowDashboardDialog] = useState(false);
   const [newDashboardName, setNewDashboardName] = useState('');
   const [dashboardAction, setDashboardAction] = useState<'new' | 'rename' | 'delete'>('new');
-  const [selectedWidgetType, setSelectedWidgetType] = useState(WIDGET_TYPES.TOP_PLAYERS_PIV_INCREASE);
+  const [selectedWidgetType, setSelectedWidgetType] = useState(WIDGET_TYPES.DETAILED_PLAYER_INFO);
   const [widgetConfig, setWidgetConfig] = useState<Record<string, any>>({});
   const [editingWidgetId, setEditingWidgetId] = useState<string | null>(null);
 
@@ -412,20 +382,12 @@ export default function DashboardPage() {
     const { type, config } = widget;
 
     switch (type) {
-      case WIDGET_TYPES.TOP_PLAYERS_PIV_INCREASE: {
-        return <TopPlayersByPIVIncrease limit={config.limit || 10} />;
-      }
-      
       case WIDGET_TYPES.DETAILED_PLAYER_INFO: {
         return <DetailedPlayerInfo playerId={config.playerId} />;
       }
       
       case WIDGET_TYPES.TOP_PLAYERS_BY_ROLE: {
         return <TopPlayersByRole role={config.role || 'AWP'} limit={config.limit || 10} />;
-      }
-      
-      case WIDGET_TYPES.TEAM_UPCOMING_MATCHES: {
-        return <TeamUpcomingMatches teamId={config.teamId} limit={config.limit || 5} />;
       }
       
       case WIDGET_TYPES.DETAILED_TEAM_INFO: {
@@ -467,23 +429,6 @@ export default function DashboardPage() {
           </div>
         );
       
-      case WIDGET_TYPES.TOP_PLAYERS_PIV_INCREASE:
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="limit-select">Limit</Label>
-              <Input
-                id="limit-select"
-                type="number"
-                value={widgetConfig.limit || 10}
-                min={1}
-                max={20}
-                onChange={(e) => setWidgetConfig({ ...widgetConfig, limit: parseInt(e.target.value) || 10 })}
-              />
-            </div>
-          </div>
-        );
-      
       case WIDGET_TYPES.TOP_PLAYERS_BY_ROLE:
         return (
           <div className="space-y-4">
@@ -516,32 +461,6 @@ export default function DashboardPage() {
                 min={1}
                 max={20}
                 onChange={(e) => setWidgetConfig({ ...widgetConfig, limit: parseInt(e.target.value) || 10 })}
-              />
-            </div>
-          </div>
-        );
-      
-      case WIDGET_TYPES.TEAM_UPCOMING_MATCHES:
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="team-select">Select Team</Label>
-              <TeamCombobox
-                teams={teams}
-                selectedTeamId={widgetConfig.teamId || null}
-                onSelect={(value) => setWidgetConfig({ ...widgetConfig, teamId: value })}
-                placeholder="Search for a team..."
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="matches-limit">Number of Matches</Label>
-              <Input
-                id="matches-limit"
-                type="number"
-                value={widgetConfig.limit || 5}
-                min={1}
-                max={10}
-                onChange={(e) => setWidgetConfig({ ...widgetConfig, limit: parseInt(e.target.value) || 5 })}
               />
             </div>
           </div>
@@ -745,7 +664,7 @@ export default function DashboardPage() {
             <DialogTrigger asChild>
               <Button 
                 onClick={() => {
-                  setSelectedWidgetType(WIDGET_TYPES.TOP_PLAYERS_PIV_INCREASE);
+                  setSelectedWidgetType(WIDGET_TYPES.DETAILED_PLAYER_INFO);
                   setWidgetConfig({});
                   setEditingWidgetId(null);
                   setShowAddWidgetDialog(true);
