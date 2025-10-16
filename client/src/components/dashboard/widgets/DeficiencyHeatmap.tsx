@@ -8,29 +8,22 @@ interface DeficiencyHeatmapProps {
   teamId?: string | null;
 }
 
-interface DeficiencyAnalysis {
-  deficiencies: Array<{
-    playerId: string;
-    playerName: string;
-    metric: string;
-    currentValue: number;
-    baseline: number;
-    severity: 'critical' | 'moderate' | 'minor';
-  }>;
-  criticalCount: number;
-  moderateCount: number;
-  minorCount: number;
+interface TeamDeficiency {
+  metric: string;
+  name: string;
+  currentValue: number;
+  benchmark: number;
+  deficit: number;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  flag: string;
+  priority: number;
 }
 
-const DEFICIENCY_METRICS = [
-  '1v1 Clutch',
-  '1v2 Clutch',
-  '1v3 Clutch',
-  'Overall Clutch',
-  'Opening Duels',
-  'Multi-kills',
-  'Trade Efficiency'
-];
+interface DeficiencyAnalysis {
+  deficiencies: TeamDeficiency[];
+  topThreeDeficiencies: TeamDeficiency[];
+  strengths: TeamDeficiency[];
+}
 
 export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
   const { data: allPlayers = [], isLoading: loadingPlayers } = useQuery<PlayerWithPIV[]>({
@@ -47,18 +40,22 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
       if (teamPlayers.length === 0) {
         return {
           deficiencies: [],
-          criticalCount: 0,
-          moderateCount: 0,
-          minorCount: 0
+          topThreeDeficiencies: [],
+          strengths: []
         };
       }
       
-      const response = await apiRequest('/api/scout/analyze-deficiencies', {
+      const response = await fetch('/api/scout/analyze-deficiencies', {
         method: 'POST',
         body: JSON.stringify({ players: teamPlayers }),
         headers: { 'Content-Type': 'application/json' }
       });
-      return response;
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch deficiency data');
+      }
+      
+      return response.json();
     },
     enabled: teamPlayers.length > 0,
   });
@@ -68,25 +65,29 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
   const getSeverityColor = (severity: string) => {
     switch (severity) {
       case 'critical': return 'bg-red-500/80';
-      case 'moderate': return 'bg-orange-500/80';
-      case 'minor': return 'bg-yellow-500/80';
+      case 'high': return 'bg-orange-500/80';
+      case 'medium': return 'bg-yellow-500/80';
+      case 'low': return 'bg-blue-500/50';
       default: return 'bg-gray-500/50';
     }
   };
 
-  const getPlayerDeficiency = (playerName: string, metric: string) => {
-    if (!deficiencyData) return null;
-    return deficiencyData.deficiencies.find(
-      d => d.playerName === playerName && d.metric === metric
-    );
+  const getSeverityBorder = (severity: string) => {
+    switch (severity) {
+      case 'critical': return 'border-red-500';
+      case 'high': return 'border-orange-500';
+      case 'medium': return 'border-yellow-500';
+      case 'low': return 'border-blue-500';
+      default: return 'border-gray-500';
+    }
   };
 
   if (isLoading) {
     return (
       <Card data-testid="deficiency-heatmap-loading">
         <CardHeader>
-          <CardTitle>Deficiency Heatmap</CardTitle>
-          <CardDescription>Player weakness analysis</CardDescription>
+          <CardTitle>Team Deficiency Analysis</CardTitle>
+          <CardDescription>Analyzing team weaknesses</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
@@ -99,7 +100,7 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
     return (
       <Card data-testid="deficiency-heatmap-empty">
         <CardHeader>
-          <CardTitle>Deficiency Heatmap</CardTitle>
+          <CardTitle>Team Deficiency Analysis</CardTitle>
           <CardDescription>No team selected</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center justify-center h-64">
@@ -109,88 +110,88 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
     );
   }
 
+  const allDeficiencies = deficiencyData?.deficiencies || [];
+  const criticalCount = allDeficiencies.filter((d: TeamDeficiency) => d.severity === 'critical').length;
+  const highCount = allDeficiencies.filter((d: TeamDeficiency) => d.severity === 'high').length;
+  const mediumCount = allDeficiencies.filter((d: TeamDeficiency) => d.severity === 'medium').length;
+
   return (
     <Card data-testid="deficiency-heatmap">
       <CardHeader>
         <CardTitle className="flex items-center">
           <AlertTriangle className="mr-2 h-5 w-5 text-orange-400" />
-          Deficiency Heatmap
+          Team Deficiency Analysis
         </CardTitle>
         <CardDescription>
-          {deficiencyData?.criticalCount || 0} critical, {deficiencyData?.moderateCount || 0} moderate, {deficiencyData?.minorCount || 0} minor
+          {criticalCount} critical, {highCount} high, {mediumCount} medium weaknesses detected
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr>
-                <th className="text-left text-xs font-medium text-blue-300 p-2 border-b border-blue-800/30">
-                  Player
-                </th>
-                {DEFICIENCY_METRICS.map(metric => (
-                  <th 
-                    key={metric} 
-                    className="text-center text-xs font-medium text-blue-300 p-2 border-b border-blue-800/30"
-                  >
-                    {metric}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {teamPlayers.slice(0, 10).map((player, idx) => (
-                <tr key={player.id} className={idx % 2 === 0 ? 'bg-slate-900/20' : ''}>
-                  <td className="text-sm text-blue-100 p-2 border-b border-blue-800/20">
-                    {player.name}
-                  </td>
-                  {DEFICIENCY_METRICS.map(metric => {
-                    const deficiency = getPlayerDeficiency(player.name, metric);
-                    return (
-                      <td 
-                        key={metric} 
-                        className="p-1 border-b border-blue-800/20"
-                        data-testid={`heatmap-cell-${player.name}-${metric}`}
-                      >
-                        {deficiency ? (
-                          <div 
-                            className={`w-full h-8 rounded flex items-center justify-center ${getSeverityColor(deficiency.severity)}`}
-                            title={`${deficiency.currentValue.toFixed(1)}% (baseline: ${deficiency.baseline}%)`}
-                          >
-                            <span className="text-xs text-white font-medium">
-                              {deficiency.currentValue.toFixed(0)}%
-                            </span>
-                          </div>
-                        ) : (
-                          <div className="w-full h-8 rounded bg-green-500/20 flex items-center justify-center">
-                            <span className="text-xs text-green-400">✓</span>
-                          </div>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {allDeficiencies.length === 0 ? (
+          <div className="flex items-center justify-center h-32">
+            <p className="text-sm text-green-400">No deficiencies detected - team exceeds all benchmarks!</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {allDeficiencies.map((deficiency: TeamDeficiency, idx: number) => (
+              <div 
+                key={deficiency.metric}
+                className={`p-3 rounded-lg border ${getSeverityBorder(deficiency.severity)} bg-slate-900/30`}
+                data-testid={`deficiency-${deficiency.metric}`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${getSeverityColor(deficiency.severity)}`}></div>
+                    <span className="text-sm font-medium text-blue-100">{deficiency.name}</span>
+                  </div>
+                  <span className={`text-xs px-2 py-1 rounded ${getSeverityColor(deficiency.severity)} text-white`}>
+                    {deficiency.severity.toUpperCase()}
+                  </span>
+                </div>
+                
+                <div className="grid grid-cols-3 gap-4 text-xs">
+                  <div>
+                    <span className="text-blue-400">Current:</span>
+                    <span className="ml-1 text-blue-100 font-medium">
+                      {deficiency.currentValue.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-blue-400">Benchmark:</span>
+                    <span className="ml-1 text-blue-100 font-medium">
+                      {deficiency.benchmark}%
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-blue-400">Deficit:</span>
+                    <span className="ml-1 text-red-400 font-medium">
+                      -{deficiency.deficit.toFixed(1)}%
+                    </span>
+                  </div>
+                </div>
+                
+                <p className="text-xs text-blue-300 mt-2 italic">{deficiency.flag}</p>
+              </div>
+            ))}
+          </div>
+        )}
         
         <div className="mt-4 flex gap-4 text-xs">
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-red-500/80"></div>
+            <div className="w-3 h-3 rounded bg-red-500/80"></div>
             <span className="text-blue-300">Critical</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-orange-500/80"></div>
-            <span className="text-blue-300">Moderate</span>
+            <div className="w-3 h-3 rounded bg-orange-500/80"></div>
+            <span className="text-blue-300">High</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-yellow-500/80"></div>
-            <span className="text-blue-300">Minor</span>
+            <div className="w-3 h-3 rounded bg-yellow-500/80"></div>
+            <span className="text-blue-300">Medium</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-green-500/20"></div>
-            <span className="text-blue-300">Above Baseline</span>
+            <div className="w-3 h-3 rounded bg-blue-500/50"></div>
+            <span className="text-blue-300">Low</span>
           </div>
         </div>
       </CardContent>
