@@ -83,7 +83,12 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Best-of Series Prediction**: Calculates BO3/BO5 scenarios and probabilities based on individual map predictions.
 - **Map Pool Analysis**: Uses `matches` table for team map preferences, win rates, insta-bans, and side performance.
 - **Economic Metrics**: Real data from `TeamRoundMetrics`.
-- **Deficiency Integration**: Leverages Scout's deficiency analyzer for exploitable weaknesses.
+- **Deficiency Integration**: Leverages Scout's deficiency analyzer for exploitable weaknesses with scenario-specific clutch baselines:
+    - **1v1 Clutch**: 50% baseline (players below flagged as deficient)
+    - **1v2 Clutch**: 20% baseline
+    - **1v3 Clutch**: 10% baseline
+    - **Overall Clutch**: 5% baseline
+    - Data sourced from `LivePIVCalculator.getPlayerClutchStats()` with full scenario breakdown
 - **Cache Architecture**: Match Predictor endpoints consume shared `playersCache` (60-minute TTL) maintained by POST /api/players, eliminating duplicate Supabase loads and PIV recalculations. TIR is calculated on-demand from cached player data.
 
 # External Dependencies
