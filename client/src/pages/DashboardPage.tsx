@@ -144,7 +144,9 @@ export default function DashboardPage() {
 
   // Add a widget to the dashboard
   const addWidget = () => {
-    console.log('Current widget config before saving:', widgetConfig);
+    console.log('🎨 ADD WIDGET CALLED - Widget Type:', selectedWidgetType);
+    console.log('🎨 ADD WIDGET CALLED - Config:', widgetConfig);
+    console.log('🎨 ADD WIDGET CALLED - Editing ID:', editingWidgetId);
     
     // If editing, update existing widget
     if (editingWidgetId) {
@@ -692,7 +694,17 @@ export default function DashboardPage() {
                     <Card 
                       key={key} 
                       className={`cursor-pointer ${selectedWidgetType === value ? 'border-blue-500 bg-blue-950/30' : 'border-gray-700'}`}
-                      onClick={() => setSelectedWidgetType(value)}
+                      onClick={() => {
+                        setSelectedWidgetType(value);
+                        // Set default config based on widget type
+                        if (value === WIDGET_TYPES.SIDE_PERFORMANCE_SPLIT) {
+                          setWidgetConfig({ limit: 5 });
+                        } else if (value === WIDGET_TYPES.TOP_PLAYERS_BY_ROLE) {
+                          setWidgetConfig({ role: 'AWP', limit: 10 });
+                        } else {
+                          setWidgetConfig({});
+                        }
+                      }}
                     >
                       <CardHeader className="p-3">
                         <CardTitle className="text-sm">{WIDGET_INFO[value].name}</CardTitle>
