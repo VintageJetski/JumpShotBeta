@@ -89,6 +89,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
     - **1v3 Clutch**: 10% baseline
     - **Overall Clutch**: 5% baseline
     - Data sourced from `LivePIVCalculator.getPlayerClutchStats()` with full scenario breakdown
+    - **Note**: Current Supabase dataset lacks 1v1 clutch situations (opponents_at_start=1). When 1v1 data is added to Supabase, the system will automatically display it without code changes.
 - **Cache Architecture**: Match Predictor endpoints consume shared `playersCache` (60-minute TTL) maintained by POST /api/players, eliminating duplicate Supabase loads and PIV recalculations. TIR is calculated on-demand from cached player data.
 
 # External Dependencies
