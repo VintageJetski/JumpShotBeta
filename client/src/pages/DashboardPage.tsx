@@ -40,6 +40,8 @@ import DetailedPlayerInfo from '@/components/dashboard/widgets/DetailedPlayerInf
 import TopPlayersByRole from '@/components/dashboard/widgets/TopPlayersByRole';
 import TeamUpcomingMatches from '@/components/dashboard/widgets/TeamUpcomingMatches';
 import DetailedTeamInfo from '@/components/dashboard/widgets/DetailedTeamInfo';
+import DeficiencyHeatmap from '@/components/dashboard/widgets/DeficiencyHeatmap';
+import SidePerformanceSplit from '@/components/dashboard/widgets/SidePerformanceSplit';
 import QuickStatsBar from '@/components/dashboard/QuickStatsBar';
 
 // Widget types
@@ -49,6 +51,8 @@ const WIDGET_TYPES = {
   TOP_PLAYERS_BY_ROLE: 'top_players_by_role',
   TEAM_UPCOMING_MATCHES: 'team_upcoming_matches',
   DETAILED_TEAM_INFO: 'detailed_team_info',
+  DEFICIENCY_HEATMAP: 'deficiency_heatmap',
+  SIDE_PERFORMANCE_SPLIT: 'side_performance_split',
 };
 
 // Widget info for the UI
@@ -72,6 +76,14 @@ const WIDGET_INFO = {
   [WIDGET_TYPES.DETAILED_TEAM_INFO]: {
     name: 'Detailed Team Information',
     description: 'Shows detailed information about a selected team',
+  },
+  [WIDGET_TYPES.DEFICIENCY_HEATMAP]: {
+    name: 'Deficiency Heatmap',
+    description: 'Visual grid showing player weaknesses across key metrics',
+  },
+  [WIDGET_TYPES.SIDE_PERFORMANCE_SPLIT]: {
+    name: 'Side Performance Split',
+    description: 'Compare T-side vs CT-side PIV performance for players',
   },
 };
 
@@ -420,6 +432,14 @@ export default function DashboardPage() {
         return <DetailedTeamInfo teamId={config.teamId} />;
       }
       
+      case WIDGET_TYPES.DEFICIENCY_HEATMAP: {
+        return <DeficiencyHeatmap teamId={config.teamId} />;
+      }
+      
+      case WIDGET_TYPES.SIDE_PERFORMANCE_SPLIT: {
+        return <SidePerformanceSplit playerIds={config.playerIds} limit={config.limit || 5} />;
+      }
+      
       default:
         return (
           <div className="flex items-center justify-center h-full">
@@ -553,6 +573,41 @@ export default function DashboardPage() {
                 }}
                 placeholder="Search for a team..."
               />
+            </div>
+          </div>
+        );
+      
+      case WIDGET_TYPES.DEFICIENCY_HEATMAP:
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="team-select-deficiency">Select Team</Label>
+              <TeamCombobox
+                teams={teams}
+                selectedTeamId={widgetConfig.teamId || null}
+                onSelect={(value) => setWidgetConfig({ ...widgetConfig, teamId: value })}
+                placeholder="Search for a team..."
+              />
+            </div>
+          </div>
+        );
+      
+      case WIDGET_TYPES.SIDE_PERFORMANCE_SPLIT:
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="players-limit-split">Number of Players</Label>
+              <Input
+                id="players-limit-split"
+                type="number"
+                value={widgetConfig.limit || 5}
+                min={1}
+                max={10}
+                onChange={(e) => setWidgetConfig({ ...widgetConfig, limit: parseInt(e.target.value) || 5 })}
+              />
+              <p className="text-xs text-muted-foreground">
+                Shows top {widgetConfig.limit || 5} players by PIV
+              </p>
             </div>
           </div>
         );
