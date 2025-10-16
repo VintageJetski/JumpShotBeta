@@ -40,6 +40,7 @@ import DetailedPlayerInfo from '@/components/dashboard/widgets/DetailedPlayerInf
 import TopPlayersByRole from '@/components/dashboard/widgets/TopPlayersByRole';
 import TeamUpcomingMatches from '@/components/dashboard/widgets/TeamUpcomingMatches';
 import DetailedTeamInfo from '@/components/dashboard/widgets/DetailedTeamInfo';
+import QuickStatsBar from '@/components/dashboard/QuickStatsBar';
 
 // Widget types
 const WIDGET_TYPES = {
@@ -749,6 +750,9 @@ export default function DashboardPage() {
           </Dialog>
         </div>
       </div>
+      
+      {/* Quick Stats Bar */}
+      <QuickStatsBar />
       
       {/* Dashboard Content */}
       <div className="border border-blue-900/30 rounded-lg p-4 bg-blue-950/40">
