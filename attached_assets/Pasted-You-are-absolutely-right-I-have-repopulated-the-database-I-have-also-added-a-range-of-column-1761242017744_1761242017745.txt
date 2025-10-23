@@ -1,0 +1,28 @@
+You are absolutely right.
+
+I have repopulated the database.
+
+I have also added a range of columns to the database to improve our various features. You should have notes on all of them as we intended on improving various features at a later date once we had these clear data types. Look at the below additions, let me know if you need assistance finding them, review our plans in Replit.md and create a plan to affect the SCOUT, MATCH PREDICTOR, DASHBOARD, PIV and TIR.
+
+In Matches:
+match_date (date of match played, can do historical analysis now and trends)
+map_name (identify top picks / bans for teams, showcase maps played + win rates),
+game_number (m1, m2, m3,m4,m5 indicates number of maps played, also indicates whether a series is a BO1, BO3 or BO5)
+winner_team_id, defeated_team_id (indicates winner and losers of a map)
+winner_score, defeated_score (indicates the score of the map, without having to calcuate rounds)
+
+t_first_kills, ct_first_kills, t_first_deaths, ct_first_deaths (indicates side based opening duels and deaths and hence affects roles properly, instead of more general stats)
+
+In clutches_data
+
+We realized we were missing ALL 1v1 clutch data that is crucial to actual clutches and closing out rounds. The way we have done this is:
+Introduced 1v1_situation (TRUE / FALSE), opponent_steamid.
+
+To help you understand how this works:
+
+A clutch situation triggers on a single player (this hasn't changed), however in a 1v1 scenario, another clutch situation triggers for the other last remaining player. We identify this with 1v1_situation. When a 1v1_situation=TRUE, the opponent_steamid enters into a clutch scenario too. The round_outcome column is still attached to the ORIGINAL clutch situation.
+
+So, for example, Player X enters a clutch sitation, 1v2. PLayer X kills 1 Opponent. Now, it is a 1v1 situation with Player Y (identified by steamid).
+
+If player Y wins the round, round_won indicates FALSE
+If player X wins the round, round_won is TRUE
