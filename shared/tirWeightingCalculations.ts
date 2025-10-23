@@ -37,6 +37,9 @@ export interface TIRTeamData {
   fullBuyWins: number;
   fullBuyTotal: number;
   totalRounds: number;
+  // Closer Index data (1v1 clutch performance)
+  clutch1v1Wins?: number;
+  clutch1v1Attempts?: number;
 }
 
 // TIR calculation result
@@ -47,6 +50,7 @@ export interface TIRCalculationResult {
   tradeNetworkEfficiency: number;
   utilityCoordination: number;
   roleBalance: number;
+  closerIndex: number;
   baseTIR: number;
   // Step 2: Economic TIR
   economicEfficiency: number;
@@ -73,6 +77,7 @@ export function calculateBaseTIR(teamData: TIRTeamData, weights: TIRComponentWei
   tradeNetworkEfficiency: number;
   utilityCoordination: number;
   roleBalance: number;
+  closerIndex: number;
   baseTIR: number;
 } {
   // Individual PIV Aggregation
@@ -92,17 +97,23 @@ export function calculateBaseTIR(teamData: TIRTeamData, weights: TIRComponentWei
   const roleDistribution = getRoleDistribution(teamData.players);
   const roleBalance = calculateRoleBalance(roleDistribution);
   
+  // Closer Index: 1v1 clutch win rate (measures team's ability to close rounds)
+  const closerIndex = (teamData.clutch1v1Attempts && teamData.clutch1v1Attempts > 0)
+    ? teamData.clutch1v1Wins! / teamData.clutch1v1Attempts
+    : 0.5; // Default to 0.5 if no data available
+  
   // Apply role synergy coefficients if enabled
   let adjustedPIVSum = individualPIVSum;
   if (weights.roleSynergyEnabled) {
     adjustedPIVSum = applyRoleSynergyCoefficients(teamData.players, individualPIVSum, weights);
   }
   
-  // Calculate Synergy Multiplier using TIR documentation formula: SM = (TradeNet × 0.4) + (UtilCoord × 0.3) + (RoleComp × 0.3)
+  // Calculate Synergy Multiplier: TradeNet (30%) + UtilCoord (25%) + RoleBalance (25%) + CloserIndex (20%)
   const synergyMultiplier = (
-    (tradeNetworkEfficiency * 0.4) +
-    (utilityCoordination * 0.3) +
-    (roleBalance * 0.3)
+    (tradeNetworkEfficiency * 0.30) +
+    (utilityCoordination * 0.25) +
+    (roleBalance * 0.25) +
+    (closerIndex * 0.20)
   );
   
   // Calculate Base TIR: Individual PIV Sum × Synergy Multiplier
@@ -113,6 +124,7 @@ export function calculateBaseTIR(teamData: TIRTeamData, weights: TIRComponentWei
     tradeNetworkEfficiency,
     utilityCoordination,
     roleBalance,
+    closerIndex,
     baseTIR
   };
 }
@@ -278,6 +290,7 @@ export function calculateTeamTIR(teamData: TIRTeamData, customWeights?: TIRCompo
     tradeNetworkEfficiency: baseResult.tradeNetworkEfficiency,
     utilityCoordination: baseResult.utilityCoordination,
     roleBalance: baseResult.roleBalance,
+    closerIndex: baseResult.closerIndex,
     baseTIR: baseResult.baseTIR,
     economicEfficiency: economicResult.economicEfficiency,
     economicTIR: economicResult.economicTIR,

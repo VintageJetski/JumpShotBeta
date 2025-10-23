@@ -93,10 +93,26 @@ export function transformToTIRTeamData(
   const economicData = calculateTeamEconomicPerformance(teamName, roundData);
   console.log(`🎯 ${teamName} players PIV: [${players.map(p => `${p.name}=${p.finalPIV}`).slice(0,3).join(', ')}...]`);
   
+  // Aggregate team-level 1v1 clutch stats
+  let totalClutch1v1Wins = 0;
+  let totalClutch1v1Attempts = 0;
+  
+  rawPlayers.forEach(player => {
+    const clutchByScenario = (player as any).clutchByScenario;
+    if (clutchByScenario && clutchByScenario['1v1']) {
+      totalClutch1v1Wins += clutchByScenario['1v1'].wins || 0;
+      totalClutch1v1Attempts += clutchByScenario['1v1'].attempts || 0;
+    }
+  });
+  
+  console.log(`🎯 ${teamName} 1v1 clutch: ${totalClutch1v1Wins}/${totalClutch1v1Attempts} (${totalClutch1v1Attempts > 0 ? ((totalClutch1v1Wins / totalClutch1v1Attempts) * 100).toFixed(1) : 0}%)`);
+  
   return {
     name: teamName,
     players,
-    ...economicData
+    ...economicData,
+    clutch1v1Wins: totalClutch1v1Wins,
+    clutch1v1Attempts: totalClutch1v1Attempts
   };
 }
 
