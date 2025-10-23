@@ -254,35 +254,150 @@ async function calculateEconomic(
 }
 
 /**
- * Calculate momentum prediction: Pistol WR (4%) + Comeback (3%) + Closing (3%)
+ * Normalize team name for fuzzy matching (matches common aliases)
+ */
+function normalizeTeamName(teamName: string): string {
+  const normalized = teamName.toLowerCase().trim();
+  
+  const aliases: Record<string, string> = {
+    'navi': 'natus vincere',
+    'natus vincere': 'natus vincere',
+    "na'vi": 'natus vincere',
+    'vp': 'virtus.pro',
+    'virtus pro': 'virtus.pro',
+    'faze': 'faze',
+    'faze clan': 'faze',
+    'g2': 'g2',
+    'g2 esports': 'g2',
+    'mouz': 'mouz',
+    'mousesports': 'mouz',
+    'spirit': 'spirit',
+    'team spirit': 'spirit',
+    'liquid': 'liquid',
+    'team liquid': 'liquid',
+    'vitality': 'vitality',
+    'team vitality': 'vitality',
+    'heroic': 'heroic',
+    'astralis': 'astralis',
+    'fnatic': 'fnatic',
+    'big': 'big',
+    'ence': 'ence',
+    'eternal fire': 'eternal fire',
+    'falcons': 'falcons',
+    '3dmax': '3dmax',
+    'complexity': 'complexity',
+    'col': 'complexity',
+    'the mongolz': 'the mongolz',
+    'mongolz': 'the mongolz',
+    'gamerlegion': 'gamerlegion',
+    'apeks': 'apeks',
+    'aurora': 'aurora',
+    'furia': 'furia',
+    'natus-vincere': 'natus vincere'
+  };
+  
+  return aliases[normalized] || normalized;
+}
+
+/**
+ * Check if team names match using fuzzy comparison
+ */
+function teamMatchesWinner(teamName: string, winnerName: string): boolean {
+  if (!winnerName) return false;
+  
+  const normalizedTeam = normalizeTeamName(teamName);
+  const normalizedWinner = normalizeTeamName(winnerName);
+  
+  // Exact match
+  if (normalizedWinner === normalizedTeam) return true;
+  
+  // Partial match (either contains the other)
+  if (normalizedWinner.includes(normalizedTeam) || normalizedTeam.includes(normalizedWinner)) {
+    return true;
+  }
+  
+  return false;
+}
+
+/**
+ * Calculate recent form from match history
+ */
+async function calculateRecentForm(
+  team1Name: string,
+  team2Name: string,
+  mapName?: string
+): Promise<{ team1Form: number; team2Form: number }> {
+  try {
+    const { supabaseDataLoader } = await import('./supabaseDataLoader');
+    
+    // Load last 10 matches for both teams
+    const [team1History, team2History] = await Promise.all([
+      supabaseDataLoader.loadMatchHistory(team1Name, 10),
+      supabaseDataLoader.loadMatchHistory(team2Name, 10)
+    ]);
+    
+    // Calculate overall recent form (last 10 matches)
+    const calculateFormScore = (history: any[], teamName: string) => {
+      if (!history || history.length === 0) return 0.5;
+      
+      // Filter by map if specified
+      const relevantMatches = mapName
+        ? history.filter(m => m.map_name.toLowerCase() === mapName.toLowerCase())
+        : history;
+      
+      if (relevantMatches.length === 0) return 0.5;
+      
+      // Calculate win rate using normalized team matching
+      const wins = relevantMatches.filter(m => teamMatchesWinner(teamName, m.winner)).length;
+      
+      return wins / relevantMatches.length;
+    };
+    
+    const team1FormScore = calculateFormScore(team1History, team1Name);
+    const team2FormScore = calculateFormScore(team2History, team2Name);
+    
+    return { team1Form: team1FormScore, team2Form: team2FormScore };
+  } catch (error) {
+    console.error('Error calculating recent form:', error);
+    return { team1Form: 0.5, team2Form: 0.5 };
+  }
+}
+
+/**
+ * Calculate momentum prediction: Pistol WR (3%) + Comeback (2.5%) + Closing (2.5%) + Recent Form (2%)
  */
 async function calculateMomentum(
   team1Name: string,
-  team2Name: string
+  team2Name: string,
+  mapName?: string
 ): Promise<{ team1Score: number; team2Score: number; breakdown: any }> {
-  const [metrics1, metrics2] = await Promise.all([
+  const [metrics1, metrics2, recentForm] = await Promise.all([
     getRoundMetrics(team1Name),
-    getRoundMetrics(team2Name)
+    getRoundMetrics(team2Name),
+    calculateRecentForm(team1Name, team2Name, mapName)
   ]);
   
   if (!metrics1 || !metrics2) {
     return {
       team1Score: 0,
       team2Score: 0,
-      breakdown: { pistolRoundWR: 0, comebackFactor: 0, closingFactor: 0 }
+      breakdown: { pistolRoundWR: 0, comebackFactor: 0, closingFactor: 0, recentForm: 0 }
     };
   }
   
-  // Pistol round WR (40% of momentum, 4% total)
+  // Pistol round WR (30% of momentum, 3% total)
   const pistolDiff = metrics1.pistolRoundWinRate - metrics2.pistolRoundWinRate;
   
-  // Comeback factor (30% of momentum, 3% total)
+  // Comeback factor (25% of momentum, 2.5% total)
   const comebackDiff = metrics1.comebackFactor - metrics2.comebackFactor;
   
-  // Closing factor (30% of momentum, 3% total)
+  // Closing factor (25% of momentum, 2.5% total)
   const closingDiff = metrics1.closingFactor - metrics2.closingFactor;
   
-  const team1Score = pistolDiff * 0.4 + comebackDiff * 0.3 + closingDiff * 0.3;
+  // Recent form (20% of momentum, 2% total)
+  const formDiff = (recentForm.team1Form - recentForm.team2Form) * 2; // Scale to -1 to 1
+  
+  const team1Score = pistolDiff * 0.3 + comebackDiff * 0.25 + closingDiff * 0.25 + formDiff * 0.2;
   
   return {
     team1Score,
@@ -290,7 +405,8 @@ async function calculateMomentum(
     breakdown: {
       pistolRoundWR: pistolDiff,
       comebackFactor: comebackDiff,
-      closingFactor: closingDiff
+      closingFactor: closingDiff,
+      recentForm: formDiff
     }
   };
 }
@@ -503,7 +619,7 @@ export async function predictMatch(
     Promise.resolve(calculateBasePrediction(team1, team2, team1Players, team2Players)),
     calculateMapSpecific(team1.name, team2.name, mapName),
     calculateEconomic(team1.name, team2.name),
-    calculateMomentum(team1.name, team2.name),
+    calculateMomentum(team1.name, team2.name, mapName),
     calculateHeadToHead(team1.name, team2.name, mapName),
     calculateDeficiency(team1Players, team2Players)
   ]);
