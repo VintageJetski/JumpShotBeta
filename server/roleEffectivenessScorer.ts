@@ -139,8 +139,8 @@ export function calculateSupportEffectiveness(player: PlayerWithPIV): RoleEffect
     ? (tradeKills / (tradeKills + tradeDeaths)) * 100
     : 0;
   
-  const economicRating = getPlayerStat(player, 'economicRating') || 
-    (player.rawStats?.kast ? player.rawStats.kast : 70);
+  const kast = getPlayerStat(player, 'kast');
+  const economicRating = getPlayerStat(player, 'economicRating') || kast || 70;
   
   const effectiveness = (
     (flashAssistRate / 100) * 3.0 +

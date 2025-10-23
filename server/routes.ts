@@ -2682,6 +2682,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Match Predictor: Match History for a Team
+  app.get('/api/match-predictor/history/:teamName', async (req: Request, res: Response) => {
+    try {
+      const { teamName } = req.params;
+      const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
+      
+      console.log(`📜 Match history requested for: ${teamName} (limit: ${limit})`);
+      
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const history = await supabaseDataLoader.loadMatchHistory(teamName, limit);
+      
+      console.log(`✅ Loaded ${history.length} matches for ${teamName}`);
+      res.json(history);
+    } catch (error) {
+      console.error('Error loading match history:', error);
+      res.status(500).json({ 
+        error: 'Failed to load match history', 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      });
+    }
+  });
+
   // Match Predictor: Comprehensive Prediction (uses all data sources)
   app.post('/api/match-predictor/predict', async (req: Request, res: Response) => {
     try {

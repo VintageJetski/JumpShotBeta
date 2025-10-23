@@ -10,6 +10,17 @@ interface RosterPlayer {
   igl: boolean;
 }
 
+export interface MatchHistory {
+  file_id: string;
+  match_name: string;
+  map_name: string;
+  match_date: string;
+  winner: string;
+  loser: string;
+  score: string;
+  event_id: number;
+}
+
 /**
  * Supabase Data Loader - Replaces CSV file loading
  * 
@@ -817,6 +828,51 @@ export class SupabaseDataLoader {
       
     } catch (error) {
       console.error("❌ Failed to load clutch data from Supabase:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Load match history for a team from matches table
+   * @param teamName - Team name to search for
+   * @param limit - Maximum number of matches to return (default: 50)
+   */
+  async loadMatchHistory(teamName: string, limit: number = 50): Promise<MatchHistory[]> {
+    try {
+      console.log(`🔄 Loading match history for ${teamName} (limit: ${limit})...`);
+      
+      const { data: matches, error } = await supabase
+        .from('matches')
+        .select('file_id, match_name, map_name, match_date, winner, loser, score, event_id')
+        .or(`winner.ilike.%${teamName}%,loser.ilike.%${teamName}%`)
+        .order('match_date', { ascending: false })
+        .limit(limit);
+      
+      if (error) {
+        console.error('❌ Error loading match history:', error);
+        throw error;
+      }
+      
+      if (!matches || matches.length === 0) {
+        console.log(`⚠️ No match history found for ${teamName}`);
+        return [];
+      }
+      
+      console.log(`✅ Loaded ${matches.length} matches for ${teamName}`);
+      
+      return matches.map(match => ({
+        file_id: match.file_id,
+        match_name: match.match_name,
+        map_name: match.map_name,
+        match_date: match.match_date || '',
+        winner: match.winner || '',
+        loser: match.loser || '',
+        score: match.score || '',
+        event_id: match.event_id
+      }));
+      
+    } catch (error) {
+      console.error("❌ Failed to load match history from Supabase:", error);
       throw error;
     }
   }
