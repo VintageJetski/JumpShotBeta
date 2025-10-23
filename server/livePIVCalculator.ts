@@ -61,6 +61,7 @@ export interface ClutchData {
   clutch_kills: number;
   clutch_outcome: number; // 1 = won, 0 = lost
   clutcher_survived_round: number;
+  one_v_one_situation?: boolean; // True when clutch situation became 1v1 (regardless of starting opponents)
 }
 
 export interface RoundData {

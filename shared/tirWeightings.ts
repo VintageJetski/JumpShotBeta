@@ -13,9 +13,12 @@ import { z } from 'zod';
 export const TIRComponentWeightsSchema = z.object({
   // Step 1: Base TIR Calculation Weights (should sum to 100%)
   individualPIVWeight: z.number().min(0).max(100).default(45), // Sum of all player PIV scores
-  tradeNetworkWeight: z.number().min(0).max(100).default(25),  // Trade kill efficiency
-  utilityCoordinationWeight: z.number().min(0).max(100).default(20), // Assisted flashes coordination
-  roleBalanceWeight: z.number().min(0).max(100).default(10),   // Role composition balance
+  
+  // Synergy Multiplier Component Weights (should sum to 100%)
+  tradeNetworkWeight: z.number().min(0).max(100).default(30),  // Trade kill efficiency
+  utilityCoordinationWeight: z.number().min(0).max(100).default(25), // Assisted flashes coordination
+  roleBalanceWeight: z.number().min(0).max(100).default(25),   // Role composition balance
+  closerIndexWeight: z.number().min(0).max(100).default(20),   // 1v1 clutch win rate (ability to close rounds)
   
   // Step 2: Economic Performance Modifier Configuration
   economicModifierEnabled: z.boolean().default(true),
@@ -50,11 +53,14 @@ export type TIRComponentWeights = z.infer<typeof TIRComponentWeightsSchema>;
 
 // Default TIR Weightings - Source of Truth
 export const DEFAULT_TIR_WEIGHTINGS: TIRComponentWeights = {
-  // Step 1: Base TIR Components (Total: 100%)
+  // Step 1: Base TIR Components
   individualPIVWeight: 45,
-  tradeNetworkWeight: 25,
-  utilityCoordinationWeight: 20,
-  roleBalanceWeight: 10,
+  
+  // Synergy Multiplier Components (Total: 100%)
+  tradeNetworkWeight: 30,
+  utilityCoordinationWeight: 25,
+  roleBalanceWeight: 25,
+  closerIndexWeight: 20,
   
   // Step 2: Economic Modifiers
   economicModifierEnabled: true,
