@@ -27,9 +27,12 @@ import {
 interface TIRWeightings {
   // Step 1: Base TIR Components
   individualPIVWeight: number;
+  
+  // Synergy Multiplier Components
   tradeNetworkWeight: number;
   utilityCoordinationWeight: number;
   roleBalanceWeight: number;
+  closerIndexWeight: number;
   
   // Step 2: Economic Modifiers
   economicModifierEnabled: boolean;
@@ -129,14 +132,14 @@ export default function TIRWeightingSystemPage() {
     setHasChanges(true);
   };
 
-  // Calculate total base component weight
-  const totalBaseWeight = localWeightings ? 
-    localWeightings.individualPIVWeight + 
+  // Calculate total synergy multiplier weight (should sum to 100%)
+  const totalSynergyWeight = localWeightings ? 
     localWeightings.tradeNetworkWeight + 
     localWeightings.utilityCoordinationWeight + 
-    localWeightings.roleBalanceWeight : 0;
+    localWeightings.roleBalanceWeight +
+    localWeightings.closerIndexWeight : 0;
 
-  const isValidWeighting = totalBaseWeight === 100;
+  const isValidWeighting = totalSynergyWeight === 100;
 
   if (isError) {
     return (
@@ -185,7 +188,7 @@ export default function TIRWeightingSystemPage() {
           </Badge>
           <Badge variant={isValidWeighting ? "default" : "destructive"}>
             <Calculator className="w-4 h-4 mr-1" />
-            Base Weight Total: {totalBaseWeight}%
+            Synergy Weight Total: {totalSynergyWeight}%
             {!isValidWeighting && <AlertTriangle className="w-4 h-4 ml-1" />}
           </Badge>
         </div>
@@ -218,7 +221,7 @@ export default function TIRWeightingSystemPage() {
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-red-400" />
               <span className="text-red-300 font-semibold">
-                Base component weights must total exactly 100% (currently {totalBaseWeight}%)
+                Synergy multiplier weights must total exactly 100% (currently {totalSynergyWeight}%)
               </span>
             </div>
           </CardContent>
@@ -308,6 +311,24 @@ export default function TIRWeightingSystemPage() {
                 className="w-full"
               />
               <p className="text-xs text-blue-100/60">Optimal role distribution quality</p>
+            </div>
+
+            {/* Closer Index Weight */}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <Label htmlFor="closerWeight">Closer Index</Label>
+                <Badge variant="outline">{localWeightings.closerIndexWeight}%</Badge>
+              </div>
+              <Slider
+                id="closerWeight"
+                min={0}
+                max={100}
+                step={1}
+                value={[localWeightings.closerIndexWeight]}
+                onValueChange={([value]) => updateLocalWeighting('closerIndexWeight', value)}
+                className="w-full"
+              />
+              <p className="text-xs text-blue-100/60">1v1 clutch win rate (ability to close rounds)</p>
             </div>
           </CardContent>
         </Card>
@@ -636,7 +657,7 @@ export default function TIRWeightingSystemPage() {
         <CardContent>
           <div className="bg-black/30 p-4 rounded-lg font-mono text-sm space-y-2">
             <div className="text-cyan-200">
-              <strong>Step 1:</strong> Base_TIR = (PIV×{localWeightings.individualPIVWeight}% + Trade×{localWeightings.tradeNetworkWeight}% + Utility×{localWeightings.utilityCoordinationWeight}% + Role×{localWeightings.roleBalanceWeight}%)
+              <strong>Step 1:</strong> Base_TIR = PIV_Sum × (Trade×{localWeightings.tradeNetworkWeight}% + Utility×{localWeightings.utilityCoordinationWeight}% + Role×{localWeightings.roleBalanceWeight}% + Closer×{localWeightings.closerIndexWeight}%)
             </div>
             <div className="text-yellow-200">
               <strong>Step 2:</strong> Economic_TIR = Base_TIR × ({localWeightings.economicBaseMultiplier} + Economic_Efficiency × {localWeightings.economicEfficiencyMultiplier})

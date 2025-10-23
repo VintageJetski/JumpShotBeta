@@ -1833,10 +1833,18 @@ export class LivePIVCalculator {
       const opponents = clutch.opponents_at_start;
       let scenario: '1v1' | '1v2' | '1v3' | '1v4+';
       
-      if (opponents === 1) scenario = '1v1';
-      else if (opponents === 2) scenario = '1v2';
-      else if (opponents === 3) scenario = '1v3';
-      else scenario = '1v4+';
+      // Check for 1v1 situation flag first (clutch became 1v1 regardless of starting opponents)
+      if (clutch.one_v_one_situation === true) {
+        scenario = '1v1';
+      } else if (opponents === 1) {
+        scenario = '1v1';
+      } else if (opponents === 2) {
+        scenario = '1v2';
+      } else if (opponents === 3) {
+        scenario = '1v3';
+      } else {
+        scenario = '1v4+';
+      }
       
       scenarios[scenario].attempts++;
       if (clutch.clutch_outcome === 1) {
