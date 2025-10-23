@@ -51,7 +51,11 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 ## Core Analytics
 - **Player Impact Value (PIV)**: Calculated from authentic match data, considering clutch, multi-kills, ADR, KAST, trade synergy, economic performance, and flash combat. Weights are dynamic and frontend-configurable.
-- **Team Impact Rating (TIR)**: Uses team synergy matrix, optimal role composition, economic efficiency, and anti-synergy penalties.
+- **Team Impact Rating (TIR)**: Multi-step calculation using Base TIR × Economic TIR × Anti-Synergy Penalties:
+    - **Synergy Multiplier**: Trade Network Efficiency (30%), Utility Coordination (25%), Role Balance (25%), Closer Index (20%)
+    - **Closer Index**: Team-level 1v1 clutch win rate measuring ability to close rounds (defaults to 0.5 when no data)
+    - **Economic Efficiency**: Pistol performance, economic discipline, full buy efficiency
+    - **Anti-Synergy Penalties**: Missing critical roles (IGL, AWP, Anchor, Spacetaker)
 - **Role Detection**: Automatic player role assignment (e.g., IGL, AWP).
 - **Positional Analysis**: Map-based player positioning insights.
 
