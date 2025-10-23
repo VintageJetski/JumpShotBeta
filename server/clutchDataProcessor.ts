@@ -7,10 +7,12 @@ export interface ClutchSituation {
   clutcher_team_side: 'ct' | 't';
   opponents_at_start: number;
   clutch_kills: number;
-  clutch_outcome: 'won' | 'lost' | 'save';
+  clutch_outcome: number; // 1 = won, 0 = lost (converted from string in supabaseDataLoader)
   round_won: boolean;
-  clutcher_survived_round: boolean;
+  clutcher_survived_round: number; // Converted to number (1 or 0) in supabaseDataLoader
   match_name: string;
+  one_v_one_situation?: boolean; // NEW: Indicates if this is a 1v1 clutch scenario
+  opponent_steamid?: string | null; // NEW: SteamID of opponent in 1v1 clutch
 }
 
 export interface PlayerClutchStats {
@@ -180,6 +182,58 @@ export class ClutchDataProcessor {
         stats.highPressureSituations++;
       }
     });
+
+    // SECOND PASS: Process 1v1 opponent stats
+    // When 1v1_situation=TRUE, the opponent_steamid identifies the other player
+    // Only the clutcher gets a record, so we infer the opponent's stats
+    let oneVOneCount = 0;
+    this.clutchData.forEach(clutch => {
+      // Check if this is a 1v1 clutch with opponent data
+      if (clutch.one_v_one_situation && clutch.opponent_steamid) {
+        oneVOneCount++;
+        const opponentId = String(clutch.opponent_steamid);
+        
+        // Initialize opponent stats if they don't exist
+        if (!playerStats.has(opponentId)) {
+          playerStats.set(opponentId, {
+            steamId: opponentId,
+            totalClutches: 0,
+            clutchesWon: 0,
+            clutchKills: 0,
+            clutchSurvivalCount: 0,
+            scenarios: { '1v1': 0, '1v2': 0, '1v3': 0, '1v4+': 0 },
+            scenarioWins: { '1v1': 0, '1v2': 0, '1v3': 0, '1v4+': 0 },
+            sides: { ct: 0, t: 0 },
+            sideWins: { ct: 0, t: 0 },
+            streakBreakers: 0,
+            highPressureSituations: 0
+          });
+        }
+        
+        const opponentStats = playerStats.get(opponentId);
+        
+        // Opponent enters 1v1 clutch (from their perspective)
+        opponentStats.scenarios['1v1']++;
+        
+        // Determine opponent's side (opposite of clutcher)
+        const opponentSide = clutch.clutcher_team_side === 'ct' ? 't' : 'ct';
+        opponentStats.sides[opponentSide]++;
+        
+        // If clutcher won, opponent lost (and vice versa)
+        // round_won indicates if the clutcher won the round
+        if (!clutch.round_won) {
+          // Clutcher lost, so opponent won the 1v1
+          opponentStats.scenarioWins['1v1']++;
+          opponentStats.sideWins[opponentSide]++;
+        }
+        
+        // Note: We only increment scenario-specific stats for opponents, not overall clutchesWon
+        // This prevents artificial inflation of overall clutch conversion rates
+        // Opponent gets credited with 1v1 scenario stats only
+      }
+    });
+    
+    console.log(`🔍 Processed ${oneVOneCount} 1v1 clutch situations with opponent tracking`);
 
     // Convert to final format
     playerStats.forEach((stats, steamId) => {

@@ -26,21 +26,26 @@ function getPlayerStat(player: PlayerWithPIV, stat: string): number {
 
 /**
  * Calculate AWP role effectiveness
- * Weights: AWP Kills (3.0), Opening Pick Rate (2.5), Entry Denial Rate (2.0), CT-PIV (1.5)
+ * Weights: AWP Kills (3.0), T-side Opening Pick Rate (2.5), CT-side Entry Denial Rate (2.0), CT-PIV (1.5)
  */
 export function calculateAWPEffectiveness(player: PlayerWithPIV): RoleEffectivenessScore {
   const awpKills = getPlayerStat(player, 'awpKills');
   const totalKills = getPlayerStat(player, 'totalKills') || 1;
   const awpKillRate = (awpKills / totalKills) * 100;
   
-  const openingKills = getPlayerStat(player, 'openingKills');
-  const openingDeaths = getPlayerStat(player, 'openingDeaths');
-  const openingPickRate = openingKills + openingDeaths > 0
-    ? (openingKills / (openingKills + openingDeaths)) * 100
+  // T-side opening pick rate (aggressive AWP play)
+  const tFirstKills = getPlayerStat(player, 'tFirstKills');
+  const tFirstDeaths = getPlayerStat(player, 'tFirstDeaths');
+  const openingPickRate = tFirstKills + tFirstDeaths > 0
+    ? (tFirstKills / (tFirstKills + tFirstDeaths)) * 100
     : 0;
   
-  const entryDenialRate = getPlayerStat(player, 'entryDenialRate') || 
-    (openingKills > 0 ? (openingKills / (openingKills + 1)) * 100 : 0);
+  // CT-side entry denial rate (defensive AWP hold)
+  const ctFirstKills = getPlayerStat(player, 'ctFirstKills');
+  const ctFirstDeaths = getPlayerStat(player, 'ctFirstDeaths');
+  const entryDenialRate = ctFirstKills + ctFirstDeaths > 0
+    ? (ctFirstKills / (ctFirstKills + ctFirstDeaths)) * 100
+    : 0;
   
   const ctSidePIV = player.ctSidePIV || player.ctPIV || 0;
   
@@ -69,16 +74,17 @@ export function calculateAWPEffectiveness(player: PlayerWithPIV): RoleEffectiven
 
 /**
  * Calculate Spacetaker/Entry role effectiveness
- * Weights: Opening Duel Win Rate (3.0), First Blood Impact (2.5), Trade Conversion (2.0), T-PIV (1.5)
+ * Weights: T-side Opening Duel Win Rate (3.0), First Blood Impact (2.5), Trade Conversion (2.0), T-PIV (1.5)
  */
 export function calculateSpacetakerEffectiveness(player: PlayerWithPIV): RoleEffectivenessScore {
-  const openingKills = getPlayerStat(player, 'openingKills');
-  const openingDeaths = getPlayerStat(player, 'openingDeaths');
-  const openingDuelWinRate = openingKills + openingDeaths > 0
-    ? (openingKills / (openingKills + openingDeaths)) * 100
+  // T-side opening duel rate (entry fragging focus)
+  const tFirstKills = getPlayerStat(player, 'tFirstKills');
+  const tFirstDeaths = getPlayerStat(player, 'tFirstDeaths');
+  const openingDuelWinRate = tFirstKills + tFirstDeaths > 0
+    ? (tFirstKills / (tFirstKills + tFirstDeaths)) * 100
     : 0;
   
-  const firstKills = getPlayerStat(player, 'firstKills') || openingKills;
+  const firstKills = tFirstKills; // Use T-side first kills for entry role
   const roundsPlayed = getPlayerStat(player, 'roundsPlayed') || 100;
   const firstBloodImpact = (firstKills / roundsPlayed) * 100;
   

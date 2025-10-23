@@ -805,7 +805,10 @@ export class SupabaseDataLoader {
         clutcher_survived_round: clutch.clutcher_survived_round ? 1 : 0, // Convert boolean to number for consistency
         event_id: clutch.event_id || 0,
         match_id: clutch.file_id || 0, // Use file_id from schema
-        round_id: clutch.id || 0 // Use primary key id
+        round_id: clutch.id || 0, // Use primary key id
+        one_v_one_situation: clutch['1v1_situation'] || false, // NEW: 1v1 clutch indicator (column name: 1v1_situation)
+        opponent_steamid: clutch.opponent_steamid || null, // NEW: Opponent in 1v1 clutch
+        clutcher_team_side: clutch.clutcher_team_side || 'ct' // Ensure side is always present
       }));
 
       console.log(`✅ Loaded ${mappedClutchData.length} clutch situations from Supabase`);
