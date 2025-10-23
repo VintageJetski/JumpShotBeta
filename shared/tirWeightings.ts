@@ -128,10 +128,15 @@ export function validateTIRComponentWeights(weights: Partial<TIRComponentWeights
   return TIRComponentWeightsSchema.parse({ ...currentTIRWeightings, ...weights });
 }
 
-// Calculate total base component weight (should equal 100%)
-export function getTotalBaseWeight(weights: TIRComponentWeights): number {
-  return weights.individualPIVWeight + 
-         weights.tradeNetworkWeight + 
+// Calculate total synergy multiplier component weight (should equal 100%)
+export function getTotalSynergyWeight(weights: TIRComponentWeights): number {
+  return weights.tradeNetworkWeight + 
          weights.utilityCoordinationWeight + 
-         weights.roleBalanceWeight;
+         weights.roleBalanceWeight +
+         weights.closerIndexWeight;
+}
+
+// Legacy function name for backward compatibility
+export function getTotalBaseWeight(weights: TIRComponentWeights): number {
+  return getTotalSynergyWeight(weights);
 }

@@ -119,7 +119,7 @@ export default function TIRWeightingSystemPage() {
   // Initialize local state when data loads
   useEffect(() => {
     if (currentWeightings && !localWeightings) {
-      setLocalWeightings(currentWeightings);
+      setLocalWeightings(currentWeightings as TIRWeightings);
     }
   }, [currentWeightings, localWeightings]);
 
