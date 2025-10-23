@@ -824,6 +824,14 @@ export class SupabaseDataLoader {
 
       console.log(`✅ Loaded ${mappedClutchData.length} clutch situations from Supabase`);
       console.log(`🔍 Clutch data sample: ${mappedClutchData.slice(0, 2).map(c => `steamId=${c.clutcher_steamid} opponents=${c.opponents_at_start} outcome=${c.clutch_outcome}`).join(', ')}`);
+      
+      // DEBUG: Check for 1v1 situations
+      const oneVOneRecords = mappedClutchData.filter(c => c.one_v_one_situation === true);
+      console.log(`🔍 1v1 SITUATION CHECK: Found ${oneVOneRecords.length} records with 1v1_situation=TRUE out of ${mappedClutchData.length} total clutches`);
+      if (oneVOneRecords.length > 0) {
+        console.log(`🔍 Sample 1v1 record:`, oneVOneRecords[0]);
+      }
+      
       return mappedClutchData;
       
     } catch (error) {
