@@ -117,18 +117,6 @@ function calculateTeamMetrics(players: PlayerWithPIV[]) {
     };
   }
 
-  // Debug: Log first player's rawStats to see what data we have
-  if (players.length > 0 && players[0].rawStats) {
-    console.log('🔍 DEFICIENCY DEBUG - First player rawStats keys:', Object.keys(players[0].rawStats));
-    console.log('🔍 DEFICIENCY DEBUG - Sample rawStats:', {
-      tFirstKills: players[0].rawStats.tFirstKills,
-      ctFirstKills: players[0].rawStats.ctFirstKills,
-      assistedFlashes: players[0].rawStats.assistedFlashes,
-      awpKills: players[0].rawStats.awpKills,
-      kills: players[0].rawStats.kills
-    });
-  }
-
   // Aggregate raw stats
   let totalOpeningKills = 0;
   let totalOpeningDeaths = 0;
@@ -171,24 +159,6 @@ function calculateTeamMetrics(players: PlayerWithPIV[]) {
     totalTSidePIV += stats.tSidePIV;
     totalCTSidePIV += stats.ctSidePIV;
   }
-
-  // DEBUG: Log clutch data (always log to track all teams)
-  const teamName = players[0]?.teamName;
-  console.log(`🔍 CLUTCH DEBUG for ${teamName}:`, {
-    playerCount: players.length,
-    players: players.map(p => ({
-      name: p.name,
-      clutchWins: extractPlayerStats(p).clutchWins,
-      clutchAttempts: extractPlayerStats(p).clutchAttempts,
-      rawStatsClutchWins: p.rawStats?.clutchWins,
-      rawStatsClutchAttempts: p.rawStats?.clutchAttempts,
-      playerClutchWins: p.clutchWins,
-      playerClutchAttempts: p.clutchAttempts
-    })),
-    totalClutchWins,
-    totalClutchAttempts,
-    calculatedRate: totalClutchAttempts > 0 ? (totalClutchWins / totalClutchAttempts) * 100 : 0
-  });
 
   // Calculate rates with safeguards
   const openingDuelWinRate = totalOpeningKills + totalOpeningDeaths > 0
