@@ -125,6 +125,9 @@ export class SupabaseDataAdapter {
    * Note: Field names may already match, but keeping for consistency
    */
   static convertClutchData(supabaseClutchData: any[]): ClutchData[] {
+    console.log(`🔥🔥🔥 convertClutchData() CALLED with ${supabaseClutchData.length} clutches`);
+    console.log(`🔥 First clutch input structure:`, supabaseClutchData[0]);
+    
     const converted = supabaseClutchData.map(clutch => ({
       clutcher_steamid: clutch.clutcher_steamid || clutch.clutcherSteamid,
       opponents_at_start: clutch.opponents_at_start || clutch.opponentsAtStart,
