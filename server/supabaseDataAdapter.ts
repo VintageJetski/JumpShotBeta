@@ -125,9 +125,6 @@ export class SupabaseDataAdapter {
    * Note: Field names may already match, but keeping for consistency
    */
   static convertClutchData(supabaseClutchData: any[]): ClutchData[] {
-    console.log(`🔥🔥🔥 convertClutchData() CALLED with ${supabaseClutchData.length} clutches`);
-    console.log(`🔥 First clutch input structure:`, supabaseClutchData[0]);
-    
     const converted = supabaseClutchData.map(clutch => ({
       clutcher_steamid: clutch.clutcher_steamid || clutch.clutcherSteamid,
       opponents_at_start: clutch.opponents_at_start || clutch.opponentsAtStart,
@@ -136,13 +133,6 @@ export class SupabaseDataAdapter {
       clutcher_survived_round: clutch.clutcher_survived_round || clutch.clutcherSurvivedRound,
       one_v_one_situation: clutch['1v1_situation'] || false
     }));
-    
-    // Debug: Count 1v1 situations in converted data
-    const oneVOneCount = converted.filter(c => c.one_v_one_situation === true).length;
-    console.log(`🔍 ADAPTER DEBUG: Converted ${converted.length} clutches, ${oneVOneCount} have one_v_one_situation=true`);
-    if (oneVOneCount > 0) {
-      console.log(`🔍 ADAPTER DEBUG: Sample 1v1 clutch from converter:`, converted.find(c => c.one_v_one_situation === true));
-    }
     
     return converted;
   }

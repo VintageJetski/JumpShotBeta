@@ -70,7 +70,6 @@ const PLAYERS_CACHE_TTL = 60 * 60 * 1000; // 1 hour in milliseconds
 async function prewarmPlayersCache() {
   try {
     const eventFilter = 'All Events';
-    console.log(`🔥 Starting cache pre-warm for event: ${eventFilter}`);
     
     // Load PIV weightings
     const { completePivWeightings } = await import('../shared/pivWeightings');
@@ -205,14 +204,6 @@ async function initializeDataIfNeeded() {
     
     console.log(`🎯 Active roster: ${activeRosterData.length} players with steamIds from managed_players table`);
     
-    // SPECIFIC DEBUG: Check if FalleN is in the active roster
-    const fallenSteamId = '76561197960690195';
-    const fallenInRoster = activeRosterData.find(player => player.steam_id === fallenSteamId);
-    console.log(`🔍 FALLEN ROSTER DEBUG: Found in managed_players active roster? ${!!fallenInRoster}`);
-    if (fallenInRoster) {
-      console.log(`🔍 FALLEN ROSTER DETAILS: Name="${fallenInRoster.name}", SteamId="${fallenInRoster.steam_id}"`);
-    }
-    
     if (activeRosterData.length === 0) {
       console.log('⚠️ No active players found in managed_players table');
       return;
@@ -289,7 +280,6 @@ async function initializeDataIfNeeded() {
     console.log('✅ Round metrics initialization complete');
     
     // Pre-warm players cache on startup
-    console.log('🔥 Pre-warming players PIV cache...');
     await prewarmPlayersCache();
     console.log('✅ Players cache pre-warmed and ready');
     
@@ -412,9 +402,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: error.message });
       }
       
-      console.log(`🔍 SEARCH BY user_name='FalleN': Found ${fallenByName.length} records`);
       if (fallenByName.length > 0) {
-        console.log(`🔍 FALLEN RECORD:`, JSON.stringify(fallenByName[0], null, 2));
         res.json({ 
           found: true,
           steam_id: fallenByName[0].steam_id,
@@ -432,63 +420,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // DIRECT TEST: Debug endpoint to check FalleN specifically
   app.get('/api/debug/fallen-test', async (req: Request, res: Response) => {
     try {
-      console.log('🔧 FALLEN TEST: Testing direct access to players table...');
-      
       const { createClient } = await import('@supabase/supabase-js');
       const supabaseUrl = process.env.SUPABASE_URL!;
       const supabaseKey = process.env.SUPABASE_SERVICE_KEY!;
       const supabase = createClient(supabaseUrl, supabaseKey);
       
-      // Test 1: Direct single steamId query for FalleN
-      console.log(`🔧 TEST 1: Direct query for FalleN's steamId...`);
       const { data: fallenDirect, error: fallenError } = await supabase
         .from('players')
         .select('*')
-        .eq('steam_id::text', '76561197960690195'); // String casting to prevent precision loss
+        .eq('steam_id::text', '76561197960690195');
         
-      if (fallenError) {
-        console.log(`❌ Error in direct FalleN query: ${fallenError.message}`);
-      } else {
-        console.log(`🔍 FALLEN DIRECT QUERY: Found ${fallenDirect.length} records`);
-        if (fallenDirect.length > 0) {
-          console.log(`🔍 FALLEN RECORD:`, JSON.stringify(fallenDirect[0], null, 2));
-        }
-      }
-      
-      // Test 2: Use BigInt conversion
-      console.log(`🔧 TEST 2: BigInt query for FalleN's steamId...`);
       const fallenBigInt = BigInt('76561197960690195');
       const { data: fallenBigIntResult, error: fallenBigIntError } = await supabase
         .from('players')
         .select('*')
-        .eq('steam_id::text', String(fallenBigInt)); // String casting to prevent precision loss
-        
-      if (fallenBigIntError) {
-        console.log(`❌ Error in BigInt FalleN query: ${fallenBigIntError.message}`);
-      } else {
-        console.log(`🔍 FALLEN BIGINT QUERY: Found ${fallenBigIntResult.length} records`);
-        if (fallenBigIntResult.length > 0) {
-          console.log(`🔍 FALLEN BIGINT RECORD:`, JSON.stringify(fallenBigIntResult[0], null, 2));
-        }
-      }
+        .eq('steam_id::text', String(fallenBigInt));
       
-      // Test 3: Simple OR query with just FalleN and one other player
-      console.log(`🔧 TEST 3: Simple OR query with 2 steamIds including FalleN...`);
       const { data: simpleOrResult, error: simpleOrError } = await supabase
         .from('players')
         .select('*')
-        .or(`steam_id::text.eq.76561197960690195,steam_id::text.eq.76561197961491680`); // String casting to prevent precision loss
-        
-      if (simpleOrError) {
-        console.log(`❌ Error in simple OR query: ${simpleOrError.message}`);
-      } else {
-        console.log(`🔍 SIMPLE OR QUERY: Found ${simpleOrResult.length} records`);
-        const fallenInSimpleOr = simpleOrResult.find(p => String(p.steam_id) === '76561197960690195');
-        console.log(`🔍 FALLEN IN SIMPLE OR? ${!!fallenInSimpleOr}`);
-        simpleOrResult.forEach(player => {
-          console.log(`🔍 OR RESULT: ${player.steam_id} - ${player.user_name}`);
-        });
-      }
+        .or(`steam_id::text.eq.76561197960690195,steam_id::text.eq.76561197961491680`);
       
       res.json({
         test1_direct_string: fallenDirect || [],
@@ -919,14 +870,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // POST endpoint for players with PIV component weights (avoids URL length limits)
   app.post('/api/players', async (req: Request, res: Response) => {
     try {
-      console.log('🔧 PRODUCTION DEBUG - Environment:', {
-        nodeEnv: process.env.NODE_ENV,
-        isDev: process.env.NODE_ENV !== 'production',
-        hasDB: !!process.env.DATABASE_URL,
-        workingDir: process.cwd(),
-        timestamp: new Date().toISOString()
-      });
-      console.log('🔍 DEBUGGING REQUEST BODY:', JSON.stringify(req.body, null, 2));
       console.log('🎯 Players POST API called - using LIVE PIV calculations...');
       const { components, weights, role, eventFilter } = req.body || {};
       
