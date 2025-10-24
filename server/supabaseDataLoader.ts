@@ -836,7 +836,7 @@ export class SupabaseDataLoader {
         event_id: clutch.event_id || 0,
         match_id: clutch.file_id || 0, // Use file_id from schema
         round_id: clutch.id || 0, // Use primary key id
-        one_v_one_situation: clutch.one_v_one_situation || false, // NEW: 1v1 clutch indicator
+        one_v_one_situation: clutch['1v1_situation'] || false,
         opponent_steamid: clutch.opponent_steamid || null, // NEW: Opponent in 1v1 clutch
         clutcher_team_side: clutch.clutcher_team_side || 'ct' // Ensure side is always present
       }));
