@@ -801,6 +801,25 @@ export class SupabaseDataLoader {
 
       console.log(`✅ Pagination complete: Loaded ${allClutchData.length} total clutch records across ${batchCount} batch(es)`);
 
+      // DEBUG: Check what's in the raw Supabase data
+      if (allClutchData.length > 0) {
+        const firstClutch = allClutchData[0];
+        console.log(`🔍 DEBUG: First clutch raw data keys:`, Object.keys(firstClutch));
+        console.log(`🔍 DEBUG: First clutch sample:`, {
+          clutcher_steamid: firstClutch.clutcher_steamid,
+          opponents_at_start: firstClutch.opponents_at_start,
+          one_v_one_situation: firstClutch.one_v_one_situation,
+          '1v1_situation': firstClutch['1v1_situation'],
+          all_keys: Object.keys(firstClutch)
+        });
+        
+        // Count how many have one_v_one_situation = true
+        const oneVOneSituations = allClutchData.filter(c => c.one_v_one_situation === true).length;
+        const oneVOneSituationsAlt = allClutchData.filter(c => c['1v1_situation'] === true).length;
+        console.log(`🔍 DEBUG: Clutches with one_v_one_situation=true: ${oneVOneSituations}`);
+        console.log(`🔍 DEBUG: Clutches with 1v1_situation=true: ${oneVOneSituationsAlt}`);
+      }
+
       const clutchData = allClutchData;
 
       // Transform clutch data to format expected by PIV calculator
@@ -817,7 +836,7 @@ export class SupabaseDataLoader {
         event_id: clutch.event_id || 0,
         match_id: clutch.file_id || 0, // Use file_id from schema
         round_id: clutch.id || 0, // Use primary key id
-        one_v_one_situation: clutch['1v1_situation'] || false, // NEW: 1v1 clutch indicator (column name: 1v1_situation)
+        one_v_one_situation: clutch.one_v_one_situation || false, // NEW: 1v1 clutch indicator
         opponent_steamid: clutch.opponent_steamid || null, // NEW: Opponent in 1v1 clutch
         clutcher_team_side: clutch.clutcher_team_side || 'ct' // Ensure side is always present
       }));

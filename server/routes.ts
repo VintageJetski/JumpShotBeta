@@ -106,22 +106,14 @@ async function prewarmPlayersCache() {
     
     const supabasePlayerData = await supabaseDataLoader.loadPlayerStats(eventFilter, rosterData);
     const [supabaseClutchData, supabaseRoundData] = await Promise.all([
-      supabaseDataLoader.loadClutchData(eventFilter, rosterSteamIds),  // ✅ FIXED: Pass roster steamIds
+      supabaseDataLoader.loadClutchData(eventFilter, rosterSteamIds),
       supabaseDataLoader.loadRoundData(eventFilter)
     ]);
-    
-    console.log(`🔥 Cache pre-warm clutch data loaded: ${supabaseClutchData.length} total clutches`);
-    const oneVOneClutches = supabaseClutchData.filter((c: any) => c.one_v_one_situation === true);
-    console.log(`🔥 1v1 clutches in loaded data: ${oneVOneClutches.length}`);
     
     // Convert and calculate PIV
     const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
     const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
     const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
-    
-    console.log(`🔥 Adapted clutch data: ${adaptedClutchData.length} clutches`);
-    const adapted1v1 = adaptedClutchData.filter((c: any) => c.one_v_one_situation === true);
-    console.log(`🔥 1v1 clutches after adaptation: ${adapted1v1.length}`);
     
     const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
     await pivCalculator.loadRoleAssignments();
