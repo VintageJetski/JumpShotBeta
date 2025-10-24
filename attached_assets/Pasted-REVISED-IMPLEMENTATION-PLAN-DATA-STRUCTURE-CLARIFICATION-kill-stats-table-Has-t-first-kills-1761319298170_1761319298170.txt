@@ -1,0 +1,211 @@
+REVISED IMPLEMENTATION PLAN
+DATA STRUCTURE CLARIFICATION
+kill_stats table:
+
+✅ Has: t_first_kills, ct_first_kills, t_first_deaths, ct_first_deaths
+🔑 Keyed by: steamID (aggregated across ALL matches, not per-match)
+📊 Improvement: Side-specific opening duels (T-side vs CT-side) vs current general_stats.firstKills (combined)
+matches table:
+
+✅ Has: match_date, winner_team_id, defeated_team_id, winner_score, defeated_score, map_name, game_number
+❌ Does NOT have: first_kills/deaths columns
+📊 Purpose: Historical trends, map pool analysis, series prediction
+clutches_data table:
+
+✅ Has: 1v1_situation (boolean), opponent_steamid
+⚠️ Limitation: Only the clutcher gets a record (not the opponent)
+🔧 Solution: Use opponent_steamid to infer opponent's 1v1 loss/attempt
+PHASE 1: 1v1 CLUTCH INTEGRATION
+Status: APPROVED ✅
+
+Implementation Tasks:
+1.1 Update clutchDataProcessor.ts
+
+Query 1v1_situation, opponent_steamid from Supabase
+Process 1v1 scenarios with logic:
+Clutcher wins: round_won=TRUE → clutcher gets +1 win, +1 attempt
+Clutcher loses: round_won=FALSE → opponent (via opponent_steamid) gets +1 win, +1 attempt
+Track both players' 1v1 statistics even though only one gets a record
+1.2 Update getPlayerClutchStats()
+
+Add 1v1 to scenario breakdown alongside existing 1v2, 1v3, 1v4+
+Calculate: 1v1_rate = 1v1_wins / 1v1_attempts
+Return structure:
+clutchByScenario: {
+  '1v1': { attempts: X, wins: Y, rate: Z },  // NEW
+  '1v2': { attempts: X, wins: Y, rate: Z },
+  '1v3': { attempts: X, wins: Y, rate: Z },
+  '1v4+': { attempts: X, wins: Y, rate: Z }
+}
+1.3 Update Scout Deficiency Analyzer
+
+Add 1v1 clutch baseline: 50% (as per replit.md)
+Flag players with 1v1_rate < 0.50 as deficient
+Update deficiency display to show 1v1 clutch weakness
+1.4 Update Match Predictor
+
+Integrate 1v1 deficiencies into "Deficiency Analysis" component (10% weight)
+Count players with 1v1_rate < 0.50 as "exploitable weakness"
+PHASE 2: SIDE-SPECIFIC OPENING DUELS (kill_stats)
+Status: APPROVED ✅ (with % baseline clarification)
+
+Implementation Tasks:
+2.1 Extend Supabase Data Loader
+
+Load t_first_kills, ct_first_kills, t_first_deaths, ct_first_deaths from kill_stats table
+Join with existing player data by steamID
+Add to PlayerRawStats interface:
+interface PlayerRawStats {
+  // ... existing fields
+  tFirstKills: number;      // NEW
+  tFirstDeaths: number;     // NEW
+  ctFirstKills: number;     // NEW
+  ctFirstDeaths: number;    // NEW
+}
+2.2 Update Role Effectiveness Scorers
+
+AWP Role:
+T-side: Use tFirstKills / (tFirstKills + tFirstDeaths) for "Opening Pick Success"
+CT-side: Use ctFirstKills / (ctFirstKills + ctFirstDeaths) for "Entry Denial"
+Baseline: 30-40% is strong (not expecting AWP to dominate opening duels)
+Spacetaker/Entry Role:
+T-side: Use tFirstKills / (tFirstKills + tFirstDeaths) for "Entry Success"
+Baseline: 45-55% is strong (aggressive role, expected to win more)
+Support/Anchor Role:
+CT-side: Use ctFirstKills / (ctFirstKills + ctFirstDeaths) for "Site Defense"
+Baseline: 35-45% is strong (defensive positioning)
+2.3 Update Scout Opening Duel Deficiency
+
+Add percentage-based baselines by role:
+AWP: < 25% T-side opening = deficient
+Spacetaker: < 40% T-side opening = deficient
+Anchor: < 30% CT-side opening = deficient
+Display as "Low Opening Duel Impact" in deficiency analysis
+PHASE 3: MATCH PREDICTOR ENHANCEMENTS
+Status: ALL APPROVED ✅
+
+Implementation Tasks:
+3.1 Historical Trend Analysis
+
+Load match_date, winner_team_id, defeated_team_id from matches table
+Calculate recent form windows:
+Last 10 matches: Win rate
+Last 30 days: Win rate + PIV trend
+Last 90 days: Win rate + map preferences
+Add "Recent Form" component to Match Predictor UI:
+"Team A is 8-2 in last 10 matches"
+"Team B is on a 3-match losing streak"
+3.2 Map-Specific Win Prediction
+
+Use map_name, winner_team_id, winner_score, defeated_score
+Calculate per-map stats:
+Win rate on each map
+Average margin of victory (winner_score - defeated_score)
+Close game frequency (score differential ≤ 3 rounds)
+Dominant performance rate (score differential ≥ 8 rounds)
+Display in Match Predictor:
+"Team A: 75% win rate on Dust2 (avg. +4.2 rounds)"
+"Team B: Struggles on Mirage (40% WR, -2.1 avg)"
+3.3 Side Performance Analysis
+
+Correlate t_first_kills/ct_first_kills (from kill_stats) with match winners
+Identify teams with strong T-side aggression:
+"Team A averages 65% T-side opening duels → favors T-sided maps"
+Recommend map picks based on side strength
+3.4 BO3/BO5 Series Prediction
+
+Use game_number (m1, m2, m3, m4, m5) to analyze:
+Series comeback rate (winning after losing m1)
+Elimination game performance (win rate in deciding maps)
+Map fatigue (PIV decline in m4, m5)
+Display series scenarios:
+"If Team A wins m1, 72% chance to win series"
+"Team B excels in elimination scenarios (80% WR in deciding maps)"
+3.5 1v1 Clutch Exploits
+
+Flag teams with ≥2 players below 50% 1v1 clutch rate
+Add to "Deficiency Analysis" component:
+"Team A has 3 players weak in 1v1 clutches → exploitable in close rounds"
+Weight prediction: Teams with better 1v1 closers have edge in tight matches
+PHASE 4: TIR CALCULATIONS
+Status: APPROVED ✅ (with "Closer Index" reframing)
+
+Implementation Tasks:
+4.1 Closer Index (reframed from "Chemistry Score")
+
+Concept: Teams that win 1v1s win trophies (better to never need clutches)
+Calculate team-level 1v1 close-out rate:
+Aggregate all 1v1 attempts for team roster
+Team_1v1_Rate = Total_1v1_Wins / Total_1v1_Attempts
+Scoring:
+≥60% 1v1 rate: Elite closers (+10% TIR bonus)
+50-60%: Average closers (neutral)
+<50%: Weak closers (-5% TIR penalty)
+Display: "Team Closer Index: 62% (Elite - wins tight rounds consistently)"
+4.2 Map-Specific TIR
+
+Calculate TIR per map using match history:
+Filter players' raw stats by map_name (requires per-map data)
+Recalculate PIV → TIR for each map
+Identify team strengths: "Team A has 2.1 TIR on Dust2, 1.6 on Mirage"
+Display in Scout: "Recommended map bans based on opponent's map-specific TIR"
+PHASE 5: DASHBOARD WIDGETS
+Status: ALL APPROVED ✅
+
+Implementation Tasks:
+5.1 Historical Performance Timeline
+
+Use match_date to plot PIV/TIR over time
+X-axis: Date range (last 90 days, last 6 months, all-time)
+Y-axis: PIV or TIR
+Identify trends: Rising stars vs declining veterans
+Visual: Line chart with date range selector
+5.2 Map Win Rate Matrix
+
+Use map_name, winner_team_id, winner_score, defeated_score
+Grid: Teams (rows) × Maps (columns)
+Cell color: Win rate heatmap (green = high, red = low)
+Tooltip: "Team A on Dust2: 75% WR, +4.2 avg rounds"
+Visual: Heatmap with hover details
+5.3 1v1 Clutch Leaderboard
+
+Top 20 players by 1v1 clutch success rate
+Minimum 10 attempts to qualify
+Columns: Player, Team, 1v1 Rate, Attempts, Wins
+Visual: Ranked table with percentage bars
+5.4 Recent Form Indicator
+
+Use match_date for last 30/60/90 days
+Traffic light badge:
+🟢 Green: >60% win rate (hot form)
+🟡 Yellow: 40-60% win rate (average)
+🔴 Red: <40% win rate (slump)
+Display on: Player cards, team cards, Scout page
+Visual: Badge with win rate percentage
+5.5 Opening Duel Heatmap
+
+Use t_first_kills, ct_first_kills from kill_stats
+Grid: Players (rows) × Side (T/CT) (columns)
+Cell color: Opening duel win rate (green = high, red = low)
+Visual: Heatmap showing role-specific strengths
+UPDATED PRIORITY ORDER
+Phase 1: 1v1 Clutch Integration (CRITICAL)
+
+Tasks 1.1 → 1.4
+Why First: Completes clutch analysis, fixes known gap in replit.md
+Phase 2: Side-Specific Opening Duels (HIGH ACCURACY)
+
+Tasks 2.1 → 2.3
+Why Second: Improves PIV accuracy for role calculations
+Phase 3: Match Predictor Enhancements (HIGH VALUE)
+
+Tasks 3.1 → 3.5
+Why Third: Major UX improvement, uses most new data
+Phase 4: TIR Closer Index (STRATEGIC)
+
+Tasks 4.1 → 4.2
+Why Fourth: Adds strategic depth to TIR
+Phase 5: Dashboard Widgets (VISUAL)
+
+Tasks 5.1 → 5.5
+Why Fifth: Visual enhancements, doesn't block core functionality
