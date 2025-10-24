@@ -108,7 +108,8 @@ export class SupabaseDataAdapter {
       opponents_at_start: clutch.opponents_at_start,
       clutch_kills: clutch.clutch_kills,
       clutch_outcome: clutch.clutch_outcome === 'won' ? 1 : 0,
-      clutcher_survived_round: clutch.clutcher_survived_round ? 1 : 0
+      clutcher_survived_round: clutch.clutcher_survived_round ? 1 : 0,
+      one_v_one_situation: clutch.one_v_one_situation || false
     }));
     
     // Round data should already be in correct format from supabaseDataLoader
@@ -124,13 +125,23 @@ export class SupabaseDataAdapter {
    * Note: Field names may already match, but keeping for consistency
    */
   static convertClutchData(supabaseClutchData: any[]): ClutchData[] {
-    return supabaseClutchData.map(clutch => ({
+    const converted = supabaseClutchData.map(clutch => ({
       clutcher_steamid: clutch.clutcher_steamid || clutch.clutcherSteamid,
       opponents_at_start: clutch.opponents_at_start || clutch.opponentsAtStart,
       clutch_kills: clutch.clutch_kills || clutch.clutchKills,
       clutch_outcome: clutch.clutch_outcome || clutch.clutchOutcome,
-      clutcher_survived_round: clutch.clutcher_survived_round || clutch.clutcherSurvivedRound
+      clutcher_survived_round: clutch.clutcher_survived_round || clutch.clutcherSurvivedRound,
+      one_v_one_situation: clutch.one_v_one_situation || false
     }));
+    
+    // Debug: Count 1v1 situations in converted data
+    const oneVOneCount = converted.filter(c => c.one_v_one_situation === true).length;
+    console.log(`🔍 ADAPTER DEBUG: Converted ${converted.length} clutches, ${oneVOneCount} have one_v_one_situation=true`);
+    if (oneVOneCount > 0) {
+      console.log(`🔍 ADAPTER DEBUG: Sample 1v1 clutch from converter:`, converted.find(c => c.one_v_one_situation === true));
+    }
+    
+    return converted;
   }
   
   /**
