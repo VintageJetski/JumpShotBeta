@@ -125,41 +125,20 @@ export class SupabaseDataLoader {
         const validRosterSteamIds = rosterSteamIds.filter(id => id && id.trim() !== '' && id !== 'undefined' && id !== 'null');
         console.log(`🔍 Filtered steamIds: ${rosterSteamIds.length} → ${validRosterSteamIds.length} valid steamIds`);
         
-        // SPECIFIC DEBUG: Check if FalleN's steamID is in the validRosterSteamIds array
-        const fallenInValidRoster = validRosterSteamIds.includes('76561197960690195');
-        console.log(`🔍 FALLEN VALIDATION DEBUG: Is FalleN's steamID in validRosterSteamIds array? ${fallenInValidRoster}`);
-        console.log(`🔍 VALIDATION QUERY INPUT: First 5 steamIds = [${validRosterSteamIds.slice(0, 5).join(', ')}]`);
-        
         if (validRosterSteamIds.length === 0) {
           console.log('❌ No valid steamIds found in managed_players');
           return [];
         }
         
-        // SPECIFIC DEBUG: Data type analysis before query
-        console.log(`🔍 FALLEN QUERY DEBUG: FalleN steamId type="${typeof validRosterSteamIds.find(id => id === '76561197960690195')}", value="${validRosterSteamIds.find(id => id === '76561197960690195')}"`);
-        console.log(`🔍 QUERY INPUT SAMPLE: [${validRosterSteamIds.slice(0, 3).map(id => `"${id}" (${typeof id})`).join(', ')}]`);
-        
         // Keep steamIds as strings to avoid BigInt conversion precision issues
-        const steamIdsAsStrings = validRosterSteamIds; // No conversion needed
-        console.log(`🔍 USING STRING STEAMIDS: [${steamIdsAsStrings.slice(0, 3).join(', ')}]`);
-        console.log(`🔍 FALLEN STRING: ${steamIdsAsStrings.find(id => id === '76561197960690195')}`);
+        const steamIdsAsStrings = validRosterSteamIds;
         
-        // BATCH PROCESSING FIX: Split large OR queries into smaller batches
-        console.log(`🔧 BATCH PROCESSING: Splitting ${steamIdsAsStrings.length} steamIds into smaller batches to avoid Supabase OR query limits`);
-        
-        const BATCH_SIZE = 25; // Safe batch size for OR queries
+        // Split large OR queries into smaller batches to avoid Supabase query limits
+        const BATCH_SIZE = 25;
         const batches = [];
         for (let i = 0; i < steamIdsAsStrings.length; i += BATCH_SIZE) {
           batches.push(steamIdsAsStrings.slice(i, i + BATCH_SIZE));
         }
-        
-        console.log(`🔧 CREATED ${batches.length} BATCHES: Sizes = [${batches.map(batch => batch.length).join(', ')}]`);
-        
-        // Check which batch contains FalleN
-        const fallenBatch = batches.findIndex(batch => 
-          batch.includes('76561197960690195')
-        );
-        console.log(`🔧 FALLEN IN BATCH #${fallenBatch + 1}: ${fallenBatch >= 0 ? 'YES' : 'NO'}`);
         
         let allPlayersData: any[] = [];
         let processingErrors: any[] = [];
@@ -182,15 +161,6 @@ export class SupabaseDataLoader {
             
             console.log(`✅ BATCH ${i + 1}: Found ${batchData.length}/${batch.length} players`);
             allPlayersData.push(...batchData);
-            
-            // Special logging for FalleN's batch
-            if (i === fallenBatch) {
-              const fallenInBatch = batchData.find(p => String(p.steam_id) === '76561197960690195');
-              console.log(`🔍 FALLEN IN BATCH ${i + 1} RESULTS? ${!!fallenInBatch}`);
-              if (fallenInBatch) {
-                console.log(`🎯 FALLEN FOUND: steamId=${fallenInBatch.steam_id}, name="${fallenInBatch.user_name}"`);
-              }
-            }
           } catch (error) {
             console.log(`❌ BATCH ${i + 1} EXCEPTION: ${error}`);
             processingErrors.push({ batch: i + 1, error });
@@ -202,23 +172,6 @@ export class SupabaseDataLoader {
         const playersError = processingErrors.length > 0 ? processingErrors[0].error : null;
           
         if (playersError) throw playersError;
-        
-        // CRITICAL DEBUG: Show exactly what steamIds Supabase returned
-        console.log(`🔍 SUPABASE RETURNED: ${playersData.length} total players`);
-        console.log(`🔍 FIRST 5 RETURNED STEAMIDS: [${playersData.slice(0, 5).map(p => String(p.steam_id)).join(', ')}]`);
-        
-        // Check if FalleN is in the returned data by steamId
-        const fallenInSupabasePlayers = playersData.find(p => String(p.steam_id) === '76561197960690195');
-        console.log(`🔍 FALLEN SUPABASE DEBUG: Found in players table? ${!!fallenInSupabasePlayers}`);
-        if (fallenInSupabasePlayers) {
-          console.log(`🔍 FALLEN SUPABASE DETAILS: Supabase steamId="${fallenInSupabasePlayers.steam_id}", name="${fallenInSupabasePlayers.user_name}"`);
-        } else {
-          // Show if FalleN's steamId appears anywhere in the results (data type comparison)
-          const allReturnedSteamIds = playersData.map(p => String(p.steam_id));
-          const steamIdMatch = allReturnedSteamIds.includes('76561197960690195');
-          console.log(`🔍 FALLEN STEAMID IN RETURNED DATA? ${steamIdMatch}`);
-          console.log(`🔍 INPUT STRING LIST INCLUDED FALLEN? ${steamIdsAsStrings.includes('76561197960690195')}`);
-        }
         
         validatedSteamIds = playersData.map(p => String(p.steam_id));
         
@@ -268,91 +221,9 @@ export class SupabaseDataLoader {
 
       // STEP 3: Fetch performance stats for validated steamIds only
       console.log(`🔄 Loading performance data for ${steamIds.length} validated players...`);
-      // DEBUG: Check what events and steamIds actually exist in the database
-      const { data: allEvents, error: allEventsError } = await supabase
-        .from('events')
-        .select('event_id, event_name');
       
-      if (!allEventsError && allEvents) {
-        console.log(`🔍 ALL EVENTS IN DATABASE: ${allEvents.map(e => `${e.event_name}(${e.event_id})`).join(', ')}`);
-      }
-
-      const { data: sampleGeneralStats, error: sampleError } = await supabase
-        .from('general_stats')
-        .select('event_id, steam_id::text')
-        .limit(10);
-      
-      if (!sampleError && sampleGeneralStats) {
-        console.log(`🔍 SAMPLE general_stats: eventIds [${sampleGeneralStats.map(s => s.event_id).join(', ')}], steamIds [${sampleGeneralStats.map(s => s.steam_id).slice(0, 5).join(', ')}]`);
-      }
-
-      // ANALYSIS MODE: Investigate exact query being sent
-      console.log(`🔍 ANALYSIS: Using general_stats as primary filter - investigating coverage gaps`);
-      console.log(`🔍 QUERY DETAILS:`);
-      console.log(`   📅 Events: [${eventIds.join(', ')}] (${eventIds.length} events)`);
-      console.log(`   👥 SteamIds: [${steamIds.slice(0, 5).join(', ')}...] (${steamIds.length} total)`);
-      console.log(`   🔢 SteamId types: [${steamIds.slice(0, 3).map(id => typeof id).join(', ')}]`);
-      
-      // Test a simple count query first - WITH ERROR HANDLING
-      try {
-        const { count: totalCount, error: countError } = await supabase
-          .from('general_stats')
-          .select('*', { count: 'exact', head: true });
-        
-        if (countError) {
-          console.log(`❌ Count query error: ${countError.message}`);
-        } else {
-          console.log(`📊 TOTAL general_stats records in database: ${totalCount}`);
-        }
-        
-        // Test with just event filter
-        const { count: eventCount, error: eventCountError } = await supabase
-          .from('general_stats')
-          .select('*', { count: 'exact', head: true })
-          .in('event_id', eventIds);
-          
-        if (eventCountError) {
-          console.log(`❌ Event count query error: ${eventCountError.message}`);
-        } else {
-          console.log(`📊 general_stats records for events [${eventIds.join(', ')}]: ${eventCount}`);
-        }
-      } catch (err) {
-        console.log(`❌ Debug query exception: ${(err as Error).message}`);
-      }
-      
-      // CRITICAL FIX: Keep steamIds as strings to avoid precision loss
-      // JavaScript Number cannot accurately represent 64-bit integers
-      // Use string literals in Supabase queries instead of converting to BigInt/Number
-      const steamIdsAsStrings = steamIds; // Keep as strings - no conversion
-      
-      console.log(`🔧 FIXED: Using ${steamIds.length} string steamIds without conversion`);
-      console.log(`🔧 Sample steamId: "${steamIds[0]}" (type: ${typeof steamIds[0]})`);
-      
-      // SPECIFIC DEBUG: Check if FalleN's steamID is in our list
-      const fallenSteamId = '76561197960690195';
-      const fallenIncluded = steamIds.includes(fallenSteamId);
-      const fallenInStringList = steamIdsAsStrings.includes(fallenSteamId);
-      
-      console.log(`🔍 FALLEN DEBUG: Original="${fallenSteamId}" (no conversion needed)`);
-      console.log(`🔍 FALLEN DEBUG: In steamIds list? ${fallenIncluded}`);
-      console.log(`🔍 FALLEN DEBUG: In steamIdsAsStrings list? ${fallenInStringList}`);
-
-      // DIRECT TEST: Get first 20 rows from general_stats without any filters
-      console.log(`🔧 DIRECT TEST: Fetching first 20 rows from general_stats table without filters...`);
-      const { data: directTestData, error: directTestError } = await supabase
-        .from('general_stats')
-        .select('steam_id::text, event_id')
-        .limit(20);
-        
-      if (directTestError) {
-        console.log(`❌ Direct test error: ${directTestError.message}`);
-      } else {
-        console.log(`🔍 FIRST 20 ROWS IN general_stats: [${directTestData.map(row => `${row.steam_id}(e${row.event_id})`).join(', ')}]`);
-        const fallenInDirect = directTestData.find(row => String(row.steam_id) === '76561197960690195');
-        console.log(`🔍 FALLEN IN DIRECT QUERY? ${!!fallenInDirect} ${fallenInDirect ? `(event ${fallenInDirect.event_id})` : ''}`);
-      }
-      
-      // Now run the filtered query  
+      // Keep steamIds as strings to avoid BigInt precision loss
+      const steamIdsAsStrings = steamIds;  
       const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
         .select('event_id, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side, assists, deaths, trade_kills, trade_deaths, total_rounds_won, t_rounds_won, ct_rounds_won, steam_id::text') // Cast steam_id to text in SELECT to prevent precision loss
@@ -361,30 +232,7 @@ export class SupabaseDataLoader {
 
       if (generalError) throw generalError;
       
-      // DEBUG: Check if rounds data exists in raw query results
-      const sampleWithRounds = generalStats.find(s => s.total_rounds_won || s.t_rounds_won || s.ct_rounds_won);
-      console.log(`🔍 ROUNDS DATA CHECK: Total records=${generalStats.length}, Records with rounds data=${generalStats.filter(s => s.total_rounds_won).length}`);
-      if (sampleWithRounds) {
-        console.log(`📊 SAMPLE WITH ROUNDS: total=${sampleWithRounds.total_rounds_won}, t=${sampleWithRounds.t_rounds_won}, ct=${sampleWithRounds.ct_rounds_won}`);
-      } else {
-        console.log(`⚠️ NO ROUNDS DATA found in any Supabase general_stats records!`);
-      }
-      
-      // SPECIFIC DEBUG: Check if FalleN appears in query results  
-      const fallenInResults = generalStats.find(stat => stat.steam_id.toString() === fallenSteamId);
-      console.log(`🔍 FALLEN QUERY RESULT: Found in generalStats? ${!!fallenInResults}`);
-      if (fallenInResults) {
-        console.log(`🔍 FALLEN DETAILS: Event=${fallenInResults.event_id}, steamId=${fallenInResults.steam_id}`);
-      }
-      
-      console.log(`📊 QUERY RESULTS: ${generalStats.length} total records returned`);
-      
-      // DEBUG: Check if xelex is in query results
-      const xelexInGeneral = generalStats.find(stat => String(stat.steam_id) === '76561198998266210');
-      console.log(`🔍 XELEX IN GENERAL_STATS? ${!!xelexInGeneral}`);
-      if (xelexInGeneral) {
-        console.log(`🔍 XELEX GENERAL DATA:`, xelexInGeneral);
-      }
+      console.log(`📊 Query returned ${generalStats.length} general_stats records`);
 
       const { data: killStats, error: killError} = await supabase
         .from('kill_stats')
@@ -539,18 +387,6 @@ export class SupabaseDataLoader {
         const general = aggregatedGeneralStats.get(steamId);
         const kills = aggregatedKillStats.get(steamId);
         const utility = aggregatedUtilityStats.get(steamId);
-        
-        // DEBUG: Check FalleN's roster lookup
-        if (steamId === '76561197960690195') {
-          console.log('🔍 FALLEN ROSTER LOOKUP DEBUG:');
-          console.log(`   steamId from Supabase: "${steamId}" (type: ${typeof steamId})`);
-          console.log(`   rosterPlayer found: ${!!rosterPlayer}`);
-          if (rosterPlayer) {
-            console.log(`   rosterPlayer.team: "${rosterPlayer.team}"`);
-          } else {
-            console.log(`   🔍 Roster keys sample:`, Array.from(rosterMap.keys()).slice(0, 3));
-          }
-        }
 
         // Map normalized data back to flat PlayerRawStats structure (camelCase)
         // Adapter layer will convert camelCase → snake_case for PIV calculator
@@ -801,25 +637,6 @@ export class SupabaseDataLoader {
 
       console.log(`✅ Pagination complete: Loaded ${allClutchData.length} total clutch records across ${batchCount} batch(es)`);
 
-      // DEBUG: Check what's in the raw Supabase data
-      if (allClutchData.length > 0) {
-        const firstClutch = allClutchData[0];
-        console.log(`🔍 DEBUG: First clutch raw data keys:`, Object.keys(firstClutch));
-        console.log(`🔍 DEBUG: First clutch sample:`, {
-          clutcher_steamid: firstClutch.clutcher_steamid,
-          opponents_at_start: firstClutch.opponents_at_start,
-          one_v_one_situation: firstClutch.one_v_one_situation,
-          '1v1_situation': firstClutch['1v1_situation'],
-          all_keys: Object.keys(firstClutch)
-        });
-        
-        // Count how many have one_v_one_situation = true
-        const oneVOneSituations = allClutchData.filter(c => c.one_v_one_situation === true).length;
-        const oneVOneSituationsAlt = allClutchData.filter(c => c['1v1_situation'] === true).length;
-        console.log(`🔍 DEBUG: Clutches with one_v_one_situation=true: ${oneVOneSituations}`);
-        console.log(`🔍 DEBUG: Clutches with 1v1_situation=true: ${oneVOneSituationsAlt}`);
-      }
-
       const clutchData = allClutchData;
 
       // Transform clutch data to format expected by PIV calculator
@@ -842,14 +659,6 @@ export class SupabaseDataLoader {
       }));
 
       console.log(`✅ Loaded ${mappedClutchData.length} clutch situations from Supabase`);
-      console.log(`🔍 Clutch data sample: ${mappedClutchData.slice(0, 2).map(c => `steamId=${c.clutcher_steamid} opponents=${c.opponents_at_start} outcome=${c.clutch_outcome}`).join(', ')}`);
-      
-      // DEBUG: Check for 1v1 situations
-      const oneVOneRecords = mappedClutchData.filter(c => c.one_v_one_situation === true);
-      console.log(`🔍 1v1 SITUATION CHECK: Found ${oneVOneRecords.length} records with 1v1_situation=TRUE out of ${mappedClutchData.length} total clutches`);
-      if (oneVOneRecords.length > 0) {
-        console.log(`🔍 Sample 1v1 record:`, oneVOneRecords[0]);
-      }
       
       return mappedClutchData;
       
