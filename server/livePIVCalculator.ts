@@ -1820,6 +1820,15 @@ export class LivePIVCalculator {
       '1v4+': { attempts: 0, wins: 0, rate: 0 }
     };
 
+    // Diagnostic: Check first 3 clutches for debugging
+    if (playerClutches.length > 0 && steamId.includes('76561197983865762')) {
+      console.log(`🔍 FALLEN CLUTCH DEBUG: First 3 clutches:`, playerClutches.slice(0, 3).map(c => ({
+        opponents: c.opponents_at_start,
+        one_v_one_flag: c.one_v_one_situation,
+        outcome: c.clutch_outcome
+      })));
+    }
+    
     for (const clutch of playerClutches) {
       const opponents = clutch.opponents_at_start;
       let scenario: '1v1' | '1v2' | '1v3' | '1v4+';

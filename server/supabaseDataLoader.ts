@@ -601,6 +601,7 @@ export class SupabaseDataLoader {
 
       while (hasMore) {
         // Build query for current batch with deterministic ordering
+        // Cast clutcher_steamid to text server-side (no alias needed, PostgREST returns as original column name)
         let batchQuery = supabase
           .from('clutches_data')
           .select('*, clutcher_steamid::text')
@@ -641,7 +642,7 @@ export class SupabaseDataLoader {
 
       // Transform clutch data to format expected by PIV calculator
       const mappedClutchData = clutchData.map(clutch => ({
-        clutcher_steamid: clutch.clutcher_steamid, // Already string from ::text casting in SELECT
+        clutcher_steamid: clutch.clutcher_steamid, // Already text-casted by ::text in SELECT query
         clutcher_name: 'Unknown Player', // Will be resolved by PIV calculator
         round_num: clutch.round_num || 0,
         demo_file_name: clutch.match_name || '',
