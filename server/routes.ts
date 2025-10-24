@@ -2024,26 +2024,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV(undefined, componentsToUse);
       
       // Map to Scout-compatible format with tPIV and ctPIV
-      const enhancedPlayers = playersWithLivePIV.map(player => ({
-        id: player.id,
-        steamId: player.id,
-        name: player.name,
-        team: player.team,
-        tRole: player.tRole,
-        ctRole: player.ctRole,
-        isIGL: player.isIGL,
-        piv: player.piv,
-        tPIV: player.tSidePIV,      // Map tSidePIV to tPIV for backward compatibility
-        ctPIV: player.ctSidePIV,    // Map ctSidePIV to ctPIV for backward compatibility
-        tSidePIV: player.tSidePIV,  // Keep new naming too
-        ctSidePIV: player.ctSidePIV, // Keep new naming too
-        kd: player.kd,
-        primaryMetric: player.primaryMetric,
-        rawStats: player.rawStats,
-        metrics: {
-          icf: ((player.tSidePIV + player.ctSidePIV) / 2) * 0.15 // Approximate ICF
-        }
-      }));
+      const enhancedPlayers = playersWithLivePIV.map(player => {
+        // Get clutch stats for this player from the PIV calculator
+        const clutchStats = freshPIVCalculator.getPlayerClutchStats(String(player.id));
+        
+        return {
+          id: player.id,
+          steamId: player.id,
+          name: player.name,
+          team: player.team,
+          tRole: player.tRole,
+          ctRole: player.ctRole,
+          isIGL: player.isIGL,
+          piv: player.piv,
+          tPIV: player.tSidePIV,      // Map tSidePIV to tPIV for backward compatibility
+          ctPIV: player.ctSidePIV,    // Map ctSidePIV to ctPIV for backward compatibility
+          tSidePIV: player.tSidePIV,  // Keep new naming too
+          ctSidePIV: player.ctSidePIV, // Keep new naming too
+          kd: player.kd,
+          primaryMetric: player.primaryMetric,
+          rawStats: player.rawStats,
+          
+          // Clutch stats from PIV calculator
+          clutchWins: clutchStats?.clutchesWon || 0,
+          clutchAttempts: clutchStats?.totalClutches || 0,
+          clutchByScenario: clutchStats?.clutchByScenario || {
+            '1v1': { wins: 0, attempts: 0, rate: 0 },
+            '1v2': { wins: 0, attempts: 0, rate: 0 },
+            '1v3': { wins: 0, attempts: 0, rate: 0 },
+            '1v4+': { wins: 0, attempts: 0, rate: 0 }
+          },
+          
+          metrics: {
+            icf: ((player.tSidePIV + player.ctSidePIV) / 2) * 0.15 // Approximate ICF
+          }
+        };
+      });
       
       console.log(`✅ Returned ${enhancedPlayers.length} players with tPIV/ctPIV for Scout`);
       
