@@ -204,27 +204,12 @@ export class LivePIVCalculator {
   private loadClutchData(clutchData: ClutchData[]) {
     this.clutchData.clear();
     
-    console.log(`🔥🔥🔥 loadClutchData() CALLED with ${clutchData.length} clutches`);
-    const oneVOneClutches = clutchData.filter(c => c.one_v_one_situation === true);
-    console.log(`🔥 Found ${oneVOneClutches.length} clutches with one_v_one_situation=true`);
-    if (oneVOneClutches.length > 0) {
-      console.log(`🔥 Sample 1v1 clutch:`, oneVOneClutches[0]);
-    }
-    
     for (const clutch of clutchData) {
       const steamId = clutch.clutcher_steamid;
       if (!this.clutchData.has(steamId)) {
         this.clutchData.set(steamId, []);
       }
       this.clutchData.get(steamId)?.push(clutch);
-    }
-    
-    console.log(`🔥 After storing, checking first player with clutches...`);
-    const firstSteamId = Array.from(this.clutchData.keys())[0];
-    if (firstSteamId) {
-      const firstPlayerClutches = this.clutchData.get(firstSteamId) || [];
-      const firstPlayerOneVOne = firstPlayerClutches.filter(c => c.one_v_one_situation === true);
-      console.log(`🔥 First player (${firstSteamId}): ${firstPlayerClutches.length} total clutches, ${firstPlayerOneVOne.length} with one_v_one_situation=true`);
     }
   }
   
@@ -454,10 +439,6 @@ export class LivePIVCalculator {
     const icfMultiplier = customWeights?.icfMultiplier ?? 1.0;
     const finalICF = icfValue * icfMultiplier;
     
-    if (player.userName === 'xelex' || player.userName === 'mir' || player.userName === 'donk') {
-      console.log(`🔍 ICF DEBUG for ${player.userName}: base=${icfValue.toFixed(3)}, multiplier=${icfMultiplier}, final=${finalICF.toFixed(3)}, customWeights=${customWeights ? 'PROVIDED' : 'UNDEFINED'}`);
-    }
-    
     return finalICF;
   }
 
@@ -484,10 +465,6 @@ export class LivePIVCalculator {
     // Apply SC additive multiplier from formula weights
     const scAdditive = customWeights?.scAdditive ?? 1.0;
     const finalSC = scValue * scAdditive;
-    
-    if (player.userName === 'xelex' || player.userName === 'mir' || player.userName === 'donk') {
-      console.log(`🔍 SC DEBUG for ${player.userName}: base=${scValue.toFixed(3)}, additive=${scAdditive}, final=${finalSC.toFixed(3)}, customWeights=${customWeights ? 'PROVIDED' : 'UNDEFINED'}`);
-    }
     
     return finalSC;
   }
@@ -560,7 +537,6 @@ export class LivePIVCalculator {
     
     // STAGE 1: Calculate initial PIV with OSM=1.0 to break circular dependency
     console.log('🚀 STAGE 1: Calculating initial PIV values (OSM=1.0)');
-    console.log(`🔍 DEBUG: playerData.size = ${this.playerData.size}, keys = [${Array.from(this.playerData.keys()).slice(0,3).join(', ')}...]`);
     
     const stage1Results = new Map<string, any>();
     
