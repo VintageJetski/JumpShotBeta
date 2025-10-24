@@ -94,6 +94,11 @@ async function prewarmPlayersCache() {
       igl: player.igl
     }));
     
+    // Extract steamIds for clutch data filtering
+    const rosterSteamIds = rosterData
+      .map(p => String(p.steam_id))
+      .filter(steamId => steamId && steamId !== 'undefined' && steamId !== 'null');
+    
     // Load Supabase data
     const { supabaseDataLoader } = await import('./supabaseDataLoader');
     const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
@@ -101,7 +106,7 @@ async function prewarmPlayersCache() {
     
     const supabasePlayerData = await supabaseDataLoader.loadPlayerStats(eventFilter, rosterData);
     const [supabaseClutchData, supabaseRoundData] = await Promise.all([
-      supabaseDataLoader.loadClutchData(eventFilter),
+      supabaseDataLoader.loadClutchData(eventFilter, rosterSteamIds),  // ✅ FIXED: Pass roster steamIds
       supabaseDataLoader.loadRoundData(eventFilter)
     ]);
     
