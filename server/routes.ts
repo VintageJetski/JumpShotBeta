@@ -120,38 +120,54 @@ async function prewarmPlayersCache() {
     const fourStageResults = await pivCalculator.calculateFourStagePIV(undefined, componentsToUse);
     
     // Map to PlayerWithPIV format
-    const playersWithLivePIV = fourStageResults.map(result => ({
-      id: result.id,
-      steamId: result.id,
-      userName: result.name,
-      name: result.name,
-      team: result.team,
-      tRole: result.tRole as any,
-      ctRole: result.ctRole as any,
-      isIGL: result.isIGL,
-      isMainAwper: result.tRole === 'AWP' || result.ctRole === 'AWP',
-      piv: result.piv,
-      authenticPIV: result.piv,
-      tSidePIV: result.tSidePIV,
-      ctSidePIV: result.ctSidePIV,
-      primaryMetric: result.primaryMetric,
-      adr: (result.rawStats as any).adrTotal || (result.rawStats as any).adr || 0,
-      kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
-      kd: result.kd || 0,
-      rating: 0,
-      rawStats: result.rawStats as any,
-      metrics: {
-        role: result.role as any,
-        roleScores: {},
-        topMetrics: {},
-        roleMetrics: {},
-        rcs: { value: (result as any).metrics?.rcs || 0, metrics: {} },
-        icf: { value: (result as any).metrics?.icf || 0, sigma: 0 },
-        sc: { value: (result as any).metrics?.sc || 0, metric: '' },
-        osm: (result as any).metrics?.osm || 0,
-        piv: result.piv
-      }
-    }));
+    const playersWithLivePIV = fourStageResults.map(result => {
+      // Get clutch stats for this player from the PIV calculator
+      const clutchStats = pivCalculator.getPlayerClutchStats(String(result.id));
+      
+      return {
+        id: result.id,
+        steamId: result.id,
+        userName: result.name,
+        name: result.name,
+        team: result.team,
+        tRole: result.tRole as any,
+        ctRole: result.ctRole as any,
+        isIGL: result.isIGL,
+        isMainAwper: result.tRole === 'AWP' || result.ctRole === 'AWP',
+        piv: result.piv,
+        authenticPIV: result.piv,
+        tSidePIV: result.tSidePIV,
+        ctSidePIV: result.ctSidePIV,
+        primaryMetric: result.primaryMetric,
+        adr: (result.rawStats as any).adrTotal || (result.rawStats as any).adr || 0,
+        kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
+        kd: result.kd || 0,
+        rating: 0,
+        
+        // Clutch stats from PIV calculator
+        clutchWins: clutchStats?.clutchesWon || 0,
+        clutchAttempts: clutchStats?.totalClutches || 0,
+        clutchByScenario: clutchStats?.clutchByScenario || {
+          '1v1': { wins: 0, attempts: 0, rate: 0 },
+          '1v2': { wins: 0, attempts: 0, rate: 0 },
+          '1v3': { wins: 0, attempts: 0, rate: 0 },
+          '1v4+': { wins: 0, attempts: 0, rate: 0 }
+        },
+        
+        rawStats: result.rawStats as any,
+        metrics: {
+          role: result.role as any,
+          roleScores: {},
+          topMetrics: {},
+          roleMetrics: {},
+          rcs: { value: (result as any).metrics?.rcs || 0, metrics: {} },
+          icf: { value: (result as any).metrics?.icf || 0, sigma: 0 },
+          sc: { value: (result as any).metrics?.sc || 0, metric: '' },
+          osm: (result as any).metrics?.osm || 0,
+          piv: result.piv
+        }
+      };
+    });
     
     // Update cache
     playersCache = {
