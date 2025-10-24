@@ -670,6 +670,17 @@ export class SupabaseDataLoader {
         .slice(0, 3)
         .map(c => ({ steamId: c.clutcher_steamid, opps: c.opponents_at_start, outcome: c.clutch_outcome }));
       
+      // CRITICAL DEBUG: Check raw Supabase values for first record
+      if (clutchData.length > 0) {
+        const firstClutch = clutchData[0];
+        console.log(`🔍 RAW SUPABASE DATA (first clutch):`, {
+          has_1v1_situation_field: '1v1_situation' in firstClutch,
+          one_v_one_value_from_bracket: firstClutch['1v1_situation'],
+          one_v_one_value_from_dot: firstClutch.one_v_one_situation,
+          all_keys: Object.keys(firstClutch).slice(0, 15)
+        });
+      }
+      
       console.log(`✅ Loaded ${mappedClutchData.length} clutch situations from Supabase`);
       console.log(`🔍 CLUTCH BREAKDOWN: 1v1=${total1v1Count}, 1v2=${total1v2Count}, 1v3=${total1v3Count}`);
       if (sample1v1.length > 0) {
