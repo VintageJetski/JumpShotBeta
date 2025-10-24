@@ -109,7 +109,8 @@ export class SupabaseDataAdapter {
       clutch_kills: clutch.clutch_kills,
       clutch_outcome: clutch.clutch_outcome === 'won' ? 1 : 0,
       clutcher_survived_round: clutch.clutcher_survived_round ? 1 : 0,
-      one_v_one_situation: clutch.one_v_one_situation || false
+      one_v_one_situation: clutch.one_v_one_situation || false,
+      opponent_steamid: clutch.opponent_steamid || null // NEW: Include opponent steamID for 1v1 defender perspective
     }));
     
     // Round data should already be in correct format from supabaseDataLoader

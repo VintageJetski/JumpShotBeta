@@ -92,6 +92,7 @@ export interface RoleAssignment {
 export class LivePIVCalculator {
   private playerData: Map<string, AuthenticPlayerData> = new Map();
   private clutchData: Map<string, ClutchData[]> = new Map();
+  private opponent1v1Map: Map<string, Array<{outcome: number}>> = new Map(); // NEW: Track 1v1s from defender perspective
   private roundData: RoundData[] = [];
   private roleAssignments: Map<string, RoleAssignment> = new Map();
   private teamAverages: Map<string, { rcs: number; basicScore: number }> = new Map();
@@ -200,9 +201,15 @@ export class LivePIVCalculator {
 
   /**
    * Load clutch data from provided array (used by adapter)
+   * Also builds opponent perspective for 1v1 clutches
    */
   private loadClutchData(clutchData: ClutchData[]) {
     this.clutchData.clear();
+    this.opponent1v1Map.clear();
+    
+    let opponent1v1Count = 0;
+    let total1v1Situations = 0;
+    let missingOpponentSteamId = 0;
     
     for (const clutch of clutchData) {
       const steamId = clutch.clutcher_steamid;
@@ -210,6 +217,36 @@ export class LivePIVCalculator {
         this.clutchData.set(steamId, []);
       }
       this.clutchData.get(steamId)?.push(clutch);
+      
+      // Track 1v1 situations for debugging
+      if (clutch.one_v_one_situation === true) {
+        total1v1Situations++;
+        if (!clutch.opponent_steamid) {
+          missingOpponentSteamId++;
+        }
+      }
+      
+      // Build opponent perspective for 1v1 clutches
+      if (clutch.one_v_one_situation === true && clutch.opponent_steamid) {
+        const opponentId = clutch.opponent_steamid;
+        
+        if (!this.opponent1v1Map.has(opponentId)) {
+          this.opponent1v1Map.set(opponentId, []);
+        }
+        
+        // Opponent's outcome is INVERSE of clutcher's outcome
+        // If clutcher won (1), opponent lost (0)
+        // If clutcher lost (0), opponent won (1)
+        const opponentOutcome = clutch.clutch_outcome === 1 ? 0 : 1;
+        
+        this.opponent1v1Map.get(opponentId)?.push({ outcome: opponentOutcome });
+        opponent1v1Count++;
+      }
+    }
+    
+    console.log(`📊 1v1 Clutch Data: Total=${total1v1Situations}, With opponent_steamid=${opponent1v1Count}, Missing opponent_steamid=${missingOpponentSteamId}`);
+    if (opponent1v1Count > 0) {
+      console.log(`🎯 Built opponent perspective for ${opponent1v1Count} 1v1 clutches`);
     }
   }
   
@@ -1393,28 +1430,55 @@ export class LivePIVCalculator {
         
         return (scoreDifferential / baseline) * weight;
       } else if (csvDataSource.includes('opponents_at_start')) {
-        // Clutch situation from authentic clutch data
+        // Clutch situation from authentic clutch data (ICF Component)
+        // Includes opponent perspective for 1v1 clutches
         const playerClutches = this.clutchData.get(player.steamId) || [];
-        if (playerClutches.length === 0) {
+        const opponent1v1s = this.opponent1v1Map.get(player.steamId) || [];
+        
+        if (playerClutches.length === 0 && opponent1v1s.length === 0) {
           return 0; // No clutch situations for this player
         }
         
         // Calculate average clutch difficulty (1v1=1.0, 1v2=1.2, 1v3=1.4, etc.)
-        const avgClutchDifficulty = playerClutches.reduce((sum, clutch) => {
+        let totalDifficulty = 0;
+        let totalClutches = 0;
+        
+        // Add difficulty from clutches player STARTED
+        totalDifficulty += playerClutches.reduce((sum, clutch) => {
           return sum + (1.0 + (clutch.opponents_at_start - 1) * 0.2);
-        }, 0) / playerClutches.length;
+        }, 0);
+        totalClutches += playerClutches.length;
+        
+        // Add difficulty from opponent 1v1s (difficulty = 1.0 for all 1v1s)
+        totalDifficulty += opponent1v1s.length * 1.0;
+        totalClutches += opponent1v1s.length;
+        
+        const avgClutchDifficulty = totalClutches > 0 ? totalDifficulty / totalClutches : 0;
         
         return (avgClutchDifficulty / baseline) * weight;
       } else if (csvDataSource.includes('clutch_outcome')) {
-        // Clutch performance from authentic clutch data
+        // Clutch performance from authentic clutch data (SC Component)
+        // Includes opponent perspective for 1v1 clutches
         const playerClutches = this.clutchData.get(player.steamId) || [];
-        if (playerClutches.length === 0) {
+        const opponent1v1s = this.opponent1v1Map.get(player.steamId) || [];
+        
+        if (playerClutches.length === 0 && opponent1v1s.length === 0) {
           return 0; // No clutch data for this player
         }
         
-        // Calculate clutch success rate
-        const clutchWins = playerClutches.filter(clutch => clutch.clutch_outcome === 1).length;
-        const clutchSuccessRate = clutchWins / playerClutches.length;
+        // Calculate clutch success rate including opponent 1v1 wins
+        let totalWins = 0;
+        let totalClutches = 0;
+        
+        // Add wins from clutches player STARTED
+        totalWins += playerClutches.filter(clutch => clutch.clutch_outcome === 1).length;
+        totalClutches += playerClutches.length;
+        
+        // Add wins from opponent 1v1s
+        totalWins += opponent1v1s.filter(opp => opp.outcome === 1).length;
+        totalClutches += opponent1v1s.length;
+        
+        const clutchSuccessRate = totalClutches > 0 ? totalWins / totalClutches : 0;
         
         return (clutchSuccessRate / baseline) * weight;
       } else if (csvDataSource.includes('opponent_team_tir')) {
@@ -1763,6 +1827,7 @@ export class LivePIVCalculator {
     // Reset internal state
     this.playerData.clear();
     this.clutchData.clear();
+    this.opponent1v1Map.clear(); // NEW: Clear opponent perspective map
     this.roundData = [];
     this.teamAverages.clear();
     
@@ -1794,6 +1859,7 @@ export class LivePIVCalculator {
   /**
    * Get clutch statistics for a specific player
    * Returns clutchesWon, totalClutches, and clutchByScenario for deficiency analysis
+   * Includes opponent perspective for 1v1 clutches (player was defender)
    */
   public getPlayerClutchStats(steamId: string): { 
     clutchesWon: number; 
@@ -1805,8 +1871,16 @@ export class LivePIVCalculator {
       '1v4+': { attempts: number; wins: number; rate: number };
     };
   } | null {
-    const playerClutches = this.clutchData.get(steamId);
-    if (!playerClutches || playerClutches.length === 0) {
+    const playerClutches = this.clutchData.get(steamId) || [];
+    const opponent1v1s = this.opponent1v1Map.get(steamId) || [];
+    
+    // DEBUG: Log opponent 1v1 data for first few calls
+    if (opponent1v1s.length > 0) {
+      console.log(`🎯 OPPONENT 1v1 DATA FOUND for steamId ${steamId.slice(-8)}: ${opponent1v1s.length} 1v1s as defender`);
+    }
+    
+    // Return null only if player has NO clutch data from either perspective
+    if (playerClutches.length === 0 && opponent1v1s.length === 0) {
       return null;
     }
 
@@ -1819,16 +1893,8 @@ export class LivePIVCalculator {
       '1v3': { attempts: 0, wins: 0, rate: 0 },
       '1v4+': { attempts: 0, wins: 0, rate: 0 }
     };
-
-    // Diagnostic: Check first 3 clutches for debugging
-    if (playerClutches.length > 0 && steamId.includes('76561197983865762')) {
-      console.log(`🔍 FALLEN CLUTCH DEBUG: First 3 clutches:`, playerClutches.slice(0, 3).map(c => ({
-        opponents: c.opponents_at_start,
-        one_v_one_flag: c.one_v_one_situation,
-        outcome: c.clutch_outcome
-      })));
-    }
     
+    // Count clutches player STARTED (original clutcher perspective)
     for (const clutch of playerClutches) {
       const opponents = clutch.opponents_at_start;
       let scenario: '1v1' | '1v2' | '1v3' | '1v4+';
@@ -1849,6 +1915,14 @@ export class LivePIVCalculator {
       scenarios[scenario].attempts++;
       if (clutch.clutch_outcome === 1) {
         scenarios[scenario].wins++;
+      }
+    }
+
+    // Count 1v1s player WON/LOST as the OPPONENT (defender perspective)
+    for (const opponent1v1 of opponent1v1s) {
+      scenarios['1v1'].attempts++;
+      if (opponent1v1.outcome === 1) {
+        scenarios['1v1'].wins++;
       }
     }
 
