@@ -601,10 +601,10 @@ export class SupabaseDataLoader {
 
       while (hasMore) {
         // Build query for current batch with deterministic ordering
-        // Cast clutcher_steamid to text server-side (no alias needed, PostgREST returns as original column name)
+        // Cast clutcher_steamid AND opponent_steamid to text server-side to prevent int8 corruption
         let batchQuery = supabase
           .from('clutches_data')
-          .select('*, clutcher_steamid::text')
+          .select('*, clutcher_steamid::text, opponent_steamid::text')
           .in('event_id', eventIds)
           .order('id', { ascending: true })  // Ensure deterministic pagination
           .range(start, start + BATCH_SIZE - 1);
@@ -663,12 +663,13 @@ export class SupabaseDataLoader {
       const total1v1Count = mappedClutchData.filter(c => c.one_v_one_situation === true).length;
       const total1v2Count = mappedClutchData.filter(c => c.opponents_at_start === 2).length;
       const total1v3Count = mappedClutchData.filter(c => c.opponents_at_start === 3).length;
+      const opponentSteamIdCount = mappedClutchData.filter(c => c.opponent_steamid && c.opponent_steamid !== null).length;
       
       // Sample a few 1v1 situations to verify data
       const sample1v1 = mappedClutchData
         .filter(c => c.one_v_one_situation === true)
         .slice(0, 3)
-        .map(c => ({ steamId: c.clutcher_steamid, opps: c.opponents_at_start, outcome: c.clutch_outcome }));
+        .map(c => ({ steamId: c.clutcher_steamid, opps: c.opponents_at_start, outcome: c.clutch_outcome, opponent: c.opponent_steamid }));
       
       // CRITICAL DEBUG: Check raw Supabase values for first record
       if (clutchData.length > 0) {
@@ -683,6 +684,7 @@ export class SupabaseDataLoader {
       
       console.log(`✅ Loaded ${mappedClutchData.length} clutch situations from Supabase`);
       console.log(`🔍 CLUTCH BREAKDOWN: 1v1=${total1v1Count}, 1v2=${total1v2Count}, 1v3=${total1v3Count}`);
+      console.log(`🎯 OPPONENT_STEAMID POPULATED: ${opponentSteamIdCount} out of ${mappedClutchData.length} clutches (${total1v1Count} are 1v1 situations)`);
       if (sample1v1.length > 0) {
         console.log(`📋 Sample 1v1 situations:`, JSON.stringify(sample1v1, null, 2));
       }
