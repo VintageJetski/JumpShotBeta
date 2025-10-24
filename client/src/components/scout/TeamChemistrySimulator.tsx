@@ -223,6 +223,56 @@ const calculateAuthenticFitScore = (
   return Math.round(Math.max(30, Math.min(99, compressed)));
 };
 
+// Helper function to aggregate team clutch stats from individual players
+const aggregateTeamClutchStats = (teamPlayers: PlayerWithScout[]): any => {
+  const clutchStats = {
+    totalClutches: 0,
+    clutchesWon: 0,
+    clutchConversionRate: 0,
+    clutchByScenario: {
+      '1v1': { attempts: 0, wins: 0, rate: 0 },
+      '1v2': { attempts: 0, wins: 0, rate: 0 },
+      '1v3': { attempts: 0, wins: 0, rate: 0 },
+      '1v4+': { attempts: 0, wins: 0, rate: 0 }
+    },
+    clutchBySide: {
+      ct: { attempts: 0, wins: 0, rate: 0 },
+      t: { attempts: 0, wins: 0, rate: 0 }
+    }
+  };
+
+  for (const player of teamPlayers) {
+    // Aggregate overall stats
+    clutchStats.totalClutches += player.clutchAttempts || 0;
+    clutchStats.clutchesWon += player.clutchWins || 0;
+
+    // Aggregate scenario stats
+    if (player.clutchByScenario) {
+      for (const scenario of ['1v1', '1v2', '1v3', '1v4+'] as const) {
+        const playerScenario = player.clutchByScenario[scenario];
+        if (playerScenario) {
+          clutchStats.clutchByScenario[scenario].attempts += playerScenario.attempts || 0;
+          clutchStats.clutchByScenario[scenario].wins += playerScenario.wins || 0;
+        }
+      }
+    }
+  }
+
+  // Calculate rates
+  clutchStats.clutchConversionRate = clutchStats.totalClutches > 0 
+    ? (clutchStats.clutchesWon / clutchStats.totalClutches) * 100 
+    : 0;
+
+  for (const scenario of ['1v1', '1v2', '1v3', '1v4+'] as const) {
+    const scenarioData = clutchStats.clutchByScenario[scenario];
+    scenarioData.rate = scenarioData.attempts > 0 
+      ? (scenarioData.wins / scenarioData.attempts) * 100 
+      : 0;
+  }
+
+  return clutchStats;
+};
+
 interface TeamChemistrySimulatorProps {
   selectedPlayerId?: string | null;
 }
@@ -1343,7 +1393,10 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                     positions
                       .filter(p => p.player !== null)
                       .map(p => p.player!) as any,
-                    (players || []) as any
+                    (players || []) as any,
+                    aggregateTeamClutchStats(positions
+                      .filter(p => p.player !== null)
+                      .map(p => p.player!) as PlayerWithScout[])
                   )} 
                 />
               </CardContent>
