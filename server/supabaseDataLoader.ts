@@ -658,7 +658,22 @@ export class SupabaseDataLoader {
         clutcher_team_side: clutch.clutcher_team_side || 'ct' // Ensure side is always present
       }));
 
+      // Diagnostic: Count 1v1 situations in loaded data
+      const total1v1Count = mappedClutchData.filter(c => c.one_v_one_situation === true).length;
+      const total1v2Count = mappedClutchData.filter(c => c.opponents_at_start === 2).length;
+      const total1v3Count = mappedClutchData.filter(c => c.opponents_at_start === 3).length;
+      
+      // Sample a few 1v1 situations to verify data
+      const sample1v1 = mappedClutchData
+        .filter(c => c.one_v_one_situation === true)
+        .slice(0, 3)
+        .map(c => ({ steamId: c.clutcher_steamid, opps: c.opponents_at_start, outcome: c.clutch_outcome }));
+      
       console.log(`✅ Loaded ${mappedClutchData.length} clutch situations from Supabase`);
+      console.log(`🔍 CLUTCH BREAKDOWN: 1v1=${total1v1Count}, 1v2=${total1v2Count}, 1v3=${total1v3Count}`);
+      if (sample1v1.length > 0) {
+        console.log(`📋 Sample 1v1 situations:`, JSON.stringify(sample1v1, null, 2));
+      }
       
       return mappedClutchData;
       
