@@ -122,7 +122,6 @@ export interface TeamConfidenceRating {
   confidenceFactors: {
     historicalConsistency: number;
     recentForm: number;
-    matchupSpecificity: number;
     playerStability: number;
     h2hWinRate: number;
   };
@@ -539,11 +538,6 @@ function calculateConfidenceRating(
   const recentFormA = recentForm.length > 0 ? recentTeamAWins / recentForm.length : 0.5;
   const recentFormB = recentForm.length > 0 ? recentTeamBWins / recentForm.length : 0.5;
   
-  // Matchup specificity - based on total H2H matches
-  // Higher match count = more specific prediction possible
-  const matchupSpecificityA = totalMatches > 0 ? Math.min(0.5 + (totalMatches / 20), 0.95) : 0.3;
-  const matchupSpecificityB = matchupSpecificityA; // Same for both teams
-  
   // H2H win rates - actual performance in head-to-head matches
   // Use actual win rates if H2H data exists, otherwise use neutral 0.5
   const h2hWinRateA = h2hData && h2hData.totalMatches > 0 ? (h2hData.team1WinRate || 0) / 100 : 0.5;
@@ -554,17 +548,18 @@ function calculateConfidenceRating(
   const playerStabilityB = calculatePlayerStability(playersB);
   
   // Calculate overall confidence as weighted average of factors
+  // H2H win rate contributes to confidence - higher win rate = higher confidence
   const overallConfidenceA = (
     historicalConsistencyA * 0.4 + 
     recentFormA * 0.3 + 
-    matchupSpecificityA * 0.15 + 
+    h2hWinRateA * 0.15 + 
     playerStabilityA * 0.15
   );
   
   const overallConfidenceB = (
     historicalConsistencyB * 0.4 + 
     recentFormB * 0.3 + 
-    matchupSpecificityB * 0.15 + 
+    h2hWinRateB * 0.15 + 
     playerStabilityB * 0.15
   );
   
@@ -592,7 +587,6 @@ function calculateConfidenceRating(
       confidenceFactors: {
         historicalConsistency: historicalConsistencyA,
         recentForm: recentFormA,
-        matchupSpecificity: matchupSpecificityA,
         playerStability: playerStabilityA,
         h2hWinRate: h2hWinRateA
       },
@@ -607,7 +601,6 @@ function calculateConfidenceRating(
       confidenceFactors: {
         historicalConsistency: historicalConsistencyB,
         recentForm: recentFormB,
-        matchupSpecificity: matchupSpecificityB,
         playerStability: playerStabilityB,
         h2hWinRate: h2hWinRateB
       },

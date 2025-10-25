@@ -131,6 +131,13 @@ function calculateBasePrediction(
 }
 
 /**
+ * Normalize map name: remove "de_" prefix and convert to lowercase
+ */
+function normalizeMapName(mapName: string): string {
+  return mapName.toLowerCase().replace(/^de_/, '');
+}
+
+/**
  * Calculate map-specific prediction: Map win rate (10%) + Side advantages (7%) + Pick preference (3%)
  */
 async function calculateMapSpecific(
@@ -148,14 +155,16 @@ async function calculateMapSpecific(
       };
     }
     
+    const normalizedMap = normalizeMapName(mapName);
+    
     const { analyzeMapPool } = await import('./mapPoolAnalyzer');
     const [team1MapData, team2MapData] = await Promise.all([
       analyzeMapPool(team1Name),
       analyzeMapPool(team2Name)
     ]);
     
-    const map1 = team1MapData.mapPool[mapName.toLowerCase()];
-    const map2 = team2MapData.mapPool[mapName.toLowerCase()];
+    const map1 = team1MapData.mapPool[normalizedMap];
+    const map2 = team2MapData.mapPool[normalizedMap];
     
     // Map win rate comparison (50% of map-specific, 10% total)
     const winRate1 = map1?.winRate || 0.5;
@@ -344,7 +353,7 @@ async function calculateRecentForm(
       
       // Filter by map if specified
       const relevantMatches = mapName
-        ? history.filter(m => m.map_name.toLowerCase() === mapName.toLowerCase())
+        ? history.filter(m => normalizeMapName(m.map_name) === normalizeMapName(mapName))
         : history;
       
       if (relevantMatches.length === 0) return 0.5;
@@ -442,8 +451,9 @@ async function calculateHeadToHead(
     // Map-specific H2H (40% of H2H, 4% total)
     let mapH2HScore = 0;
     if (mapName) {
+      const normalizedMap = normalizeMapName(mapName);
       const mapData = h2hData.mapBreakdown.find(m => 
-        m.mapName.toLowerCase() === mapName.toLowerCase()
+        normalizeMapName(m.mapName) === normalizedMap
       );
       if (mapData) {
         const mapWinRateDiff = mapData.team1WinRate - 0.5;
