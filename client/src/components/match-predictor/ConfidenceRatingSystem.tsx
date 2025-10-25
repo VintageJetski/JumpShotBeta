@@ -401,6 +401,7 @@ function ConfidenceFactorsView({
     {
       id: 'historicalConsistency',
       name: 'Historical Consistency',
+      subtitle: 'Performance Variance Score',
       description: 'Performance variance across all matches - lower variance means more predictable',
       icon: Shield,
       valueA: ratingA.confidenceFactors.historicalConsistency * 100,
@@ -409,6 +410,7 @@ function ConfidenceFactorsView({
     {
       id: 'recentForm',
       name: 'Recent Form',
+      subtitle: 'Last 10 Matches',
       description: 'Win rate from last 10 matches against all opponents',
       icon: TrendingUp,
       valueA: ratingA.confidenceFactors.recentForm * 100,
@@ -417,6 +419,7 @@ function ConfidenceFactorsView({
     {
       id: 'h2hWinRate',
       name: 'Matchup History',
+      subtitle: 'Head-to-Head Record',
       description: 'Head-to-head win rate specifically between these two teams',
       icon: Activity,
       valueA: ratingA.confidenceFactors.h2hWinRate * 100,
@@ -442,13 +445,16 @@ function ConfidenceFactorsView({
       </div>
       
       {confidenceFactors.map(factor => (
-        <div key={factor.id} className="space-y-1">
+        <div key={factor.id} className="space-y-2">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <div className="flex items-center gap-2 cursor-help">
-                  <factor.icon className="h-4 w-4 text-blue-400" />
-                  <span className="text-sm font-medium">{factor.name}</span>
+                <div className="cursor-help">
+                  <div className="flex items-center gap-2">
+                    <factor.icon className="h-4 w-4 text-blue-400" />
+                    <span className="text-sm font-medium">{factor.name}</span>
+                  </div>
+                  <div className="text-xs text-gray-400 ml-6">({factor.subtitle})</div>
                 </div>
               </TooltipTrigger>
               <TooltipContent>
@@ -459,9 +465,9 @@ function ConfidenceFactorsView({
           
           <div className="space-y-2">
             <div className="relative">
-              <div className="flex justify-between items-center text-xs mb-1">
-                <span className={getConfidenceColorClass(factor.valueA/100).split(' ')[1]}>{getConfidenceLabel(factor.valueA/100)}</span>
-                <span className="font-medium text-blue-300">{Math.round(factor.valueA)}%</span>
+              <div className="flex justify-between items-center mb-1">
+                <span className="text-xs font-medium text-gray-300">{teamA.name}</span>
+                <span className="text-sm font-medium text-blue-300">{Math.round(factor.valueA)}%</span>
               </div>
               <div className="relative h-3 bg-gray-800 rounded-md overflow-hidden">
                 <motion.div 
@@ -472,12 +478,15 @@ function ConfidenceFactorsView({
                   transition={{ duration: 0.8, delay: 0.1 }}
                 />
               </div>
+              <div className="text-xs text-gray-500 mt-0.5">
+                {getConfidenceLabel(factor.valueA/100)}
+              </div>
             </div>
             
             <div className="relative">
-              <div className="flex justify-between items-center text-xs mb-1">
-                <span className={getConfidenceColorClass(factor.valueB/100).split(' ')[1]}>{getConfidenceLabel(factor.valueB/100)}</span>
-                <span className="font-medium text-purple-300">{Math.round(factor.valueB)}%</span>
+              <div className="flex justify-between items-center mb-1">
+                <span className="text-xs font-medium text-gray-300">{teamB.name}</span>
+                <span className="text-sm font-medium text-purple-300">{Math.round(factor.valueB)}%</span>
               </div>
               <div className="relative h-3 bg-gray-800 rounded-md overflow-hidden">
                 <motion.div 
@@ -487,6 +496,9 @@ function ConfidenceFactorsView({
                   animate={{ width: `${factor.valueB}%` }}
                   transition={{ duration: 0.8, delay: 0.1 }}
                 />
+              </div>
+              <div className="text-xs text-gray-500 mt-0.5">
+                {getConfidenceLabel(factor.valueB/100)}
               </div>
             </div>
           </div>
