@@ -84,6 +84,19 @@ interface MapPerformance {
   weakest: Array<{ mapName: string; winRate: number; gamesPlayed: number; }>;
 }
 
+interface MatchHistoryItem {
+  file_id: string;
+  match_name: string;
+  map_name: string;
+  match_date: string;
+  winner_team_id: number;
+  defeated_team_id: number;
+  winner_score: number;
+  defeated_score: number;
+  game_number: string;
+  event_id: string;
+}
+
 interface PredictionResponse {
   team1Name: string;
   team2Name: string;
@@ -97,6 +110,8 @@ interface PredictionResponse {
   team2Deficiencies?: TeamDeficiencySummary;
   team1MapPerformance?: MapPerformance;
   team2MapPerformance?: MapPerformance;
+  team1MatchHistory?: MatchHistoryItem[];
+  team2MatchHistory?: MatchHistoryItem[];
 }
 
 /**
@@ -635,9 +650,11 @@ export async function predictMatch(
 ): Promise<PredictionResponse> {
   console.log(`🎯 Predicting match: ${team1.name} vs ${team2.name}${mapName ? ` on ${mapName}` : ''}`);
   
-  // Calculate all factors in parallel including map pool data
+  // Calculate all factors in parallel including map pool data and match history
   const { analyzeMapPool } = await import('./mapPoolAnalyzer');
-  const [base, mapSpecific, economic, momentum, h2h, deficiency, team1MapPool, team2MapPool] = await Promise.all([
+  const { supabaseDataLoader } = await import('./supabaseDataLoader');
+  
+  const [base, mapSpecific, economic, momentum, h2h, deficiency, team1MapPool, team2MapPool, team1History, team2History] = await Promise.all([
     Promise.resolve(calculateBasePrediction(team1, team2, team1Players, team2Players)),
     calculateMapSpecific(team1.name, team2.name, mapName),
     calculateEconomic(team1.name, team2.name),
@@ -645,7 +662,9 @@ export async function predictMatch(
     calculateHeadToHead(team1.name, team2.name, mapName),
     calculateDeficiency(team1Players, team2Players),
     analyzeMapPool(team1.name),
-    analyzeMapPool(team2.name)
+    analyzeMapPool(team2.name),
+    supabaseDataLoader.loadMatchHistory(team1.name, 50),
+    supabaseDataLoader.loadMatchHistory(team2.name, 50)
   ]);
   
   // Weight distribution from replit.md
@@ -721,6 +740,8 @@ export async function predictMatch(
     team1Deficiencies: deficiency.team1Analysis,
     team2Deficiencies: deficiency.team2Analysis,
     team1MapPerformance: team1Maps,
-    team2MapPerformance: team2Maps
+    team2MapPerformance: team2Maps,
+    team1MatchHistory: team1History,
+    team2MatchHistory: team2History
   };
 }

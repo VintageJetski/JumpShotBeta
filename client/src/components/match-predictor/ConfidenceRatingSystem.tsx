@@ -128,6 +128,20 @@ export interface TeamConfidenceRating {
   overallConfidence: number;
 }
 
+// Match history for a single team
+interface MatchHistoryItem {
+  file_id: string;
+  match_name: string;
+  map_name: string;
+  match_date: string;
+  winner_team_id: number;
+  defeated_team_id: number;
+  winner_score: number;
+  defeated_score: number;
+  game_number: string;
+  event_id: string;
+}
+
 // Prediction result interface (subset of full PredictionResult from MatchPredictorPage)
 interface PredictionResultSubset {
   factors?: {
@@ -148,6 +162,8 @@ interface PredictionResultSubset {
       };
     };
   };
+  team1MatchHistory?: MatchHistoryItem[];
+  team2MatchHistory?: MatchHistoryItem[];
 }
 
 interface ConfidenceRatingSystemProps {
@@ -383,7 +399,7 @@ function ConfidenceFactorsView({
     {
       id: 'historicalConsistency',
       name: 'Historical Consistency',
-      description: 'How reliably teams perform according to their averages',
+      description: 'Performance variance across all matches - lower variance means more predictable',
       icon: Shield,
       valueA: ratingA.confidenceFactors.historicalConsistency * 100,
       valueB: ratingB.confidenceFactors.historicalConsistency * 100,
@@ -391,7 +407,7 @@ function ConfidenceFactorsView({
     {
       id: 'recentForm',
       name: 'Recent Form',
-      description: 'Performance trajectory in recent matches',
+      description: 'Win rate from last 10 matches against all opponents',
       icon: TrendingUp,
       valueA: ratingA.confidenceFactors.recentForm * 100,
       valueB: ratingB.confidenceFactors.recentForm * 100,
@@ -399,7 +415,7 @@ function ConfidenceFactorsView({
     {
       id: 'h2hWinRate',
       name: 'Matchup History',
-      description: 'Head-to-head win rate in previous matchups',
+      description: 'Head-to-head win rate specifically between these two teams',
       icon: Activity,
       valueA: ratingA.confidenceFactors.h2hWinRate * 100,
       valueB: ratingB.confidenceFactors.h2hWinRate * 100,
@@ -498,6 +514,54 @@ function ConfidenceIndicator({ confidence }: { confidence: number }) {
   );
 }
 
+// Calculate historical consistency based on performance variance across all matches
+// Returns 0-1 where 1 = very consistent, 0 = highly variable
+function calculateHistoricalConsistency(matches: MatchHistoryItem[], teamName: string): number {
+  if (matches.length < 3) return 0.5; // Not enough data
+  
+  // Get team scores from matches (need to determine if team won or lost each match)
+  const teamScores: number[] = [];
+  
+  for (const match of matches) {
+    // Determine if this team won or lost based on match_name containing team name
+    const normalizedTeamName = teamName.toLowerCase().replace(/\s+/g, '-');
+    const isWinner = match.match_name.toLowerCase().includes(normalizedTeamName);
+    
+    // Use winner_score or defeated_score depending on whether team won
+    const score = isWinner ? match.winner_score : match.defeated_score;
+    teamScores.push(score);
+  }
+  
+  // Calculate coefficient of variation (CV = std dev / mean)
+  const mean = teamScores.reduce((a, b) => a + b, 0) / teamScores.length;
+  const variance = teamScores.reduce((sum, score) => sum + Math.pow(score - mean, 2), 0) / teamScores.length;
+  const stdDev = Math.sqrt(variance);
+  const cv = mean > 0 ? stdDev / mean : 1;
+  
+  // Convert CV to consistency score (lower CV = higher consistency)
+  // CV typically ranges 0-1 for game scores, invert and normalize to 0.3-0.9 range
+  const consistency = Math.max(0.3, Math.min(0.9, 0.9 - (cv * 0.6)));
+  
+  return consistency;
+}
+
+// Calculate recent form based on win rate from last N matches across all opponents
+// Returns 0-1 where 1 = all wins, 0 = all losses
+function calculateRecentForm(matches: MatchHistoryItem[], teamName: string, numMatches: number = 10): number {
+  if (matches.length === 0) return 0.5; // No data = neutral
+  
+  const recentMatches = matches.slice(0, Math.min(numMatches, matches.length));
+  
+  // Determine wins from recent matches
+  const normalizedTeamName = teamName.toLowerCase().replace(/\s+/g, '-');
+  const wins = recentMatches.filter(match => 
+    match.match_name.toLowerCase().includes(normalizedTeamName) && 
+    match.winner_score > match.defeated_score
+  ).length;
+  
+  return wins / recentMatches.length;
+}
+
 // Helper functions
 function getConfidenceLabel(confidence: number): string {
   if (confidence >= 0.8) return 'Very High';
@@ -531,26 +595,21 @@ function calculateConfidenceRating(
   // Ensure it's in 0-1 range
   medianProbA = Math.max(0.1, Math.min(0.9, medianProbA));
   
-  // Extract H2H data from prediction result if available
+  // Extract data from prediction result
   const h2hData = predictionResult?.factors?.headToHead?.data;
+  const team1History = predictionResult?.team1MatchHistory || [];
+  const team2History = predictionResult?.team2MatchHistory || [];
   
-  // Calculate historical consistency based on H2H match count
-  // More matches = higher confidence in prediction
-  const totalMatches = h2hData?.totalMatches || 0;
-  const matchCountConfidence = Math.min(totalMatches / 10, 1); // Cap at 10 matches for max confidence
-  const historicalConsistencyA = 0.3 + (matchCountConfidence * 0.6); // 0.3-0.9 range based on match count
-  const historicalConsistencyB = historicalConsistencyA; // Same for both teams (same match history)
+  // 1. HISTORICAL CONSISTENCY - Performance variance across ALL matches
+  // Lower variance = higher consistency. Use coefficient of variation from match scores
+  const historicalConsistencyA = calculateHistoricalConsistency(team1History, teamA.name);
+  const historicalConsistencyB = calculateHistoricalConsistency(team2History, teamB.name);
   
-  // Recent form - based on recent H2H performance
-  // Uses last 5 matches to determine form
-  const recentForm = h2hData?.recentForm || [];
-  const recentTeamAWins = recentForm.filter((m: { winner: string }) => teamNamesMatch(m.winner, teamA.name)).length;
-  const recentTeamBWins = recentForm.filter((m: { winner: string }) => teamNamesMatch(m.winner, teamB.name)).length;
-  const recentFormA = recentForm.length > 0 ? recentTeamAWins / recentForm.length : 0.5;
-  const recentFormB = recentForm.length > 0 ? recentTeamBWins / recentForm.length : 0.5;
+  // 2. RECENT FORM - Win rate from last 10 matches across ALL opponents
+  const recentFormA = calculateRecentForm(team1History, teamA.name, 10);
+  const recentFormB = calculateRecentForm(team2History, teamB.name, 10);
   
-  // H2H win rates - actual performance in head-to-head matches
-  // Backend already returns decimal 0-1, not percentage
+  // 3. MATCHUP HISTORY - H2H win rate specifically between these two teams
   const h2hWinRateA = h2hData && h2hData.totalMatches > 0 ? (h2hData.team1WinRate || 0) : 0.5;
   const h2hWinRateB = h2hData && h2hData.totalMatches > 0 ? (1 - (h2hData.team1WinRate || 0)) : 0.5;
   
