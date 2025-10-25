@@ -195,6 +195,14 @@ export default function MatchPredictorPage() {
   // Fetch players for roster display
   const { data: allPlayers = [], isLoading: isLoadingPlayers } = usePIVPlayers();
   
+  // Fetch available maps from backend
+  const { data: availableMapsData, isLoading: isLoadingMaps } = useQuery<{ maps: string[] }>({
+    queryKey: ['/api/available-maps'],
+  });
+  
+  // Fallback to static list while loading to prevent empty dropdown
+  const availableMaps = availableMapsData?.maps || ['ancient', 'anubis', 'dust2', 'inferno', 'mirage', 'nuke', 'overpass', 'vertigo'];
+  
   // Prediction API mutation
   const predictionMutation = useMutation<PredictionResult, Error, { team1Name: string; team2Name: string; mapName?: string }>({
     mutationFn: async (params) => {
@@ -770,14 +778,16 @@ export default function MatchPredictorPage() {
                         <SelectValue placeholder={`Map ${index + 1}`} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="de_ancient">Ancient</SelectItem>
-                        <SelectItem value="de_anubis">Anubis</SelectItem>
-                        <SelectItem value="de_dust2">Dust 2</SelectItem>
-                        <SelectItem value="de_inferno">Inferno</SelectItem>
-                        <SelectItem value="de_mirage">Mirage</SelectItem>
-                        <SelectItem value="de_nuke">Nuke</SelectItem>
-                        <SelectItem value="de_overpass">Overpass</SelectItem>
-                        <SelectItem value="de_vertigo">Vertigo</SelectItem>
+                        {availableMaps.map((mapName) => {
+                          const displayName = mapName === 'dust2' 
+                            ? 'Dust 2' 
+                            : mapName.charAt(0).toUpperCase() + mapName.slice(1);
+                          return (
+                            <SelectItem key={mapName} value={`de_${mapName}`}>
+                              {displayName}
+                            </SelectItem>
+                          );
+                        })}
                       </SelectContent>
                     </Select>
                   ))}

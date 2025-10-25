@@ -41,7 +41,7 @@ import {
   osmComponents,
   pivFormulaWeights
 } from '../shared/pivWeightings.js';
-import { analyzeMapPool } from './mapPoolAnalyzer.js';
+import { analyzeMapPool, CS2_MAPS } from './mapPoolAnalyzer.js';
 import { analyzeHeadToHead } from './headToHeadAnalyzer.js';
 import { livePIVCalculator } from './livePIVCalculator.js';
 
@@ -1563,6 +1563,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  app.get('/api/available-maps', async (req: Request, res: Response) => {
+    try {
+      res.json({ maps: CS2_MAPS });
+    } catch (error) {
+      console.error('Error fetching available maps:', error);
+      res.status(500).json({ message: 'Failed to fetch available maps' });
+    }
+  });
+  
   app.get('/api/teams/:name', async (req: Request, res: Response) => {
     try {
       const teamName = decodeURIComponent(req.params.name);
@@ -2724,8 +2733,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Calculate TIR for both teams on-the-fly
       const { calculateTeamTIR } = await import('./authenticTIRCalculator');
-      const team1TIR = await calculateTeamTIR(team1Players, team1Name);
-      const team2TIR = await calculateTeamTIR(team2Players, team2Name);
+      const team1TIR = await calculateTeamTIR(team1Players);
+      const team2TIR = await calculateTeamTIR(team2Players);
       
       const team1Data = { name: team1Name, ...team1TIR } as any;
       const team2Data = { name: team2Name, ...team2TIR } as any;
@@ -2796,8 +2805,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Calculate TIR for both teams on-the-fly
       const { calculateTeamTIR } = await import('./authenticTIRCalculator');
-      const team1TIR = await calculateTeamTIR(team1Players, team1Name);
-      const team2TIR = await calculateTeamTIR(team2Players, team2Name);
+      const team1TIR = await calculateTeamTIR(team1Players);
+      const team2TIR = await calculateTeamTIR(team2Players);
       
       const team1Data = { name: team1Name, ...team1TIR } as any;
       const team2Data = { name: team2Name, ...team2TIR } as any;
