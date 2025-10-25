@@ -100,18 +100,19 @@ export async function analyzeHeadToHead(
 
   console.log(`   Normalized: ${team1Normalized} vs ${team2Normalized}`);
 
-  // Look up team IDs from teams table
+  // Look up team IDs from teams table using wildcard pattern matching
+  // This matches "vitality" in "Team Vitality", "team vitality", etc.
   const [{ data: team1Data }, { data: team2Data }] = await Promise.all([
     supabase
       .from('teams')
       .select('id, team_clan_name')
-      .ilike('team_clan_name', team1Normalized)
+      .ilike('team_clan_name', `%${team1Normalized}%`)
       .limit(1)
       .single(),
     supabase
       .from('teams')
       .select('id, team_clan_name')
-      .ilike('team_clan_name', team2Normalized)
+      .ilike('team_clan_name', `%${team2Normalized}%`)
       .limit(1)
       .single()
   ]);

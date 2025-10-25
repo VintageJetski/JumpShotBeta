@@ -539,9 +539,9 @@ function calculateConfidenceRating(
   const recentFormB = recentForm.length > 0 ? recentTeamBWins / recentForm.length : 0.5;
   
   // H2H win rates - actual performance in head-to-head matches
-  // Use actual win rates if H2H data exists, otherwise use neutral 0.5
-  const h2hWinRateA = h2hData && h2hData.totalMatches > 0 ? (h2hData.team1WinRate || 0) / 100 : 0.5;
-  const h2hWinRateB = h2hData && h2hData.totalMatches > 0 ? (h2hData.team2WinRate || 0) / 100 : 0.5;
+  // Backend already returns decimal 0-1, not percentage
+  const h2hWinRateA = h2hData && h2hData.totalMatches > 0 ? (h2hData.team1WinRate || 0) : 0.5;
+  const h2hWinRateB = h2hData && h2hData.totalMatches > 0 ? (1 - (h2hData.team1WinRate || 0)) : 0.5;
   
   // Player stability - based on consistency metrics of individual players
   const playerStabilityA = calculatePlayerStability(playersA);

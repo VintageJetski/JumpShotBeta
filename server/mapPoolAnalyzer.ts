@@ -45,41 +45,27 @@ export async function analyzeMapPool(teamName: string): Promise<MapPoolAnalysis>
 
   const normalizedTeam = normalizeTeamName(teamName);
 
-  // Look up team ID from teams table
+  // Look up team ID from teams table using wildcard pattern matching
+  // This matches "vitality" in "Team Vitality", "team vitality", etc.
   const { data: teamData, error: teamError } = await supabase
     .from('teams')
     .select('id, team_clan_name')
-    .ilike('team_clan_name', normalizedTeam)
+    .ilike('team_clan_name', `%${normalizedTeam}%`)
     .limit(1)
     .single();
 
   if (teamError || !teamData) {
-    console.warn(`⚠️ Could not find team ID for ${teamName}, falling back to match_name filtering`);
+    console.warn(`⚠️ Team "${teamName}" not found in teams table`);
+    console.warn(`   Returning empty map pool - team must be in teams table for authentic data`);
     
-    // Fallback: filter by match_name
-    const { data: matches, error: matchesError } = await supabase
-      .from('matches')
-      .select('file_id, match_name, map_name, match_date, winner_score, defeated_score, game_number, event_id')
-      .ilike('match_name', `%${normalizedTeam.replace(/\s+/g, '-')}%`);
-
-    if (matchesError) {
-      console.error('Error fetching matches:', matchesError);
-      throw matchesError;
-    }
-
-    if (!matches || matches.length === 0) {
-      console.log(`⚠️ No matches found for ${teamName}`);
-      return {
-        teamName,
-        mapPool: {},
-        instaBans: CS2_MAPS,
-        favoriteMaps: [],
-        weakMaps: [],
-        totalMatches: 0
-      };
-    }
-
-    return analyzeFallbackMapPool(teamName, normalizedTeam, matches);
+    return {
+      teamName,
+      mapPool: {},
+      instaBans: CS2_MAPS,
+      favoriteMaps: [],
+      weakMaps: [],
+      totalMatches: 0
+    };
   }
 
   const teamId = teamData.id;
@@ -251,59 +237,3 @@ export async function analyzeMapPool(teamName: string): Promise<MapPoolAnalysis>
   };
 }
 
-/**
- * Fallback analysis when team ID not found (uses match_name parsing)
- */
-function analyzeFallbackMapPool(
-  teamName: string,
-  normalizedTeam: string,
-  matches: any[]
-): MapPoolAnalysis {
-  console.warn(`⚠️ Using fallback match_name parsing for ${teamName}`);
-  
-  const mapPool: { [mapName: string]: MapStats } = {};
-  
-  for (const match of matches) {
-    const map = match.map_name.toLowerCase();
-    
-    if (!mapPool[map]) {
-      mapPool[map] = {
-        gamesPlayed: 0,
-        wins: 0,
-        losses: 0,
-        winRate: 0,
-        avgRoundsWon: 0,
-        avgScore: 0,
-        ctWinRate: 0,
-        tWinRate: 0,
-        pickRate: 0
-      };
-    }
-    
-    mapPool[map].gamesPlayed++;
-    
-    // Estimate from scores (not reliable without team IDs)
-    const higherScore = Math.max(match.winner_score || 0, match.defeated_score || 0);
-    const lowerScore = Math.min(match.winner_score || 0, match.defeated_score || 0);
-    
-    mapPool[map].avgScore += (higherScore + lowerScore) / 2;
-  }
-  
-  // Calculate final stats
-  for (const stats of Object.values(mapPool)) {
-    stats.avgScore = stats.gamesPlayed > 0 ? stats.avgScore / stats.gamesPlayed : 0;
-    stats.pickRate = matches.length > 0 ? stats.gamesPlayed / matches.length : 0;
-  }
-  
-  const playedMaps = Object.keys(mapPool).map(m => m.toLowerCase());
-  const instaBans = CS2_MAPS.filter(map => !playedMaps.includes(map));
-  
-  return {
-    teamName,
-    mapPool,
-    instaBans,
-    favoriteMaps: [],
-    weakMaps: [],
-    totalMatches: matches.length
-  };
-}
