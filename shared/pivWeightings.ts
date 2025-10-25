@@ -23,8 +23,8 @@ export let roleSpecificWeights: any = {
     "basicScoreWeight": 0.5
   },
   "Lurker": {
-    "rcsWeight": 0.3,
-    "basicScoreWeight": 0.7
+    "rcsWeight": 0.35,
+    "basicScoreWeight": 0.65
   },
   "Support": {
     "rcsWeight": 0.5,
