@@ -140,6 +140,8 @@ interface MatchHistoryItem {
   defeated_score: number;
   game_number: string;
   event_id: string;
+  winner_team_name?: string;
+  defeated_team_name?: string;
 }
 
 // Prediction result interface (subset of full PredictionResult from MatchPredictorPage)
@@ -552,11 +554,15 @@ function calculateRecentForm(matches: MatchHistoryItem[], teamName: string, numM
   
   const recentMatches = matches.slice(0, Math.min(numMatches, matches.length));
   
-  // Count wins - match history loaded by team name, so presence means team participated
-  // Need to check winner_team_id vs defeated_team_id to determine if team won
-  // Since we don't have teamId here, we'll have to use match scores
-  // In match history for a specific team, winner_score is always >= defeated_score for wins
-  const wins = recentMatches.filter(match => match.winner_score > match.defeated_score).length;
+  // Normalize team name for comparison
+  const normalizedTeamName = teamName.toLowerCase().replace(/\s+/g, '').replace(/team/gi, '');
+  
+  // Count wins by checking if this team is the winner
+  const wins = recentMatches.filter(match => {
+    if (!match.winner_team_name) return false;
+    const normalizedWinner = match.winner_team_name.toLowerCase().replace(/\s+/g, '').replace(/team/gi, '');
+    return normalizedWinner.includes(normalizedTeamName) || normalizedTeamName.includes(normalizedWinner);
+  }).length;
   
   return wins / recentMatches.length;
 }

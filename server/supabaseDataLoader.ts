@@ -21,6 +21,8 @@ export interface MatchHistory {
   defeated_score: number;        // Match score (rounds won by defeated team)
   game_number: string;           // m1, m2, m3 etc. (indicates map number in series)
   event_id: number;
+  winner_team_name?: string;     // Resolved team name from teams table
+  defeated_team_name?: string;   // Resolved team name from teams table
 }
 
 /**
@@ -728,7 +730,20 @@ export class SupabaseDataLoader {
         return [];
       }
       
-      console.log(`✅ Loaded ${matches.length} matches for ${teamName}`);
+      // Resolve team names from team IDs
+      const teamIds = Array.from(new Set(matches.flatMap(m => [m.winner_team_id, m.defeated_team_id]).filter(Boolean)));
+      const { data: teamsData, error: teamsError } = await supabase
+        .from('teams')
+        .select('id, team_clan_name')
+        .in('id', teamIds);
+      
+      if (teamsError) {
+        console.error('❌ Error loading team names:', teamsError);
+      }
+      
+      const teamMap = new Map((teamsData || []).map(t => [t.id, t.team_clan_name]));
+      
+      console.log(`✅ Loaded ${matches.length} matches for ${teamName} with team name resolution`);
       
       return matches.map(match => ({
         file_id: match.file_id,
@@ -740,7 +755,9 @@ export class SupabaseDataLoader {
         winner_score: match.winner_score || 0,
         defeated_score: match.defeated_score || 0,
         game_number: match.game_number || '',
-        event_id: match.event_id
+        event_id: match.event_id,
+        winner_team_name: teamMap.get(match.winner_team_id),
+        defeated_team_name: teamMap.get(match.defeated_team_id)
       }));
       
     } catch (error) {

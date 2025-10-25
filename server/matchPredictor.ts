@@ -380,8 +380,8 @@ async function calculateRecentForm(
       
       if (relevantMatches.length === 0) return 0.5;
       
-      // Calculate win rate using normalized team matching
-      const wins = relevantMatches.filter(m => teamMatchesWinner(teamName, m.winner)).length;
+      // Calculate win rate using normalized team matching with winner_team_name
+      const wins = relevantMatches.filter(m => m.winner_team_name && teamMatchesWinner(teamName, m.winner_team_name)).length;
       
       return wins / relevantMatches.length;
     };
