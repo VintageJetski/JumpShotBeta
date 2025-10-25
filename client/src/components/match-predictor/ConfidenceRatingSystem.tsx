@@ -124,6 +124,7 @@ export interface TeamConfidenceRating {
     recentForm: number;
     matchupSpecificity: number;
     playerStability: number;
+    h2hWinRate: number;
   };
   overallConfidence: number;
 }
@@ -397,12 +398,12 @@ function ConfidenceFactorsView({
       valueB: ratingB.confidenceFactors.recentForm * 100,
     },
     {
-      id: 'matchupSpecificity',
+      id: 'h2hWinRate',
       name: 'Matchup History',
-      description: 'Quality of head-to-head historical data',
+      description: 'Head-to-head win rate in previous matchups',
       icon: Activity,
-      valueA: ratingA.confidenceFactors.matchupSpecificity * 100,
-      valueB: ratingB.confidenceFactors.matchupSpecificity * 100,
+      valueA: ratingA.confidenceFactors.h2hWinRate * 100,
+      valueB: ratingB.confidenceFactors.h2hWinRate * 100,
     }
   ];
   
@@ -543,6 +544,11 @@ function calculateConfidenceRating(
   const matchupSpecificityA = totalMatches > 0 ? Math.min(0.5 + (totalMatches / 20), 0.95) : 0.3;
   const matchupSpecificityB = matchupSpecificityA; // Same for both teams
   
+  // H2H win rates - actual performance in head-to-head matches
+  // Use actual win rates if H2H data exists, otherwise use neutral 0.5
+  const h2hWinRateA = h2hData && h2hData.totalMatches > 0 ? (h2hData.team1WinRate || 0) / 100 : 0.5;
+  const h2hWinRateB = h2hData && h2hData.totalMatches > 0 ? (h2hData.team2WinRate || 0) / 100 : 0.5;
+  
   // Player stability - based on consistency metrics of individual players
   const playerStabilityA = calculatePlayerStability(playersA);
   const playerStabilityB = calculatePlayerStability(playersB);
@@ -587,7 +593,8 @@ function calculateConfidenceRating(
         historicalConsistency: historicalConsistencyA,
         recentForm: recentFormA,
         matchupSpecificity: matchupSpecificityA,
-        playerStability: playerStabilityA
+        playerStability: playerStabilityA,
+        h2hWinRate: h2hWinRateA
       },
       overallConfidence: overallConfidenceA
     },
@@ -601,7 +608,8 @@ function calculateConfidenceRating(
         historicalConsistency: historicalConsistencyB,
         recentForm: recentFormB,
         matchupSpecificity: matchupSpecificityB,
-        playerStability: playerStabilityB
+        playerStability: playerStabilityB,
+        h2hWinRate: h2hWinRateB
       },
       overallConfidence: overallConfidenceB
     }
