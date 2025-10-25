@@ -439,26 +439,37 @@ function ConfidenceFactorsView({
             </Tooltip>
           </TooltipProvider>
           
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <div className="flex justify-between text-xs">
-                <span>{getConfidenceLabel(factor.valueA/100)}</span>
-                <span className="font-medium">{Math.round(factor.valueA)}%</span>
+          <div className="space-y-2">
+            <div className="relative">
+              <div className="flex justify-between items-center text-xs mb-1">
+                <span className={getConfidenceColorClass(factor.valueA/100).split(' ')[1]}>{getConfidenceLabel(factor.valueA/100)}</span>
+                <span className="font-medium text-blue-300">{Math.round(factor.valueA)}%</span>
               </div>
-              <Progress 
-                value={factor.valueA} 
-                className={`h-2 ${getConfidenceColorClass(factor.valueA/100)}`} 
-              />
+              <div className="relative h-3 bg-gray-800 rounded-md overflow-hidden">
+                <motion.div 
+                  className="h-full bg-gradient-to-r from-blue-500 to-blue-400 rounded-md"
+                  style={{ width: `${factor.valueA}%` }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${factor.valueA}%` }}
+                  transition={{ duration: 0.8, delay: 0.1 }}
+                />
+              </div>
             </div>
-            <div className="space-y-1">
-              <div className="flex justify-between text-xs">
-                <span>{getConfidenceLabel(factor.valueB/100)}</span>
-                <span className="font-medium">{Math.round(factor.valueB)}%</span>
+            
+            <div className="relative">
+              <div className="flex justify-between items-center text-xs mb-1">
+                <span className={getConfidenceColorClass(factor.valueB/100).split(' ')[1]}>{getConfidenceLabel(factor.valueB/100)}</span>
+                <span className="font-medium text-purple-300">{Math.round(factor.valueB)}%</span>
               </div>
-              <Progress 
-                value={factor.valueB} 
-                className={`h-2 ${getConfidenceColorClass(factor.valueB/100)}`} 
-              />
+              <div className="relative h-3 bg-gray-800 rounded-md overflow-hidden">
+                <motion.div 
+                  className="h-full bg-gradient-to-r from-purple-500 to-purple-400 rounded-md"
+                  style={{ width: `${factor.valueB}%` }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${factor.valueB}%` }}
+                  transition={{ duration: 0.8, delay: 0.1 }}
+                />
+              </div>
             </div>
           </div>
         </div>
