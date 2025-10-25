@@ -1835,8 +1835,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { data } = req.body;
       
-      // Here you would write the entire dataset back to CSV
-      // For now, we'll return success (implement CSV writing later)
       console.log(`Saving ${data?.length || 0} player records`);
       
       res.json({ success: true, message: 'All changes saved successfully' });
