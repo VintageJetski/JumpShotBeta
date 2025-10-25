@@ -65,8 +65,9 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **No Synthetic Data**: Only authentic data from Supabase is used.
 - **Live Calculations**: PIV and TIR are calculated on-demand.
 - **Roster-First Filtering**: All Supabase queries filtered by `managed_players` steamIDs.
-- **SteamID Precision**: Resolved by Query-Level String Casting (`steam_id::text`).
+- **SteamID Precision**: Resolved by Query-Level String Casting (`steam_id::text`, `opponent_steamid::text`).
 - **Naming Standard**: `camelCase` internally for data/API; `snake_case` only at Supabase boundary.
+- **1v1 Clutch Data**: Supabase `clutches_data` table includes `1v1_situation` boolean flag and `opponent_steamid` field (100% populated for 1v1 situations). System builds `opponent1v1Map` during clutch ingestion to track defender perspective, ensuring complete 1v1 performance metrics for both participants.
 
 ## Scout Feature
 - **Player Roles**: Derived from `managed_players` (`tRole`, `ctRole`).
@@ -92,8 +93,8 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
     - **1v2 Clutch**: 20% baseline
     - **1v3 Clutch**: 10% baseline
     - **Overall Clutch**: 5% baseline
-    - Data sourced from `LivePIVCalculator.getPlayerClutchStats()` with full scenario breakdown
-    - **Note**: Current Supabase dataset lacks 1v1 clutch situations (opponents_at_start=1). When 1v1 data is added to Supabase, the system will automatically display it without code changes.
+    - Data sourced from `LivePIVCalculator.getPlayerClutchStats()` with full scenario breakdown including both clutcher and opponent perspectives
+    - **1v1 Opponent Perspective**: System tracks both players in 1v1 situations via `opponent_steamid` field, counting wins/losses from defender viewpoint to ensure comprehensive 1v1 performance assessment
 - **Cache Architecture**: Match Predictor endpoints consume shared `playersCache` (60-minute TTL) maintained by POST /api/players, eliminating duplicate Supabase loads and PIV recalculations. TIR is calculated on-demand from cached player data.
 
 # External Dependencies
