@@ -7,12 +7,10 @@ export const supabase = createClient(supabaseUrl, supabaseKey);
 
 /**
  * Normalizes team names for fuzzy matching
- * Handles common aliases and variations
  */
 function normalizeTeamName(teamName: string): string {
   const normalized = teamName.toLowerCase().trim();
   
-  // Common aliases mapping (database uses simple lowercase names)
   const aliases: Record<string, string> = {
     'navi': 'natus vincere',
     'natus vincere': 'natus vincere',
@@ -58,34 +56,14 @@ function normalizeTeamName(teamName: string): string {
   return aliases[normalized] || normalized;
 }
 
-/**
- * Checks if a clan name matches the target team (fuzzy matching)
- */
-function teamMatchesClan(targetTeam: string, clanName: string | null): boolean {
-  if (!clanName) return false;
-  
-  const normalizedTarget = normalizeTeamName(targetTeam);
-  const normalizedClan = clanName.toLowerCase().trim();
-  
-  // Exact match after normalization
-  if (normalizedClan === normalizedTarget) return true;
-  
-  // Partial match (clan contains team name)
-  if (normalizedClan.includes(normalizedTarget)) return true;
-  
-  // Reverse match (team name contains clan - for abbreviations)
-  if (normalizedTarget.includes(normalizedClan)) return true;
-  
-  return false;
-}
-
 export interface HeadToHeadMatch {
   matchName: string;
   mapName: string;
   winner: string;
-  team1Rounds: number;
-  team2Rounds: number;
+  team1Score: number;
+  team2Score: number;
   date?: string;
+  gameNumber?: string;
 }
 
 export interface MapHeadToHead {
@@ -103,13 +81,13 @@ export interface HeadToHeadAnalysis {
   team1Wins: number;
   team2Wins: number;
   team1WinRate: number;
-  recentForm: HeadToHeadMatch[]; // Last 5 matches
+  recentForm: HeadToHeadMatch[];
   mapBreakdown: MapHeadToHead[];
   lastMeeting?: HeadToHeadMatch;
 }
 
 /**
- * Analyzes head-to-head history between two teams using Supabase matches/rounds data
+ * Analyzes head-to-head history using clean match data (team IDs, winner_score, defeated_score)
  */
 export async function analyzeHeadToHead(
   team1: string,
@@ -117,24 +95,42 @@ export async function analyzeHeadToHead(
 ): Promise<HeadToHeadAnalysis> {
   console.log(`\n🔍 HEAD-TO-HEAD: Analyzing ${team1} vs ${team2}`);
 
-  // Normalize team names for database matching
-  // Database uses dash-separated lowercase: "natus-vincere-vs-faze-m1-ancient.dem"
-  const team1Normalized = normalizeTeamName(team1).replace(/\s+/g, '-');
-  const team2Normalized = normalizeTeamName(team2).replace(/\s+/g, '-');
+  const team1Normalized = normalizeTeamName(team1);
+  const team2Normalized = normalizeTeamName(team2);
 
   console.log(`   Normalized: ${team1Normalized} vs ${team2Normalized}`);
 
-  // Find all matches between these two teams
-  // Match format: "team1-vs-team2-m1-mapname.dem" or "team2-vs-team1-m1-mapname.dem"
-  // Try pattern 1: team1-vs-team2
-  const pattern1 = `${team1Normalized}-vs-${team2Normalized}%`;
-  const pattern2 = `${team2Normalized}-vs-${team1Normalized}%`;
-  
+  // Look up team IDs from teams table
+  const [{ data: team1Data }, { data: team2Data }] = await Promise.all([
+    supabase
+      .from('teams')
+      .select('id, team_clan_name')
+      .ilike('team_clan_name', team1Normalized)
+      .limit(1)
+      .single(),
+    supabase
+      .from('teams')
+      .select('id, team_clan_name')
+      .ilike('team_clan_name', team2Normalized)
+      .limit(1)
+      .single()
+  ]);
+
+  if (!team1Data || !team2Data) {
+    console.warn(`⚠️ Could not find team IDs, falling back to match_name filtering`);
+    return analyzeFallbackHeadToHead(team1, team2, team1Normalized, team2Normalized);
+  }
+
+  const team1Id = team1Data.id;
+  const team2Id = team2Data.id;
+  console.log(`✅ Found team IDs: ${team1} (${team1Id}) vs ${team2} (${team2Id})`);
+
+  // Find matches between these two teams using team IDs (clean approach)
   const { data: matches, error: matchesError } = await supabase
     .from('matches')
-    .select('file_id, match_name, map_name, game_number')
-    .or(`match_name.ilike.${pattern1},match_name.ilike.${pattern2}`)
-    .order('file_id', { ascending: false }); // Most recent first
+    .select('file_id, match_name, map_name, match_date, winner_team_id, defeated_team_id, winner_score, defeated_score, game_number')
+    .or(`and(winner_team_id.eq.${team1Id},defeated_team_id.eq.${team2Id}),and(winner_team_id.eq.${team2Id},defeated_team_id.eq.${team1Id})`)
+    .order('match_date', { ascending: false });
 
   if (matchesError) {
     console.error('❌ Error fetching H2H matches:', matchesError);
@@ -157,43 +153,25 @@ export async function analyzeHeadToHead(
 
   console.log(`✅ Found ${matches.length} H2H games between teams`);
 
-  // Fetch round data for all these matches
-  const fileIds = matches.map(m => m.file_id);
-  const { data: rounds, error: roundsError } = await supabase
-    .from('rounds')
-    .select('file_id, winner_clan_name')
-    .in('file_id', fileIds);
-
-  if (roundsError || !rounds) {
-    console.error('❌ Error fetching rounds:', roundsError);
-    throw new Error(`Failed to fetch round data: ${roundsError?.message}`);
-  }
-
-  // Analyze each match
+  // Analyze each match using clean team ID data
   const matchResults: HeadToHeadMatch[] = [];
   const mapStats = new Map<string, { team1Wins: number; team2Wins: number }>();
 
   for (const match of matches) {
-    const matchRounds = rounds.filter(r => r.file_id === match.file_id);
-    
-    // Count rounds won by each team using normalized matching
-    const team1RoundsWon = matchRounds.filter(r => 
-      teamMatchesClan(team1, r.winner_clan_name)
-    ).length;
-    
-    const team2RoundsWon = matchRounds.filter(r => 
-      teamMatchesClan(team2, r.winner_clan_name)
-    ).length;
-
-    // Determine match winner (team with more rounds)
-    const winner = team1RoundsWon > team2RoundsWon ? team1 : team2;
+    // Use team IDs to determine winner and scores
+    const team1Won = match.winner_team_id === team1Id;
+    const team1Score = team1Won ? (match.winner_score || 0) : (match.defeated_score || 0);
+    const team2Score = team1Won ? (match.defeated_score || 0) : (match.winner_score || 0);
+    const winner = team1Won ? team1 : team2;
 
     matchResults.push({
       matchName: match.match_name,
       mapName: match.map_name || 'unknown',
       winner,
-      team1Rounds: team1RoundsWon,
-      team2Rounds: team2RoundsWon,
+      team1Score,
+      team2Score,
+      date: match.match_date || undefined,
+      gameNumber: match.game_number || undefined,
     });
 
     // Track map-specific stats
@@ -230,6 +208,7 @@ export async function analyzeHeadToHead(
   const recentForm = matchResults.slice(0, 5);
 
   console.log(`📊 H2H Results: ${team1} ${team1Wins}-${team2Wins} ${team2} (${(team1WinRate * 100).toFixed(1)}%)`);
+  console.log(`   Recent matches: ${recentForm.map(m => `${m.winner} (${m.team1Score}-${m.team2Score})`).join(', ')}`);
 
   return {
     team1Name: team1,
@@ -241,5 +220,67 @@ export async function analyzeHeadToHead(
     recentForm,
     mapBreakdown,
     lastMeeting: matchResults[0],
+  };
+}
+
+/**
+ * Fallback analysis when team IDs not found (uses match_name parsing)
+ */
+async function analyzeFallbackHeadToHead(
+  team1: string,
+  team2: string,
+  team1Normalized: string,
+  team2Normalized: string
+): Promise<HeadToHeadAnalysis> {
+  console.warn(`⚠️ Using fallback match_name parsing for H2H`);
+  
+  // Find matches using match_name pattern (team1-vs-team2 or team2-vs-team1)
+  const pattern1 = `${team1Normalized.replace(/\s+/g, '-')}-vs-${team2Normalized.replace(/\s+/g, '-')}%`;
+  const pattern2 = `${team2Normalized.replace(/\s+/g, '-')}-vs-${team1Normalized.replace(/\s+/g, '-')}%`;
+  
+  const { data: matches, error: matchesError } = await supabase
+    .from('matches')
+    .select('file_id, match_name, map_name, match_date, winner_score, defeated_score, game_number')
+    .or(`match_name.ilike.${pattern1},match_name.ilike.${pattern2}`)
+    .order('match_date', { ascending: false });
+
+  if (matchesError) {
+    console.error('❌ Error fetching H2H matches:', matchesError);
+    throw new Error(`Failed to fetch head-to-head matches: ${matchesError.message}`);
+  }
+
+  if (!matches || matches.length === 0) {
+    console.log(`ℹ️ No head-to-head matches found between ${team1} and ${team2}`);
+    return {
+      team1Name: team1,
+      team2Name: team2,
+      totalMatches: 0,
+      team1Wins: 0,
+      team2Wins: 0,
+      team1WinRate: 0,
+      recentForm: [],
+      mapBreakdown: [],
+    };
+  }
+
+  const matchResults: HeadToHeadMatch[] = matches.map(match => ({
+    matchName: match.match_name,
+    mapName: match.map_name || 'unknown',
+    winner: 'Unknown', // Cannot determine without team IDs
+    team1Score: 0,
+    team2Score: 0,
+    date: match.match_date || undefined,
+    gameNumber: match.game_number || undefined,
+  }));
+
+  return {
+    team1Name: team1,
+    team2Name: team2,
+    totalMatches: matches.length,
+    team1Wins: 0,
+    team2Wins: 0,
+    team1WinRate: 0,
+    recentForm: matchResults.slice(0, 5),
+    mapBreakdown: [],
   };
 }

@@ -68,6 +68,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **SteamID Precision**: Resolved by Query-Level String Casting (`steam_id::text`, `opponent_steamid::text`).
 - **Naming Standard**: `camelCase` internally for data/API; `snake_case` only at Supabase boundary.
 - **1v1 Clutch Data**: Supabase `clutches_data` table includes `1v1_situation` boolean flag and `opponent_steamid` field (100% populated for 1v1 situations). System builds `opponent1v1Map` during clutch ingestion to track defender perspective, ensuring complete 1v1 performance metrics for both participants.
+- **Clean Match Data**: `matches` table contains `winner_team_id`/`defeated_team_id` (numeric foreign keys to teams table), `winner_score`/`defeated_score` (round counts), and `game_number` (m1, m2, m3). System resolves team names to IDs via teams table lookup, filters matches using authoritative team IDs (`winner_team_id.eq` or `defeated_team_id.eq`), and determines winners by comparing match winner_team_id against target team ID. Fallback to match_name parsing when team ID lookup fails. This eliminates round aggregation, string parsing flaws, and position-based misclassification for match results.
 
 ## Scout Feature
 - **Player Roles**: Derived from `managed_players` (`tRole`, `ctRole`).

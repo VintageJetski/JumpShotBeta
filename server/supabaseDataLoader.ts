@@ -15,9 +15,11 @@ export interface MatchHistory {
   match_name: string;
   map_name: string;
   match_date: string;
-  winner: string;
-  loser: string;
-  score: string;
+  winner_team_id: number;        // Numeric ID (foreign key to teams table)
+  defeated_team_id: number;      // Numeric ID (foreign key to teams table)
+  winner_score: number;          // Match score (rounds won by winner)
+  defeated_score: number;        // Match score (rounds won by defeated team)
+  game_number: string;           // m1, m2, m3 etc. (indicates map number in series)
   event_id: number;
 }
 
@@ -706,10 +708,13 @@ export class SupabaseDataLoader {
     try {
       console.log(`🔄 Loading match history for ${teamName} (limit: ${limit})...`);
       
+      // Filter by match_name which contains team names (e.g., "team1-vs-team2-m1-mapname.dem")
+      const normalizedTeam = teamName.toLowerCase().trim().replace(/\s+/g, '-');
+      
       const { data: matches, error } = await supabase
         .from('matches')
-        .select('file_id, match_name, map_name, match_date, winner, loser, score, event_id')
-        .or(`winner.ilike.%${teamName}%,loser.ilike.%${teamName}%`)
+        .select('file_id, match_name, map_name, match_date, winner_team_id, defeated_team_id, winner_score, defeated_score, game_number, event_id')
+        .ilike('match_name', `%${normalizedTeam}%`)
         .order('match_date', { ascending: false })
         .limit(limit);
       
@@ -730,9 +735,11 @@ export class SupabaseDataLoader {
         match_name: match.match_name,
         map_name: match.map_name,
         match_date: match.match_date || '',
-        winner: match.winner || '',
-        loser: match.loser || '',
-        score: match.score || '',
+        winner_team_id: match.winner_team_id || 0,
+        defeated_team_id: match.defeated_team_id || 0,
+        winner_score: match.winner_score || 0,
+        defeated_score: match.defeated_score || 0,
+        game_number: match.game_number || '',
         event_id: match.event_id
       }));
       
