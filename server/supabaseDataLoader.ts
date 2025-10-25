@@ -702,7 +702,60 @@ export class SupabaseDataLoader {
   }
 
   /**
+   * Normalizes team names for fuzzy matching (shared with headToHeadAnalyzer)
+   */
+  private normalizeTeamName(teamName: string): string {
+    const normalized = teamName.toLowerCase().trim();
+    
+    const aliases: Record<string, string> = {
+      'navi': 'natus vincere',
+      'natus vincere': 'natus vincere',
+      'na\'vi': 'natus vincere',
+      'vp': 'virtus.pro',
+      'virtus pro': 'virtus.pro',
+      'virtus.pro': 'virtus.pro',
+      'faze': 'faze',
+      'faze clan': 'faze',
+      'g2': 'g2',
+      'g2 esports': 'g2',
+      'mouz': 'mouz',
+      'mousesports': 'mouz',
+      'spirit': 'spirit',
+      'team spirit': 'spirit',
+      'liquid': 'liquid',
+      'team liquid': 'liquid',
+      'ence': 'ence',
+      'heroic': 'heroic',
+      'astralis': 'astralis',
+      'vitality': 'vitality',
+      'team vitality': 'vitality',
+      'fnatic': 'fnatic',
+      'big': 'big',
+      'nip': 'ninjas in pyjamas',
+      'ninjas in pyjamas': 'ninjas in pyjamas',
+      'eternal fire': 'eternal fire',
+      'eterfire': 'eternal fire',
+      'falcons': 'falcons',
+      'team falcons': 'falcons',
+      '3dmax': '3dmax',
+      'complexity': 'complexity',
+      'col': 'complexity',
+      'the mongolz': 'the mongolz',
+      'mongolz': 'the mongolz',
+      'gamerlegion': 'gamerlegion',
+      'gl': 'gamerlegion',
+      'apeks': 'apeks',
+      'aurora': 'aurora',
+      'furia': 'furia',
+      'natus-vincere': 'natus vincere',
+    };
+    
+    return aliases[normalized] || normalized;
+  }
+
+  /**
    * Load match history for a team from matches table
+   * Uses same reliable team ID lookup as headToHeadAnalyzer
    * @param teamName - Team name to search for
    * @param limit - Maximum number of matches to return (default: 50)
    */
@@ -710,13 +763,31 @@ export class SupabaseDataLoader {
     try {
       console.log(`🔄 Loading match history for ${teamName} (limit: ${limit})...`);
       
-      // Filter by match_name which contains team names (e.g., "team1-vs-team2-m1-mapname.dem")
-      const normalizedTeam = teamName.toLowerCase().trim().replace(/\s+/g, '-');
+      // STEP 1: Normalize team name and look up team ID from teams table (same approach as H2H)
+      const teamNormalized = this.normalizeTeamName(teamName);
+      console.log(`   Normalized: ${teamName} → ${teamNormalized}`);
       
+      const { data: teamData, error: teamError } = await supabase
+        .from('teams')
+        .select('id, team_clan_name')
+        .ilike('team_clan_name', `%${teamNormalized}%`)
+        .limit(1)
+        .single();
+      
+      if (teamError || !teamData) {
+        console.warn(`⚠️ Team not found in teams table: ${teamName} (normalized: ${teamNormalized})`);
+        console.warn(`   Returning empty match history - team must exist in teams table for authentic data`);
+        return [];
+      }
+      
+      const teamId = teamData.id;
+      console.log(`✅ Found team ID: ${teamName} → ${teamData.team_clan_name} (ID: ${teamId})`);
+      
+      // STEP 2: Query matches using team ID (winner OR defeated)
       const { data: matches, error } = await supabase
         .from('matches')
         .select('file_id, match_name, map_name, match_date, winner_team_id, defeated_team_id, winner_score, defeated_score, game_number, event_id')
-        .ilike('match_name', `%${normalizedTeam}%`)
+        .or(`winner_team_id.eq.${teamId},defeated_team_id.eq.${teamId}`)
         .order('match_date', { ascending: false })
         .limit(limit);
       
@@ -726,11 +797,11 @@ export class SupabaseDataLoader {
       }
       
       if (!matches || matches.length === 0) {
-        console.log(`⚠️ No match history found for ${teamName}`);
+        console.log(`⚠️ No match history found for ${teamName} (ID: ${teamId})`);
         return [];
       }
       
-      // Resolve team names from team IDs
+      // STEP 3: Resolve ALL team names from team IDs for display
       const teamIds = Array.from(new Set(matches.flatMap(m => [m.winner_team_id, m.defeated_team_id]).filter(Boolean)));
       const { data: teamsData, error: teamsError } = await supabase
         .from('teams')
@@ -743,7 +814,7 @@ export class SupabaseDataLoader {
       
       const teamMap = new Map((teamsData || []).map(t => [t.id, t.team_clan_name]));
       
-      console.log(`✅ Loaded ${matches.length} matches for ${teamName} with team name resolution`);
+      console.log(`✅ Loaded ${matches.length} matches for ${teamName} using team ID ${teamId}`);
       
       return matches.map(match => ({
         file_id: match.file_id,

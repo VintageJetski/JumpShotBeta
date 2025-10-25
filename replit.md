@@ -86,6 +86,13 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
     - **Momentum Factors (10%)**: Pistol round WR, comeback/closing factors.
     - **Head-to-Head (10%)**: Previous matchups (falls back if no data).
     - **Deficiency Analysis (10%)**: Critical deficiency count, exploitable weaknesses.
+- **Confidence Rating System**: Three genuinely independent metrics to assess prediction reliability:
+    - **Historical Consistency**: Performance variance (coefficient of variation) across ALL team matches - lower variance = more predictable team
+    - **Recent Form**: Win rate from last 10 matches vs ANY opponent (not H2H specific) - measures current team momentum
+    - **Matchup History**: Head-to-head win rate between the two specific teams - measures direct competitive history
+    - **Team ID Resolution**: Uses alias mapping and wildcard matching (`teams.team_clan_name ILIKE '%normalized_name%'`) to reliably resolve team IDs before querying match history, ensuring consistent data retrieval for teams like "FaZe Clan", "Team Spirit", "Team Vitality"
+    - **Match History Loading**: Queries `matches` table using team IDs (`winner_team_id.eq(teamId) OR defeated_team_id.eq(teamId)`) instead of brittle match_name string parsing, preventing empty match history fallbacks
+    - **No Synthetic Fallbacks**: Returns empty arrays when no data found - frontend calculations default to 0.5 only when genuinely no match history exists
 - **Best-of Series Prediction**: Calculates BO3/BO5 scenarios and probabilities based on individual map predictions.
 - **Map Pool Analysis**: Uses `matches` table for team map preferences, win rates, insta-bans, and side performance.
 - **Economic Metrics**: Real data from `TeamRoundMetrics`.
