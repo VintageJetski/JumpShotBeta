@@ -94,7 +94,7 @@ interface MatchHistoryItem {
   winner_score: number;
   defeated_score: number;
   game_number: string;
-  event_id: string;
+  event_id: string | number;
 }
 
 interface PredictionResponse {

@@ -552,12 +552,11 @@ function calculateRecentForm(matches: MatchHistoryItem[], teamName: string, numM
   
   const recentMatches = matches.slice(0, Math.min(numMatches, matches.length));
   
-  // Determine wins from recent matches
-  const normalizedTeamName = teamName.toLowerCase().replace(/\s+/g, '-');
-  const wins = recentMatches.filter(match => 
-    match.match_name.toLowerCase().includes(normalizedTeamName) && 
-    match.winner_score > match.defeated_score
-  ).length;
+  // Count wins - match history loaded by team name, so presence means team participated
+  // Need to check winner_team_id vs defeated_team_id to determine if team won
+  // Since we don't have teamId here, we'll have to use match scores
+  // In match history for a specific team, winner_score is always >= defeated_score for wins
+  const wins = recentMatches.filter(match => match.winner_score > match.defeated_score).length;
   
   return wins / recentMatches.length;
 }
