@@ -1,0 +1,152 @@
+Map Pool Analysis: Count how many times each team plays each map
+Insta-Ban Detection: Maps a team NEVER plays in their match history
+Map Win/Loss Ratio: Cross-reference with round data winner_team
+Series Patterns: First map picks, decider map trends
+Implementation Plan
+Phase 1: Data Foundation (Backend)
+Create /api/match-predictor/map-analysis/:teamName endpoint
+
+Returns:
+
+{
+  teamName: string,
+  mapPool: {
+    [mapName: string]: {
+      gamesPlayed: number,        // From matches table
+      wins: number,               // From rounds table aggregation
+      losses: number,
+      winRate: number,
+      avgRoundsWon: number,
+      ctWinRate: number,          // From existing TeamRoundMetrics
+      tWinRate: number,
+      lastPlayed: string,         // Most recent match date
+      pickRate: number            // % of time map appears in their matches
+    }
+  },
+  instaBans: string[],            // Maps with 0 games played
+  favoriteMaps: string[],         // Top 3 by pickRate + winRate
+  weakMaps: string[]              // Bottom 3 by winRate
+}
+Data Sources:
+
+Query matches table: SELECT map_name, COUNT(*) FROM matches WHERE match_name LIKE '%{teamName}%' GROUP BY map_name
+Query rounds table: Aggregate wins/losses per map per team
+Use existing TeamRoundMetrics.mapPerformance for CT/T side rates
+Phase 2: Head-to-Head Analysis
+Create /api/match-predictor/head-to-head endpoint
+
+Input: team1, team2
+Returns:
+
+{
+  matchesPlayed: number,
+  team1Wins: number,
+  team2Wins: number,
+  mapResults: {
+    [mapName: string]: {
+      played: number,
+      team1Wins: number,
+      team2Wins: number
+    }
+  },
+  recentForm: {        // Last 5 matches in Supabase
+    team1: number,     // Win count
+    team2: number
+  }
+}
+Data Source:
+
+matches table: Filter where both team names appear in match_name
+Cross-reference with rounds table for winners
+Phase 3: Enhanced Prediction Algorithm
+Replace synthetic calculations with real data:
+
+Base Prediction (40% weight):
+
+TIR comparison (already working) ✅
+Average PIV (already working) ✅
+Map-Specific Analysis (30% weight):
+
+Team 1 map win rate vs Team 2 map win rate on selected map
+Side-specific advantages (CT/T win rates)
+Map pick preference (is this their comfort pick or forced?)
+Economic Efficiency (15% weight):
+
+Use TeamRoundMetrics.econEfficiencyRatio
+Force buy success rate comparison
+Economic recovery speed
+Momentum Factors (10% weight):
+
+Pistol round win rates
+Comeback factor
+Closing factor (5v4 conversion)
+Head-to-Head History (5% weight):
+
+Previous matchup results
+Map-specific H2H if available
+Phase 4: Frontend Updates
+Remove ALL synthetic data:
+
+Delete hash-based functions (lines 168-218)
+
+Replace with real data displays:
+
+// Instead of: getTeamStrength(team) -> hash-based
+// Use: Display actual top 3 strengths from data:
+- "75% win rate on Inferno" (from map analysis)
+- "Elite T-side execution (68% T-win rate)" (from TeamRoundMetrics)
+- "Strong pistol rounds (72%)" (from TeamRoundMetrics)
+Add Map Pool Comparison Panel:
+
+Show both teams' map pools side-by-side
+Highlight insta-bans
+Display win rates per map
+Visual indicator for map advantage
+Enhanced Key Insights:
+
+Pull from TeamRoundMetrics: pistol WR, comeback factor, economic efficiency
+Show actual role matchups using real PIV data
+Display head-to-head history if available
+Phase 5: What-If Scenarios
+New feature - Map Veto Simulator:
+
+Show all 7 active duty maps
+Allow user to simulate ban/pick process:
+Team A ban → Team B ban → Team A pick → Team B pick → etc.
+Show predicted win probability for each remaining map
+Highlight strategic veto recommendations based on map pool data
+API Endpoints to Create
+GET /api/match-predictor/map-analysis/:teamName - Map pool analysis
+GET /api/match-predictor/head-to-head?team1=X&team2=Y - H2H history
+POST /api/match-predictor/predict - Enhanced prediction (update existing)
+GET /api/match-predictor/map-pool-comparison?team1=X&team2=Y - Combined analysis
+Data Flow Architecture
+Supabase matches table → Map pool analysis → Cache
+         ↓
+Supabase rounds table → Win/loss aggregation → Map win rates
+         ↓
+TeamRoundMetrics → Economic & momentum data
+         ↓  
+Enhanced Prediction Algorithm → Real insights
+         ↓
+Frontend Display (NO SYNTHETIC DATA)
+Key Architectural Principles
+✅ DO:
+
+Use Supabase matches table for map pool analysis
+Aggregate rounds table for win/loss ratios
+Use existing TeamRoundMetrics for side-specific performance
+Calculate everything from real data
+Fail gracefully with clear messages when data missing
+❌ DON'T:
+
+Use hash functions for "fake" strengths
+Return hardcoded map preferences
+Generate synthetic insights
+Mask missing data with approximations
+Estimated Complexity
+Phase 1 (Map Analysis API): Medium - Requires Supabase query aggregation
+Phase 2 (H2H Analysis): Medium - Complex filtering across match names
+Phase 3 (Enhanced Algorithm): Low - Mostly using existing data differently
+Phase 4 (Frontend Cleanup): Low - Delete synthetic code, wire up real data
+Phase 5 (Veto Simulator): Medium - New interactive UI component
