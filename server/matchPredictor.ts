@@ -79,6 +79,11 @@ interface TeamDeficiencySummary {
   }>;
 }
 
+interface MapPerformance {
+  strongest: Array<{ mapName: string; winRate: number; gamesPlayed: number; }>;
+  weakest: Array<{ mapName: string; winRate: number; gamesPlayed: number; }>;
+}
+
 interface PredictionResponse {
   team1Name: string;
   team2Name: string;
@@ -90,6 +95,8 @@ interface PredictionResponse {
   mapName?: string;
   team1Deficiencies?: TeamDeficiencySummary;
   team2Deficiencies?: TeamDeficiencySummary;
+  team1MapPerformance?: MapPerformance;
+  team2MapPerformance?: MapPerformance;
 }
 
 /**
@@ -628,14 +635,17 @@ export async function predictMatch(
 ): Promise<PredictionResponse> {
   console.log(`🎯 Predicting match: ${team1.name} vs ${team2.name}${mapName ? ` on ${mapName}` : ''}`);
   
-  // Calculate all factors in parallel
-  const [base, mapSpecific, economic, momentum, h2h, deficiency] = await Promise.all([
+  // Calculate all factors in parallel including map pool data
+  const { analyzeMapPool } = await import('./mapPoolAnalyzer');
+  const [base, mapSpecific, economic, momentum, h2h, deficiency, team1MapPool, team2MapPool] = await Promise.all([
     Promise.resolve(calculateBasePrediction(team1, team2, team1Players, team2Players)),
     calculateMapSpecific(team1.name, team2.name, mapName),
     calculateEconomic(team1.name, team2.name),
     calculateMomentum(team1.name, team2.name, mapName),
     calculateHeadToHead(team1.name, team2.name, mapName),
-    calculateDeficiency(team1Players, team2Players)
+    calculateDeficiency(team1Players, team2Players),
+    analyzeMapPool(team1.name),
+    analyzeMapPool(team2.name)
   ]);
   
   // Weight distribution from replit.md
@@ -671,6 +681,34 @@ export async function predictMatch(
   
   const insights = generateInsights(factors, team1.name, team2.name);
   
+  // Extract top 3 strongest and weakest maps for each team
+  // Note: mapPool contains lowercase map names (e.g., "ancient", "nuke") from analyzeMapPool
+  const getTopMaps = (mapPool: any) => {
+    if (!mapPool || !mapPool.mapPool) {
+      console.warn('⚠️ No map pool data available');
+      return { strongest: [], weakest: [] };
+    }
+    
+    const maps = Object.entries(mapPool.mapPool as Record<string, any>)
+      .filter(([_, stats]: [string, any]) => stats && stats.gamesPlayed >= 3) // Min 3 games for reliability
+      .map(([mapName, stats]: [string, any]) => ({
+        mapName,
+        winRate: stats.winRate * 100, // Convert to percentage
+        gamesPlayed: stats.gamesPlayed
+      }))
+      .sort((a, b) => b.winRate - a.winRate);
+    
+    console.log(`📊 Processed ${maps.length} maps with ≥3 games`);
+    
+    return {
+      strongest: maps.slice(0, 3),
+      weakest: maps.slice(-3).reverse()
+    };
+  };
+  
+  const team1Maps = getTopMaps(team1MapPool);
+  const team2Maps = getTopMaps(team2MapPool);
+  
   return {
     team1Name: team1.name,
     team2Name: team2.name,
@@ -681,6 +719,8 @@ export async function predictMatch(
     insights,
     mapName,
     team1Deficiencies: deficiency.team1Analysis,
-    team2Deficiencies: deficiency.team2Analysis
+    team2Deficiencies: deficiency.team2Analysis,
+    team1MapPerformance: team1Maps,
+    team2MapPerformance: team2Maps
   };
 }

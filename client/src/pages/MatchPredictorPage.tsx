@@ -130,6 +130,12 @@ interface HeadToHeadData {
   };
 }
 
+// Interface for map performance data
+interface MapPerformance {
+  strongest: Array<{ mapName: string; winRate: number; gamesPlayed: number; }>;
+  weakest: Array<{ mapName: string; winRate: number; gamesPlayed: number; }>;
+}
+
 // Interface for prediction API response
 interface PredictionResult {
   team1Name: string;
@@ -148,6 +154,8 @@ interface PredictionResult {
   insights: string[];
   team1Deficiencies?: TeamDeficiencySummary;
   team2Deficiencies?: TeamDeficiencySummary;
+  team1MapPerformance?: MapPerformance;
+  team2MapPerformance?: MapPerformance;
 }
 
 // Interface for series prediction API response
@@ -519,6 +527,46 @@ export default function MatchPredictorPage() {
                       ))}
                     </div>
                   )}
+                  
+                  {/* Map Performance */}
+                  {predictionMutation.data.team1MapPerformance && (
+                    <>
+                      {predictionMutation.data.team1MapPerformance.strongest.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="text-xs font-medium text-blue-400 flex items-center gap-1">
+                            <Map className="h-3 w-3" />
+                            Strongest Maps
+                          </div>
+                          {predictionMutation.data.team1MapPerformance.strongest.map((map, i) => (
+                            <div key={i} className="p-2 bg-blue-900/10 rounded-lg border border-blue-900/30" data-testid={`team1-strong-map-${i}`}>
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-medium capitalize">{map.mapName}</span>
+                                <span className="text-xs text-blue-400 font-bold">{map.winRate.toFixed(1)}%</span>
+                              </div>
+                              <div className="text-xs text-gray-500 mt-0.5">{map.gamesPlayed} games</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {predictionMutation.data.team1MapPerformance.weakest.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="text-xs font-medium text-orange-400 flex items-center gap-1">
+                            <Map className="h-3 w-3" />
+                            Weakest Maps
+                          </div>
+                          {predictionMutation.data.team1MapPerformance.weakest.map((map, i) => (
+                            <div key={i} className="p-2 bg-orange-900/10 rounded-lg border border-orange-900/30" data-testid={`team1-weak-map-${i}`}>
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-medium capitalize">{map.mapName}</span>
+                                <span className="text-xs text-orange-400 font-bold">{map.winRate.toFixed(1)}%</span>
+                              </div>
+                              <div className="text-xs text-gray-500 mt-0.5">{map.gamesPlayed} games</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               )}
 
@@ -572,6 +620,46 @@ export default function MatchPredictorPage() {
                         </div>
                       ))}
                     </div>
+                  )}
+                  
+                  {/* Map Performance */}
+                  {predictionMutation.data.team2MapPerformance && (
+                    <>
+                      {predictionMutation.data.team2MapPerformance.strongest.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="text-xs font-medium text-blue-400 flex items-center gap-1">
+                            <Map className="h-3 w-3" />
+                            Strongest Maps
+                          </div>
+                          {predictionMutation.data.team2MapPerformance.strongest.map((map, i) => (
+                            <div key={i} className="p-2 bg-blue-900/10 rounded-lg border border-blue-900/30" data-testid={`team2-strong-map-${i}`}>
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-medium capitalize">{map.mapName}</span>
+                                <span className="text-xs text-blue-400 font-bold">{map.winRate.toFixed(1)}%</span>
+                              </div>
+                              <div className="text-xs text-gray-500 mt-0.5">{map.gamesPlayed} games</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {predictionMutation.data.team2MapPerformance.weakest.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="text-xs font-medium text-orange-400 flex items-center gap-1">
+                            <Map className="h-3 w-3" />
+                            Weakest Maps
+                          </div>
+                          {predictionMutation.data.team2MapPerformance.weakest.map((map, i) => (
+                            <div key={i} className="p-2 bg-orange-900/10 rounded-lg border border-orange-900/30" data-testid={`team2-weak-map-${i}`}>
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-medium capitalize">{map.mapName}</span>
+                                <span className="text-xs text-orange-400 font-bold">{map.winRate.toFixed(1)}%</span>
+                              </div>
+                              <div className="text-xs text-gray-500 mt-0.5">{map.gamesPlayed} games</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}
