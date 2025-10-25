@@ -97,6 +97,39 @@ interface TeamDeficiencySummary {
   strengths: TeamStrength[];
 }
 
+// Head-to-Head data interface
+interface HeadToHeadData {
+  team1Name: string;
+  team2Name: string;
+  totalMatches: number;
+  team1Wins: number;
+  team2Wins: number;
+  team1WinRate: number;
+  recentForm: Array<{
+    matchName: string;
+    mapName: string;
+    winner: string;
+    team1Score: number;
+    team2Score: number;
+    date: string;
+  }>;
+  mapBreakdown: Array<{
+    mapName: string;
+    team1Wins: number;
+    team2Wins: number;
+    totalGames: number;
+    team1WinRate: number;
+  }>;
+  lastMeeting?: {
+    matchName: string;
+    mapName: string;
+    winner: string;
+    team1Score: number;
+    team2Score: number;
+    date: string;
+  };
+}
+
 // Interface for prediction API response
 interface PredictionResult {
   team1Name: string;
@@ -109,7 +142,7 @@ interface PredictionResult {
     mapSpecific: { team1Score: number; team2Score: number; weight: number; };
     economic: { team1Score: number; team2Score: number; weight: number; };
     momentum: { team1Score: number; team2Score: number; weight: number; };
-    headToHead: { team1Score: number; team2Score: number; weight: number; };
+    headToHead: { team1Score: number; team2Score: number; weight: number; data?: HeadToHeadData; };
     deficiency: { team1Score: number; team2Score: number; weight: number; };
   };
   insights: string[];
@@ -559,6 +592,7 @@ export default function MatchPredictorPage() {
               teamB={team2}
               playersA={team1Players}
               playersB={team2Players}
+              predictionResult={predictionMutation.data}
             />
           </TabsContent>
           
@@ -736,13 +770,14 @@ export default function MatchPredictorPage() {
                         <SelectValue placeholder={`Map ${index + 1}`} />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="de_ancient">Ancient</SelectItem>
+                        <SelectItem value="de_anubis">Anubis</SelectItem>
+                        <SelectItem value="de_dust2">Dust 2</SelectItem>
                         <SelectItem value="de_inferno">Inferno</SelectItem>
                         <SelectItem value="de_mirage">Mirage</SelectItem>
                         <SelectItem value="de_nuke">Nuke</SelectItem>
                         <SelectItem value="de_overpass">Overpass</SelectItem>
-                        <SelectItem value="de_ancient">Ancient</SelectItem>
                         <SelectItem value="de_vertigo">Vertigo</SelectItem>
-                        <SelectItem value="de_anubis">Anubis</SelectItem>
                       </SelectContent>
                     </Select>
                   ))}

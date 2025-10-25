@@ -17,6 +17,97 @@ import { Progress } from '@/components/ui/progress';
 import { InfoIcon, TrendingUp, Activity, Users, Shield } from 'lucide-react';
 import { PlayerWithPIV, TeamWithTIR } from '@shared/schema';
 
+// Normalize team name for fuzzy matching (mirrors backend logic)
+function normalizeTeamName(teamName: string): string {
+  const normalized = teamName.toLowerCase().trim();
+  
+  const aliases: Record<string, string> = {
+    // Natus Vincere variants
+    'navi': 'natus vincere',
+    'natus vincere': 'natus vincere',
+    'na\'vi': 'natus vincere',
+    
+    // Ninjas in Pyjamas variants
+    'nip': 'ninjas in pyjamas',
+    'ninjas in pyjamas': 'ninjas in pyjamas',
+    
+    // FaZe Clan variants
+    'faze': 'faze clan',
+    'faze clan': 'faze clan',
+    
+    // BIG variants
+    'big': 'big clan',
+    'big clan': 'big clan',
+    
+    // OG variants
+    'og': 'og esport',
+    'og esport': 'og esport',
+    
+    // Virtus.pro variants
+    'vp': 'virtus.pro',
+    'virtus.pro': 'virtus.pro',
+    
+    // Spirit variants
+    'spirit': 'team spirit',
+    'team spirit': 'team spirit',
+    
+    // Vitality variants
+    'vitality': 'team vitality',
+    'team vitality': 'team vitality',
+    
+    // Liquid variants
+    'liquid': 'team liquid',
+    'team liquid': 'team liquid',
+    
+    // MOUZ variants
+    'mouz': 'mousesports',
+    'mousesports': 'mousesports',
+    'mouse': 'mousesports',
+    
+    // GamerLegion variants
+    'gl': 'gamerlegion',
+    'gamerlegion': 'gamerlegion',
+    'gamer legion': 'gamerlegion',
+    
+    // Falcons variants
+    'falcons': 'team falcons',
+    'team falcons': 'team falcons',
+    
+    // Monte variants
+    'monte': 'monte esports',
+    'monte esports': 'monte esports',
+    
+    // Additional common teams
+    'ence': 'ence esports',
+    'ence esports': 'ence esports',
+    'astralis': 'astralis',
+    'g2': 'g2 esports',
+    'g2 esports': 'g2 esports',
+    'heroic': 'heroic',
+    'cloud9': 'cloud9',
+    'c9': 'cloud9',
+    'complexity': 'complexity gaming',
+    'complexity gaming': 'complexity gaming',
+    'col': 'complexity gaming'
+  };
+  
+  return aliases[normalized] || normalized;
+}
+
+// Check if team names match using fuzzy comparison
+function teamNamesMatch(teamName1: string, teamName2: string): boolean {
+  if (!teamName1 || !teamName2) return false;
+  
+  const norm1 = normalizeTeamName(teamName1);
+  const norm2 = normalizeTeamName(teamName2);
+  
+  // Exact match
+  if (norm1 === norm2) return true;
+  
+  // Partial match (either contains the other)
+  return norm1.includes(norm2) || norm2.includes(norm1);
+}
+
 export interface ConfidenceRating {
   teamA: TeamConfidenceRating;
   teamB: TeamConfidenceRating;
@@ -37,24 +128,48 @@ export interface TeamConfidenceRating {
   overallConfidence: number;
 }
 
+// Prediction result interface (subset of full PredictionResult from MatchPredictorPage)
+interface PredictionResultSubset {
+  factors?: {
+    headToHead?: {
+      data?: {
+        totalMatches: number;
+        team1Wins: number;
+        team2Wins: number;
+        team1WinRate: number;
+        recentForm: Array<{
+          matchName: string;
+          mapName: string;
+          winner: string;
+          team1Score: number;
+          team2Score: number;
+          date: string;
+        }>;
+      };
+    };
+  };
+}
+
 interface ConfidenceRatingSystemProps {
   teamA: TeamWithTIR;
   teamB: TeamWithTIR;
   playersA?: PlayerWithPIV[];
-  playersB?: PlayerWithPIV[]; 
+  playersB?: PlayerWithPIV[];
+  predictionResult?: PredictionResultSubset;
 }
 
 export default function ConfidenceRatingSystem({ 
   teamA, 
   teamB, 
   playersA = [],
-  playersB = [] 
+  playersB = [],
+  predictionResult
 }: ConfidenceRatingSystemProps) {
   // Calculate confidence ratings based on team and player data
   const [activeTab, setActiveTab] = useState<'interval' | 'factors'>('interval');
   
   // Calculate our confidence rating using the available data
-  const confidenceRating = calculateConfidenceRating(teamA, teamB, playersA, playersB);
+  const confidenceRating = calculateConfidenceRating(teamA, teamB, playersA, playersB, predictionResult);
   
   return (
     <Card className="w-full border-blue-900/30 glassmorphism overflow-hidden">
@@ -394,7 +509,8 @@ function calculateConfidenceRating(
   teamA: TeamWithTIR,
   teamB: TeamWithTIR,
   playersA: PlayerWithPIV[] = [],
-  playersB: PlayerWithPIV[] = []
+  playersB: PlayerWithPIV[] = [],
+  predictionResult?: any
 ): ConfidenceRating {
   // TIR is Team Impact Rating, use that as base win probability
   let medianProbA = teamA.tir > 0 && teamB.tir > 0 
@@ -404,20 +520,28 @@ function calculateConfidenceRating(
   // Ensure it's in 0-1 range
   medianProbA = Math.max(0.1, Math.min(0.9, medianProbA));
   
-  // Calculate historical consistency based on available metrics
-  // For this example, we'll use a simplified calculation, but in real implementation
-  // you would use variance in team performances, standard deviation, etc.
-  const historicalConsistencyA = 0.5 + (Math.random() * 0.4); // Placeholder
-  const historicalConsistencyB = 0.5 + (Math.random() * 0.4); // Placeholder
+  // Extract H2H data from prediction result if available
+  const h2hData = predictionResult?.factors?.headToHead?.data;
   
-  // Recent form - this would be based on trend analysis of recent matches
-  const recentFormA = 0.4 + (Math.random() * 0.5); // Placeholder
-  const recentFormB = 0.4 + (Math.random() * 0.5); // Placeholder
+  // Calculate historical consistency based on H2H match count
+  // More matches = higher confidence in prediction
+  const totalMatches = h2hData?.totalMatches || 0;
+  const matchCountConfidence = Math.min(totalMatches / 10, 1); // Cap at 10 matches for max confidence
+  const historicalConsistencyA = 0.3 + (matchCountConfidence * 0.6); // 0.3-0.9 range based on match count
+  const historicalConsistencyB = historicalConsistencyA; // Same for both teams (same match history)
   
-  // Matchup specificity - how many times have these teams played each other?
-  // Would be based on historical match counts
-  const matchupSpecificityA = 0.3 + (Math.random() * 0.6); // Placeholder
-  const matchupSpecificityB = 0.3 + (Math.random() * 0.6); // Placeholder
+  // Recent form - based on recent H2H performance
+  // Uses last 5 matches to determine form
+  const recentForm = h2hData?.recentForm || [];
+  const recentTeamAWins = recentForm.filter((m: { winner: string }) => teamNamesMatch(m.winner, teamA.name)).length;
+  const recentTeamBWins = recentForm.filter((m: { winner: string }) => teamNamesMatch(m.winner, teamB.name)).length;
+  const recentFormA = recentForm.length > 0 ? recentTeamAWins / recentForm.length : 0.5;
+  const recentFormB = recentForm.length > 0 ? recentTeamBWins / recentForm.length : 0.5;
+  
+  // Matchup specificity - based on total H2H matches
+  // Higher match count = more specific prediction possible
+  const matchupSpecificityA = totalMatches > 0 ? Math.min(0.5 + (totalMatches / 20), 0.95) : 0.3;
+  const matchupSpecificityB = matchupSpecificityA; // Same for both teams
   
   // Player stability - based on consistency metrics of individual players
   const playerStabilityA = calculatePlayerStability(playersA);

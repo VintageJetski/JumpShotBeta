@@ -1,5 +1,6 @@
 import { TeamWithTIR, PlayerWithPIV } from '@shared/schema';
 import { Request, Response } from 'express';
+import { HeadToHeadAnalysis } from './headToHeadAnalyzer';
 
 interface PredictionFactors {
   basePrediction: {
@@ -49,6 +50,7 @@ interface PredictionFactors {
       previousMatchups: number;
       mapSpecificH2H: number;
     };
+    data?: HeadToHeadAnalysis;
   };
   deficiency: {
     weight: number;
@@ -418,7 +420,7 @@ async function calculateHeadToHead(
   team1Name: string,
   team2Name: string,
   mapName?: string
-): Promise<{ team1Score: number; team2Score: number; breakdown: any }> {
+): Promise<{ team1Score: number; team2Score: number; breakdown: any; data?: HeadToHeadAnalysis }> {
   try {
     const { analyzeHeadToHead } = await import('./headToHeadAnalyzer');
     const h2hData = await analyzeHeadToHead(team1Name, team2Name);
@@ -428,7 +430,8 @@ async function calculateHeadToHead(
       return {
         team1Score: 0,
         team2Score: 0,
-        breakdown: { previousMatchups: 0, mapSpecificH2H: 0 }
+        breakdown: { previousMatchups: 0, mapSpecificH2H: 0 },
+        data: h2hData
       };
     }
     
@@ -456,7 +459,8 @@ async function calculateHeadToHead(
       breakdown: {
         previousMatchups: matchupScore,
         mapSpecificH2H: mapH2HScore
-      }
+      },
+      data: h2hData
     };
   } catch (error) {
     console.error('Error calculating H2H factors:', error);

@@ -43,6 +43,7 @@ import {
 } from '../shared/pivWeightings.js';
 import { analyzeMapPool } from './mapPoolAnalyzer.js';
 import { analyzeHeadToHead } from './headToHeadAnalyzer.js';
+import { livePIVCalculator } from './livePIVCalculator.js';
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -1306,12 +1307,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
               customWeights, 
               componentWeights
             );
+            
+            if (!livePIV) {
+              throw new Error(`PIV calculation returned null for ${rawPlayer.userName}`);
+            }
+            
             console.log(`🔍 PIV result for ${rawPlayer.userName}:`, {
-              finalPIV: livePIV?.finalPIV,
-              tSide: livePIV?.tSide,
-              ctSide: livePIV?.ctSide,
-              tSidePIV: livePIV?.tSidePIV,
-              ctSidePIV: livePIV?.ctSidePIV,
+              finalPIV: livePIV.finalPIV,
+              tSide: livePIV.tSide,
+              ctSide: livePIV.ctSide,
+              tSidePIV: livePIV.tSidePIV,
+              ctSidePIV: livePIV.ctSidePIV,
               isIGL: (livePIV as any).isIGL, // FIXED: Debug IGL detection
               tIGLPIV: (livePIV as any).tIGLPIV, // FIXED: Debug IGL PIV values
               ctIGLPIV: (livePIV as any).ctIGLPIV
@@ -1438,7 +1444,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.error(`Error calculating PIV for ${rawPlayer.userName}:`, error);
             
             // Fallback without PIV calculation - use default role info
-            const roleInfo = roleAssignment || { 
+            const roleInfo = { 
               tRole: 'Support', 
               ctRole: 'Anchor', 
               isIGL: false 
@@ -1513,7 +1519,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } else {
           // Filter by tactical roles for other roles
           filteredPlayers = playersWithLivePIV.filter(player => 
-            player.role === role || player.secondaryRole === role
+            player.tRole === role || player.ctRole === role
           );
         }
         console.log(`🎯 Filtered to ${filteredPlayers.length} players for role ${role}`);
@@ -2721,8 +2727,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const team1TIR = await calculateTeamTIR(team1Players, team1Name);
       const team2TIR = await calculateTeamTIR(team2Players, team2Name);
       
-      const team1Data = { name: team1Name, tir: team1TIR, ...team1TIR } as any;
-      const team2Data = { name: team2Name, tir: team2TIR, ...team2TIR } as any;
+      const team1Data = { name: team1Name, ...team1TIR } as any;
+      const team2Data = { name: team2Name, ...team2TIR } as any;
       
       // Use comprehensive prediction algorithm
       const { predictMatch } = await import('./matchPredictor');
@@ -2793,8 +2799,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const team1TIR = await calculateTeamTIR(team1Players, team1Name);
       const team2TIR = await calculateTeamTIR(team2Players, team2Name);
       
-      const team1Data = { name: team1Name, tir: team1TIR, ...team1TIR } as any;
-      const team2Data = { name: team2Name, tir: team2TIR, ...team2TIR } as any;
+      const team1Data = { name: team1Name, ...team1TIR } as any;
+      const team2Data = { name: team2Name, ...team2TIR } as any;
       
       // Use series prediction algorithm
       const { predictSeries } = await import('./seriesPredictor');
