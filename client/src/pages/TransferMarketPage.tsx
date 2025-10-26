@@ -38,14 +38,67 @@ interface TeamWithPlayers {
   tir: number;
 }
 
+interface PIVWeightings {
+  formulaWeights: {
+    rcsWeight: number;
+    basicScoreWeight: number;
+    icfMultiplier: number;
+    scAdditive: number;
+    osmMultiplier: number;
+    roleSpecificWeights?: any;
+  };
+  componentWeights: Record<string, any>;
+}
+
 export default function TransferMarketPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [budgetMax, setBudgetMax] = useState(2500000); // $2.5M max
   const [sortBy, setSortBy] = useState<"valueRating" | "piv" | "price">("valueRating");
 
-  // Fetch all teams with players
+  // Fetch all teams with players using custom PIV weights
   const { data: teams, isLoading } = useQuery<TeamWithPlayers[]>({
-    queryKey: ['/api/enhanced/teams'],
+    queryKey: ['/api/enhanced/teams', 'v2'], // v2 to bust old cache
+    queryFn: async () => {
+      console.log('🎯 Transfer Market: Fetching PIV weightings...');
+      
+      // Step 1: Fetch PIV component weights
+      const pivResponse = await fetch('/api/piv-weightings');
+      if (!pivResponse.ok) {
+        throw new Error(`PIV weightings fetch failed: ${pivResponse.statusText}`);
+      }
+      
+      const pivWeightings: PIVWeightings = await pivResponse.json();
+      console.log('✅ Transfer Market: PIV weightings loaded:', Object.keys(pivWeightings.componentWeights).length, 'components');
+      
+      // Step 2: Call enhanced teams API with component weights via POST
+      const requestBody = {
+        components: pivWeightings.componentWeights,
+        weights: pivWeightings.formulaWeights,
+      };
+      
+      console.log('🚀 Transfer Market: Fetching teams via POST with custom weights...');
+      const teamsResponse = await fetch('/api/enhanced/teams', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestBody)
+      });
+      
+      if (!teamsResponse.ok) {
+        throw new Error(`Teams API failed: ${teamsResponse.statusText}`);
+      }
+      
+      const teamsData = await teamsResponse.json();
+      console.log('✅ Transfer Market: Teams loaded:', teamsData.length, 'teams');
+      if (teamsData.length > 0 && teamsData[0].players && teamsData[0].players.length > 0) {
+        console.log('📊 Sample player PIV:', teamsData[0].players[0].name, '=', teamsData[0].players[0].piv);
+      }
+      
+      return teamsData;
+    },
+    staleTime: 30 * 1000, // 30 seconds
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   // Flatten all players and calculate valuations

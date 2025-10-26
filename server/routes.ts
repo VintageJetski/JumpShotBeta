@@ -2090,9 +2090,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Teams endpoint - CLEAN ARCHITECTURE: No synthetic calculations
-  app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
+  app.post("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
-      console.log('🎯 GET /api/enhanced/teams - Creating fresh PIV calculator instance...');
+      console.log('🎯 POST /api/enhanced/teams - Creating fresh PIV calculator instance with custom weights...');
+      
+      // Extract custom weights from request body (same as /api/players POST)
+      const { components, weights } = req.body || {};
+      
+      let customWeights: PIVFormulaWeights | undefined;
+      if (weights) {
+        customWeights = {
+          rcsWeight: weights.rcsWeight ?? 0.5,
+          basicScoreWeight: weights.basicScoreWeight ?? 0.5,
+          icfMultiplier: weights.icfMultiplier ?? 1.0,
+          scAdditive: weights.scAdditive ?? 0.0,
+          osmMultiplier: weights.osmMultiplier ?? 1.0,
+          roleSpecificWeights: weights.roleSpecificWeights
+        };
+        console.log('🎯 Using custom weights for team PIV calculations');
+      }
+      
+      // Load component weights or use provided ones
+      let componentsToUse = components;
+      if (!components || Object.keys(components).length === 0) {
+        console.log('🔄 Loading ALL components from pivWeightings...');
+        const { completePivWeightings } = await import('../shared/pivWeightings');
+        componentsToUse = {} as Record<string, any>;
+        completePivWeightings.forEach(comp => {
+          (componentsToUse as Record<string, any>)[comp.id] = comp;
+        });
+        console.log(`✅ Loaded ${Object.keys(componentsToUse).length} components from pivWeightings`);
+      }
       
       // Load fresh roster from managed_players
       const { db } = await import('./db');
@@ -2119,7 +2147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
       const { LivePIVCalculator } = await import('./livePIVCalculator');
       
-      const eventFilter = req.query.eventFilter as string | undefined;
+      const eventFilter = req.body.eventFilter as string | undefined;
       const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
         supabaseDataLoader.loadPlayerStats(eventFilter, rosterData),
         supabaseDataLoader.loadClutchData(eventFilter),
@@ -2131,19 +2159,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
       const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
       
-      // Load PIV component weights (single source of truth from shared/pivWeightings)
-      const { completePivWeightings } = await import('../shared/pivWeightings');
-      const componentsToUse = {} as Record<string, any>;
-      completePivWeightings.forEach(comp => {
-        componentsToUse[comp.id] = comp;
-      });
-      
       // Create fresh calculator instance
       const freshPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
       await freshPIVCalculator.loadRoleAssignments();
       
-      // Calculate PIV using 4-stage system WITH component weights
-      const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV(undefined, componentsToUse);
+      // Calculate PIV using 4-stage system WITH component weights AND custom formula weights
+      const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV(customWeights, componentsToUse);
       
       // Get player role assignments from database (for backward compatibility)
       const playersData = await db.select().from(managedPlayers);
@@ -2222,6 +2243,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Sort by TIR descending
       teams.sort((a, b) => b.tir - a.tir);
+      
+      // Log sample PIV values for debugging
+      if (teams.length > 0 && teams[0].players && teams[0].players.length > 0) {
+        const donkPlayer = teams.flatMap(t => t.players).find(p => p.name.toLowerCase() === 'donk');
+        if (donkPlayer) {
+          console.log(`🎯 POST /api/enhanced/teams - donk PIV = ${donkPlayer.piv}`);
+        }
+        console.log(`🎯 POST /api/enhanced/teams - First player: ${teams[0].players[0].name} PIV=${teams[0].players[0].piv}`);
+      }
       
       // Prevent caching to ensure fresh PIV/TIR data
       res.set({
