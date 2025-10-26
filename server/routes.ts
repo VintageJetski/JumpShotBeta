@@ -1148,13 +1148,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const totalRequestTime = Date.now() - requestStartTime;
       console.log(`📊 REQUEST COMPLETE - Total time: ${totalRequestTime}ms`);
       
-      // Update cache with fresh data
-      playersCache = {
-        data: filteredPlayers,
-        timestamp: Date.now(),
-        eventFilter: currentEventFilter
-      };
-      console.log(`💾 Cache updated: ${filteredPlayers.length} players cached for event "${currentEventFilter}" (TTL: ${PLAYERS_CACHE_TTL / 1000 / 60} minutes)`);
+      // Only update cache if using DEFAULT weights (no custom weights provided)
+      // This ensures GET endpoints (Teams, Scout, Match Predictor) always consume default-weight PIV
+      // Handle cases where customWeights exists but contains default values or undefined fields
+      const isDefaultWeights = !customWeights || (
+        (customWeights.icfMultiplier === undefined || customWeights.icfMultiplier === 1.0) &&
+        (customWeights.scAdditive === undefined || customWeights.scAdditive === 0.0) &&
+        (customWeights.osmMultiplier === undefined || customWeights.osmMultiplier === 1.0) &&
+        (!customWeights.roleSpecificWeights || Object.keys(customWeights.roleSpecificWeights || {}).length === 0)
+      );
+      
+      if (isDefaultWeights && !role) { // Only update cache for unfiltered default-weight results
+        playersCache = {
+          data: filteredPlayers,
+          timestamp: Date.now(),
+          eventFilter: currentEventFilter
+        };
+        console.log(`💾 Cache updated: ${filteredPlayers.length} players cached for event "${currentEventFilter}" (TTL: ${PLAYERS_CACHE_TTL / 1000 / 60} minutes)`);
+      } else {
+        const reason = !isDefaultWeights ? 'custom weights detected' : 'role filter applied';
+        console.log(`⚠️ NOT updating shared cache (${reason}) - cache remains safe for GET endpoints`);
+      }
+      
       console.log(`✅ Players POST API response: ${filteredPlayers.length} players calculated successfully`);
       res.json(filteredPlayers);
       
