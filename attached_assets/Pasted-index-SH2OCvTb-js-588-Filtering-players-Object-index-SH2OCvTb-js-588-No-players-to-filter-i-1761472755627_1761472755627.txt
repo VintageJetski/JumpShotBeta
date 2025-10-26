@@ -1,0 +1,204 @@
+index-SH2OCvTb.js:588 🔍 Filtering players: Object
+index-SH2OCvTb.js:588 ⚠️ No players to filter
+index-SH2OCvTb.js:533 🎯 Fetching PIV weightings first...
+index-SH2OCvTb.js:588 📊 Players data update: Object
+index-SH2OCvTb.js:588 ✅ Loaded authentic saved PIV weightings from backend
+index-SH2OCvTb.js:533 ✅ PIV weightings loaded: 53 components
+index-SH2OCvTb.js:533 🚀 Fetching players with PIV weights via POST...
+index-SH2OCvTb.js:533 📋 Component count: 53
+index-SH2OCvTb.js:533 ✅ Fetched 4 events from API
+(index):1 Unchecked runtime.lastError: The message port closed before a response was received.
+(index):1 Unchecked runtime.lastError: The message port closed before a response was received.
+/api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-SH2OCvTb.js:533 🎯 Fetching PIV weightings first...
+index-SH2OCvTb.js:533 ✅ PIV weightings loaded: 53 components
+index-SH2OCvTb.js:533 🚀 Fetching players with PIV weights via POST...
+index-SH2OCvTb.js:533 📋 Component count: 53
+/api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-SH2OCvTb.js:533 🎯 Fetching PIV weightings first...
+index-SH2OCvTb.js:533 ✅ PIV weightings loaded: 53 components
+index-SH2OCvTb.js:533 🚀 Fetching players with PIV weights via POST...
+index-SH2OCvTb.js:533 📋 Component count: 53
+/api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-SH2OCvTb.js:533 🎯 Fetching PIV weightings first...
+index-SH2OCvTb.js:533 ✅ PIV weightings loaded: 53 components
+index-SH2OCvTb.js:533 🚀 Fetching players with PIV weights via POST...
+index-SH2OCvTb.js:533 📋 Component count: 53
+/api/players:1  Failed to load resource: the server responded with a status of 500 ()
+index-SH2OCvTb.js:588 📊 Players data update: Object
+index-SH2OCvTb.js:48  GET https://jumpshotbeta.replit.app/api/enhanced/players 500 (Internal Server Error)
+(anonymous) @ index-SH2OCvTb.js:48
+a @ index-SH2OCvTb.js:48
+p @ index-SH2OCvTb.js:48
+start @ index-SH2OCvTb.js:48
+fetch @ index-SH2OCvTb.js:48
+sh @ index-SH2OCvTb.js:48
+onSubscribe @ index-SH2OCvTb.js:48
+subscribe @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+YB @ index-SH2OCvTb.js:38
+y0 @ index-SH2OCvTb.js:40
+Cu @ index-SH2OCvTb.js:40
+_J @ index-SH2OCvTb.js:40
+Tl @ index-SH2OCvTb.js:40
+Hk @ index-SH2OCvTb.js:40
+al @ index-SH2OCvTb.js:38
+(anonymous) @ index-SH2OCvTb.js:40
+index-SH2OCvTb.js:48  GET https://jumpshotbeta.replit.app/api/enhanced/teams 500 (Internal Server Error)
+(anonymous) @ index-SH2OCvTb.js:48
+a @ index-SH2OCvTb.js:48
+p @ index-SH2OCvTb.js:48
+start @ index-SH2OCvTb.js:48
+fetch @ index-SH2OCvTb.js:48
+sh @ index-SH2OCvTb.js:48
+onSubscribe @ index-SH2OCvTb.js:48
+subscribe @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+YB @ index-SH2OCvTb.js:38
+y0 @ index-SH2OCvTb.js:40
+Cu @ index-SH2OCvTb.js:40
+_J @ index-SH2OCvTb.js:40
+Tl @ index-SH2OCvTb.js:40
+Hk @ index-SH2OCvTb.js:40
+al @ index-SH2OCvTb.js:38
+(anonymous) @ index-SH2OCvTb.js:40
+index-SH2OCvTb.js:533 🎯 Fetching PIV weightings first...
+index-SH2OCvTb.js:533 ✅ PIV weightings loaded: 53 components
+index-SH2OCvTb.js:533 🚀 Fetching players with PIV weights via POST...
+index-SH2OCvTb.js:533 📋 Component count: 53
+index-SH2OCvTb.js:48  GET https://jumpshotbeta.replit.app/api/enhanced/teams 500 (Internal Server Error)
+(anonymous) @ index-SH2OCvTb.js:48
+a @ index-SH2OCvTb.js:48
+p @ index-SH2OCvTb.js:48
+start @ index-SH2OCvTb.js:48
+fetch @ index-SH2OCvTb.js:48
+sh @ index-SH2OCvTb.js:48
+onSubscribe @ index-SH2OCvTb.js:48
+subscribe @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+YB @ index-SH2OCvTb.js:38
+y0 @ index-SH2OCvTb.js:40
+Cu @ index-SH2OCvTb.js:40
+_J @ index-SH2OCvTb.js:40
+Tl @ index-SH2OCvTb.js:40
+Hk @ index-SH2OCvTb.js:40
+al @ index-SH2OCvTb.js:38
+(anonymous) @ index-SH2OCvTb.js:40
+index-SH2OCvTb.js:533  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-SH2OCvTb.js:533
+await in queryFn
+a @ index-SH2OCvTb.js:48
+p @ index-SH2OCvTb.js:48
+start @ index-SH2OCvTb.js:48
+fetch @ index-SH2OCvTb.js:48
+sh @ index-SH2OCvTb.js:48
+onSubscribe @ index-SH2OCvTb.js:48
+subscribe @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+YB @ index-SH2OCvTb.js:38
+y0 @ index-SH2OCvTb.js:40
+Cu @ index-SH2OCvTb.js:40
+_J @ index-SH2OCvTb.js:40
+Tl @ index-SH2OCvTb.js:40
+Hk @ index-SH2OCvTb.js:40
+al @ index-SH2OCvTb.js:38
+(anonymous) @ index-SH2OCvTb.js:40
+index-SH2OCvTb.js:533 🎯 Fetching PIV weightings first...
+index-SH2OCvTb.js:533 ✅ PIV weightings loaded: 53 components
+index-SH2OCvTb.js:533 🚀 Fetching players with PIV weights via POST...
+index-SH2OCvTb.js:533 📋 Component count: 53
+index-SH2OCvTb.js:533  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-SH2OCvTb.js:533
+await in queryFn
+a @ index-SH2OCvTb.js:48
+p @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.then
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.catch
+p @ index-SH2OCvTb.js:48
+start @ index-SH2OCvTb.js:48
+fetch @ index-SH2OCvTb.js:48
+sh @ index-SH2OCvTb.js:48
+onSubscribe @ index-SH2OCvTb.js:48
+subscribe @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+YB @ index-SH2OCvTb.js:38
+y0 @ index-SH2OCvTb.js:40
+Cu @ index-SH2OCvTb.js:40
+_J @ index-SH2OCvTb.js:40
+Tl @ index-SH2OCvTb.js:40
+Hk @ index-SH2OCvTb.js:40
+al @ index-SH2OCvTb.js:38
+(anonymous) @ index-SH2OCvTb.js:40
+index-SH2OCvTb.js:533 🎯 Fetching PIV weightings first...
+index-SH2OCvTb.js:533 ✅ PIV weightings loaded: 53 components
+index-SH2OCvTb.js:533 🚀 Fetching players with PIV weights via POST...
+index-SH2OCvTb.js:533 📋 Component count: 53
+index-SH2OCvTb.js:533  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-SH2OCvTb.js:533
+await in queryFn
+a @ index-SH2OCvTb.js:48
+p @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.then
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.catch
+p @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.then
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.catch
+p @ index-SH2OCvTb.js:48
+start @ index-SH2OCvTb.js:48
+fetch @ index-SH2OCvTb.js:48
+sh @ index-SH2OCvTb.js:48
+onSubscribe @ index-SH2OCvTb.js:48
+subscribe @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+YB @ index-SH2OCvTb.js:38
+y0 @ index-SH2OCvTb.js:40
+Cu @ index-SH2OCvTb.js:40
+_J @ index-SH2OCvTb.js:40
+Tl @ index-SH2OCvTb.js:40
+Hk @ index-SH2OCvTb.js:40
+al @ index-SH2OCvTb.js:38
+(anonymous) @ index-SH2OCvTb.js:40
+index-SH2OCvTb.js:533 🎯 Fetching PIV weightings first...
+index-SH2OCvTb.js:533 ✅ PIV weightings loaded: 53 components
+index-SH2OCvTb.js:533 🚀 Fetching players with PIV weights via POST...
+index-SH2OCvTb.js:533 📋 Component count: 53
+index-SH2OCvTb.js:533  POST https://jumpshotbeta.replit.app/api/players 500 (Internal Server Error)
+queryFn @ index-SH2OCvTb.js:533
+await in queryFn
+a @ index-SH2OCvTb.js:48
+p @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.then
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.catch
+p @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.then
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.catch
+p @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.then
+(anonymous) @ index-SH2OCvTb.js:48
+Promise.catch
+p @ index-SH2OCvTb.js:48
+start @ index-SH2OCvTb.js:48
+fetch @ index-SH2OCvTb.js:48
+sh @ index-SH2OCvTb.js:48
+onSubscribe @ index-SH2OCvTb.js:48
+subscribe @ index-SH2OCvTb.js:48
+(anonymous) @ index-SH2OCvTb.js:48
+YB @ index-SH2OCvTb.js:38
+y0 @ index-SH2OCvTb.js:40
+Cu @ index-SH2OCvTb.js:40
+_J @ index-SH2OCvTb.js:40
+Tl @ index-SH2OCvTb.js:40
+Hk @ index-SH2OCvTb.js:40
+al @ index-SH2OCvTb.js:38
+(anonymous) @ index-SH2OCvTb.js:40

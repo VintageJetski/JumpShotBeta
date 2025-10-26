@@ -1,0 +1,202 @@
+2025-10-26 13:58:55.47
+65d30612
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-26 13:58:55.47
+65d30612
+User
+}
+2025-10-26 13:58:55.75
+65d30612
+User
+❌ Failed to load player stats from Supabase: {
+2025-10-26 13:58:55.75
+65d30612
+User
+code: '22P02',
+2025-10-26 13:58:55.75
+65d30612
+User
+details: null,
+2025-10-26 13:58:55.75
+65d30612
+User
+hint: null,
+2025-10-26 13:58:55.75
+65d30612
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-26 13:58:55.75
+65d30612
+User
+}
+2025-10-26 13:58:55.75
+65d30612
+User
+❌ Failed to load players with live PIV: {
+2025-10-26 13:58:55.75
+65d30612
+User
+code: '22P02',
+2025-10-26 13:58:55.75
+65d30612
+User
+details: null,
+2025-10-26 13:58:55.75
+65d30612
+User
+hint: null,
+2025-10-26 13:58:55.75
+65d30612
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-26 13:58:55.75
+65d30612
+User
+}
+2025-10-26 13:58:58.26
+65d30612
+User
+❌ Failed to load player stats from Supabase: {
+2025-10-26 13:58:58.26
+65d30612
+User
+code: '22P02',
+2025-10-26 13:58:58.26
+65d30612
+User
+details: null,
+2025-10-26 13:58:58.26
+65d30612
+User
+hint: null,
+2025-10-26 13:58:58.26
+65d30612
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-26 13:58:58.26
+65d30612
+User
+}
+2025-10-26 13:58:58.26
+65d30612
+User
+❌ Failed to load players with live PIV: {
+2025-10-26 13:58:58.26
+65d30612
+User
+code: '22P02',
+2025-10-26 13:58:58.26
+65d30612
+User
+details: null,
+2025-10-26 13:58:58.26
+65d30612
+User
+hint: null,
+2025-10-26 13:58:58.26
+65d30612
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-26 13:58:58.26
+65d30612
+User
+}
+2025-10-26 13:59:01.75
+65d30612
+User
+❌ Failed to load player stats from Supabase: {
+2025-10-26 13:59:01.75
+65d30612
+User
+code: '22P02',
+2025-10-26 13:59:01.75
+65d30612
+User
+details: null,
+2025-10-26 13:59:01.75
+65d30612
+User
+hint: null,
+2025-10-26 13:59:01.75
+65d30612
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-26 13:59:01.75
+65d30612
+User
+}
+2025-10-26 13:59:01.75
+65d30612
+User
+❌ Failed to load players with live PIV: {
+2025-10-26 13:59:01.75
+65d30612
+User
+code: '22P02',
+2025-10-26 13:59:01.75
+65d30612
+User
+details: null,
+2025-10-26 13:59:01.75
+65d30612
+User
+hint: null,
+2025-10-26 13:59:01.75
+65d30612
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-26 13:59:01.75
+65d30612
+User
+}
+2025-10-26 13:59:07.23
+65d30612
+User
+❌ Failed to load player stats from Supabase: {
+2025-10-26 13:59:07.23
+65d30612
+User
+code: '22P02',
+2025-10-26 13:59:07.23
+65d30612
+User
+details: null,
+2025-10-26 13:59:07.23
+65d30612
+User
+hint: null,
+2025-10-26 13:59:07.23
+65d30612
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-26 13:59:07.23
+65d30612
+User
+}
+2025-10-26 13:59:07.23
+65d30612
+User
+❌ Failed to load players with live PIV: {
+2025-10-26 13:59:07.23
+65d30612
+User
+code: '22P02',
+2025-10-26 13:59:07.23
+65d30612
+User
+details: null,
+2025-10-26 13:59:07.23
+65d30612
+User
+hint: null,
+2025-10-26 13:59:07.23
+65d30612
+User
+message: 'invalid input syntax for type bigint: "7.65612E+16"'
+2025-10-26 13:59:07.23
+65d30612
+User
+}
+
+Wrap
