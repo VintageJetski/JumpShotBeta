@@ -1084,16 +1084,16 @@ export class LivePIVCalculator {
           tIGLPIV = iglTSidePIV * icf * osm;
           ctIGLPIV = iglCTSidePIV * icf * osm;
           
-          // WEIGHTED AVERAGE: 80% tactical + 20% IGL leadership
-          const combinedTSideRCS = (tacticalTSidePIV * 0.8) + (iglTSidePIV * 0.2);
-          const combinedCTSideRCS = (tacticalCTSidePIV * 0.8) + (iglCTSidePIV * 0.2);
+          // ADDITIVE MODEL: 100% tactical + 20% IGL leadership bonus
+          const combinedTSideRCS = (tacticalTSidePIV * 1.0) + (iglTSidePIV * 0.2);
+          const combinedCTSideRCS = (tacticalCTSidePIV * 1.0) + (iglCTSidePIV * 0.2);
           
           // Apply ICF, SC, OSM multipliers to combined values
           finalTSidePIV = (combinedTSideRCS * icf + sc) * osm;
           finalCTSidePIV = (combinedCTSideRCS * icf + sc) * osm;
           finalOverallPIV = (finalTSidePIV + finalCTSidePIV) / 2;
           
-          console.log(`👑 IGL Weighted PIV for ${player.userName}: Tactical(T=${tacticalTSidePIV.toFixed(3)}, CT=${tacticalCTSidePIV.toFixed(3)}) + IGL(T=${iglTSidePIV.toFixed(3)}, CT=${iglCTSidePIV.toFixed(3)}) = Combined(T=${finalTSidePIV.toFixed(3)}, CT=${finalCTSidePIV.toFixed(3)}, Overall=${finalOverallPIV.toFixed(3)})`);
+          console.log(`👑 IGL Additive PIV for ${player.userName}: Tactical(T=${tacticalTSidePIV.toFixed(3)}, CT=${tacticalCTSidePIV.toFixed(3)}) + 20% IGL Bonus(T=${iglTSidePIV.toFixed(3)}, CT=${iglCTSidePIV.toFixed(3)}) = Final(T=${finalTSidePIV.toFixed(3)}, CT=${finalCTSidePIV.toFixed(3)}, Overall=${finalOverallPIV.toFixed(3)})`);
         } catch (error) {
           console.warn(`⚠️ IGL weighted PIV calculation failed for ${player.userName}:`, error);
           // Fallback to regular calculation with side-specific weights
