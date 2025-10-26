@@ -44,6 +44,7 @@ import {
 import { analyzeMapPool, CS2_MAPS } from './mapPoolAnalyzer.js';
 import { analyzeHeadToHead } from './headToHeadAnalyzer.js';
 import { livePIVCalculator } from './livePIVCalculator.js';
+import { safeSteamId, safeSteamIdArray } from './steamIdUtils.js';
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -87,7 +88,7 @@ async function prewarmPlayersCache() {
     
     const rosterData = rawRosterData.map(player => ({
       name: player.name,
-      steam_id: String(player.steamId), // Convert to string to prevent scientific notation
+      steam_id: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
       team: player.team,
       t_role: player.tRole,
       ct_role: player.ctRole,
@@ -95,9 +96,7 @@ async function prewarmPlayersCache() {
     }));
     
     // Extract steamIds for clutch data filtering
-    const rosterSteamIds = rosterData
-      .map(p => String(p.steam_id))
-      .filter(steamId => steamId && steamId !== 'undefined' && steamId !== 'null');
+    const rosterSteamIds = safeSteamIdArray(rosterData.map(p => p.steam_id));
     
     // Load Supabase data
     const { supabaseDataLoader } = await import('./supabaseDataLoader');
@@ -212,7 +211,7 @@ async function initializeDataIfNeeded() {
     // Transform to RosterPlayer interface format (snake_case)
     const activeRosterData = rawRosterData.map(player => ({
       name: player.name,
-      steam_id: String(player.steamId), // CRITICAL: Convert to string to prevent scientific notation
+      steam_id: safeSteamId(player.steamId), // CRITICAL: Use safeSteamId to prevent scientific notation
       team: player.team, // ✅ FIXED: Include team assignment from managed_players
       t_role: player.tRole,
       ct_role: player.ctRole,
@@ -235,7 +234,7 @@ async function initializeDataIfNeeded() {
     // Maintain legacy storage for backward compatibility
     // Convert AuthenticPlayerData back to PlayerRawStats format for storage
     const legacyPlayerStats = allData.players.map(player => ({
-      steamId: String(player.steamId), // Convert to string to prevent scientific notation
+      steamId: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
       userName: player.userName,
       teamName: player.teamName,
       team: player.teamName, // FIXED: Add team field for calculateTeamImpactRatings
@@ -857,7 +856,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const rolesArray = roleData.map(player => ({
         playerName: player.name,
-        steamId: String(player.steamId), // Convert to string to prevent scientific notation
+        steamId: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
         tRole: player.tRole,
         ctRole: player.ctRole,
         igl: player.igl,
@@ -976,7 +975,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Transform to RosterPlayer interface format (snake_case)
       const rosterData = rawRosterData.map(player => ({
         name: player.name,
-        steam_id: String(player.steamId), // Convert to string to prevent scientific notation
+        steam_id: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
         team: player.team, // ✅ CRITICAL FIX: Include team assignment from managed_players (replit.md authoritative source)
         t_role: player.tRole,
         ct_role: player.ctRole,
@@ -1747,7 +1746,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...players.map(player => ({
           name: player.name,
           team: player.team,
-          steamId: String(player.steamId), // Convert to string to prevent scientific notation
+          steamId: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
           tRole: player.tRole,
           ctRole: player.ctRole,
           igl: player.igl,
@@ -1996,7 +1995,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const rosterData = rawRosterData.map(player => ({
         name: player.name,
-        steam_id: String(player.steamId),
+        steam_id: safeSteamId(player.steamId),
         team: player.team,
         t_role: player.tRole,
         ct_role: player.ctRole,
@@ -2103,7 +2102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const rosterData = rawRosterData.map(player => ({
         name: player.name,
-        steam_id: String(player.steamId),
+        steam_id: safeSteamId(player.steamId),
         team: player.team,
         t_role: player.tRole,
         ct_role: player.ctRole,
@@ -2111,7 +2110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }));
       
       // Create price lookup map from managed_players
-      const priceMap = new Map(rawRosterData.map(p => [String(p.steamId), p.price || 0]));
+      const priceMap = new Map(rawRosterData.map(p => [safeSteamId(p.steamId), p.price || 0]));
       
       console.log(`📊 Active roster: ${rosterData.length} players`);
       
@@ -2193,10 +2192,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             rawStats: player.rawStats,
             clutchWins: clutchStats?.clutchesWon || 0,
             clutchAttempts: clutchStats?.totalClutches || 0,
-            price: priceMap.get(String(player.id)) || 0,  // Add market value from managed_players
-            age: rawRosterData.find(p => String(p.steamId) === String(player.id))?.age,
-            countryCode: rawRosterData.find(p => String(p.steamId) === String(player.id))?.countryCode,
-            contractEnd: rawRosterData.find(p => String(p.steamId) === String(player.id))?.contractEnd
+            price: priceMap.get(safeSteamId(player.id)) || 0,  // Add market value from managed_players
+            age: rawRosterData.find(p => safeSteamId(p.steamId) === safeSteamId(player.id))?.age,
+            countryCode: rawRosterData.find(p => safeSteamId(p.steamId) === safeSteamId(player.id))?.countryCode,
+            contractEnd: rawRosterData.find(p => safeSteamId(p.steamId) === safeSteamId(player.id))?.contractEnd
           };
         });
         
@@ -2274,7 +2273,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Aggregate stats from all players
       console.log(`🔍 Team ${teamName} has ${teamPlayers.length} players`);
       teamPlayers.forEach(player => {
-        const steamId = String(player.steamId);
+        const steamId = safeSteamId(player.steamId);
         console.log(`🔍 Looking up clutch stats for ${player.name} (${steamId})`);
         const playerClutchStats = clutchProcessor.getPlayerClutchStats(steamId);
         console.log(`🔍 Found clutch stats for ${player.name}:`, playerClutchStats ? 'YES' : 'NO');
@@ -2532,7 +2531,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
             // Calculate live PIV with custom weightings
             const livePIV = await livePIVCalculator.calculatePlayerPIV(
-              String(player.steamId), // Convert to string to prevent scientific notation
+              safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
               {
                 rcsWeight: formulaWeights?.rcsWeight || 0.5,
                 basicScoreWeight: formulaWeights?.basicScoreWeight || 0.5,
@@ -2545,7 +2544,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             );
             
             return {
-              playerId: String(player.steamId), // Convert to string to prevent scientific notation
+              playerId: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
               playerName: player.userName,
               team: player.teamName,
               role: roleInfo.tRole,
@@ -2577,7 +2576,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           } catch (error) {
             console.error(`Error calculating PIV for ${player.userName}:`, error);
             return {
-              playerId: String(player.steamId), // Convert to string to prevent scientific notation
+              playerId: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
               playerName: player.userName,
               team: player.teamName,
               role: 'Support',
