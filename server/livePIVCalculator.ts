@@ -1084,9 +1084,9 @@ export class LivePIVCalculator {
           tIGLPIV = iglTSidePIV * icf * osm;
           ctIGLPIV = iglCTSidePIV * icf * osm;
           
-          // WEIGHTED AVERAGE: 80% tactical + 20% IGL, then scale by 0.5
-          const combinedTSideRCS = ((tacticalTSidePIV * 0.8) + (iglTSidePIV * 0.2)) * 0.5;
-          const combinedCTSideRCS = ((tacticalCTSidePIV * 0.8) + (iglCTSidePIV * 0.2)) * 0.5;
+          // WEIGHTED AVERAGE: 80% tactical + 20% IGL leadership
+          const combinedTSideRCS = (tacticalTSidePIV * 0.8) + (iglTSidePIV * 0.2);
+          const combinedCTSideRCS = (tacticalCTSidePIV * 0.8) + (iglCTSidePIV * 0.2);
           
           // Apply ICF, SC, OSM multipliers to combined values
           finalTSidePIV = (combinedTSideRCS * icf + sc) * osm;
