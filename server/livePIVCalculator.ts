@@ -37,6 +37,7 @@ export interface AuthenticPlayerData {
   ct_total_util_dmg: number;
   assisted_flashes: number;
   victim_blind_kills: number;
+  blind_kills: number;
   
   // Weapon-specific kills
   pistol_kills: number;
@@ -685,6 +686,8 @@ export class LivePIVCalculator {
           tFirstDeaths: player.t_first_deaths,
           ctFirstDeaths: player.ct_first_deaths,
           assistedFlashes: player.assisted_flashes,
+          victimBlindKills: player.victim_blind_kills || 0,
+          blindKills: player.blind_kills || 0,
           flashesThrown: player.flashes_thrown,
           tFlashesThrown: player.t_flashes_thrown || 0,
           ctFlashesThrown: player.ct_flashes_thrown || 0,
@@ -1763,6 +1766,8 @@ export class LivePIVCalculator {
           tFirstDeaths: player.t_first_deaths,
           ctFirstDeaths: player.ct_first_deaths,
           assistedFlashes: player.assisted_flashes,
+          victimBlindKills: player.victim_blind_kills || 0,
+          blindKills: player.blind_kills || 0,
           flashesThrown: player.flashes_thrown,
           tFlashesThrown: player.t_flashes_thrown || 0,
           ctFlashesThrown: player.ct_flashes_thrown || 0,

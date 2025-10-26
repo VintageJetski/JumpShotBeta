@@ -1,6 +1,6 @@
 # Overview
 
-The CS2 Analytics Platform provides in-depth analysis of Counter-Strike 2 player and team performance using authentic match data. Its core purpose is to calculate Player Impact Value (PIV) and Team Impact Rating (TIR), offering unique insights for scouting, optimizing team compositions, and predicting match outcomes. The platform aims to be a leading analytical tool for the competitive CS2 ecosystem, offering insights beyond conventional statistics. Key features include a robust match predictor (including best-of series prediction and deficiency analysis), and an advanced scouting system for player valuation and team optimization.
+The CS2 Analytics Platform provides in-depth analysis of Counter-Strike 2 player and team performance using authentic match data. Its core purpose is to calculate Player Impact Value (PIV) and Team Impact Rating (TIR), offering unique insights for scouting, optimizing team compositions, and predicting match outcomes. The platform aims to be a leading analytical tool for the competitive CS2 ecosystem, offering insights beyond conventional statistics, including a robust match predictor and an advanced scouting system.
 
 # User Preferences
 
@@ -35,94 +35,44 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 # System Architecture
 
 ## Frontend
-- **Framework**: React 18 with TypeScript.
-- **Styling**: Tailwind CSS with shadcn/ui (Radix UI-based) for custom gradient themes.
+- **Framework**: React 18 with TypeScript, Tailwind CSS, shadcn/ui, and Wouter for routing.
 - **State Management**: TanStack Query for server state.
-- **Routing**: Wouter.
-- **Build Tool**: Vite.
-- **UI/UX**: Features like Role Effectiveness panel (letter grades, PIV scores), Team Analysis card (deficiencies/strengths), dynamic map order selectors, and budget-constrained player search.
+- **UI/UX**: Features include Role Effectiveness panels, Team Analysis cards, dynamic map order selectors, and budget-constrained player search.
 
 ## Backend
-- **Runtime**: Node.js with Express.js.
-- **Language**: TypeScript with ES modules.
-- **Data Processing**: Live calculation from raw data; no stored metrics.
-- **Data Sources**: Exclusively Supabase.
+- **Runtime**: Node.js with Express.js and TypeScript (ES modules).
+- **Data Processing**: Live calculation from raw Supabase data; no stored metrics.
 - **API Design**: RESTful with JSON responses.
-- **Dual-Mode Endpoints**: Critical endpoints support both GET (default weights) and POST (custom weights):
-    - `GET /api/enhanced/teams` - Returns teams with DEFAULT PIV weights (used by Teams page, Match Predictor, Dashboard)
-    - `POST /api/enhanced/teams` - Accepts custom PIV weights in request body (used by Transfer Market for consistency with PLAYERS page)
-    - `POST /api/players` - Accepts custom PIV weights for player calculations (used by PLAYERS page, Transfer Market)
+- **Dual-Mode Endpoints**: Critical endpoints support both GET (default weights) and POST (custom weights) for player and team data.
 
 ## Core Analytics
-- **Player Impact Value (PIV)**: Calculated from authentic match data, considering clutch, multi-kills, ADR, KAST, trade synergy, economic performance, and flash combat. Weights are dynamic and frontend-configurable.
-- **Team Impact Rating (TIR)**: Multi-step calculation using Base TIR × Economic TIR × Anti-Synergy Penalties:
-    - **Synergy Multiplier**: Trade Network Efficiency (30%), Utility Coordination (25%), Role Balance (25%), Closer Index (20%)
-    - **Closer Index**: Team-level 1v1 clutch win rate measuring ability to close rounds (defaults to 0.5 when no data)
-    - **Economic Efficiency**: Pistol performance, economic discipline, full buy efficiency
-    - **Anti-Synergy Penalties**: Missing critical roles (IGL, AWP, Anchor, Spacetaker)
-- **Role Detection**: Automatic player role assignment (e.g., IGL, AWP).
+- **Player Impact Value (PIV)**: Calculated from authentic match data, considering various performance metrics. Weights are dynamic and frontend-configurable.
+- **Team Impact Rating (TIR)**: Multi-step calculation using Base TIR × Economic TIR × Anti-Synergy Penalties, incorporating Synergy Multipliers (Trade Network Efficiency, Utility Coordination, Role Balance, Closer Index) and Economic Efficiency.
+- **Role Detection**: Automatic player role assignment.
 - **Positional Analysis**: Map-based player positioning insights.
 
 ## Data Flow & Naming Conventions
-- **Strict 6-Step Pipeline**: Roster management, PIV weight configuration, raw data from Supabase, PIV calculation, TIR calculation, and API distribution.
+- **Pipeline**: Strict 6-step process: Roster management, PIV weight configuration, raw data from Supabase, PIV calculation, TIR calculation, and API distribution.
 - **Authoritative Data**: `managed_players` for identity, `managed_teams` for team metadata, Supabase for performance. `steamID` is the sole link.
-- **No Synthetic Data**: Only authentic data from Supabase is used.
+- **No Synthetic Data**: Only authentic data from Supabase.
 - **Live Calculations**: PIV and TIR are calculated on-demand.
 - **Roster-First Filtering**: All Supabase queries filtered by `managed_players` steamIDs.
-- **SteamID Precision**: Resolved by Query-Level String Casting (`steam_id::text`, `opponent_steamid::text`).
-- **Naming Standard**: `camelCase` internally for data/API; `snake_case` only at Supabase boundary.
-- **1v1 Clutch Data**: Supabase `clutches_data` table includes `1v1_situation` boolean flag and `opponent_steamid` field (100% populated for 1v1 situations). System builds `opponent1v1Map` during clutch ingestion to track defender perspective, ensuring complete 1v1 performance metrics for both participants.
-- **Clean Match Data**: `matches` table contains `winner_team_id`/`defeated_team_id` (numeric foreign keys to teams table), `winner_score`/`defeated_score` (round counts), and `game_number` (m1, m2, m3). System resolves team names to IDs via teams table lookup, filters matches using authoritative team IDs (`winner_team_id.eq` or `defeated_team_id.eq`), and determines winners by comparing match winner_team_id against target team ID. Fallback to match_name parsing when team ID lookup fails. This eliminates round aggregation, string parsing flaws, and position-based misclassification for match results.
-- **Cache-First Architecture for PIV Consistency**: All features displaying PIV values share a single source of truth via `playersCache` (60-minute TTL):
-    - **Primary Cache Source**: POST /api/players calculates PIV with custom weights from PIV Weighting System and stores results in `playersCache`
-    - **Cache Consumers**: GET endpoints (enhanced/teams, enhanced/players) check cache first before recalculating
-    - **Consistency Guarantee**: All features (Teams page, Team Detail, Match Predictor, Dashboard, Players page, Transfer Market) display identical PIV values from shared cache
-    - **Weight Propagation**: PIV weight changes from frontend immediately reflected across all features without server restart
-    - **Fallback Behavior**: If cache is stale/missing, endpoints trigger fresh calculation and repopulate cache
-    - **Design Principle**: Never recalculate what's already cached - reuse existing correct data rather than duplicate computation
+- **Cache-First Architecture**: A comprehensive cache-sharing system ensures consistent PIV values across all features for a given event filter, maintaining automatic cache health and supporting automatic repopulation when stale or mismatched.
 
 ## Scout Feature
-- **Player Roles**: Derived from `managed_players` (`tRole`, `ctRole`).
-- **FIT/POT Score**: Measures player suitability for current/potential team lineups, considering role-specific scaling, TIR synergy, and chemistry.
-- **Budget Constraint System**: Dynamic salary tracking, smart replacement logic, and affordability indicators for player search within a budget range ($250K-$5M).
-- **Team Analysis Dashboard**: Displays 5 key team metrics (e.g., Opening Duel Win Rate, Flash Assist Rate) with visual indicators.
-- **Player Valuation**: Identifies undervalued players using a PIV-to-Value formula, displaying contract prices and value tiers.
-- **Intelligent Optimization**: Deficiency-driven system detecting weaknesses across 7 core metrics, using role effectiveness scorers, and an optimization algorithm (role effectiveness, deficiency coverage, chemistry fit) to recommend players.
+- **Player Roles**: Derived from `managed_players`.
+- **FIT/POT Score**: Measures player suitability based on role, TIR synergy, and chemistry.
+- **Budget Constraint System**: Dynamic salary tracking and affordability indicators for player search.
+- **Team Analysis Dashboard**: Displays key team metrics with visual indicators.
+- **Player Valuation**: Identifies undervalued players using a PIV-to-Value formula.
+- **Intelligent Optimization**: Deficiency-driven recommendations for player acquisition based on role effectiveness, deficiency coverage, and chemistry fit.
 
 ## Match Predictor Feature
-- **Prediction Algorithm**: Multi-factor analysis using authentic Supabase data with weighted components:
-    - **Base Prediction (35%)**: TIR comparison + Average PIV.
-    - **Map-Specific Analysis (20%)**: Map win rate, side advantages, pick preference.
-    - **Economic Analysis (15%)**: Economic efficiency, force buy success, full buy win rate.
-    - **Momentum Factors (10%)**: Pistol round WR, comeback/closing factors.
-    - **Head-to-Head (10%)**: Previous matchups (falls back if no data).
-    - **Deficiency Analysis (10%)**: Critical deficiency count, exploitable weaknesses.
-- **Confidence Rating System**: Three genuinely independent metrics to assess prediction reliability:
-    - **Historical Consistency**: Performance variance (coefficient of variation) across ALL team matches - lower variance = more predictable team
-    - **Recent Form**: Win rate from last 10 matches vs ANY opponent (not H2H specific) - measures current team momentum
-    - **Matchup History**: Head-to-head win rate between the two specific teams - measures direct competitive history
-    - **Team ID Resolution**: Uses alias mapping and wildcard matching (`teams.team_clan_name ILIKE '%normalized_name%'`) to reliably resolve team IDs before querying match history, ensuring consistent data retrieval for teams like "FaZe Clan", "Team Spirit", "Team Vitality"
-    - **Match History Loading**: Queries `matches` table using team IDs (`winner_team_id.eq(teamId) OR defeated_team_id.eq(teamId)`) instead of brittle match_name string parsing, preventing empty match history fallbacks
-    - **No Synthetic Fallbacks**: Returns empty arrays when no data found - frontend calculations default to 0.5 only when genuinely no match history exists
-- **Best-of Series Prediction**: Calculates BO3/BO5 scenarios and probabilities based on individual map predictions.
-- **Map Pool Analysis**: Uses `matches` table for team map preferences, win rates, insta-bans, and side performance.
-- **Economic Metrics**: Real data from `TeamRoundMetrics`.
-- **Deficiency Integration**: Leverages Scout's deficiency analyzer for exploitable weaknesses with scenario-specific clutch baselines:
-    - **1v1 Clutch**: 50% baseline (players below flagged as deficient)
-    - **1v2 Clutch**: 20% baseline
-    - **1v3 Clutch**: 10% baseline
-    - **Overall Clutch**: 5% baseline
-    - Data sourced from `LivePIVCalculator.getPlayerClutchStats()` with full scenario breakdown including both clutcher and opponent perspectives
-    - **1v1 Opponent Perspective**: System tracks both players in 1v1 situations via `opponent_steamid` field, counting wins/losses from defender viewpoint to ensure comprehensive 1v1 performance assessment
-- **Cache Architecture**: All features consume shared `playersCache` (60-minute TTL) for consistent PIV values:
-    - **Cache Population**: POST /api/players calculates PIV with custom weights and stores results in playersCache
-    - **Cache Consumers**: GET /api/enhanced/teams, GET /api/enhanced/players, and Match Predictor endpoints all read from playersCache
-    - **Event Filter Support**: Cache is keyed by event filter (e.g., "All Events", "IEM Katowice 2025") - changing filters triggers automatic recalculation
-    - **Automatic Warmup**: GET endpoints automatically repopulate cache when stale/empty/filter-mismatched using `prewarmPlayersCache(eventFilter)` function
-    - **Fallback Behavior**: If cache is stale/missing/wrong-filter, endpoints trigger fresh calculation and repopulate cache transparently
-    - **TIR Calculation**: Calculated on-demand from cached player data (not cached separately)
-    - **Consistency Guarantee**: All features display identical PIV values from shared cache source for the same event filter
-    - **Zero Manual Intervention**: System automatically maintains cache health without requiring user action
+- **Prediction Algorithm**: Multi-factor analysis using authentic Supabase data with weighted components: Base Prediction (TIR, PIV), Map-Specific Analysis, Economic Analysis, Momentum Factors, Head-to-Head, and Deficiency Analysis.
+- **Confidence Rating System**: Three independent metrics: Historical Consistency, Recent Form, and Matchup History, ensuring reliable team ID resolution and match history loading.
+- **Best-of Series Prediction**: Calculates BO3/BO5 scenarios and probabilities.
+- **Map Pool Analysis**: Utilizes match data for team map preferences, win rates, and side performance.
+- **Deficiency Integration**: Leverages Scout's deficiency analyzer with scenario-specific clutch baselines.
 
 # External Dependencies
 
