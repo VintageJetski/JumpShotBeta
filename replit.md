@@ -73,6 +73,13 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Naming Standard**: `camelCase` internally for data/API; `snake_case` only at Supabase boundary.
 - **1v1 Clutch Data**: Supabase `clutches_data` table includes `1v1_situation` boolean flag and `opponent_steamid` field (100% populated for 1v1 situations). System builds `opponent1v1Map` during clutch ingestion to track defender perspective, ensuring complete 1v1 performance metrics for both participants.
 - **Clean Match Data**: `matches` table contains `winner_team_id`/`defeated_team_id` (numeric foreign keys to teams table), `winner_score`/`defeated_score` (round counts), and `game_number` (m1, m2, m3). System resolves team names to IDs via teams table lookup, filters matches using authoritative team IDs (`winner_team_id.eq` or `defeated_team_id.eq`), and determines winners by comparing match winner_team_id against target team ID. Fallback to match_name parsing when team ID lookup fails. This eliminates round aggregation, string parsing flaws, and position-based misclassification for match results.
+- **Cache-First Architecture for PIV Consistency**: All features displaying PIV values share a single source of truth via `playersCache` (60-minute TTL):
+    - **Primary Cache Source**: POST /api/players calculates PIV with custom weights from PIV Weighting System and stores results in `playersCache`
+    - **Cache Consumers**: GET endpoints (enhanced/teams, enhanced/players) check cache first before recalculating
+    - **Consistency Guarantee**: All features (Teams page, Team Detail, Match Predictor, Dashboard, Players page, Transfer Market) display identical PIV values from shared cache
+    - **Weight Propagation**: PIV weight changes from frontend immediately reflected across all features without server restart
+    - **Fallback Behavior**: If cache is stale/missing, endpoints trigger fresh calculation and repopulate cache
+    - **Design Principle**: Never recalculate what's already cached - reuse existing correct data rather than duplicate computation
 
 ## Scout Feature
 - **Player Roles**: Derived from `managed_players` (`tRole`, `ctRole`).
@@ -107,7 +114,15 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
     - **Overall Clutch**: 5% baseline
     - Data sourced from `LivePIVCalculator.getPlayerClutchStats()` with full scenario breakdown including both clutcher and opponent perspectives
     - **1v1 Opponent Perspective**: System tracks both players in 1v1 situations via `opponent_steamid` field, counting wins/losses from defender viewpoint to ensure comprehensive 1v1 performance assessment
-- **Cache Architecture**: Match Predictor endpoints consume shared `playersCache` (60-minute TTL) maintained by POST /api/players, eliminating duplicate Supabase loads and PIV recalculations. TIR is calculated on-demand from cached player data.
+- **Cache Architecture**: All features consume shared `playersCache` (60-minute TTL) for consistent PIV values:
+    - **Cache Population**: POST /api/players calculates PIV with custom weights and stores results in playersCache
+    - **Cache Consumers**: GET /api/enhanced/teams, GET /api/enhanced/players, and Match Predictor endpoints all read from playersCache
+    - **Event Filter Support**: Cache is keyed by event filter (e.g., "All Events", "IEM Katowice 2025") - changing filters triggers automatic recalculation
+    - **Automatic Warmup**: GET endpoints automatically repopulate cache when stale/empty/filter-mismatched using `prewarmPlayersCache(eventFilter)` function
+    - **Fallback Behavior**: If cache is stale/missing/wrong-filter, endpoints trigger fresh calculation and repopulate cache transparently
+    - **TIR Calculation**: Calculated on-demand from cached player data (not cached separately)
+    - **Consistency Guarantee**: All features display identical PIV values from shared cache source for the same event filter
+    - **Zero Manual Intervention**: System automatically maintains cache health without requiring user action
 
 # External Dependencies
 
