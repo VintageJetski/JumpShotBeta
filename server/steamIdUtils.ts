@@ -24,25 +24,54 @@ export function safeSteamId(steamId: string | number | bigint | undefined | null
   if (typeof steamId === 'string') {
     // Check if it's in scientific notation (contains 'e' or 'E')
     if (steamId.toLowerCase().includes('e')) {
-      // Convert scientific notation string to regular number string
-      // This handles cases where the value was serialized to scientific notation
-      const num = Number(steamId);
-      if (isNaN(num)) {
-        console.error(`⚠️ Invalid steamId value: ${steamId}`);
+      // Parse scientific notation manually to avoid precision loss with BigInt
+      try {
+        const [mantissaStr, exponentStr] = steamId.toLowerCase().split('e');
+        const exponent = parseInt(exponentStr, 10);
+        
+        // Split mantissa into integer and fractional parts
+        const [intPart, fracPart = ''] = mantissaStr.split('.');
+        const allDigits = intPart + fracPart;
+        const decimalPlaces = fracPart.length;
+        
+        // Calculate actual exponent after accounting for decimal point
+        const actualExp = exponent - decimalPlaces;
+        
+        if (actualExp >= 0) {
+          // Positive exponent: append zeros to make it a full integer
+          return allDigits + '0'.repeat(actualExp);
+        } else {
+          // Negative exponent: would create decimal (Steam IDs shouldn't have this)
+          // Truncate fractional part
+          const absExp = Math.abs(actualExp);
+          if (absExp >= allDigits.length) {
+            return '0';
+          }
+          return allDigits.slice(0, allDigits.length - absExp);
+        }
+      } catch (e) {
+        console.error(`⚠️ Failed to parse scientific notation for steamId: ${steamId}`, e);
         return '';
       }
-      return num.toFixed(0); // Convert to integer string without decimals
     }
     return steamId;
   }
   
-  // If it's a number or bigint, convert it to string carefully
-  if (typeof steamId === 'number' || typeof steamId === 'bigint') {
-    // For large numbers, use toFixed(0) to avoid scientific notation
-    if (typeof steamId === 'number' && steamId > 1e15) {
-      return steamId.toFixed(0);
+  // If it's a bigint, convert directly to string (no precision loss)
+  if (typeof steamId === 'bigint') {
+    return steamId.toString();
+  }
+  
+  // If it's a number, convert to BigInt to preserve precision for large integers
+  if (typeof steamId === 'number') {
+    try {
+      // BigInt only works with integers, so floor it first
+      return BigInt(Math.floor(steamId)).toString();
+    } catch (e) {
+      // If BigInt fails, fall back to string conversion
+      console.error(`⚠️ Failed to convert number to BigInt for steamId: ${steamId}`, e);
+      return String(steamId);
     }
-    return String(steamId);
   }
   
   // Fallback: convert to string
