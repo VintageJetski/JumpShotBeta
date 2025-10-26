@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { PlayerRawStats } from '@shared/schema';
+import { safeSteamId, safeSteamIdArray } from './steamIdUtils.js';
 
 interface RosterPlayer {
   name: string;
@@ -85,8 +86,8 @@ export class SupabaseDataLoader {
     
     if (rosterPlayers && rosterPlayers.length > 0) {
       rosterPlayers.forEach(player => {
-        // CRITICAL: Convert steamId to string to prevent JavaScript BigInt scientific notation
-        const steamIdString = String(player.steam_id);
+        // CRITICAL: Use safeSteamId to prevent JavaScript BigInt scientific notation
+        const steamIdString = safeSteamId(player.steam_id);
         rosterMap.set(steamIdString, player);
         rosterSteamIds.push(steamIdString);
       });
@@ -125,8 +126,8 @@ export class SupabaseDataLoader {
       let validatedSteamIds: string[] = [];
       
       if (rosterSteamIds && rosterSteamIds.length > 0) {
-        // Filter out empty/null steamIds before querying Supabase
-        const validRosterSteamIds = rosterSteamIds.filter(id => id && id.trim() !== '' && id !== 'undefined' && id !== 'null');
+        // Use safeSteamIdArray to filter and ensure valid string steamIds
+        const validRosterSteamIds = safeSteamIdArray(rosterSteamIds);
         console.log(`🔍 Filtered steamIds: ${rosterSteamIds.length} → ${validRosterSteamIds.length} valid steamIds`);
         
         if (validRosterSteamIds.length === 0) {
@@ -177,7 +178,7 @@ export class SupabaseDataLoader {
           
         if (playersError) throw playersError;
         
-        validatedSteamIds = playersData.map(p => String(p.steam_id));
+        validatedSteamIds = playersData.map(p => safeSteamId(p.steam_id));
         
         
         // Report validation results
@@ -199,7 +200,7 @@ export class SupabaseDataLoader {
           .select('steam_id::text');
           
         if (allPlayersError) throw allPlayersError;
-        validatedSteamIds = allPlayersData.map(p => String(p.steam_id));
+        validatedSteamIds = allPlayersData.map(p => safeSteamId(p.steam_id));
         console.log(`🎯 No roster constraint - loaded ${validatedSteamIds.length} players from Supabase`);
       }
       
@@ -261,7 +262,7 @@ export class SupabaseDataLoader {
 
       // Aggregate general stats by steam_id across all events  
       generalStats.forEach(stat => {
-        const steamId = String(stat.steam_id); // Ensure string without numeric conversion
+        const steamId = safeSteamId(stat.steam_id); // FIXED: Use safeSteamId to prevent scientific notation
         if (aggregatedGeneralStats.has(steamId)) {
           const existing = aggregatedGeneralStats.get(steamId);
           // Sum additive stats
@@ -287,7 +288,7 @@ export class SupabaseDataLoader {
 
       // Aggregate kill stats by steam_id across all events
       killStats.forEach(stat => {
-        const steamId = String(stat.steam_id); // Ensure string without numeric conversion
+        const steamId = safeSteamId(stat.steam_id); // FIXED: Use safeSteamId to prevent scientific notation
         if (aggregatedKillStats.has(steamId)) {
           const existing = aggregatedKillStats.get(steamId);
           // Sum all kill-related stats
@@ -321,7 +322,7 @@ export class SupabaseDataLoader {
 
       // Aggregate utility stats by steam_id across all events
       utilityStats.forEach(stat => {
-        const steamId = String(stat.steam_id); // Ensure string without numeric conversion
+        const steamId = safeSteamId(stat.steam_id); // FIXED: Use safeSteamId to prevent scientific notation
         if (aggregatedUtilityStats.has(steamId)) {
           const existing = aggregatedUtilityStats.get(steamId);
           // Sum all utility-related stats
@@ -375,7 +376,7 @@ export class SupabaseDataLoader {
       // Build team assignment lookup from player_match_summary (for enrichment only)
       const teamAssignments = new Map<string, string>();
       playerMatchData.forEach(playerMatch => {
-        const steamIdStr = String(playerMatch.steam_id); // Ensure string without numeric conversion
+        const steamIdStr = safeSteamId(playerMatch.steam_id); // FIXED: Use safeSteamId to prevent scientific notation
         if (!teamAssignments.has(steamIdStr) && playerMatch.team_id) {
           teamAssignments.set(steamIdStr, playerMatch.team_id.toString());
         }

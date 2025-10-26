@@ -1,5 +1,7 @@
 console.log(`🔍 clutchDataProcessor.ts module loading...`);
 
+import { safeSteamId, safeSteamIdArray } from './steamIdUtils.js';
+
 // Clutch data interfaces
 export interface ClutchSituation {
   round_num: number;
@@ -77,10 +79,8 @@ export class ClutchDataProcessor {
         .from(managedPlayers)
         .where(eq(managedPlayers.isActive, true));
       
-      // Filter out empty/null/undefined steamIds to prevent Supabase bigint casting errors
-      const rosterSteamIds = activePlayers
-        .map(p => String(p.steamId))
-        .filter(id => id && id.trim() !== '' && id !== 'null' && id !== 'undefined');
+      // Use safeSteamIdArray to prevent JavaScript scientific notation conversion
+      const rosterSteamIds = safeSteamIdArray(activePlayers.map(p => p.steamId));
       
       console.log(`🔍 CLUTCH PROCESSOR: Loaded ${rosterSteamIds.length} valid roster steamIds from ${activePlayers.length} players`);
       console.log(`🔍 CLUTCH PROCESSOR: Sample roster steamIds:`, rosterSteamIds.slice(0, 5));
@@ -130,8 +130,8 @@ export class ClutchDataProcessor {
 
     // Initialize player stats
     this.clutchData.forEach(clutch => {
-      // Convert numeric steamId to string for Map key (preserves precision for large steamIds)
-      const steamId = String(clutch.clutcher_steamid);
+      // Use safeSteamId to prevent scientific notation for large steamIds
+      const steamId = safeSteamId(clutch.clutcher_steamid);
       if (!playerStats.has(steamId)) {
         playerStats.set(steamId, {
           steamId,
@@ -191,7 +191,7 @@ export class ClutchDataProcessor {
       // Check if this is a 1v1 clutch with opponent data
       if (clutch.one_v_one_situation && clutch.opponent_steamid) {
         oneVOneCount++;
-        const opponentId = String(clutch.opponent_steamid);
+        const opponentId = safeSteamId(clutch.opponent_steamid);
         
         // Initialize opponent stats if they don't exist
         if (!playerStats.has(opponentId)) {

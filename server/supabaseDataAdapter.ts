@@ -1,5 +1,6 @@
 import { PlayerRawStats } from '@shared/schema';
 import { AuthenticPlayerData, ClutchData, RoundData } from './livePIVCalculator';
+import { safeSteamId, safeSteamIdArray } from './steamIdUtils.js';
 
 /**
  * Data Adapter Layer - Converts Supabase data formats to PIV Calculator expected formats
@@ -13,7 +14,7 @@ export class SupabaseDataAdapter {
    */
   static convertPlayerData(supabasePlayer: PlayerRawStats): AuthenticPlayerData {
     return {
-      steamId: String(supabasePlayer.steamId), // Ensure string casting to prevent precision loss
+      steamId: safeSteamId(supabasePlayer.steamId), // FIXED: Use safeSteamId to prevent scientific notation
       userName: supabasePlayer.userName, 
       teamName: supabasePlayer.teamName,
       kills: supabasePlayer.kills,
@@ -87,10 +88,10 @@ export class SupabaseDataAdapter {
     await supabaseDataLoader.initialize();
     
     // Extract steamIds for clutch data filtering (it still needs steamIds only)
-    // CRITICAL: Ensure steamIds remain as strings to prevent JavaScript scientific notation conversion
-    const rosterSteamIds = rosterPlayers
-      ?.map(p => String(p.steam_id || p.steamId))
-      .filter(steamId => steamId && steamId !== 'undefined' && steamId !== 'null') || [];
+    // CRITICAL: Use safeSteamIdArray to prevent JavaScript scientific notation conversion
+    const rosterSteamIds = safeSteamIdArray(
+      rosterPlayers?.map(p => p.steam_id || p.steamId) || []
+    );
     
     // Load all three datasets in parallel for efficiency, constrained to roster if provided
     const [playerStats, clutchData, roundData] = await Promise.all([
