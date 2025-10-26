@@ -1982,10 +1982,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enhanced Players endpoint - Returns players with tPIV/ctPIV for Scout feature
+  // Enhanced Players endpoint - Returns players with tPIV/ctPIV for Scout feature (using saved custom weights)
   app.get("/api/enhanced/players", async (req: Request, res: Response) => {
     try {
-      console.log('🎯 GET /api/enhanced/players - Creating fresh PIV calculator instance...');
+      console.log('🎯 GET /api/enhanced/players - Loading saved custom PIV weights from file...');
+      
+      // Load saved PIV weights from file (single source of truth)
+      const { loadSavedPIVWeights } = await import('./utils/loadSavedWeights.js');
+      const { formulaWeights, componentWeights } = await loadSavedPIVWeights();
+      
+      console.log('✅ Using saved custom weights: ICF=' + formulaWeights.icfMultiplier + ', SC=' + formulaWeights.scAdditive + ', OSM=' + formulaWeights.osmMultiplier);
       
       // Load fresh roster from managed_players
       const { db } = await import('./db');
@@ -2021,19 +2027,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
       const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
       
-      // Load PIV component weights (single source of truth from shared/pivWeightings)
-      const { completePivWeightings } = await import('../shared/pivWeightings');
-      const componentsToUse = {} as Record<string, any>;
-      completePivWeightings.forEach(comp => {
-        componentsToUse[comp.id] = comp;
-      });
-      
       // Create fresh calculator instance
       const freshPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
       await freshPIVCalculator.loadRoleAssignments();
       
-      // Calculate PIV using 4-stage system WITH component weights
-      const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV(undefined, componentsToUse);
+      // Calculate PIV using 4-stage system with SAVED CUSTOM weights
+      const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV(formulaWeights, componentWeights);
       
       // Map to Scout-compatible format with tPIV and ctPIV
       const enhancedPlayers = playersWithLivePIV.map(player => {
@@ -2089,20 +2088,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Teams endpoint - GET version with default weights (for Teams page, Match Predictor, Dashboard, etc.)
+  // Teams endpoint - GET version using saved custom weights (for Teams page, Match Predictor, Dashboard, etc.)
   app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
-      console.log('🎯 GET /api/enhanced/teams - Using default PIV weights...');
+      console.log('🎯 GET /api/enhanced/teams - Loading saved custom PIV weights from file...');
       
-      // Use default weights (undefined = use defaults)
-      const customWeights: PIVFormulaWeights | undefined = undefined;
+      // Load saved PIV weights from file (single source of truth)
+      const { loadSavedPIVWeights } = await import('./utils/loadSavedWeights.js');
+      const { formulaWeights, componentWeights } = await loadSavedPIVWeights();
       
-      // Load default components from pivWeightings
-      const { completePivWeightings } = await import('../shared/pivWeightings');
-      const componentsToUse = {} as Record<string, any>;
-      completePivWeightings.forEach(comp => {
-        (componentsToUse as Record<string, any>)[comp.id] = comp;
-      });
+      console.log('✅ Using saved custom weights: ICF=' + formulaWeights.icfMultiplier + ', SC=' + formulaWeights.scAdditive + ', OSM=' + formulaWeights.osmMultiplier);
       
       // Load fresh roster from managed_players
       const { db } = await import('./db');
@@ -2145,8 +2140,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const freshPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
       await freshPIVCalculator.loadRoleAssignments();
       
-      // Calculate PIV using 4-stage system with DEFAULT weights
-      const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV(customWeights, componentsToUse);
+      // Calculate PIV using 4-stage system with SAVED CUSTOM weights
+      const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV(formulaWeights, componentWeights);
       
       // Get player role assignments from database (for backward compatibility)
       const playersData = await db.select().from(managedPlayers);
