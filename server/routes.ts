@@ -2089,7 +2089,160 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Teams endpoint - CLEAN ARCHITECTURE: No synthetic calculations
+  // Teams endpoint - GET version with default weights (for Teams page, Match Predictor, Dashboard, etc.)
+  app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
+    try {
+      console.log('🎯 GET /api/enhanced/teams - Using default PIV weights...');
+      
+      // Use default weights (undefined = use defaults)
+      const customWeights: PIVFormulaWeights | undefined = undefined;
+      
+      // Load default components from pivWeightings
+      const { completePivWeightings } = await import('../shared/pivWeightings');
+      const componentsToUse = {} as Record<string, any>;
+      completePivWeightings.forEach(comp => {
+        (componentsToUse as Record<string, any>)[comp.id] = comp;
+      });
+      
+      // Load fresh roster from managed_players
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const { eq } = await import('drizzle-orm');
+      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+      
+      const rosterData = rawRosterData.map(player => ({
+        name: player.name,
+        steam_id: safeSteamId(player.steamId),
+        team: player.team,
+        t_role: player.tRole,
+        ct_role: player.ctRole,
+        igl: player.igl
+      }));
+      
+      // Create price lookup map from managed_players
+      const priceMap = new Map(rawRosterData.map(p => [safeSteamId(p.steamId), p.price || 0]));
+      
+      console.log(`📊 Active roster: ${rosterData.length} players`);
+      
+      // Load Supabase data with event filtering
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
+      const { LivePIVCalculator } = await import('./livePIVCalculator');
+      
+      const eventFilter = req.query.eventFilter as string | undefined;
+      const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+        supabaseDataLoader.loadPlayerStats(eventFilter, rosterData),
+        supabaseDataLoader.loadClutchData(eventFilter),
+        supabaseDataLoader.loadRoundData(eventFilter)
+      ]);
+      
+      // Adapt data for PIV calculator
+      const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
+      
+      // Create fresh calculator instance
+      const freshPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+      await freshPIVCalculator.loadRoleAssignments();
+      
+      // Calculate PIV using 4-stage system with DEFAULT weights
+      const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV(customWeights, componentsToUse);
+      
+      // Get player role assignments from database (for backward compatibility)
+      const playersData = await db.select().from(managedPlayers);
+      const roleMap = new Map(playersData.map(p => [p.name, { 
+        tRole: p.tRole, 
+        ctRole: p.ctRole, 
+        igl: p.igl 
+      }]));
+      
+      // Group players by team and calculate team metrics live
+      const teamMap = new Map();
+      playersWithLivePIV.forEach(player => {
+        if (!teamMap.has(player.team)) {
+          teamMap.set(player.team, {
+            name: player.team,
+            players: [],
+            avgPIV: 0,
+            tir: 0
+          });
+        }
+        teamMap.get(player.team).players.push(player);
+      });
+      
+      // Calculate team averages (same working logic as individual teams)
+      const teams = await Promise.all(Array.from(teamMap.values()).map(async team => {
+        const avgPIV = team.players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv), 0) / team.players.length;
+        
+        // Map players with tPIV/ctPIV for Scout compatibility
+        const { clutchProcessor } = await import('./clutchDataProcessor.js');
+        await clutchProcessor.waitForInitialization();
+        const teamPlayers = team.players.map((player: any) => {
+          const clutchStats = clutchProcessor.getPlayerClutchStats(String(player.id));
+          return {
+            name: player.name,
+            steamId: player.id,
+            tRole: player.tRole || player.role || 'Support',
+            ctRole: player.ctRole || 'Anchor',
+            igl: player.isIGL || false,
+            piv: player.piv,
+            tPIV: player.tSidePIV,      // Map for Scout FIT calculation
+            ctPIV: player.ctSidePIV,    // Map for Scout FIT calculation
+            tSidePIV: player.tSidePIV,  // Keep new naming
+            ctSidePIV: player.ctSidePIV, // Keep new naming
+            kd: player.kd,
+            primaryMetric: player.primaryMetric,
+            rawStats: player.rawStats,
+            clutchWins: clutchStats?.clutchesWon || 0,
+            clutchAttempts: clutchStats?.totalClutches || 0,
+            price: priceMap.get(safeSteamId(player.id)) || 0,  // Add market value from managed_players
+            age: rawRosterData.find(p => safeSteamId(p.steamId) === safeSteamId(player.id))?.age,
+            countryCode: rawRosterData.find(p => safeSteamId(p.steamId) === safeSteamId(player.id))?.countryCode,
+            contractEnd: rawRosterData.find(p => safeSteamId(p.steamId) === safeSteamId(player.id))?.contractEnd
+          };
+        });
+        
+        // Sophisticated TIR calculation using Economic Synergy system
+        const { loadRoundData } = await import('./roundAnalytics.js');
+        const roundData = await loadRoundData();
+        const { transformToTIRTeamData, calculateLiveTeamTIR } = await import('./liveTIRCalculator.js');
+        
+        const tirTeamData = transformToTIRTeamData(team.name, teamPlayers, roundData);
+        const tirResult = calculateLiveTeamTIR(tirTeamData, roundData);
+        const authenticTIR = tirResult.finalTIRScaled;
+        
+        // Generate consistent ID from team name hash
+        const teamId = Buffer.from(team.name).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 16);
+        
+        return {
+          ...team,
+          id: teamId,  // Always include ID for consistency
+          players: teamPlayers,
+          avgPIV,
+          tir: authenticTIR
+        };
+      }));
+      
+      // Sort by TIR descending
+      teams.sort((a, b) => b.tir - a.tir);
+      
+      console.log(`✅ GET /api/enhanced/teams - Returned ${teams.length} teams with DEFAULT weights`);
+      
+      // Prevent caching to ensure fresh PIV/TIR data
+      res.set({
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+      
+      res.json(teams);
+    } catch (error) {
+      console.error("Error fetching teams (GET):", error);
+      res.status(500).json({ error: "Failed to fetch teams" });
+    }
+  });
+
+  // Teams endpoint - POST version with custom weights (for Transfer Market and custom analysis)
   app.post("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
       console.log('🎯 POST /api/enhanced/teams - Creating fresh PIV calculator instance with custom weights...');

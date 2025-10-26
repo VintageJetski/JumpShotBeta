@@ -48,6 +48,10 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Data Processing**: Live calculation from raw data; no stored metrics.
 - **Data Sources**: Exclusively Supabase.
 - **API Design**: RESTful with JSON responses.
+- **Dual-Mode Endpoints**: Critical endpoints support both GET (default weights) and POST (custom weights):
+    - `GET /api/enhanced/teams` - Returns teams with DEFAULT PIV weights (used by Teams page, Match Predictor, Dashboard)
+    - `POST /api/enhanced/teams` - Accepts custom PIV weights in request body (used by Transfer Market for consistency with PLAYERS page)
+    - `POST /api/players` - Accepts custom PIV weights for player calculations (used by PLAYERS page, Transfer Market)
 
 ## Core Analytics
 - **Player Impact Value (PIV)**: Calculated from authentic match data, considering clutch, multi-kills, ADR, KAST, trade synergy, economic performance, and flash combat. Weights are dynamic and frontend-configurable.
