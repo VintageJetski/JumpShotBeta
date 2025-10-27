@@ -3144,6 +3144,244 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ============================================================================
+  // BLOCK 2: MARKET INTELLIGENCE & SCOUTING API ENDPOINTS
+  // ============================================================================
+
+  // Dashboard: Role Scarcity Index
+  app.get('/api/dashboard/role-scarcity', async (req: Request, res: Response) => {
+    try {
+      console.log('📊 Role scarcity index requested');
+
+      // Get all players with PIV data
+      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
+      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+
+      // Group players by their primary T-side role
+      const roleGroups = new Map<string, PlayerWithPIV[]>();
+      
+      allPlayers.forEach(player => {
+        const role = player.tRole || 'Unknown';
+        if (!roleGroups.has(role)) {
+          roleGroups.set(role, []);
+        }
+        roleGroups.get(role)!.push(player);
+      });
+
+      // Calculate scarcity metrics for each role
+      const scarcityData = Array.from(roleGroups.entries()).map(([role, players]) => {
+        // Filter players with price data for avgPrice calculation
+        const playersWithPrice = players.filter(p => p.price && p.price > 0);
+        
+        const count = players.length;
+        const avgPIV = players.reduce((sum, p) => sum + (p.authenticPIV || 0), 0) / count;
+        const avgPrice = playersWithPrice.length > 0
+          ? playersWithPrice.reduce((sum, p) => sum + (p.price || 0), 0) / playersWithPrice.length
+          : 0;
+        const topPIV = Math.max(...players.map(p => p.authenticPIV || 0));
+
+        // Calculate scarcity score (higher = more scarce/valuable)
+        // Formula: (avgPrice / avgPIV) * (1 / count) * topPIV * 100
+        // High price + low supply + high peak performance = scarce
+        const scarcityScore = avgPrice > 0 && avgPIV > 0
+          ? (avgPrice / avgPIV) * (50 / count) * (topPIV / 2)
+          : (50 / count) * (topPIV / 2);
+
+        // Determine tier based on scarcity score
+        let tier: 'abundant' | 'balanced' | 'scarce' | 'rare';
+        if (scarcityScore > 75) tier = 'rare';
+        else if (scarcityScore > 50) tier = 'scarce';
+        else if (scarcityScore > 25) tier = 'balanced';
+        else tier = 'abundant';
+
+        return {
+          role,
+          count,
+          avgPIV: Number(avgPIV.toFixed(2)),
+          avgPrice: Number(avgPrice.toFixed(0)),
+          topPIV: Number(topPIV.toFixed(2)),
+          scarcityScore: Number(scarcityScore.toFixed(1)),
+          tier
+        };
+      });
+
+      console.log(`✅ Role scarcity analysis complete: ${scarcityData.length} roles analyzed`);
+      res.json(scarcityData);
+    } catch (error) {
+      console.error('❌ Error calculating role scarcity:', error);
+      res.status(500).json({ message: 'Failed to calculate role scarcity' });
+    }
+  });
+
+  // Dashboard: Breakout Player Predictor
+  app.get('/api/dashboard/breakout-players', async (req: Request, res: Response) => {
+    try {
+      console.log('🌟 Breakout player prediction requested');
+
+      // Get all players with PIV data
+      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
+      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+
+      // Get consistency data for growth trends
+      const consistencyResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/dashboard/consistency`);
+      const consistencyData = await consistencyResponse.json();
+
+      // Build a map of player consistency scores
+      const playerConsistencyMap = new Map(
+        consistencyData.players.map((p: any) => [p.id, p])
+      );
+
+      // Calculate breakout potential for each player
+      const breakoutCandidates = allPlayers
+        .filter(p => p.authenticPIV && p.authenticPIV > 0)
+        .map(player => {
+          const consistency = playerConsistencyMap.get(player.id);
+          const pivStdDev = consistency?.stdDev || 0.5;
+          const variance = consistency?.variance || 0.25;
+          
+          // Breakout indicators:
+          // 1. High PIV (good baseline)
+          // 2. Low price (undervalued)
+          // 3. High variance (potential for improvement)
+          // 4. Reasonable consistency (not completely erratic)
+          
+          const currentPIV = player.authenticPIV || 0;
+          const price = player.price || 100000; // Default if no price
+          
+          // Calculate value rating using PIV/price ratio
+          const pricePerPIV = price / currentPIV;
+          const leagueAvgPricePerPIV = 50000; // Approximate average
+          const valueRating = (leagueAvgPricePerPIV / pricePerPIV) * 100;
+          
+          // Potential upside based on variance (room to grow)
+          const growthPotential = Math.min(variance * 2, 0.5); // Cap at 50%
+          const potentialPIV = currentPIV * (1 + growthPotential);
+          
+          // Breakout score: combines undervaluation + growth potential
+          // Young talent = high PIV, low price, high variance
+          const breakoutScore = (
+            (currentPIV / 3) * 30 +           // Base skill (max 30pts)
+            (Math.min(valueRating, 150) / 150) * 40 + // Undervalued (max 40pts)
+            (growthPotential * 100) * 30      // Growth room (max 30pts)
+          );
+
+          // Determine investment rating
+          let investmentRating: 'hot' | 'emerging' | 'watchlist';
+          if (breakoutScore > 70) investmentRating = 'hot';
+          else if (breakoutScore > 50) investmentRating = 'emerging';
+          else investmentRating = 'watchlist';
+
+          return {
+            id: player.id,
+            name: player.name,
+            team: player.team,
+            role: player.tRole,
+            currentPIV: Number(currentPIV.toFixed(2)),
+            price: price,
+            breakoutScore: Number(breakoutScore.toFixed(1)),
+            potentialPIV: Number(potentialPIV.toFixed(2)),
+            growthRate: Number(growthPotential.toFixed(3)),
+            investmentRating
+          };
+        })
+        .filter(p => p.breakoutScore > 30); // Only show viable candidates
+
+      console.log(`✅ Breakout prediction complete: ${breakoutCandidates.length} candidates identified`);
+      res.json(breakoutCandidates);
+    } catch (error) {
+      console.error('❌ Error predicting breakout players:', error);
+      res.status(500).json({ message: 'Failed to predict breakout players' });
+    }
+  });
+
+  // Dashboard: Role Transition Viability
+  app.get('/api/dashboard/role-transitions', async (req: Request, res: Response) => {
+    try {
+      const { playerId } = req.query;
+      console.log(`🔄 Role transition analysis requested${playerId ? ` for player: ${playerId}` : ' (all players)'}`);
+
+      // Get all players with PIV data
+      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
+      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+
+      // Filter if specific player requested
+      const playersToAnalyze = playerId
+        ? allPlayers.filter(p => p.id === playerId)
+        : allPlayers.slice(0, 20); // Limit to 20 for performance
+
+      // Role skill overlap matrix (simplified - based on PIV component similarities)
+      const roleOverlap: Record<string, Record<string, number>> = {
+        'AWP': { 'AWP': 100, 'Lurker': 40, 'Spacetaker': 30, 'Support': 20, 'Anchor': 35, 'Rotator': 25 },
+        'Lurker': { 'AWP': 40, 'Lurker': 100, 'Spacetaker': 60, 'Support': 30, 'Anchor': 25, 'Rotator': 50 },
+        'Spacetaker': { 'AWP': 30, 'Lurker': 60, 'Spacetaker': 100, 'Support': 45, 'Anchor': 35, 'Rotator': 40 },
+        'Support': { 'AWP': 20, 'Lurker': 30, 'Spacetaker': 45, 'Support': 100, 'Anchor': 55, 'Rotator': 60 },
+        'Anchor': { 'AWP': 35, 'Lurker': 25, 'Spacetaker': 35, 'Support': 55, 'Anchor': 100, 'Rotator': 45 },
+        'Rotator': { 'AWP': 25, 'Lurker': 50, 'Spacetaker': 40, 'Support': 60, 'Anchor': 45, 'Rotator': 100 }
+      };
+
+      // Analyze each player's transition potential
+      const transitionAnalysis = playersToAnalyze.map(player => {
+        const currentRole = player.tRole || 'Unknown';
+        const currentPIV = player.authenticPIV || 0;
+
+        // Calculate viable transitions to other roles
+        const allRoles = ['AWP', 'Lurker', 'Spacetaker', 'Support', 'Anchor', 'Rotator'];
+        const viableTransitions = allRoles
+          .filter(role => role !== currentRole)
+          .map(targetRole => {
+            const skillOverlap = roleOverlap[currentRole]?.[targetRole] || 30;
+            
+            // Project PIV in new role based on skill overlap
+            const projectedPIV = currentPIV * (skillOverlap / 100);
+            
+            // Viability score = skill overlap + performance factor
+            const performanceFactor = Math.min((currentPIV / 2) * 10, 30); // Up to 30 bonus points
+            const viabilityScore = Math.min(skillOverlap + performanceFactor, 100);
+
+            // Determine difficulty
+            let difficulty: 'easy' | 'moderate' | 'hard';
+            if (viabilityScore > 70) difficulty = 'easy';
+            else if (viabilityScore > 50) difficulty = 'moderate';
+            else difficulty = 'hard';
+
+            // Generate recommendation
+            let recommendation = '';
+            if (viabilityScore > 70) {
+              recommendation = `Strong transition potential - ${skillOverlap}% skill overlap with current role`;
+            } else if (viabilityScore > 50) {
+              recommendation = `Moderate transition potential - requires 3-6 months training`;
+            } else {
+              recommendation = `Challenging transition - significant skill gap to address`;
+            }
+
+            return {
+              targetRole,
+              viabilityScore: Number(viabilityScore.toFixed(0)),
+              skillOverlap: Number(skillOverlap.toFixed(0)),
+              projectedPIV: Number(projectedPIV.toFixed(2)),
+              difficulty,
+              recommendation
+            };
+          });
+
+        return {
+          playerId: player.id,
+          playerName: player.name,
+          team: player.team,
+          currentRole,
+          currentPIV: Number(currentPIV.toFixed(2)),
+          viableTransitions
+        };
+      });
+
+      console.log(`✅ Role transition analysis complete: ${transitionAnalysis.length} players analyzed`);
+      res.json(transitionAnalysis);
+    } catch (error) {
+      console.error('❌ Error analyzing role transitions:', error);
+      res.status(500).json({ message: 'Failed to analyze role transitions' });
+    }
+  });
+
   // Match Predictor API endpoints  
   app.get('/api/match-predictor/teams', async (req: Request, res: Response) => {
     try {

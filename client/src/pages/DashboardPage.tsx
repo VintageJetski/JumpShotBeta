@@ -44,6 +44,10 @@ import RosterROI from '@/components/dashboard/widgets/RosterROI';
 import MomentumTracker from '@/components/dashboard/widgets/MomentumTracker';
 import ConsistencyIndex from '@/components/dashboard/widgets/ConsistencyIndex';
 import CompetitivePositioning from '@/components/dashboard/widgets/CompetitivePositioning';
+import ValueGapAnalyzer from '@/components/dashboard/widgets/ValueGapAnalyzer';
+import RoleScarcityIndex from '@/components/dashboard/widgets/RoleScarcityIndex';
+import BreakoutPlayerPredictor from '@/components/dashboard/widgets/BreakoutPlayerPredictor';
+import RoleTransitionViability from '@/components/dashboard/widgets/RoleTransitionViability';
 import QuickStatsBar from '@/components/dashboard/QuickStatsBar';
 
 // Widget types
@@ -57,6 +61,11 @@ const WIDGET_TYPES = {
   MOMENTUM_TRACKER: 'momentum_tracker',
   CONSISTENCY_INDEX: 'consistency_index',
   COMPETITIVE_POSITIONING: 'competitive_positioning',
+  // Block 2: Market Intelligence & Scouting
+  VALUE_GAP_ANALYZER: 'value_gap_analyzer',
+  ROLE_SCARCITY_INDEX: 'role_scarcity_index',
+  BREAKOUT_PLAYER_PREDICTOR: 'breakout_player_predictor',
+  ROLE_TRANSITION_VIABILITY: 'role_transition_viability',
 };
 
 // Widget info for the UI
@@ -95,7 +104,24 @@ const WIDGET_INFO = {
   },
   [WIDGET_TYPES.COMPETITIVE_POSITIONING]: {
     name: 'Competitive Positioning',
-    description: 'Multi-dimensional team comparison radar chart',
+    description: 'Multi-dimensional team comparison heatmap',
+  },
+  // Block 2: Market Intelligence & Scouting
+  [WIDGET_TYPES.VALUE_GAP_ANALYZER]: {
+    name: 'Value Gap Analyzer',
+    description: 'Identify undervalued players by comparing PIV vs price',
+  },
+  [WIDGET_TYPES.ROLE_SCARCITY_INDEX]: {
+    name: 'Role Scarcity Index',
+    description: 'Talent desert identification and market analysis',
+  },
+  [WIDGET_TYPES.BREAKOUT_PLAYER_PREDICTOR]: {
+    name: 'Breakout Player Predictor',
+    description: 'Tomorrow\'s superstars at today\'s prices',
+  },
+  [WIDGET_TYPES.ROLE_TRANSITION_VIABILITY]: {
+    name: 'Role Transition Viability',
+    description: 'Multi-role capability and roster flexibility analysis',
   },
 };
 
@@ -443,6 +469,23 @@ export default function DashboardPage() {
       case WIDGET_TYPES.COMPETITIVE_POSITIONING: {
         return <CompetitivePositioning teams={config.teams || []} />;
       }
+
+      // Block 2: Market Intelligence & Scouting
+      case WIDGET_TYPES.VALUE_GAP_ANALYZER: {
+        return <ValueGapAnalyzer roleFilter={config.roleFilter || 'All Roles'} limit={config.limit || 15} />;
+      }
+
+      case WIDGET_TYPES.ROLE_SCARCITY_INDEX: {
+        return <RoleScarcityIndex />;
+      }
+
+      case WIDGET_TYPES.BREAKOUT_PLAYER_PREDICTOR: {
+        return <BreakoutPlayerPredictor limit={config.limit || 10} />;
+      }
+
+      case WIDGET_TYPES.ROLE_TRANSITION_VIABILITY: {
+        return <RoleTransitionViability playerId={config.playerId || null} />;
+      }
       
       default:
         return (
@@ -702,6 +745,91 @@ export default function DashboardPage() {
               </div>
               <p className="text-xs text-muted-foreground">
                 Leave blank to show top 4 teams by TIR
+              </p>
+            </div>
+          </div>
+        );
+
+      // Block 2 Config UIs
+      case WIDGET_TYPES.VALUE_GAP_ANALYZER:
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Role Filter</Label>
+              <Select
+                value={widgetConfig.roleFilter || 'All Roles'}
+                onValueChange={(value) => setWidgetConfig({ ...widgetConfig, roleFilter: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All Roles">All Roles</SelectItem>
+                  <SelectItem value="AWP">AWP</SelectItem>
+                  <SelectItem value="Lurker">Lurker</SelectItem>
+                  <SelectItem value="Spacetaker">Spacetaker</SelectItem>
+                  <SelectItem value="Support">Support</SelectItem>
+                  <SelectItem value="Anchor">Anchor</SelectItem>
+                  <SelectItem value="Rotator">Rotator</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Max Results</Label>
+              <Input
+                type="number"
+                min="5"
+                max="30"
+                value={widgetConfig.limit || 15}
+                onChange={(e) => setWidgetConfig({ ...widgetConfig, limit: parseInt(e.target.value) || 15 })}
+              />
+            </div>
+          </div>
+        );
+
+      case WIDGET_TYPES.ROLE_SCARCITY_INDEX:
+        return (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">
+              This widget analyzes all roles automatically. No configuration needed.
+            </p>
+          </div>
+        );
+
+      case WIDGET_TYPES.BREAKOUT_PLAYER_PREDICTOR:
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Max Results</Label>
+              <Input
+                type="number"
+                min="5"
+                max="20"
+                value={widgetConfig.limit || 10}
+                onChange={(e) => setWidgetConfig({ ...widgetConfig, limit: parseInt(e.target.value) || 10 })}
+              />
+              <p className="text-xs text-muted-foreground">
+                Number of breakout candidates to display
+              </p>
+            </div>
+          </div>
+        );
+
+      case WIDGET_TYPES.ROLE_TRANSITION_VIABILITY:
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="player-select-transition">Player (Optional)</Label>
+              <PlayerCombobox
+                players={players}
+                selectedPlayerId={widgetConfig.playerId || null}
+                onSelect={(playerId) => {
+                  setWidgetConfig({ ...widgetConfig, playerId });
+                }}
+                placeholder="All players"
+              />
+              <p className="text-xs text-muted-foreground">
+                Leave blank to show top 20 players with transition analysis
               </p>
             </div>
           </div>
