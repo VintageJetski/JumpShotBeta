@@ -1,0 +1,128 @@
+20 GENIUS DATA-DRIVEN INSIGHTS 🧠
+🎯 MARKET INEFFICIENCY DETECTION (Moneyball Core)
+1. VALUE GAP ANALYZER
+
+Concept: Identify undervalued players by comparing PIV vs. market perception
+Metrics: PIV-to-Salary ratio, Role scarcity index, Hidden gem score (high PIV + low visibility)
+Why Genius: Billy Beane found On-Base Percentage was undervalued. We find which CS2 metrics are undervalued (e.g., flash assists, utility damage)
+Visual: Scatter plot of PIV vs "Market Value Proxy" (team TIR, player visibility), highlighting outliers in green
+2. ROLE SCARCITY INDEX
+
+Concept: Which roles are hardest to find at high skill levels?
+Metrics: Distribution of PIV by role, identify "talent deserts" (roles with few top performers)
+Why Genius: If there are only 5 world-class AWPers but 20 world-class Lurkers, AWPers are more valuable
+Visual: Heatmap showing PIV distribution across roles, highlighting scarcity
+3. CHEMISTRY PREDICTION ENGINE
+
+Concept: Predict team synergy before roster moves using historical team performance patterns
+Metrics: Trade network compatibility score, utility coordination overlap, play style similarity
+Why Genius: Oakland A's discovered which player combinations worked. We predict which CS2 players will mesh
+Visual: Network graph showing synergy scores between players, with prediction confidence
+📊 COMPETITIVE INTELLIGENCE
+4. META SHIFT DETECTOR
+
+Concept: Track which roles/playstyles are becoming more valuable over time
+Metrics: PIV trends by role over events, map pool impact on role value, economic meta shifts
+Why Genius: Early detection of meta changes = competitive advantage (like detecting the shift to small-ball in MLB)
+Visual: Time-series showing role value trends, with "rising star" and "declining" indicators
+5. MAP-SPECIFIC TEAM VULNERABILITIES
+
+Concept: Identify which maps expose specific team weaknesses
+Metrics: Map win rates, deficiency severity by map, positional control metrics per map
+Why Genius: Opponents can be studied for exploitable patterns (like pitch selection in baseball)
+Visual: Matrix of teams × maps with color-coded vulnerability scores
+6. CLUTCH PERFORMANCE PREDICTOR
+
+Concept: Which players/teams perform better in high-pressure scenarios?
+Metrics: Clutch success rate by scenario (1v1, 1v2, etc.), momentum impact score, pressure situations won
+Why Genius: Identifies "big game" players vs. stat-padders (playoff performers in sports analytics)
+Visual: Clutch rating vs. Overall PIV scatter plot, showing who elevates in pressure
+⚡ MOMENTUM & TIMING INSIGHTS
+7. MOMENTUM TRACKER
+
+Concept: Real-time team momentum based on recent performance trends
+Metrics: Last 5 matches TIR trend, PIV velocity (rate of improvement), hot/cold streaks
+Why Genius: "Hot hand" detection in sports analytics—teams on upswings are undervalued in predictions
+Visual: Momentum gauge with directional arrows, recent match results timeline
+8. ROSTER CHANGE IMPACT ANALYZER
+
+Concept: Quantify the exact impact of adding/removing players from a roster
+Metrics: Before/after TIR comparison, chemistry disruption score, role coverage change
+Why Genius: Answers "What happens if we add Player X?" with data, not gut feeling
+Visual: Side-by-side team comparison with delta arrows showing changes
+9. PERFORMANCE CONSISTENCY INDEX
+
+Concept: Which players/teams are reliable vs. volatile?
+Metrics: PIV standard deviation, map-to-map consistency, tournament performance variance
+Why Genius: Moneyball valued consistency. Volatile players = risky investments
+Visual: Risk-reward matrix (High PIV / High Consistency = ideal quadrant)
+🔍 SCOUTING & TALENT DEVELOPMENT
+10. BREAKOUT PLAYER PREDICTOR
+
+Concept: Identify emerging talent before they become expensive
+Metrics: PIV growth trajectory, event-over-event improvement rate, role mastery progression
+Why Genius: Find tomorrow's superstars at today's prices (farm system analytics in baseball)
+Visual: Growth trajectory charts with "breakout potential" scores
+11. ROLE TRANSITION VIABILITY
+
+Concept: Which players could successfully switch roles?
+Metrics: Cross-role skill overlap, hidden talent in secondary stats, training efficiency predictions
+Why Genius: Unlocks roster flexibility (like position-switching in baseball for platoon advantages)
+Visual: Player cards with "viable alternative roles" and transition difficulty scores
+12. TEAM DEFICIENCY PRIORITIZATION
+
+Concept: Which weaknesses hurt you the most? (Already partially implemented)
+Metrics: Deficiency impact on match outcomes, cost-to-fix ranking, ROI of addressing each gap
+Why Genius: Not all deficiencies are equal—fix the ones that win games
+Visual: Pareto chart showing 20% of deficiencies causing 80% of losses
+🎮 TACTICAL & STRATEGIC DEPTH
+13. ECONOMIC EFFICIENCY DASHBOARD
+
+Concept: Which teams/players get the most impact per dollar spent (in-game economy)
+Metrics: Damage per $1000 spent, survival rate on eco rounds, force-buy success rate
+Why Genius: CS2 has an in-game economy—teams that master it win more (like salary cap efficiency in NBA)
+Visual: Efficiency frontier chart showing optimal economy management
+14. UTILITY IMPACT MULTIPLIER
+
+Concept: Quantify the ROI of utility usage (flashes, smokes, nades)
+Metrics: Utility damage per round, flash assist conversion rate, smoke effectiveness score
+Why Genius: Undervalued stat—great utility users enable star fraggers (assists in hockey analytics)
+Visual: Utility impact heatmap by player, showing support players' hidden value
+15. POSITIONAL CONTROL DOMINANCE
+
+Concept: Which teams control key map areas most effectively?
+Metrics: XYZ data showing territory control over time, choke point win rates, site take efficiency
+Why Genius: Winning map control = winning rounds (field position in football analytics)
+Visual: Heat maps showing territory control patterns, with "control differential" metrics
+🏆 WIN CONDITION ENGINEERING
+16. WIN CONDITION IDENTIFIER
+
+Concept: What needs to happen for Team A to beat Team B?
+Metrics: Head-to-head deficiency overlap, map veto optimization, player matchup analysis
+Why Genius: Prescriptive analytics—tells you HOW to win, not just probability (game planning in sports)
+Visual: Flowchart of "If X happens, win probability increases Y%"
+17. BEST-OF SERIES SCENARIO PLANNER
+
+Concept: Simulate BO3/BO5 outcomes based on map picks and current form
+Metrics: Map pool analysis, fatigue factor on later maps, momentum carry-over between maps
+Why Genius: Series dynamics differ from single matches (playoff series analytics in NBA)
+Visual: Interactive scenario builder showing probability trees for different map selections
+18. ANTI-STRAT VULNERABILITY SCORE
+
+Concept: How predictable is a team's strategy?
+Metrics: Play pattern repetition rate, tactical diversity index, counter-stratability score
+Why Genius: Predictable teams get anti-stratted (pitching patterns in baseball)
+Visual: Predictability gauge with common patterns highlighted
+📈 PORTFOLIO MANAGEMENT (For Org Owners)
+19. ROSTER ROI TRACKER
+
+Concept: Track the value generated by each player relative to investment
+Metrics: TIR contribution per player, PIV improvement since signing, team success attribution
+Why Genius: Treat rosters like investment portfolios (WAR per dollar in baseball)
+Visual: Portfolio view with ROI bars, color-coded by performance vs. expectations
+20. COMPETITIVE POSITIONING MAP
+
+Concept: Where does your team rank across multiple dimensions?
+Metrics: Radar chart of TIR, map pool depth, clutch performance, consistency, etc.
+Why Genius: Multi-dimensional team comparison reveals non-obvious advantages (like PER in basketball)
+Visual: Dynamic radar chart comparing your team to competitors, highlighting relative strengths
