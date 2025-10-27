@@ -71,40 +71,74 @@ export default function CompetitivePositioning({ teams = [] }: CompetitivePositi
   // Take top 4 teams for clarity
   const displayTeams = positioningData.slice(0, 4);
 
-  // Transform data for radar chart
+  // Per-metric normalization: calculate min/max for each metric independently
+  const metricRanges = {
+    tir: {
+      min: Math.min(...displayTeams.map(t => t.metrics.tir)),
+      max: Math.max(...displayTeams.map(t => t.metrics.tir))
+    },
+    avgPIV: {
+      min: Math.min(...displayTeams.map(t => t.metrics.avgPIV)),
+      max: Math.max(...displayTeams.map(t => t.metrics.avgPIV))
+    },
+    clutchRate: {
+      min: Math.min(...displayTeams.map(t => t.metrics.clutchRate)),
+      max: Math.max(...displayTeams.map(t => t.metrics.clutchRate))
+    },
+    sideBalance: {
+      min: Math.min(...displayTeams.map(t => t.metrics.sideBalance)),
+      max: Math.max(...displayTeams.map(t => t.metrics.sideBalance))
+    },
+    tradePerformance: {
+      min: Math.min(...displayTeams.map(t => t.metrics.tradePerformance)),
+      max: Math.max(...displayTeams.map(t => t.metrics.tradePerformance))
+    }
+  };
+
+  // Normalize function: maps value to 0-100 scale based on metric's range
+  const normalize = (value: number, min: number, max: number) => {
+    if (max === min) return 50; // If all values are same, put in middle
+    return ((value - min) / (max - min)) * 100;
+  };
+
+  // Transform data for radar chart with normalized values
   const radarData = [
     {
       metric: 'TIR',
-      ...Object.fromEntries(displayTeams.map(t => [t.team, t.metrics.tir]))
+      ...Object.fromEntries(displayTeams.map(t => [
+        t.team, 
+        normalize(t.metrics.tir, metricRanges.tir.min, metricRanges.tir.max)
+      ]))
     },
     {
       metric: 'Avg PIV',
-      ...Object.fromEntries(displayTeams.map(t => [t.team, t.metrics.avgPIV]))
+      ...Object.fromEntries(displayTeams.map(t => [
+        t.team, 
+        normalize(t.metrics.avgPIV, metricRanges.avgPIV.min, metricRanges.avgPIV.max)
+      ]))
     },
     {
       metric: 'Clutch %',
-      ...Object.fromEntries(displayTeams.map(t => [t.team, t.metrics.clutchRate]))
+      ...Object.fromEntries(displayTeams.map(t => [
+        t.team, 
+        normalize(t.metrics.clutchRate, metricRanges.clutchRate.min, metricRanges.clutchRate.max)
+      ]))
     },
     {
       metric: 'Side Balance',
-      ...Object.fromEntries(displayTeams.map(t => [t.team, t.metrics.sideBalance]))
+      ...Object.fromEntries(displayTeams.map(t => [
+        t.team, 
+        normalize(t.metrics.sideBalance, metricRanges.sideBalance.min, metricRanges.sideBalance.max)
+      ]))
     },
     {
       metric: 'Trade Perf',
-      ...Object.fromEntries(displayTeams.map(t => [t.team, t.metrics.tradePerformance]))
+      ...Object.fromEntries(displayTeams.map(t => [
+        t.team, 
+        normalize(t.metrics.tradePerformance, metricRanges.tradePerformance.min, metricRanges.tradePerformance.max)
+      ]))
     }
   ];
-
-  // Calculate dynamic domain for better visualization
-  const allValues = displayTeams.flatMap(t => [
-    t.metrics.tir,
-    t.metrics.avgPIV,
-    t.metrics.clutchRate,
-    t.metrics.sideBalance,
-    t.metrics.tradePerformance
-  ]);
-  const minValue = Math.floor(Math.min(...allValues) * 0.8); // 20% padding below
-  const maxValue = Math.ceil(Math.max(...allValues) * 1.1);  // 10% padding above
 
   const colors = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b'];
 
@@ -132,7 +166,7 @@ export default function CompetitivePositioning({ teams = [] }: CompetitivePositi
               />
               <PolarRadiusAxis 
                 angle={90} 
-                domain={[minValue, maxValue]}
+                domain={[0, 100]}
                 tick={{ fill: '#64748b', fontSize: 10 }}
                 stroke="#1e3a8a"
               />
