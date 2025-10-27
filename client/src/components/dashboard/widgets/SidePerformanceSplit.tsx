@@ -20,8 +20,8 @@ export default function SidePerformanceSplit({ playerIds, limit = 5 }: SidePerfo
 
   const chartData = selectedPlayers.map(player => ({
     name: player.name,
-    'T-Side PIV': player.tPIV || 0,
-    'CT-Side PIV': player.ctPIV || 0,
+    'T-Side PIV': player.tSidePIV || 0,
+    'CT-Side PIV': player.ctSidePIV || 0,
     role: player.tRole || 'Unknown',
     playerId: player.id,
   }));

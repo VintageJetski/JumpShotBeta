@@ -30,8 +30,17 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
     queryKey: ['/api/enhanced/players'],
   });
 
-  const teamPlayers = teamId 
-    ? allPlayers.filter(p => p.team === teamId)
+  const { data: teams = [] } = useQuery<any[]>({
+    queryKey: ['/api/enhanced/teams'],
+  });
+
+  // Find team by ID or name
+  const selectedTeam = teamId 
+    ? teams.find(t => t.id === teamId || t.name === teamId)
+    : null;
+
+  const teamPlayers = selectedTeam
+    ? allPlayers.filter(p => p.team === selectedTeam.name)
     : allPlayers;
 
   const { data: deficiencyData, isLoading: loadingDeficiencies } = useQuery<DeficiencyAnalysis>({

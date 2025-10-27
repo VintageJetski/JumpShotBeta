@@ -149,28 +149,28 @@ const DetailedTeamInfo: React.FC<DetailedTeamInfoProps> = ({ teamId }) => {
             <div className="bg-card/50 rounded-md p-2">
               <div className="text-xs text-muted-foreground">Team Synergy</div>
               <div className="text-base font-medium mt-0.5">
-                {(team.synergy * 100).toFixed(0)}%
+                {team.synergy && !isNaN(team.synergy) ? (team.synergy * 100).toFixed(0) + '%' : 'N/A'}
               </div>
             </div>
             <div className="bg-card/50 rounded-md p-2">
               <div className="text-xs text-muted-foreground">Average PIV</div>
               <div className="text-base font-medium mt-0.5">
-                {(teamPlayers.reduce((sum, p) => sum + p.piv, 0) / teamPlayers.length).toFixed(2)}
+                {teamPlayers.length > 0 ? (teamPlayers.reduce((sum, p) => sum + p.piv, 0) / teamPlayers.length).toFixed(2) : 'N/A'}
               </div>
             </div>
           </div>
           
           <div className="grid grid-cols-2 gap-2">
             <div className="bg-card/50 rounded-md p-2">
-              <div className="text-xs text-muted-foreground">T Side Rating</div>
+              <div className="text-xs text-muted-foreground">T Side PIV</div>
               <div className="text-base font-medium mt-0.5">
-                {(team as any).tSideRating?.toFixed(2) || "N/A"}
+                {teamPlayers.length > 0 ? (teamPlayers.reduce((sum, p) => sum + (p.tSidePIV || 0), 0) / teamPlayers.length).toFixed(2) : 'N/A'}
               </div>
             </div>
             <div className="bg-card/50 rounded-md p-2">
-              <div className="text-xs text-muted-foreground">CT Side Rating</div>
+              <div className="text-xs text-muted-foreground">CT Side PIV</div>
               <div className="text-base font-medium mt-0.5">
-                {(team as any).ctSideRating?.toFixed(2) || "N/A"}
+                {teamPlayers.length > 0 ? (teamPlayers.reduce((sum, p) => sum + (p.ctSidePIV || 0), 0) / teamPlayers.length).toFixed(2) : 'N/A'}
               </div>
             </div>
           </div>

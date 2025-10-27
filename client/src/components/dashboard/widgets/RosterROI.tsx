@@ -199,7 +199,7 @@ export default function RosterROI({ teamName }: RosterROIProps) {
                   </div>
                   <span className="text-muted-foreground">|</span>
                   <span className="text-purple-400">
-                    {player.pivShare.toFixed(1)}% TIR
+                    {(player.pivShare ?? 0).toFixed(1)}% TIR
                   </span>
                 </div>
               </div>

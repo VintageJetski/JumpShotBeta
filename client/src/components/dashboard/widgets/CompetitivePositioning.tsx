@@ -95,6 +95,17 @@ export default function CompetitivePositioning({ teams = [] }: CompetitivePositi
     }
   ];
 
+  // Calculate dynamic domain for better visualization
+  const allValues = displayTeams.flatMap(t => [
+    t.metrics.tir,
+    t.metrics.avgPIV,
+    t.metrics.clutchRate,
+    t.metrics.sideBalance,
+    t.metrics.tradePerformance
+  ]);
+  const minValue = Math.floor(Math.min(...allValues) * 0.8); // 20% padding below
+  const maxValue = Math.ceil(Math.max(...allValues) * 1.1);  // 10% padding above
+
   const colors = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b'];
 
   return (
@@ -121,7 +132,7 @@ export default function CompetitivePositioning({ teams = [] }: CompetitivePositi
               />
               <PolarRadiusAxis 
                 angle={90} 
-                domain={[0, 100]}
+                domain={[minValue, maxValue]}
                 tick={{ fill: '#64748b', fontSize: 10 }}
                 stroke="#1e3a8a"
               />

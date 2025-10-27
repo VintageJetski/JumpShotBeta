@@ -557,7 +557,33 @@ export default function DashboardPage() {
         return (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="players-limit-split">Number of Players</Label>
+              <Label>Select Players to Compare (Max 10)</Label>
+              <div className="space-y-2">
+                {[0, 1, 2, 3, 4].map((index) => (
+                  <PlayerCombobox
+                    key={index}
+                    players={players}
+                    selectedPlayerId={widgetConfig.playerIds?.[index] || null}
+                    onSelect={(playerId) => {
+                      const currentPlayerIds = widgetConfig.playerIds || [];
+                      const newPlayerIds = [...currentPlayerIds];
+                      if (playerId) {
+                        newPlayerIds[index] = playerId;
+                      } else {
+                        newPlayerIds.splice(index, 1);
+                      }
+                      setWidgetConfig({ ...widgetConfig, playerIds: newPlayerIds.filter(Boolean) });
+                    }}
+                    placeholder={`Player ${index + 1} (optional)`}
+                  />
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Leave blank to show top 5 players by PIV
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="players-limit-split">Number of Top Players (if not selecting)</Label>
               <Input
                 id="players-limit-split"
                 type="number"
@@ -566,9 +592,6 @@ export default function DashboardPage() {
                 max={10}
                 onChange={(e) => setWidgetConfig({ ...widgetConfig, limit: parseInt(e.target.value) || 5 })}
               />
-              <p className="text-xs text-muted-foreground">
-                Shows top {widgetConfig.limit || 5} players by PIV
-              </p>
             </div>
           </div>
         );
@@ -652,6 +675,31 @@ export default function DashboardPage() {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Select Teams to Compare (Max 4)</Label>
+              <div className="space-y-2">
+                {[0, 1, 2, 3].map((index) => (
+                  <TeamCombobox
+                    key={index}
+                    teams={teams}
+                    selectedTeamId={
+                      widgetConfig.teams?.[index]
+                        ? teams.find(t => t.name === widgetConfig.teams[index])?.id || null
+                        : null
+                    }
+                    onSelect={(teamId) => {
+                      const selectedTeam = teams.find(t => t.id === teamId);
+                      const currentTeams = widgetConfig.teams || [];
+                      const newTeams = [...currentTeams];
+                      if (selectedTeam) {
+                        newTeams[index] = selectedTeam.name;
+                      } else {
+                        newTeams.splice(index, 1);
+                      }
+                      setWidgetConfig({ ...widgetConfig, teams: newTeams.filter(Boolean) });
+                    }}
+                    placeholder={`Team ${index + 1} (optional)`}
+                  />
+                ))}
+              </div>
               <p className="text-xs text-muted-foreground">
                 Leave blank to show top 4 teams by TIR
               </p>
