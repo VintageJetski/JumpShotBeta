@@ -2781,6 +2781,369 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ============================================================================
+  // DASHBOARD ANALYTICS API ENDPOINTS
+  // ============================================================================
+
+  // Dashboard: Roster ROI Analysis
+  app.get('/api/dashboard/roster-roi', async (req: Request, res: Response) => {
+    try {
+      const { teamName } = req.query;
+      console.log(`💰 Roster ROI requested${teamName ? ` for team: ${teamName}` : ' (all teams)'}`);
+
+      // Get players with PIV from enhanced endpoint (reuse cache)
+      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
+      const players: PlayerWithPIV[] = await playersResponse.json();
+
+      // Get teams with TIR
+      const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
+      const teams: TeamWithTIR[] = await teamsResponse.json();
+
+      // Get price data from managed_players
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const priceData = await db.select().from(managedPlayers);
+
+      // Build price map
+      const priceMap = new Map(priceData.map(p => [p.steamId, p.price || 0]));
+
+      // Calculate ROI metrics for each player
+      const roiAnalysis = players.map(player => {
+        const team = teams.find(t => t.name === player.team);
+        const teamPlayers = players.filter(p => p.team === player.team);
+        const playerPrice = priceMap.get(player.id) || 0;
+
+        // Calculate team average PIV
+        const teamAvgPIV = teamPlayers.length > 0
+          ? teamPlayers.reduce((sum, p) => sum + (p.piv || 0), 0) / teamPlayers.length
+          : 1;
+
+        // Calculate team total PIV
+        const teamTotalPIV = teamPlayers.reduce((sum, p) => sum + (p.piv || 0), 0);
+
+        // Value Contribution: Player's proportional contribution to team TIR
+        const pirShare = teamTotalPIV > 0 ? (player.piv || 0) / teamTotalPIV : 0;
+        const valueContribution = team ? pirShare * (team.tir || 0) : 0;
+
+        // Efficiency Rating: Player PIV vs team average (as percentage)
+        const efficiencyRating = teamAvgPIV > 0 ? ((player.piv || 0) / teamAvgPIV) * 100 : 100;
+
+        // Price per PIV unit
+        const pricePerPIV = (player.piv || 0) > 0 && playerPrice > 0
+          ? playerPrice / (player.piv || 0)
+          : playerPrice > 0 ? Infinity : 0;
+
+        // ROI Score: Composite metric (higher = better value)
+        // Formula: (PIV / Price) * 1000000 (normalize to readable numbers)
+        const roiScore = playerPrice > 0 && (player.piv || 0) > 0
+          ? ((player.piv || 0) / playerPrice) * 1000000
+          : playerPrice === 0 ? Infinity : 0;
+
+        return {
+          playerId: player.id,
+          playerName: player.name,
+          team: player.team,
+          piv: player.piv || 0,
+          price: playerPrice,
+          valueContribution,
+          efficiencyRating,
+          pricePerPIV,
+          roiScore,
+          teamTIR: team?.tir || 0,
+          teamAvgPIV,
+          pivShare: pirShare * 100, // Convert to percentage
+        };
+      });
+
+      // Filter by team if specified
+      const filteredAnalysis = teamName
+        ? roiAnalysis.filter(r => r.team === teamName)
+        : roiAnalysis;
+
+      // Sort by ROI score (descending)
+      filteredAnalysis.sort((a, b) => {
+        if (a.roiScore === Infinity && b.roiScore === Infinity) return 0;
+        if (a.roiScore === Infinity) return -1;
+        if (b.roiScore === Infinity) return 1;
+        return b.roiScore - a.roiScore;
+      });
+
+      console.log(`✅ ROI analysis complete: ${filteredAnalysis.length} players analyzed`);
+      res.json(filteredAnalysis);
+    } catch (error) {
+      console.error('❌ Error calculating roster ROI:', error);
+      res.status(500).json({ message: 'Failed to calculate roster ROI' });
+    }
+  });
+
+  // Dashboard: Momentum Tracker
+  app.get('/api/dashboard/momentum', async (req: Request, res: Response) => {
+    try {
+      const { teamName, eventCount } = req.query;
+      const recentEventLimit = parseInt(eventCount as string) || 3;
+      
+      console.log(`📈 Momentum tracker requested${teamName ? ` for team: ${teamName}` : ' (all teams)'}, recent events: ${recentEventLimit}`);
+
+      // Get events list
+      const eventsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/events`);
+      const events = await eventsResponse.json();
+
+      if (!events || events.length === 0) {
+        return res.json([]);
+      }
+
+      // Get all players and teams
+      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
+      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+
+      const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
+      const allTeams: TeamWithTIR[] = await teamsResponse.json();
+
+      // Calculate momentum for each team
+      const momentumData = allTeams.map(team => {
+        const teamPlayers = allPlayers.filter(p => p.team === team.name);
+        
+        // Current metrics (all events)
+        const currentAvgPIV = teamPlayers.length > 0
+          ? teamPlayers.reduce((sum, p) => sum + (p.piv || 0), 0) / teamPlayers.length
+          : 0;
+        const currentTIR = team.tir || 0;
+
+        // For recent trend, we would need event-filtered data
+        // Since we don't have that endpoint yet, we'll use a proxy calculation
+        // In future: make calls to /api/players with different event filters
+        
+        // For now, calculate momentum as variance indicators
+        const pivValues = teamPlayers.map(p => p.piv || 0);
+        const pivVariance = pivValues.length > 0
+          ? pivValues.reduce((sum, piv) => sum + Math.pow(piv - currentAvgPIV, 2), 0) / pivValues.length
+          : 0;
+
+        // Momentum direction (simplified): positive if TIR > average TIR
+        const avgTIR = allTeams.reduce((sum, t) => sum + (t.tir || 0), 0) / allTeams.length;
+        const momentumDirection = currentTIR > avgTIR ? 'up' : currentTIR < avgTIR ? 'down' : 'stable';
+        
+        // Momentum strength: how far from average (as percentage)
+        const momentumStrength = avgTIR > 0 ? Math.abs((currentTIR - avgTIR) / avgTIR) * 100 : 0;
+
+        return {
+          team: team.name,
+          currentTIR,
+          currentAvgPIV,
+          avgTIR,
+          momentumDirection,
+          momentumStrength,
+          pivVariance,
+          recentEvents: [], // Placeholder for future event-by-event data
+          trend: momentumDirection === 'up' ? '+' : momentumDirection === 'down' ? '-' : '='
+        };
+      });
+
+      // Filter by team if specified
+      const filteredMomentum = teamName
+        ? momentumData.filter(m => m.team === teamName)
+        : momentumData;
+
+      // Sort by momentum strength (descending)
+      filteredMomentum.sort((a, b) => b.momentumStrength - a.momentumStrength);
+
+      console.log(`✅ Momentum analysis complete: ${filteredMomentum.length} teams analyzed`);
+      res.json(filteredMomentum);
+    } catch (error) {
+      console.error('❌ Error calculating momentum:', error);
+      res.status(500).json({ message: 'Failed to calculate momentum' });
+    }
+  });
+
+  // Dashboard: Performance Consistency Index
+  app.get('/api/dashboard/consistency', async (req: Request, res: Response) => {
+    try {
+      const { teamName } = req.query;
+      console.log(`🎯 Consistency index requested${teamName ? ` for team: ${teamName}` : ' (all players/teams)'}`);
+
+      // Get all players and teams
+      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
+      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+
+      const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
+      const allTeams: TeamWithTIR[] = await teamsResponse.json();
+
+      // Player consistency analysis
+      const playerConsistency = allPlayers.map(player => {
+        // Calculate variance from team average
+        const teamPlayers = allPlayers.filter(p => p.team === player.team);
+        const teamAvgPIV = teamPlayers.length > 0
+          ? teamPlayers.reduce((sum, p) => sum + (p.piv || 0), 0) / teamPlayers.length
+          : 1;
+
+        // Consistency score: inverse of deviation from team average
+        // Lower deviation = higher consistency
+        const pivDeviation = Math.abs((player.piv || 0) - teamAvgPIV);
+        const consistencyScore = teamAvgPIV > 0 
+          ? Math.max(0, 100 - (pivDeviation / teamAvgPIV * 100))
+          : 50;
+
+        // Risk category
+        let riskCategory: 'low' | 'medium' | 'high';
+        if (consistencyScore >= 80) riskCategory = 'low';
+        else if (consistencyScore >= 60) riskCategory = 'medium';
+        else riskCategory = 'high';
+
+        return {
+          playerId: player.id,
+          playerName: player.name,
+          team: player.team,
+          piv: player.piv || 0,
+          teamAvgPIV,
+          pivDeviation,
+          consistencyScore,
+          riskCategory,
+          quadrant: (player.piv || 0) >= teamAvgPIV 
+            ? consistencyScore >= 70 ? 'high-piv-high-consistency' : 'high-piv-low-consistency'
+            : consistencyScore >= 70 ? 'low-piv-high-consistency' : 'low-piv-low-consistency'
+        };
+      });
+
+      // Team consistency analysis
+      const teamConsistency = allTeams.map(team => {
+        const teamPlayers = allPlayers.filter(p => p.team === team.name);
+        const pivValues = teamPlayers.map(p => p.piv || 0);
+
+        const avgPIV = pivValues.length > 0
+          ? pivValues.reduce((sum, piv) => sum + piv, 0) / pivValues.length
+          : 0;
+
+        const variance = pivValues.length > 0
+          ? pivValues.reduce((sum, piv) => sum + Math.pow(piv - avgPIV, 2), 0) / pivValues.length
+          : 0;
+
+        const stdDev = Math.sqrt(variance);
+
+        // Consistency score for team: lower std dev = higher consistency
+        const consistencyScore = avgPIV > 0
+          ? Math.max(0, 100 - (stdDev / avgPIV * 100))
+          : 50;
+
+        return {
+          team: team.name,
+          tir: team.tir || 0,
+          avgPIV,
+          stdDev,
+          variance,
+          consistencyScore,
+          playerCount: teamPlayers.length
+        };
+      });
+
+      // Filter by team if specified
+      const filteredPlayerConsistency = teamName
+        ? playerConsistency.filter(p => p.team === teamName)
+        : playerConsistency;
+
+      const filteredTeamConsistency = teamName
+        ? teamConsistency.filter(t => t.team === teamName)
+        : teamConsistency;
+
+      console.log(`✅ Consistency analysis complete: ${filteredPlayerConsistency.length} players, ${filteredTeamConsistency.length} teams`);
+      res.json({
+        players: filteredPlayerConsistency,
+        teams: filteredTeamConsistency
+      });
+    } catch (error) {
+      console.error('❌ Error calculating consistency:', error);
+      res.status(500).json({ message: 'Failed to calculate consistency' });
+    }
+  });
+
+  // Dashboard: Competitive Positioning (Radar Chart Data)
+  app.get('/api/dashboard/positioning', async (req: Request, res: Response) => {
+    try {
+      const { teams: requestedTeams } = req.query;
+      const teamNames = requestedTeams ? (requestedTeams as string).split(',') : [];
+      
+      console.log(`🎯 Competitive positioning requested for teams: ${teamNames.join(', ') || 'all'}`);
+
+      // Get all players and teams
+      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
+      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+
+      const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
+      const allTeams: TeamWithTIR[] = await teamsResponse.json();
+
+      // Calculate positioning metrics for each team
+      const positioningData = allTeams.map(team => {
+        const teamPlayers = allPlayers.filter(p => p.team === team.name);
+
+        // 1. TIR (0-10 scale)
+        const tir = (team.tir || 0) / 10; // Normalize to 0-10
+
+        // 2. Average PIV (0-5 scale, since PIV typically ranges 0.5-3.0)
+        const avgPIV = teamPlayers.length > 0
+          ? teamPlayers.reduce((sum, p) => sum + (p.piv || 0), 0) / teamPlayers.length
+          : 0;
+
+        // 3. Clutch Success Rate (0-100 scale)
+        const totalClutches = teamPlayers.reduce((sum, p) => sum + (p.clutchAttempts || 0), 0);
+        const totalClutchWins = teamPlayers.reduce((sum, p) => sum + (p.clutchWins || 0), 0);
+        const clutchRate = totalClutches > 0 ? (totalClutchWins / totalClutches) * 100 : 0;
+
+        // 4. Side Balance (0-100 scale, 100 = perfectly balanced)
+        const avgTSidePIV = teamPlayers.length > 0
+          ? teamPlayers.reduce((sum, p) => sum + (p.tSidePIV || 0), 0) / teamPlayers.length
+          : 0;
+        const avgCTSidePIV = teamPlayers.length > 0
+          ? teamPlayers.reduce((sum, p) => sum + (p.ctSidePIV || 0), 0) / teamPlayers.length
+          : 0;
+        const sideImbalance = Math.abs(avgTSidePIV - avgCTSidePIV);
+        const sideBalance = Math.max(0, 100 - (sideImbalance * 20)); // Scale imbalance to 0-100
+
+        // 5. Trade Performance (0-100 scale)
+        // Using trade efficiency from raw stats
+        const avgTradeKills = teamPlayers.length > 0
+          ? teamPlayers.reduce((sum, p) => sum + ((p.rawStats as any)?.tradeKills || 0), 0) / teamPlayers.length
+          : 0;
+        const avgTradeDeaths = teamPlayers.length > 0
+          ? teamPlayers.reduce((sum, p) => sum + ((p.rawStats as any)?.tradeDeaths || 0), 0) / teamPlayers.length
+          : 0;
+        const tradePerformance = avgTradeDeaths > 0 
+          ? Math.min(100, (avgTradeKills / avgTradeDeaths) * 50) 
+          : avgTradeKills > 0 ? 100 : 50;
+
+        return {
+          team: team.name,
+          metrics: {
+            tir: Math.min(10, Math.max(0, tir)),
+            avgPIV: Math.min(5, Math.max(0, avgPIV)),
+            clutchRate: Math.min(100, Math.max(0, clutchRate)),
+            sideBalance: Math.min(100, Math.max(0, sideBalance)),
+            tradePerformance: Math.min(100, Math.max(0, tradePerformance))
+          },
+          raw: {
+            tir: team.tir || 0,
+            avgPIV,
+            clutchRate,
+            avgTSidePIV,
+            avgCTSidePIV,
+            sideImbalance,
+            avgTradeKills,
+            avgTradeDeaths
+          }
+        };
+      });
+
+      // Filter by requested teams if specified
+      const filteredPositioning = teamNames.length > 0
+        ? positioningData.filter(p => teamNames.includes(p.team))
+        : positioningData;
+
+      console.log(`✅ Competitive positioning complete: ${filteredPositioning.length} teams analyzed`);
+      res.json(filteredPositioning);
+    } catch (error) {
+      console.error('❌ Error calculating competitive positioning:', error);
+      res.status(500).json({ message: 'Failed to calculate competitive positioning' });
+    }
+  });
+
   // Match Predictor API endpoints  
   app.get('/api/match-predictor/teams', async (req: Request, res: Response) => {
     try {

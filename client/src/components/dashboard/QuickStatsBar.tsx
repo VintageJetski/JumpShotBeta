@@ -1,7 +1,33 @@
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
-import { Users, Trophy, TrendingUp, Shield, AlertTriangle } from 'lucide-react';
+import { Users, DollarSign, TrendingUp, Target, Zap } from 'lucide-react';
 import { PlayerWithPIV, TeamWithTIR } from '@shared/schema';
+
+interface ROIData {
+  playerId: string;
+  playerName: string;
+  team: string;
+  piv: number;
+  price: number;
+  roiScore: number;
+  efficiencyRating: number;
+}
+
+interface MomentumData {
+  team: string;
+  currentTIR: number;
+  momentumDirection: 'up' | 'down' | 'stable';
+  momentumStrength: number;
+}
+
+interface ConsistencyData {
+  players: Array<{
+    playerId: string;
+    playerName: string;
+    consistencyScore: number;
+    riskCategory: 'low' | 'medium' | 'high';
+  }>;
+}
 
 export default function QuickStatsBar() {
   const { data: players = [], isLoading: loadingPlayers } = useQuery<PlayerWithPIV[]>({
@@ -12,25 +38,52 @@ export default function QuickStatsBar() {
     queryKey: ['/api/enhanced/teams'],
   });
 
+  // Fetch Block 1 analytics data
+  const { data: roiData = [] } = useQuery<ROIData[]>({
+    queryKey: ['/api/dashboard/roster-roi'],
+  });
+
+  const { data: momentumData = [] } = useQuery<MomentumData[]>({
+    queryKey: ['/api/dashboard/momentum'],
+  });
+
+  const { data: consistencyData } = useQuery<ConsistencyData>({
+    queryKey: ['/api/dashboard/consistency'],
+  });
+
   // Calculate stats
   const totalPlayers = players.length;
   const totalTeams = teams.length;
   
-  const avgPIV = players.length > 0 
-    ? (players.reduce((sum, p) => sum + (p.piv || 0), 0) / players.length).toFixed(2)
+  // Portfolio value (sum of all player prices)
+  const portfolioValue = roiData.length > 0
+    ? roiData.reduce((sum, p) => sum + (p.price || 0), 0)
+    : 0;
+
+  // Best ROI player
+  const bestROI = roiData.length > 0
+    ? roiData.reduce((max, p) => {
+        if (max.roiScore === Infinity && p.roiScore === Infinity) return max;
+        if (max.roiScore === Infinity) return max;
+        if (p.roiScore === Infinity) return p;
+        return (p.roiScore || 0) > (max.roiScore || 0) ? p : max;
+      }, roiData[0])
+    : null;
+
+  // Team with highest momentum
+  const topMomentum = momentumData.length > 0
+    ? momentumData.reduce((max, t) => (t.momentumStrength || 0) > (max.momentumStrength || 0) ? t : max, momentumData[0])
+    : null;
+
+  // Most consistent player
+  const mostConsistent = (consistencyData?.players && consistencyData.players.length > 0)
+    ? consistencyData.players.reduce((max, p) => (p.consistencyScore || 0) > (max.consistencyScore || 0) ? p : max, consistencyData.players[0])
+    : null;
+
+  // Average TIR
+  const avgTIR = teams.length > 0
+    ? (teams.reduce((sum, t) => sum + (t.tir || 0), 0) / teams.length).toFixed(2)
     : '0.00';
-
-  const highestTIRTeam = teams.length > 0
-    ? teams.reduce((max, team) => (team.tir || 0) > (max.tir || 0) ? team : max, teams[0])
-    : null;
-
-  // Most improved player (highest PIV for now - you could add historical tracking later)
-  const topPlayer = players.length > 0
-    ? players.reduce((max, player) => (player.piv || 0) > (max.piv || 0) ? player : max, players[0])
-    : null;
-
-  // Count players with deficiencies (PIV below 1.0 as a simple metric)
-  const playersWithIssues = players.filter(p => (p.piv || 0) < 1.0).length;
 
   const isLoading = loadingPlayers || loadingTeams;
 
@@ -43,32 +96,32 @@ export default function QuickStatsBar() {
       bgColor: 'bg-blue-500/10',
     },
     {
-      icon: TrendingUp,
-      label: 'Average PIV',
-      value: isLoading ? '...' : avgPIV,
+      icon: DollarSign,
+      label: 'Portfolio Value',
+      value: isLoading ? '...' : portfolioValue > 0 ? `$${(portfolioValue / 1000000).toFixed(1)}M` : 'N/A',
       color: 'text-green-400',
       bgColor: 'bg-green-500/10',
     },
     {
-      icon: Trophy,
-      label: 'Highest TIR Team',
-      value: isLoading ? '...' : highestTIRTeam ? `${highestTIRTeam.name} (${highestTIRTeam.tir?.toFixed(2)})` : 'N/A',
+      icon: TrendingUp,
+      label: 'Best ROI Player',
+      value: isLoading ? '...' : bestROI ? `${bestROI.playerName} (${bestROI.roiScore === Infinity ? '∞' : bestROI.roiScore.toFixed(0)})` : 'N/A',
       color: 'text-yellow-400',
       bgColor: 'bg-yellow-500/10',
     },
     {
-      icon: Shield,
-      label: 'Top Performer',
-      value: isLoading ? '...' : topPlayer ? `${topPlayer.name} (${topPlayer.piv?.toFixed(2)})` : 'N/A',
+      icon: Zap,
+      label: 'Top Momentum',
+      value: isLoading ? '...' : topMomentum ? `${topMomentum.team} (${topMomentum.momentumDirection === 'up' ? '↗' : topMomentum.momentumDirection === 'down' ? '↘' : '→'})` : 'N/A',
       color: 'text-purple-400',
       bgColor: 'bg-purple-500/10',
     },
     {
-      icon: AlertTriangle,
-      label: 'Below Baseline',
-      value: isLoading ? '...' : `${playersWithIssues} Players`,
-      color: 'text-red-400',
-      bgColor: 'bg-red-500/10',
+      icon: Target,
+      label: 'Most Consistent',
+      value: isLoading ? '...' : mostConsistent ? `${mostConsistent.playerName} (${mostConsistent.consistencyScore.toFixed(0)}%)` : 'N/A',
+      color: 'text-cyan-400',
+      bgColor: 'bg-cyan-500/10',
     },
   ];
 

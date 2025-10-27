@@ -40,6 +40,10 @@ import TopPlayersByRole from '@/components/dashboard/widgets/TopPlayersByRole';
 import DetailedTeamInfo from '@/components/dashboard/widgets/DetailedTeamInfo';
 import DeficiencyHeatmap from '@/components/dashboard/widgets/DeficiencyHeatmap';
 import SidePerformanceSplit from '@/components/dashboard/widgets/SidePerformanceSplit';
+import RosterROI from '@/components/dashboard/widgets/RosterROI';
+import MomentumTracker from '@/components/dashboard/widgets/MomentumTracker';
+import ConsistencyIndex from '@/components/dashboard/widgets/ConsistencyIndex';
+import CompetitivePositioning from '@/components/dashboard/widgets/CompetitivePositioning';
 import QuickStatsBar from '@/components/dashboard/QuickStatsBar';
 
 // Widget types
@@ -49,6 +53,10 @@ const WIDGET_TYPES = {
   DETAILED_TEAM_INFO: 'detailed_team_info',
   DEFICIENCY_HEATMAP: 'deficiency_heatmap',
   SIDE_PERFORMANCE_SPLIT: 'side_performance_split',
+  ROSTER_ROI: 'roster_roi',
+  MOMENTUM_TRACKER: 'momentum_tracker',
+  CONSISTENCY_INDEX: 'consistency_index',
+  COMPETITIVE_POSITIONING: 'competitive_positioning',
 };
 
 // Widget info for the UI
@@ -72,6 +80,22 @@ const WIDGET_INFO = {
   [WIDGET_TYPES.SIDE_PERFORMANCE_SPLIT]: {
     name: 'Side Performance Split',
     description: 'Compare T-side vs CT-side PIV performance for players',
+  },
+  [WIDGET_TYPES.ROSTER_ROI]: {
+    name: 'Roster ROI Tracker',
+    description: 'Player value contribution and efficiency analysis',
+  },
+  [WIDGET_TYPES.MOMENTUM_TRACKER]: {
+    name: 'Momentum Tracker',
+    description: 'Team performance trends and momentum indicators',
+  },
+  [WIDGET_TYPES.CONSISTENCY_INDEX]: {
+    name: 'Performance Consistency',
+    description: 'Player and team variance analysis with risk assessment',
+  },
+  [WIDGET_TYPES.COMPETITIVE_POSITIONING]: {
+    name: 'Competitive Positioning',
+    description: 'Multi-dimensional team comparison radar chart',
   },
 };
 
@@ -404,6 +428,22 @@ export default function DashboardPage() {
         return <SidePerformanceSplit playerIds={config.playerIds} limit={config.limit || 5} />;
       }
       
+      case WIDGET_TYPES.ROSTER_ROI: {
+        return <RosterROI teamName={config.teamName} />;
+      }
+      
+      case WIDGET_TYPES.MOMENTUM_TRACKER: {
+        return <MomentumTracker teamName={config.teamName} eventCount={config.eventCount || 3} />;
+      }
+      
+      case WIDGET_TYPES.CONSISTENCY_INDEX: {
+        return <ConsistencyIndex teamName={config.teamName} />;
+      }
+      
+      case WIDGET_TYPES.COMPETITIVE_POSITIONING: {
+        return <CompetitivePositioning teams={config.teams || []} />;
+      }
+      
       default:
         return (
           <div className="flex items-center justify-center h-full">
@@ -528,6 +568,92 @@ export default function DashboardPage() {
               />
               <p className="text-xs text-muted-foreground">
                 Shows top {widgetConfig.limit || 5} players by PIV
+              </p>
+            </div>
+          </div>
+        );
+      
+      case WIDGET_TYPES.ROSTER_ROI:
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="team-select-roi">Team Filter (Optional)</Label>
+              <TeamCombobox
+                teams={teams}
+                selectedTeamId={teams.find(t => t.name === widgetConfig.teamName)?.id || null}
+                onSelect={(teamId) => {
+                  const selectedTeam = teams.find(t => t.id === teamId);
+                  setWidgetConfig({ ...widgetConfig, teamName: selectedTeam?.name || null });
+                }}
+                placeholder="All teams"
+              />
+              <p className="text-xs text-muted-foreground">
+                Leave blank to show all teams
+              </p>
+            </div>
+          </div>
+        );
+      
+      case WIDGET_TYPES.MOMENTUM_TRACKER:
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="team-select-momentum">Team Filter (Optional)</Label>
+              <TeamCombobox
+                teams={teams}
+                selectedTeamId={teams.find(t => t.name === widgetConfig.teamName)?.id || null}
+                onSelect={(teamId) => {
+                  const selectedTeam = teams.find(t => t.id === teamId);
+                  setWidgetConfig({ ...widgetConfig, teamName: selectedTeam?.name || null });
+                }}
+                placeholder="All teams"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="event-count">Recent Events to Compare</Label>
+              <Input
+                id="event-count"
+                type="number"
+                value={widgetConfig.eventCount || 3}
+                min={1}
+                max={10}
+                onChange={(e) => setWidgetConfig({ ...widgetConfig, eventCount: parseInt(e.target.value) || 3 })}
+              />
+              <p className="text-xs text-muted-foreground">
+                Compare last {widgetConfig.eventCount || 3} events vs overall average
+              </p>
+            </div>
+          </div>
+        );
+      
+      case WIDGET_TYPES.CONSISTENCY_INDEX:
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="team-select-consistency">Team Filter (Optional)</Label>
+              <TeamCombobox
+                teams={teams}
+                selectedTeamId={teams.find(t => t.name === widgetConfig.teamName)?.id || null}
+                onSelect={(teamId) => {
+                  const selectedTeam = teams.find(t => t.id === teamId);
+                  setWidgetConfig({ ...widgetConfig, teamName: selectedTeam?.name || null });
+                }}
+                placeholder="All teams"
+              />
+              <p className="text-xs text-muted-foreground">
+                Leave blank to show top consistent players across all teams
+              </p>
+            </div>
+          </div>
+        );
+      
+      case WIDGET_TYPES.COMPETITIVE_POSITIONING:
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Select Teams to Compare (Max 4)</Label>
+              <p className="text-xs text-muted-foreground">
+                Leave blank to show top 4 teams by TIR
               </p>
             </div>
           </div>
