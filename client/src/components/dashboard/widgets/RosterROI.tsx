@@ -156,22 +156,26 @@ export default function RosterROI({ teamName }: RosterROIProps) {
 
               {/* Player Info */}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="font-medium text-sm truncate">{player.playerName}</span>
-                  <span className="text-xs text-muted-foreground truncate">({player.team})</span>
-                </div>
-                <div className="flex items-center gap-4 text-xs">
-                  <div className="flex items-center gap-1">
-                    <Award className="h-3 w-3 text-blue-400" />
-                    <span className="text-muted-foreground">PIV:</span>
-                    <span className="font-medium">{player.piv.toFixed(2)}</span>
+                <div className="flex flex-col gap-0.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="font-medium text-sm truncate">{player.playerName}</span>
+                    <span className="text-xs text-muted-foreground">({player.team})</span>
                   </div>
-                  {player.price > 0 && (
-                    <div className="flex items-center gap-1">
-                      <DollarSign className="h-3 w-3 text-green-400" />
-                      <span className="font-medium">${(player.price / 1000).toFixed(0)}k</span>
+                  <div className="flex items-center gap-2 text-xs flex-wrap">
+                    <div className="flex items-center gap-1 whitespace-nowrap">
+                      <Award className="h-3 w-3 text-blue-400 flex-shrink-0" />
+                      <span className="font-medium">{player.piv.toFixed(2)}</span>
                     </div>
-                  )}
+                    {player.price > 0 && (
+                      <>
+                        <span className="text-muted-foreground">•</span>
+                        <div className="flex items-center gap-1 whitespace-nowrap">
+                          <DollarSign className="h-3 w-3 text-green-400 flex-shrink-0" />
+                          <span className="font-medium">${(player.price / 1000).toFixed(0)}k</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
 

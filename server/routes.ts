@@ -86,13 +86,20 @@ async function prewarmPlayersCache(eventFilter?: string) {
     const { eq } = await import('drizzle-orm');
     const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
     
+    // Create price lookup map
+    const priceMap = new Map<string, number>();
+    rawRosterData.forEach(player => {
+      priceMap.set(safeSteamId(player.steamId), player.price || 0);
+    });
+    
     const rosterData = rawRosterData.map(player => ({
       name: player.name,
       steam_id: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
       team: player.team,
       t_role: player.tRole,
       ct_role: player.ctRole,
-      igl: player.igl
+      igl: player.igl,
+      price: player.price || 0
     }));
     
     // Extract steamIds for clutch data filtering
@@ -143,6 +150,9 @@ async function prewarmPlayersCache(eventFilter?: string) {
         kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
         kd: result.kd || 0,
         rating: 0,
+        
+        // Price from managed_players
+        price: priceMap.get(String(result.id)) || 0,
         
         // Clutch stats from PIV calculator
         clutchWins: clutchStats?.clutchesWon || 0,
@@ -2043,6 +2053,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ctRole: player.ctRole,
         isIGL: player.igl,
         piv: player.piv,
+        authenticPIV: player.authenticPIV || player.piv,
         tPIV: player.tPIV,           // Already in cache
         ctPIV: player.ctPIV,         // Already in cache
         tSidePIV: player.tSidePIV,   // Already in cache
@@ -2050,6 +2061,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         kd: player.kd,
         primaryMetric: player.primaryMetric,
         rawStats: player.rawStats,
+        
+        // Price from managed_players (already in cache)
+        price: player.price || 0,
         
         // Clutch stats already in cache
         clutchWins: player.clutchWins || 0,
