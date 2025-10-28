@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Loader2, TrendingUp, TrendingDown } from 'lucide-react';
 import { PlayerWithPIV } from '@shared/schema';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface SidePerformanceSplitProps {
   playerIds?: string[] | null;
@@ -79,12 +80,13 @@ export default function SidePerformanceSplit({ playerIds, limit = 5 }: SidePerfo
   }
 
   return (
-    <Card data-testid="side-performance-split">
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <TrendingUp className="mr-2 h-5 w-5 text-blue-400" />
-          Side Performance Split
-        </CardTitle>
+    <ExpandableWidget title="Side Performance Split - Extended View">
+      <Card data-testid="side-performance-split">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <TrendingUp className="mr-2 h-5 w-5 text-blue-400" />
+            Side Performance Split
+          </CardTitle>
         <CardDescription>
           Comparing T-side vs CT-side PIV for {selectedPlayers.length} player{selectedPlayers.length !== 1 ? 's' : ''}
         </CardDescription>
@@ -160,5 +162,6 @@ export default function SidePerformanceSplit({ playerIds, limit = 5 }: SidePerfo
         </div>
       </CardContent>
     </Card>
+    </ExpandableWidget>
   );
 }

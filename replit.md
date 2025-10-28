@@ -45,7 +45,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Data Processing**: Live calculation from raw Supabase data; no stored metrics.
 - **API Design**: RESTful with JSON responses.
 - **Dual-Mode Endpoints**: Critical endpoints support both GET (default weights) and POST (custom weights) for player and team data.
-- **Dashboard Endpoints**: Utilize getPlayersWithPIV() helper to ensure consistent, fresh PIV data across all dashboard widgets, respecting cache TTL and event filters.
+- **Dashboard Endpoints**: Utilize ensureFreshPlayerCache() helper to ensure consistent, fresh PIV data across all dashboard widgets, respecting cache TTL and event filters. Helper automatically refreshes cache using current component weights from database when stale or event filter changes.
 
 ## Core Analytics
 - **Player Impact Value (PIV)**: Calculated from authentic match data, considering various performance metrics. Weights are dynamic and frontend-configurable.

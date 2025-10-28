@@ -3,6 +3,7 @@ import { usePIVPlayers } from '@/hooks/usePIVPlayers';
 import { PlayerWithPIV } from '@shared/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, User, Activity, Crosshair, Bomb, Shield } from 'lucide-react';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface DetailedPlayerInfoProps {
   playerId?: string;
@@ -47,9 +48,10 @@ const DetailedPlayerInfo: React.FC<DetailedPlayerInfoProps> = ({ playerId }) => 
   };
 
   return (
-    <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden">
-      <CardHeader className="pb-2 flex flex-row items-center justify-between">
-        <CardTitle className="text-md truncate max-w-[60%]">{player.name}</CardTitle>
+    <ExpandableWidget title="Detailed Player Information - Extended View">
+      <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden">
+        <CardHeader className="pb-2 flex flex-row items-center justify-between">
+          <CardTitle className="text-md truncate max-w-[60%]">{player.name}</CardTitle>
         <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 text-xs">
           {getRoleIcon(player.tRole || player.ctRole || "")}
           <span className="truncate max-w-[70px]">{player.tRole || player.ctRole || "N/A"}</span>
@@ -124,6 +126,7 @@ const DetailedPlayerInfo: React.FC<DetailedPlayerInfoProps> = ({ playerId }) => 
         </div>
       </CardContent>
     </Card>
+    </ExpandableWidget>
   );
 };
 

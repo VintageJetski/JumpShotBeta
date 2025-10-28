@@ -4,6 +4,7 @@ import { PlayerWithPIV } from '@shared/schema';
 import { usePIVPlayers } from '@/hooks/usePIVPlayers';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Users, Award, Shield, Crosshair, Activity, Bomb } from 'lucide-react';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface TopPlayersByRoleProps {
   role?: string;
@@ -70,12 +71,13 @@ const TopPlayersByRole: React.FC<TopPlayersByRoleProps> = ({ role = 'AWP', limit
   };
 
   return (
-    <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden">
-      <CardHeader className="pb-2 space-y-1">
-        <CardTitle className="text-md flex items-center gap-2">
-          <span className={getRoleColor(role)}>{getRoleIcon(role)}</span>
-          <span className="truncate">Top {role} Players</span>
-        </CardTitle>
+    <ExpandableWidget title={`Top ${role} Players - Extended View`}>
+      <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden">
+        <CardHeader className="pb-2 space-y-1">
+          <CardTitle className="text-md flex items-center gap-2">
+            <span className={getRoleColor(role)}>{getRoleIcon(role)}</span>
+            <span className="truncate">Top {role} Players</span>
+          </CardTitle>
         <CardDescription className="text-xs">
           Top {limit} players in the {role} role by PIV rating
         </CardDescription>
@@ -111,6 +113,7 @@ const TopPlayersByRole: React.FC<TopPlayersByRoleProps> = ({ role = 'AWP', limit
         </div>
       </CardContent>
     </Card>
+    </ExpandableWidget>
   );
 };
 

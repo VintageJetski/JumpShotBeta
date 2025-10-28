@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { PlayerWithPIV } from '@shared/schema';
 import { apiRequest } from '@/lib/queryClient';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface DeficiencyHeatmapProps {
   teamId?: string | null;
@@ -125,12 +126,13 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
   const mediumCount = allDeficiencies.filter((d: TeamDeficiency) => d.severity === 'medium').length;
 
   return (
-    <Card data-testid="deficiency-heatmap">
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <AlertTriangle className="mr-2 h-5 w-5 text-orange-400" />
-          Team Deficiency Analysis
-        </CardTitle>
+    <ExpandableWidget title="Team Deficiency Analysis - Extended View">
+      <Card data-testid="deficiency-heatmap">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <AlertTriangle className="mr-2 h-5 w-5 text-orange-400" />
+            Team Deficiency Analysis
+          </CardTitle>
         <CardDescription>
           {criticalCount} critical, {highCount} high, {mediumCount} medium weaknesses detected
         </CardDescription>
@@ -205,5 +207,6 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
         </div>
       </CardContent>
     </Card>
+    </ExpandableWidget>
   );
 }

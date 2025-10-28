@@ -5,6 +5,7 @@ import { usePIVPlayers } from '@/hooks/usePIVPlayers';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Users, Trophy, Shield, Crosshair, Activity, Bomb, Star, HelpCircle } from 'lucide-react';
 import { TeamCombobox } from '@/components/ui/team-combobox';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface DetailedTeamInfoProps {
   teamId?: string;
@@ -116,10 +117,11 @@ const DetailedTeamInfo: React.FC<DetailedTeamInfoProps> = ({ teamId }) => {
   };
 
   return (
-    <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden">
-      <CardHeader className="pb-2">
-        <div className="flex justify-between items-center">
-          <CardTitle className="text-md truncate max-w-[65%]">{team.name}</CardTitle>
+    <ExpandableWidget title="Detailed Team Information - Extended View">
+      <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden">
+        <CardHeader className="pb-2">
+          <div className="flex justify-between items-center">
+            <CardTitle className="text-md truncate max-w-[65%]">{team.name}</CardTitle>
           <div className="px-2 py-0.5 rounded-full bg-blue-500/10">
             <span className="text-xs text-blue-500 font-medium">{team.tir.toFixed(2)} TIR</span>
           </div>
@@ -257,6 +259,7 @@ const DetailedTeamInfo: React.FC<DetailedTeamInfoProps> = ({ teamId }) => {
         )}
       </CardContent>
     </Card>
+    </ExpandableWidget>
   );
 };
 
