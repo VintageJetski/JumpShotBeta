@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, BarChart3, AlertCircle, ArrowUpDown } from 'lucide-react';
 import { useState } from 'react';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface CompetitivePositioningProps {
   teams?: string[];
@@ -161,7 +162,7 @@ export default function CompetitivePositioning({ teams = [] }: CompetitivePositi
     { key: 'tradePerformance' as MetricKey, label: 'Trade Perf', format: (v: number) => `${v.toFixed(0)}%`, color: '#ef4444' }
   ];
 
-  return (
+  const widgetContent = (
     <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden" data-testid="widget-competitive-positioning">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
@@ -274,5 +275,11 @@ export default function CompetitivePositioning({ teams = [] }: CompetitivePositi
         </div>
       </CardContent>
     </Card>
+  );
+
+  return (
+    <ExpandableWidget title="Competitive Positioning - Detailed View">
+      {widgetContent}
+    </ExpandableWidget>
   );
 }

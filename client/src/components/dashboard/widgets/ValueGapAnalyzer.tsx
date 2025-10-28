@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Loader2, TrendingDown, Gem, AlertCircle } from 'lucide-react';
 import { ScatterChart, Scatter, XAxis, YAxis, ZAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { calculatePlayerValuation } from '@/lib/playerValuation';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface ValueGapAnalyzerProps {
   roleFilter?: string;
@@ -102,7 +103,7 @@ export default function ValueGapAnalyzer({ roleFilter = 'All Roles', limit = 15 
     }
   };
 
-  return (
+  const widgetContent = (
     <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden" data-testid="widget-value-gap-analyzer">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
@@ -212,5 +213,11 @@ export default function ValueGapAnalyzer({ roleFilter = 'All Roles', limit = 15 
         </div>
       </CardContent>
     </Card>
+  );
+
+  return (
+    <ExpandableWidget title="Value Gap Analyzer - Detailed View">
+      {widgetContent}
+    </ExpandableWidget>
   );
 }

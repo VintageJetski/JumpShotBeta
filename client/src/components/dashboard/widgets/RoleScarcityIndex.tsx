@@ -77,9 +77,20 @@ export default function RoleScarcityIndex({}: RoleScarcityIndexProps) {
       <CardContent className="pt-0">
         {/* Heatmap-style role grid */}
         <div className="space-y-2">
-          {sortedData.map((role) => {
-            const colors = getTierColor(role.tier);
-            const scarcityWidth = Math.min((role.scarcityScore / 100) * 100, 100);
+          {(() => {
+            // Calculate min/max once for all roles (performance optimization)
+            const minScore = Math.min(...sortedData.map(r => r.scarcityScore));
+            const maxScore = Math.max(...sortedData.map(r => r.scarcityScore));
+            const scoreRange = maxScore - minScore;
+            
+            return sortedData.map((role) => {
+              const colors = getTierColor(role.tier);
+              
+              // Calculate abundance bar width (inverse of scarcity - normalized to dataset range)
+              // Invert: higher scarcity score = lower abundance bar width
+              const abundanceWidth = scoreRange > 0 
+                ? ((maxScore - role.scarcityScore) / scoreRange) * 100 
+                : 50;
             
             return (
               <div
@@ -94,16 +105,17 @@ export default function RoleScarcityIndex({}: RoleScarcityIndexProps) {
                       {role.tier.toUpperCase()}
                     </span>
                   </div>
-                  <div className={`text-sm font-bold ${colors.text}`}>
+                  <div className={`text-sm font-bold ${colors.text} flex items-center gap-1`} title="Scarcity Score (0-100): Higher = More Scarce">
+                    <span className="text-xs text-muted-foreground">Score:</span>
                     {role.scarcityScore.toFixed(0)}
                   </div>
                 </div>
 
-                {/* Scarcity bar */}
-                <div className="w-full bg-black/20 rounded-full h-2 mb-2">
+                {/* Supply/Abundance bar (inverse of scarcity - full bar = abundant, small bar = rare) */}
+                <div className="w-full bg-black/20 rounded-full h-2 mb-2" title="Supply Level: Full bar = Abundant, Empty bar = Rare">
                   <div
                     className={`h-2 rounded-full transition-all ${colors.text.replace('text-', 'bg-')}`}
-                    style={{ width: `${scarcityWidth}%` }}
+                    style={{ width: `${abundanceWidth}%` }}
                   />
                 </div>
 
@@ -132,7 +144,8 @@ export default function RoleScarcityIndex({}: RoleScarcityIndexProps) {
                 </div>
               </div>
             );
-          })}
+            });
+          })()}
         </div>
 
         {/* Market Insights */}

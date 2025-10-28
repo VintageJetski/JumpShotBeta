@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, DollarSign, TrendingUp, TrendingDown, Award, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface RosterROIProps {
   teamName?: string;
@@ -94,7 +95,7 @@ export default function RosterROI({ teamName }: RosterROIProps) {
     return 'EXPENSIVE';
   };
 
-  return (
+  const widgetContent = (
     <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden" data-testid="widget-roster-roi">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
@@ -226,5 +227,11 @@ export default function RosterROI({ teamName }: RosterROIProps) {
         </div>
       </CardContent>
     </Card>
+  );
+
+  return (
+    <ExpandableWidget title="Roster ROI - Detailed View">
+      {widgetContent}
+    </ExpandableWidget>
   );
 }

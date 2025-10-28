@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Target, AlertTriangle, CheckCircle, AlertCircle } from 'lucide-react';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface ConsistencyIndexProps {
   teamName?: string;
@@ -93,7 +94,7 @@ export default function ConsistencyIndex({ teamName }: ConsistencyIndexProps) {
   // Sort teams by consistency score
   const sortedTeams = [...data.teams].sort((a, b) => b.consistencyScore - a.consistencyScore);
 
-  return (
+  const widgetContent = (
     <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden" data-testid="widget-consistency-index">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
@@ -192,5 +193,11 @@ export default function ConsistencyIndex({ teamName }: ConsistencyIndexProps) {
         </div>
       </CardContent>
     </Card>
+  );
+
+  return (
+    <ExpandableWidget title="Consistency Index - Detailed View">
+      {widgetContent}
+    </ExpandableWidget>
   );
 }

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, TrendingUp, TrendingDown, Minus, Zap, AlertCircle } from 'lucide-react';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface MomentumTrackerProps {
   teamName?: string;
@@ -77,7 +78,7 @@ export default function MomentumTracker({ teamName, eventCount = 3 }: MomentumTr
     return 'bg-gray-500/20 border-gray-500/30 text-gray-400';
   };
 
-  return (
+  const widgetContent = (
     <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden" data-testid="widget-momentum-tracker">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
@@ -150,5 +151,11 @@ export default function MomentumTracker({ teamName, eventCount = 3 }: MomentumTr
         </div>
       </CardContent>
     </Card>
+  );
+
+  return (
+    <ExpandableWidget title="Momentum Tracker - Detailed View">
+      {widgetContent}
+    </ExpandableWidget>
   );
 }

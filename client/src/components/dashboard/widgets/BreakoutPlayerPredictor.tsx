@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, TrendingUp, AlertCircle, Sparkles } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface BreakoutPlayerPredictorProps {
   limit?: number;
@@ -67,7 +68,7 @@ export default function BreakoutPlayerPredictor({ limit = 10 }: BreakoutPlayerPr
     }
   };
 
-  return (
+  const widgetContent = (
     <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden" data-testid="widget-breakout-predictor">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
@@ -196,5 +197,11 @@ export default function BreakoutPlayerPredictor({ limit = 10 }: BreakoutPlayerPr
         </div>
       </CardContent>
     </Card>
+  );
+
+  return (
+    <ExpandableWidget title="Breakout Player Predictor - Detailed View">
+      {widgetContent}
+    </ExpandableWidget>
   );
 }

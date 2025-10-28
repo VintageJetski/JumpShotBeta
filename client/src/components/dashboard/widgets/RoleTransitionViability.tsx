@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Shuffle, AlertCircle, CheckCircle } from 'lucide-react';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface RoleTransitionViabilityProps {
   playerId?: string | null;
@@ -78,7 +79,7 @@ export default function RoleTransitionViability({ playerId = null }: RoleTransit
     return acc + viableCount;
   }, 0) / transitionData.length;
 
-  return (
+  const widgetContent = (
     <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden" data-testid="widget-role-transition">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
@@ -209,5 +210,11 @@ export default function RoleTransitionViability({ playerId = null }: RoleTransit
         </div>
       </CardContent>
     </Card>
+  );
+
+  return (
+    <ExpandableWidget title="Role Transition Viability - Detailed View">
+      {widgetContent}
+    </ExpandableWidget>
   );
 }
