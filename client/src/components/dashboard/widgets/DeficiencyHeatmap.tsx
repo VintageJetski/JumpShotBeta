@@ -35,7 +35,6 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
     queryKey: ['/api/enhanced/teams'],
   });
 
-  // Find team by ID or name
   const selectedTeam = teamId 
     ? teams.find(t => t.id === teamId || t.name === teamId)
     : null;
@@ -92,34 +91,6 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
     }
   };
 
-  if (isLoading) {
-    return (
-      <Card data-testid="deficiency-heatmap-loading">
-        <CardHeader>
-          <CardTitle>Team Deficiency Analysis</CardTitle>
-          <CardDescription>Analyzing team weaknesses</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (teamPlayers.length === 0) {
-    return (
-      <Card data-testid="deficiency-heatmap-empty">
-        <CardHeader>
-          <CardTitle>Team Deficiency Analysis</CardTitle>
-          <CardDescription>No team selected</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-center h-64">
-          <p className="text-sm text-muted-foreground">Select a team to view deficiencies</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
   const allDeficiencies = deficiencyData?.deficiencies || [];
   const criticalCount = allDeficiencies.filter((d: TeamDeficiency) => d.severity === 'critical').length;
   const highCount = allDeficiencies.filter((d: TeamDeficiency) => d.severity === 'high').length;
@@ -127,6 +98,16 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
 
   return (
     <ExpandableWidget title="Team Deficiency Analysis - Extended View">
+      {isLoading ? (
+        <Card data-testid="deficiency-heatmap">
+          <CardHeader>
+            <CardTitle>Team Deficiency Analysis</CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+          </CardContent>
+        </Card>
+      ) : (
       <Card data-testid="deficiency-heatmap">
         <CardHeader>
           <CardTitle className="flex items-center">
@@ -138,75 +119,89 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {allDeficiencies.length === 0 ? (
-          <div className="flex items-center justify-center h-32">
-            <p className="text-sm text-green-400">No deficiencies detected - team exceeds all benchmarks!</p>
+        <div className="space-y-4">
+          <div>
+            <h4 className="text-sm font-medium mb-3 text-muted-foreground uppercase tracking-wide">Top Priority Deficiencies</h4>
+            <div className="space-y-2">
+              {deficiencyData?.topThreeDeficiencies && deficiencyData.topThreeDeficiencies.length > 0 ? (
+                deficiencyData.topThreeDeficiencies.map((def, idx) => (
+                  <div 
+                    key={idx}
+                    className={`p-3 rounded-lg border-l-4 ${getSeverityBorder(def.severity)} bg-card/50`}
+                  >
+                    <div className="flex justify-between items-start mb-1">
+                      <span className="font-medium text-sm">{def.name}</span>
+                      <span className={`px-2 py-0.5 rounded text-xs ${getSeverityColor(def.severity)}`}>
+                        {def.severity}
+                      </span>
+                    </div>
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      <div className="flex justify-between">
+                        <span>Current:</span>
+                        <span className="font-medium">{def.currentValue.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Benchmark:</span>
+                        <span className="font-medium">{def.benchmark.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Deficit:</span>
+                        <span className="font-medium text-orange-400">{def.deficit.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <AlertTriangle className="h-12 w-12 mx-auto mb-2 opacity-30" />
+                  <p>No significant deficiencies detected</p>
+                </div>
+              )}
+            </div>
           </div>
-        ) : (
-          <div className="space-y-3">
-            {allDeficiencies.map((deficiency: TeamDeficiency, idx: number) => (
-              <div 
-                key={deficiency.metric}
-                className={`p-3 rounded-lg border ${getSeverityBorder(deficiency.severity)} bg-slate-900/30`}
-                data-testid={`deficiency-${deficiency.metric}`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className={`w-2 h-2 rounded-full ${getSeverityColor(deficiency.severity)}`}></div>
-                    <span className="text-sm font-medium text-blue-100">{deficiency.name}</span>
-                  </div>
-                  <span className={`text-xs px-2 py-1 rounded ${getSeverityColor(deficiency.severity)} text-white`}>
-                    {deficiency.severity.toUpperCase()}
-                  </span>
-                </div>
-                
-                <div className="grid grid-cols-3 gap-4 text-xs">
-                  <div>
-                    <span className="text-blue-400">Current:</span>
-                    <span className="ml-1 text-blue-100 font-medium">
-                      {deficiency.currentValue.toFixed(1)}%
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-blue-400">Benchmark:</span>
-                    <span className="ml-1 text-blue-100 font-medium">
-                      {deficiency.benchmark}%
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-blue-400">Deficit:</span>
-                    <span className="ml-1 text-red-400 font-medium">
-                      -{deficiency.deficit.toFixed(1)}%
-                    </span>
+
+          <div>
+            <h4 className="text-sm font-medium mb-3 text-muted-foreground uppercase tracking-wide">All Deficiencies</h4>
+            <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+              {allDeficiencies.map((def, idx) => (
+                <div 
+                  key={idx} 
+                  className={`p-2 rounded ${getSeverityColor(def.severity)} backdrop-blur-sm`}
+                >
+                  <div className="text-xs font-medium truncate" title={def.name}>{def.name}</div>
+                  <div className="text-[10px] text-white/80 mt-1">
+                    Deficit: {def.deficit.toFixed(2)}
                   </div>
                 </div>
-                
-                <p className="text-xs text-blue-300 mt-2 italic">{deficiency.flag}</p>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-2 border-t border-border/40">
+            <span className="text-xs text-muted-foreground">Severity Legend:</span>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1">
+                <div className="w-3 h-3 rounded bg-red-500/80"></div>
+                <span className="text-red-400">Critical</span>
               </div>
-            ))}
-          </div>
-        )}
-        
-        <div className="mt-4 flex gap-4 text-xs">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-red-500/80"></div>
-            <span className="text-blue-300">Critical</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-orange-500/80"></div>
-            <span className="text-blue-300">High</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-yellow-500/80"></div>
-            <span className="text-blue-300">Medium</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-blue-500/50"></div>
-            <span className="text-blue-300">Low</span>
+              <div className="flex items-center gap-1">
+                <div className="w-3 h-3 rounded bg-orange-500/80"></div>
+                <span className="text-orange-400">High</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded bg-yellow-500/80"></div>
+                <span className="text-yellow-400">Medium</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded bg-blue-500/50"></div>
+                <span className="text-blue-300">Low</span>
+              </div>
+            </div>
           </div>
         </div>
       </CardContent>
     </Card>
+      )}
     </ExpandableWidget>
   );
 }

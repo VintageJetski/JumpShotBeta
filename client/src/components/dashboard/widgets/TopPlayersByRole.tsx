@@ -14,26 +14,6 @@ interface TopPlayersByRoleProps {
 const TopPlayersByRole: React.FC<TopPlayersByRoleProps> = ({ role = 'AWP', limit = 10 }) => {
   const { data: players = [], isLoading } = usePIVPlayers();
 
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center p-6">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-      </div>
-    );
-  }
-
-  // Filter players by selected role and sort by PIV
-  const filteredPlayers = role ? 
-    players.filter(player => 
-      player.role === role || 
-      player.tRole === role || 
-      player.ctRole === role
-    ) : players;
-  
-  const sortedPlayers = [...filteredPlayers]
-    .sort((a, b) => b.piv - a.piv)
-    .slice(0, limit);
-
   // Get role icon
   const getRoleIcon = (roleType: string) => {
     switch (roleType.toUpperCase()) {
@@ -70,8 +50,25 @@ const TopPlayersByRole: React.FC<TopPlayersByRoleProps> = ({ role = 'AWP', limit
     }
   };
 
+  // Filter players by selected role and sort by PIV
+  const filteredPlayers = role ? 
+    players.filter(player => 
+      player.role === role || 
+      player.tRole === role || 
+      player.ctRole === role
+    ) : players;
+  
+  const sortedPlayers = [...filteredPlayers]
+    .sort((a, b) => b.piv - a.piv)
+    .slice(0, limit);
+
   return (
     <ExpandableWidget title={`Top ${role} Players - Extended View`}>
+      {isLoading ? (
+        <div className="flex justify-center items-center p-6">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+        </div>
+      ) : (
       <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden">
         <CardHeader className="pb-2 space-y-1">
           <CardTitle className="text-md flex items-center gap-2">
@@ -113,6 +110,7 @@ const TopPlayersByRole: React.FC<TopPlayersByRoleProps> = ({ role = 'AWP', limit
         </div>
       </CardContent>
     </Card>
+      )}
     </ExpandableWidget>
   );
 };

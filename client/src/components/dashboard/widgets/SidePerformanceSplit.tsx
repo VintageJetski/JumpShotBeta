@@ -51,36 +51,29 @@ export default function SidePerformanceSplit({ playerIds, limit = 5 }: SidePerfo
     return null;
   };
 
-  if (isLoading) {
-    return (
-      <Card data-testid="side-performance-split-loading">
-        <CardHeader>
-          <CardTitle>Side Performance Split</CardTitle>
-          <CardDescription>T-side vs CT-side PIV comparison</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (selectedPlayers.length === 0) {
-    return (
-      <Card data-testid="side-performance-split-empty">
-        <CardHeader>
-          <CardTitle>Side Performance Split</CardTitle>
-          <CardDescription>No players available</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-center h-64">
-          <p className="text-sm text-muted-foreground">Select players to compare</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
     <ExpandableWidget title="Side Performance Split - Extended View">
+      {isLoading ? (
+        <Card data-testid="side-performance-split-loading">
+          <CardHeader>
+            <CardTitle>Side Performance Split</CardTitle>
+            <CardDescription>T-side vs CT-side PIV comparison</CardDescription>
+          </CardHeader>
+          <CardContent className="flex items-center justify-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+          </CardContent>
+        </Card>
+      ) : selectedPlayers.length === 0 ? (
+        <Card data-testid="side-performance-split-empty">
+          <CardHeader>
+            <CardTitle>Side Performance Split</CardTitle>
+            <CardDescription>No players available</CardDescription>
+          </CardHeader>
+          <CardContent className="flex items-center justify-center h-64">
+            <p className="text-sm text-muted-foreground">Select players to compare</p>
+          </CardContent>
+        </Card>
+      ) : (
       <Card data-testid="side-performance-split">
         <CardHeader>
           <CardTitle className="flex items-center">
@@ -109,59 +102,63 @@ export default function SidePerformanceSplit({ playerIds, limit = 5 }: SidePerfo
             <YAxis 
               stroke="#93c5fd" 
               tick={{ fill: '#93c5fd', fontSize: 12 }}
-              label={{ value: 'PIV Score', angle: -90, position: 'insideLeft', fill: '#93c5fd' }}
+              label={{ value: 'PIV', angle: -90, position: 'insideLeft', fill: '#93c5fd' }}
             />
             <Tooltip content={<CustomTooltip />} />
             <Legend 
               wrapperStyle={{ paddingTop: '20px' }}
-              iconType="rect"
+              iconType="square"
             />
-            <Bar dataKey="T-Side PIV" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="CT-Side PIV" fill="#10b981" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="T-Side PIV" fill="#ef4444" radius={[8, 8, 0, 0]} />
+            <Bar dataKey="CT-Side PIV" fill="#3b82f6" radius={[8, 8, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
 
-        <div className="mt-6 space-y-2">
-          <p className="text-xs font-medium text-blue-300">Side Tendencies:</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {chartData.map((player) => {
-              const tSide = player['T-Side PIV'];
-              const ctSide = player['CT-Side PIV'];
-              const diff = tSide - ctSide;
-              const isTFavored = diff > 0.05;
-              const isCTFavored = diff < -0.05;
-              
-              return (
-                <div 
-                  key={player.playerId} 
-                  className="flex items-center justify-between p-2 bg-slate-900/40 rounded border border-blue-800/20"
-                  data-testid={`side-tendency-${player.name}`}
-                >
-                  <span className="text-xs text-blue-200">{player.name}</span>
-                  <div className="flex items-center gap-2">
-                    {isTFavored && (
-                      <>
-                        <TrendingUp className="h-3 w-3 text-blue-400" />
-                        <span className="text-xs text-blue-400">T-favored (+{diff.toFixed(2)})</span>
-                      </>
-                    )}
-                    {isCTFavored && (
-                      <>
-                        <TrendingDown className="h-3 w-3 text-green-400" />
-                        <span className="text-xs text-green-400">CT-favored ({diff.toFixed(2)})</span>
-                      </>
-                    )}
-                    {!isTFavored && !isCTFavored && (
-                      <span className="text-xs text-gray-400">Balanced ({diff.toFixed(2)})</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+        <div className="mt-6 grid grid-cols-3 gap-4">
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground mb-1">Avg T-Side PIV</p>
+            <p className="text-lg font-medium text-red-400">
+              {(chartData.reduce((sum, p) => sum + p['T-Side PIV'], 0) / chartData.length).toFixed(3)}
+            </p>
           </div>
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground mb-1">Avg CT-Side PIV</p>
+            <p className="text-lg font-medium text-blue-400">
+              {(chartData.reduce((sum, p) => sum + p['CT-Side PIV'], 0) / chartData.length).toFixed(3)}
+            </p>
+          </div>
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground mb-1">Avg Difference</p>
+            <p className="text-lg font-medium">
+              {(chartData.reduce((sum, p) => sum + Math.abs(p['T-Side PIV'] - p['CT-Side PIV']), 0) / chartData.length).toFixed(3)}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          {chartData.map((player, idx) => {
+            const isTFavored = player['T-Side PIV'] > player['CT-Side PIV'];
+            const difference = Math.abs(player['T-Side PIV'] - player['CT-Side PIV']);
+            return (
+              <div key={idx} className="flex justify-between items-center py-2 border-b border-border/40 last:border-0">
+                <span className="text-sm font-medium truncate max-w-[40%]">{player.name}</span>
+                <div className="flex items-center gap-2">
+                  {isTFavored ? (
+                    <TrendingUp className="h-4 w-4 text-red-400" />
+                  ) : (
+                    <TrendingDown className="h-4 w-4 text-blue-400" />
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    {isTFavored ? 'T-favored' : 'CT-favored'} by {difference.toFixed(3)}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </CardContent>
     </Card>
+      )}
     </ExpandableWidget>
   );
 }

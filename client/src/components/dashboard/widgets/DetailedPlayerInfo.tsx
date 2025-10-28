@@ -12,27 +12,6 @@ interface DetailedPlayerInfoProps {
 const DetailedPlayerInfo: React.FC<DetailedPlayerInfoProps> = ({ playerId }) => {
   const { data: players = [], isLoading } = usePIVPlayers();
 
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center p-6">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-      </div>
-    );
-  }
-
-  const player = playerId ? players.find(p => p.id === playerId) : null;
-
-  if (!player) {
-    return (
-      <Card className="w-full h-full flex items-center justify-center">
-        <CardContent className="text-center p-6">
-          <User className="h-12 w-12 text-blue-500/30 mx-auto mb-4" />
-          <p className="text-muted-foreground">Select a player to view detailed information</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
   // Determine which icon to use based on the player's role
   const getRoleIcon = (role: string) => {
     switch (role.toUpperCase()) {
@@ -49,6 +28,20 @@ const DetailedPlayerInfo: React.FC<DetailedPlayerInfoProps> = ({ playerId }) => 
 
   return (
     <ExpandableWidget title="Detailed Player Information - Extended View">
+      {isLoading ? (
+        <div className="flex justify-center items-center p-6">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+        </div>
+      ) : !playerId || !players.find(p => p.id === playerId) ? (
+        <Card className="w-full h-full flex items-center justify-center">
+          <CardContent className="text-center p-6">
+            <User className="h-12 w-12 text-blue-500/30 mx-auto mb-4" />
+            <p className="text-muted-foreground">Select a player to view detailed information</p>
+          </CardContent>
+        </Card>
+      ) : (() => {
+        const player = players.find(p => p.id === playerId)!;
+        return (
       <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden">
         <CardHeader className="pb-2 flex flex-row items-center justify-between">
           <CardTitle className="text-md truncate max-w-[60%]">{player.name}</CardTitle>
@@ -126,6 +119,8 @@ const DetailedPlayerInfo: React.FC<DetailedPlayerInfoProps> = ({ playerId }) => 
         </div>
       </CardContent>
     </Card>
+        );
+      })()}
     </ExpandableWidget>
   );
 };
