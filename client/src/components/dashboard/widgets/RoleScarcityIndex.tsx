@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Users, AlertCircle, TrendingUp } from 'lucide-react';
+import ExpandableWidget from '../ExpandableWidget';
 
 interface RoleScarcityIndexProps {}
 
@@ -61,7 +62,8 @@ export default function RoleScarcityIndex({}: RoleScarcityIndexProps) {
   // Sort by scarcity score descending
   const sortedData = [...scarcityData].sort((a, b) => b.scarcityScore - a.scarcityScore);
 
-  return (
+  // Widget content (used for both normal and expanded view)
+  const widgetContent = (
     <Card className="w-full h-full bg-card/60 backdrop-blur-sm overflow-hidden" data-testid="widget-role-scarcity-index">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
@@ -153,5 +155,11 @@ export default function RoleScarcityIndex({}: RoleScarcityIndexProps) {
         </div>
       </CardContent>
     </Card>
+  );
+
+  return (
+    <ExpandableWidget title="Role Scarcity Index - Detailed View">
+      {widgetContent}
+    </ExpandableWidget>
   );
 }

@@ -3171,6 +3171,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
       const allPlayers: PlayerWithPIV[] = await playersResponse.json();
 
+      // Calculate dataset-wide metrics for relative comparison
+      const datasetAvgPIV = allPlayers.reduce((sum, p) => sum + (p.authenticPIV || 0), 0) / allPlayers.length;
+      const totalPlayers = allPlayers.length;
+
       // Group players by their primary T-side role
       const roleGroups = new Map<string, PlayerWithPIV[]>();
       
@@ -3182,31 +3186,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
         roleGroups.get(role)!.push(player);
       });
 
+      const avgRoleSize = totalPlayers / roleGroups.size;
+
       // Calculate scarcity metrics for each role
       const scarcityData = Array.from(roleGroups.entries()).map(([role, players]) => {
         // Filter players with price data for avgPrice calculation
         const playersWithPrice = players.filter(p => p.price && p.price > 0);
         
         const count = players.length;
-        const avgPIV = players.reduce((sum, p) => sum + (p.authenticPIV || 0), 0) / count;
+        const pivValues = players.map(p => p.authenticPIV || 0);
+        const avgPIV = pivValues.reduce((sum, p) => sum + p, 0) / count;
         const avgPrice = playersWithPrice.length > 0
           ? playersWithPrice.reduce((sum, p) => sum + (p.price || 0), 0) / playersWithPrice.length
           : 0;
-        const topPIV = Math.max(...players.map(p => p.authenticPIV || 0));
+        const topPIV = Math.max(...pivValues);
 
-        // Calculate scarcity score (higher = more scarce/valuable)
-        // Formula: (avgPrice / avgPIV) * (1 / count) * topPIV * 100
-        // High price + low supply + high peak performance = scarce
-        const scarcityScore = avgPrice > 0 && avgPIV > 0
-          ? (avgPrice / avgPIV) * (50 / count) * (topPIV / 2)
-          : (50 / count) * (topPIV / 2);
+        // Calculate scarcity score (0-100 scale) using dataset-relative metrics
+        // Three components:
+        
+        // 1. Talent Concentration (0-50): How concentrated is the talent in top players?
+        //    High concentration (big gap between top and avg) = rare talent
+        const talentGap = avgPIV > 0 ? (topPIV - avgPIV) / avgPIV : 0;
+        const talentConcentration = Math.min(50, talentGap * 50);
+        
+        // 2. Supply Scarcity (0-30): How rare is this role in the dataset?
+        //    Fewer players than average = more scarce
+        const supplyScarcity = count > 0 ? Math.min(30, (avgRoleSize / count) * 15) : 0;
+        
+        // 3. Quality Premium (0-20): Is this role above or below average quality?
+        //    Above dataset average = premium, below = discount
+        const qualityRatio = datasetAvgPIV > 0 ? avgPIV / datasetAvgPIV : 1;
+        const qualityPremium = Math.max(-10, Math.min(20, (qualityRatio - 1) * 40));
 
-        // Determine tier based on scarcity score
-        let tier: 'abundant' | 'balanced' | 'scarce' | 'rare';
-        if (scarcityScore > 75) tier = 'rare';
-        else if (scarcityScore > 50) tier = 'scarce';
-        else if (scarcityScore > 25) tier = 'balanced';
-        else tier = 'abundant';
+        // Total scarcity score (0-100)
+        const rawScore = talentConcentration + supplyScarcity + qualityPremium;
+        const scarcityScore = Math.max(0, Math.min(100, rawScore));
 
         return {
           role,
@@ -3215,11 +3229,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
           avgPrice: Number(avgPrice.toFixed(0)),
           topPIV: Number(topPIV.toFixed(2)),
           scarcityScore: Number(scarcityScore.toFixed(1)),
-          tier
+          tier: 'balanced' as 'abundant' | 'balanced' | 'scarce' | 'rare' // Temporary, will assign after
         };
       });
 
+      // Use quartiles to determine tier based on actual distribution
+      const scores = scarcityData.map(d => d.scarcityScore).sort((a, b) => a - b);
+      const q1 = scores[Math.floor(scores.length * 0.25)] || 25;
+      const q2 = scores[Math.floor(scores.length * 0.50)] || 50;
+      const q3 = scores[Math.floor(scores.length * 0.75)] || 75;
+
+      // Assign tiers based on quartiles
+      scarcityData.forEach(data => {
+        if (data.scarcityScore >= q3) data.tier = 'rare';
+        else if (data.scarcityScore >= q2) data.tier = 'scarce';
+        else if (data.scarcityScore >= q1) data.tier = 'balanced';
+        else data.tier = 'abundant';
+      });
+
       console.log(`✅ Role scarcity analysis complete: ${scarcityData.length} roles analyzed`);
+      console.log(`📊 Quartiles - Q1: ${q1.toFixed(1)}, Q2: ${q2.toFixed(1)}, Q3: ${q3.toFixed(1)}`);
       res.json(scarcityData);
     } catch (error) {
       console.error('❌ Error calculating role scarcity:', error);
