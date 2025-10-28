@@ -37,13 +37,15 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 ## Frontend
 - **Framework**: React 18 with TypeScript, Tailwind CSS, shadcn/ui, and Wouter for routing.
 - **State Management**: TanStack Query for server state.
-- **UI/UX**: Features include Role Effectiveness panels, Team Analysis cards, dynamic map order selectors, and budget-constrained player search.
+- **UI/UX**: Features include Role Effectiveness panels, Team Analysis cards, dynamic map order selectors, budget-constrained player search, and configurable dashboard with expandable widgets.
+- **Dashboard Widgets**: All 8 widgets (Role Scarcity Index, Roster ROI, Momentum Tracker, Consistency Index, Competitive Positioning, Value Gap Analyzer, Breakout Player Predictor, Role Transition Viability) are expandable with fullscreen modal views via ExpandableWidget wrapper.
 
 ## Backend
 - **Runtime**: Node.js with Express.js and TypeScript (ES modules).
 - **Data Processing**: Live calculation from raw Supabase data; no stored metrics.
 - **API Design**: RESTful with JSON responses.
 - **Dual-Mode Endpoints**: Critical endpoints support both GET (default weights) and POST (custom weights) for player and team data.
+- **Dashboard Endpoints**: Utilize getPlayersWithPIV() helper to ensure consistent, fresh PIV data across all dashboard widgets, respecting cache TTL and event filters.
 
 ## Core Analytics
 - **Player Impact Value (PIV)**: Calculated from authentic match data, considering various performance metrics. Weights are dynamic and frontend-configurable.
