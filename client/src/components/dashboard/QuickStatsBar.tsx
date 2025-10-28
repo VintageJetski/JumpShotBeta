@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Users, DollarSign, TrendingUp, Target, Zap } from 'lucide-react';
 import { usePIVPlayers } from '@/hooks/usePIVPlayers';
-import { calculateRosterROI } from '@/lib/dashboardCalculations';
+import { calculateRosterROI, calculateConsistency } from '@/lib/dashboardCalculations';
 import type { TeamWithTIR } from '@/lib/calculations/types';
 
 interface MomentumData {
@@ -10,15 +10,6 @@ interface MomentumData {
   currentTIR: number;
   momentumDirection: 'up' | 'down' | 'stable';
   momentumStrength: number;
-}
-
-interface ConsistencyData {
-  players: Array<{
-    playerId: string;
-    playerName: string;
-    consistencyScore: number;
-    riskCategory: 'low' | 'medium' | 'high';
-  }>;
 }
 
 export default function QuickStatsBar() {
@@ -37,9 +28,9 @@ export default function QuickStatsBar() {
     queryKey: ['/api/dashboard/momentum'],
   });
 
-  const { data: consistencyData } = useQuery<ConsistencyData>({
-    queryKey: ['/api/dashboard/consistency'],
-  });
+  const consistencyData = (!loadingPlayers && !loadingTeams && players.length > 0 && teams.length > 0)
+    ? calculateConsistency(players, teams)
+    : { players: [], teams: [] };
 
   // Calculate stats
   const totalPlayers = players.length;

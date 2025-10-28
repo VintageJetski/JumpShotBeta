@@ -183,7 +183,9 @@ export function calculateConsistency(
     const pivValues = teamPlayers.map(p => p.piv || 0);
     const avgPIV = pivValues.reduce((sum, v) => sum + v, 0) / pivValues.length;
 
-    const variance = pivValues.reduce((sum, v) => sum + Math.pow(v - avgPIV, 2), 0) / pivValues.length;
+    const variance = pivValues.length > 1
+      ? pivValues.reduce((sum, v) => sum + Math.pow(v - avgPIV, 2), 0) / (pivValues.length - 1)
+      : 0;
     const stdDev = Math.sqrt(variance);
 
     const consistencyScore = avgPIV > 0 ? Math.max(0, 100 - (stdDev / avgPIV) * 100) : 0;
@@ -203,12 +205,12 @@ export function calculateConsistency(
       const playerConsScore = avgPIV > 0 ? Math.max(0, 100 - (pivDeviation / avgPIV) * 100) : 0;
 
       let riskCategory: 'low' | 'medium' | 'high';
-      if (playerConsScore >= 70) riskCategory = 'low';
-      else if (playerConsScore >= 40) riskCategory = 'medium';
+      if (playerConsScore >= 80) riskCategory = 'low';
+      else if (playerConsScore >= 60) riskCategory = 'medium';
       else riskCategory = 'high';
 
       const isAboveAvg = (player.piv || 0) >= avgPIV;
-      const isConsistent = playerConsScore >= 70;
+      const isConsistent = playerConsScore >= 80;
       
       let quadrant: string;
       if (isAboveAvg && isConsistent) quadrant = 'Star';

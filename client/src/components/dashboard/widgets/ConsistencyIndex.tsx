@@ -2,50 +2,24 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Target, AlertTriangle, CheckCircle, AlertCircle } from 'lucide-react';
 import ExpandableWidget from '../ExpandableWidget';
+import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { calculateConsistency } from '@/lib/dashboardCalculations';
+import type { TeamWithTIR } from '@/lib/calculations/types';
 
 interface ConsistencyIndexProps {
   teamName?: string;
 }
 
-interface PlayerConsistency {
-  playerId: string;
-  playerName: string;
-  team: string;
-  piv: number;
-  teamAvgPIV: number;
-  pivDeviation: number;
-  consistencyScore: number;
-  riskCategory: 'low' | 'medium' | 'high';
-  quadrant: string;
-}
-
-interface TeamConsistency {
-  team: string;
-  tir: number;
-  avgPIV: number;
-  stdDev: number;
-  variance: number;
-  consistencyScore: number;
-  playerCount: number;
-}
-
-interface ConsistencyResponse {
-  players: PlayerConsistency[];
-  teams: TeamConsistency[];
-}
-
 export default function ConsistencyIndex({ teamName }: ConsistencyIndexProps) {
-  const { data, isLoading } = useQuery<ConsistencyResponse>({
-    queryKey: ['/api/dashboard/consistency', teamName],
-    queryFn: async () => {
-      const url = teamName 
-        ? `/api/dashboard/consistency?teamName=${encodeURIComponent(teamName)}`
-        : '/api/dashboard/consistency';
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Failed to fetch consistency data');
-      return response.json();
-    }
+  const { data: players = [], isLoading: loadingPlayers } = usePIVPlayers();
+  const { data: teams = [], isLoading: loadingTeams } = useQuery<TeamWithTIR[]>({
+    queryKey: ['/api/enhanced/teams']
   });
+
+  const isLoading = loadingPlayers || loadingTeams;
+  const data = (!isLoading && players.length > 0 && teams.length > 0)
+    ? calculateConsistency(players, teams, teamName)
+    : { players: [], teams: [] };
 
   if (isLoading) {
     return (
