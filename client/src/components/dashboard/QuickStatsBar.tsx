@@ -1,17 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Users, DollarSign, TrendingUp, Target, Zap } from 'lucide-react';
-import { PlayerWithPIV, TeamWithTIR } from '@shared/schema';
-
-interface ROIData {
-  playerId: string;
-  playerName: string;
-  team: string;
-  piv: number;
-  price: number;
-  roiScore: number;
-  efficiencyRating: number;
-}
+import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { calculateRosterROI } from '@/lib/dashboardCalculations';
+import type { TeamWithTIR } from '@/lib/calculations/types';
 
 interface MomentumData {
   team: string;
@@ -30,18 +22,16 @@ interface ConsistencyData {
 }
 
 export default function QuickStatsBar() {
-  const { data: players = [], isLoading: loadingPlayers } = useQuery<PlayerWithPIV[]>({
-    queryKey: ['/api/enhanced/players'],
-  });
+  const { data: players = [], isLoading: loadingPlayers } = usePIVPlayers();
 
   const { data: teams = [], isLoading: loadingTeams } = useQuery<TeamWithTIR[]>({
     queryKey: ['/api/enhanced/teams'],
   });
 
-  // Fetch Block 1 analytics data
-  const { data: roiData = [] } = useQuery<ROIData[]>({
-    queryKey: ['/api/dashboard/roster-roi'],
-  });
+  // Calculate ROI data using shared players and teams data
+  const roiData = (!loadingPlayers && !loadingTeams && players.length > 0 && teams.length > 0)
+    ? calculateRosterROI(players, teams)
+    : [];
 
   const { data: momentumData = [] } = useQuery<MomentumData[]>({
     queryKey: ['/api/dashboard/momentum'],
