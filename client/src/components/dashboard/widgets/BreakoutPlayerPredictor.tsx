@@ -6,7 +6,6 @@ import ExpandableWidget from '../ExpandableWidget';
 
 interface BreakoutPlayerPredictorProps {
   limit?: number;
-  disableExpand?: boolean;
 }
 
 interface BreakoutPlayer {
@@ -22,7 +21,7 @@ interface BreakoutPlayer {
   investmentRating: 'hot' | 'emerging' | 'watchlist';
 }
 
-export default function BreakoutPlayerPredictor({ limit = 10, disableExpand = false }: BreakoutPlayerPredictorProps) {
+export default function BreakoutPlayerPredictor({ limit = 10 }: BreakoutPlayerPredictorProps) {
   const { data: breakoutPlayers = [], isLoading } = useQuery<BreakoutPlayer[]>({
     queryKey: ['/api/dashboard/breakout-players']
   });
@@ -199,10 +198,6 @@ export default function BreakoutPlayerPredictor({ limit = 10, disableExpand = fa
       </CardContent>
     </Card>
   );
-
-  if (disableExpand) {
-    return widgetContent;
-  }
 
   return (
     <ExpandableWidget title="Breakout Player Predictor - Detailed View">

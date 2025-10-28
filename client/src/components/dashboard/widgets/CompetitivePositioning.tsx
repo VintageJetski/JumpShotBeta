@@ -6,7 +6,6 @@ import ExpandableWidget from '../ExpandableWidget';
 
 interface CompetitivePositioningProps {
   teams?: string[];
-  disableExpand?: boolean;
 }
 
 interface PositioningData {
@@ -33,7 +32,7 @@ interface PositioningData {
 type MetricKey = 'tir' | 'avgPIV' | 'clutchRate' | 'sideBalance' | 'tradePerformance';
 type SortConfig = { key: MetricKey; direction: 'asc' | 'desc' } | null;
 
-export default function CompetitivePositioning({ teams = [], disableExpand = false }: CompetitivePositioningProps) {
+export default function CompetitivePositioning({ teams = [] }: CompetitivePositioningProps) {
   const [sortConfig, setSortConfig] = useState<SortConfig>(null);
 
   const { data: positioningData = [], isLoading } = useQuery<PositioningData[]>({
@@ -277,10 +276,6 @@ export default function CompetitivePositioning({ teams = [], disableExpand = fal
       </CardContent>
     </Card>
   );
-
-  if (disableExpand) {
-    return widgetContent;
-  }
 
   return (
     <ExpandableWidget title="Competitive Positioning - Detailed View">

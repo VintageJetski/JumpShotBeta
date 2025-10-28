@@ -6,7 +6,6 @@ import ExpandableWidget from '../ExpandableWidget';
 interface MomentumTrackerProps {
   teamName?: string;
   eventCount?: number;
-  disableExpand?: boolean;
 }
 
 interface MomentumData {
@@ -21,7 +20,7 @@ interface MomentumData {
   trend: '+' | '-' | '=';
 }
 
-export default function MomentumTracker({ teamName, eventCount = 3, disableExpand = false }: MomentumTrackerProps) {
+export default function MomentumTracker({ teamName, eventCount = 3 }: MomentumTrackerProps) {
   const { data: momentumData = [], isLoading } = useQuery<MomentumData[]>({
     queryKey: ['/api/dashboard/momentum', teamName, eventCount],
     queryFn: async () => {
@@ -153,10 +152,6 @@ export default function MomentumTracker({ teamName, eventCount = 3, disableExpan
       </CardContent>
     </Card>
   );
-
-  if (disableExpand) {
-    return widgetContent;
-  }
 
   return (
     <ExpandableWidget title="Momentum Tracker - Detailed View">

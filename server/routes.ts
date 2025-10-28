@@ -193,6 +193,22 @@ async function prewarmPlayersCache(eventFilter?: string) {
   }
 }
 
+// Helper function for dashboard endpoints to get fresh player data with PIV
+async function getPlayersWithPIV(eventFilter?: string): Promise<PlayerWithPIV[]> {
+  const requestedFilter = eventFilter || 'All Events';
+  const now = Date.now();
+  const cacheAge = now - playersCache.timestamp;
+  const cacheEventFilterMismatch = playersCache.eventFilter !== requestedFilter;
+  
+  // Refresh cache if stale or filter mismatch
+  if (!playersCache.data || cacheAge >= PLAYERS_CACHE_TTL || cacheEventFilterMismatch) {
+    console.log(`🔄 Dashboard: Refreshing player cache for "${requestedFilter}"...`);
+    await prewarmPlayersCache(requestedFilter);
+  }
+  
+  return playersCache.data || [];
+}
+
 async function initializeDataIfNeeded() {
   if (dataInitialized || dataInitializing) return;
   
@@ -2805,9 +2821,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { teamName } = req.query;
       console.log(`💰 Roster ROI requested${teamName ? ` for team: ${teamName}` : ' (all teams)'}`);
 
-      // Get players with PIV from enhanced endpoint (reuse cache)
-      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
-      const players: PlayerWithPIV[] = await playersResponse.json();
+      // Get players with PIV using fresh cache
+      const players: PlayerWithPIV[] = await getPlayersWithPIV();
 
       // Get teams with TIR
       const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
@@ -2907,8 +2922,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get all players and teams
-      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
-      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+      const allPlayers: PlayerWithPIV[] = await getPlayersWithPIV();
 
       const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
       const allTeams: TeamWithTIR[] = await teamsResponse.json();
@@ -2976,8 +2990,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🎯 Consistency index requested${teamName ? ` for team: ${teamName}` : ' (all players/teams)'}`);
 
       // Get all players and teams
-      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
-      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+      const allPlayers: PlayerWithPIV[] = await getPlayersWithPIV();
 
       const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
       const allTeams: TeamWithTIR[] = await teamsResponse.json();
@@ -3078,8 +3091,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🎯 Competitive positioning requested for teams: ${teamNames.join(', ') || 'all'}`);
 
       // Get all players and teams
-      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
-      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+      const allPlayers: PlayerWithPIV[] = await getPlayersWithPIV();
 
       const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
       const allTeams: TeamWithTIR[] = await teamsResponse.json();
@@ -3168,8 +3180,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('📊 Role scarcity index requested');
 
       // Get all players with PIV data
-      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
-      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+      const allPlayers: PlayerWithPIV[] = await getPlayersWithPIV();
 
       // Calculate dataset-wide metrics for relative comparison
       const datasetAvgPIV = allPlayers.reduce((sum, p) => sum + (p.authenticPIV || 0), 0) / allPlayers.length;
@@ -3262,8 +3273,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('🌟 Breakout player prediction requested');
 
       // Get all players with PIV data
-      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
-      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+      const allPlayers: PlayerWithPIV[] = await getPlayersWithPIV();
 
       // Get consistency data for growth trends
       const consistencyResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/dashboard/consistency`);
@@ -3344,8 +3354,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🔄 Role transition analysis requested${playerId ? ` for player: ${playerId}` : ' (all players)'}`);
 
       // Get all players with PIV data
-      const playersResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/players`);
-      const allPlayers: PlayerWithPIV[] = await playersResponse.json();
+      const allPlayers: PlayerWithPIV[] = await getPlayersWithPIV();
 
       // Filter if specific player requested
       const playersToAnalyze = playerId

@@ -5,7 +5,6 @@ import ExpandableWidget from '../ExpandableWidget';
 
 interface ConsistencyIndexProps {
   teamName?: string;
-  disableExpand?: boolean;
 }
 
 interface PlayerConsistency {
@@ -35,7 +34,7 @@ interface ConsistencyResponse {
   teams: TeamConsistency[];
 }
 
-export default function ConsistencyIndex({ teamName, disableExpand = false }: ConsistencyIndexProps) {
+export default function ConsistencyIndex({ teamName }: ConsistencyIndexProps) {
   const { data, isLoading } = useQuery<ConsistencyResponse>({
     queryKey: ['/api/dashboard/consistency', teamName],
     queryFn: async () => {
@@ -195,10 +194,6 @@ export default function ConsistencyIndex({ teamName, disableExpand = false }: Co
       </CardContent>
     </Card>
   );
-
-  if (disableExpand) {
-    return widgetContent;
-  }
 
   return (
     <ExpandableWidget title="Consistency Index - Detailed View">
