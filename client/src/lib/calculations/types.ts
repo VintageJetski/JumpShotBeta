@@ -124,6 +124,7 @@ export interface PlayerWithPIV {
   tSidePIV?: number;
   tIGLPIV?: number;        // T side IGL leadership PIV (only for IGLs)
   ctIGLPIV?: number;       // CT side IGL leadership PIV (only for IGLs)
+  price?: number;          // Price from managed_players table
 }
 
 export interface TeamWithTIR {

@@ -929,6 +929,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { eq } = await import('drizzle-orm');
       const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
       
+      // Create price map for later use
+      const priceMap = new Map(rawRosterData.map(p => [safeSteamId(p.steamId), p.price || 0]));
+      
       // Transform to RosterPlayer interface format (snake_case)
       const rosterData = rawRosterData.map(player => ({
         name: player.name,
@@ -1056,6 +1059,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
           kd: result.kd || 0,
           rating: 0,
+          
+          // Price from managed_players
+          price: priceMap.get(result.id) || 0,
           
           // Clutch stats from PIV calculator
           clutchWins: clutchStats?.clutchesWon || 0,
