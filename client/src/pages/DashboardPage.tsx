@@ -455,36 +455,36 @@ export default function DashboardPage() {
       }
       
       case WIDGET_TYPES.ROSTER_ROI: {
-        return <RosterROI teamName={config.teamName} />;
+        return <RosterROI teamName={config.teamName} disableExpand={true} />;
       }
       
       case WIDGET_TYPES.MOMENTUM_TRACKER: {
-        return <MomentumTracker teamName={config.teamName} eventCount={config.eventCount || 3} />;
+        return <MomentumTracker teamName={config.teamName} eventCount={config.eventCount || 3} disableExpand={true} />;
       }
       
       case WIDGET_TYPES.CONSISTENCY_INDEX: {
-        return <ConsistencyIndex teamName={config.teamName} />;
+        return <ConsistencyIndex teamName={config.teamName} disableExpand={true} />;
       }
       
       case WIDGET_TYPES.COMPETITIVE_POSITIONING: {
-        return <CompetitivePositioning teams={config.teams || []} />;
+        return <CompetitivePositioning teams={config.teams || []} disableExpand={true} />;
       }
 
       // Block 2: Market Intelligence & Scouting
       case WIDGET_TYPES.VALUE_GAP_ANALYZER: {
-        return <ValueGapAnalyzer roleFilter={config.roleFilter || 'All Roles'} limit={config.limit || 15} />;
+        return <ValueGapAnalyzer roleFilter={config.roleFilter || 'All Roles'} limit={config.limit || 15} disableExpand={true} />;
       }
 
       case WIDGET_TYPES.ROLE_SCARCITY_INDEX: {
-        return <RoleScarcityIndex />;
+        return <RoleScarcityIndex disableExpand={true} />;
       }
 
       case WIDGET_TYPES.BREAKOUT_PLAYER_PREDICTOR: {
-        return <BreakoutPlayerPredictor limit={config.limit || 10} />;
+        return <BreakoutPlayerPredictor limit={config.limit || 10} disableExpand={true} />;
       }
 
       case WIDGET_TYPES.ROLE_TRANSITION_VIABILITY: {
-        return <RoleTransitionViability playerId={config.playerId || null} />;
+        return <RoleTransitionViability playerId={config.playerId || null} disableExpand={true} />;
       }
       
       default:

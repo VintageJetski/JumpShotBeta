@@ -8,6 +8,7 @@ import ExpandableWidget from '../ExpandableWidget';
 interface ValueGapAnalyzerProps {
   roleFilter?: string;
   limit?: number;
+  disableExpand?: boolean;
 }
 
 interface PlayerData {
@@ -20,7 +21,7 @@ interface PlayerData {
   authenticPIV: number;
 }
 
-export default function ValueGapAnalyzer({ roleFilter = 'All Roles', limit = 15 }: ValueGapAnalyzerProps) {
+export default function ValueGapAnalyzer({ roleFilter = 'All Roles', limit = 15, disableExpand = false }: ValueGapAnalyzerProps) {
   const { data: players = [], isLoading } = useQuery<PlayerData[]>({
     queryKey: ['/api/enhanced/players']
   });
@@ -214,6 +215,10 @@ export default function ValueGapAnalyzer({ roleFilter = 'All Roles', limit = 15 
       </CardContent>
     </Card>
   );
+
+  if (disableExpand) {
+    return widgetContent;
+  }
 
   return (
     <ExpandableWidget title="Value Gap Analyzer - Detailed View">

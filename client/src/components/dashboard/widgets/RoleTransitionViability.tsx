@@ -5,6 +5,7 @@ import ExpandableWidget from '../ExpandableWidget';
 
 interface RoleTransitionViabilityProps {
   playerId?: string | null;
+  disableExpand?: boolean;
 }
 
 interface RoleTransition {
@@ -23,7 +24,7 @@ interface RoleTransition {
   }>;
 }
 
-export default function RoleTransitionViability({ playerId = null }: RoleTransitionViabilityProps) {
+export default function RoleTransitionViability({ playerId = null, disableExpand = false }: RoleTransitionViabilityProps) {
   const { data: transitionData = [], isLoading } = useQuery<RoleTransition[]>({
     queryKey: ['/api/dashboard/role-transitions', playerId],
     queryFn: async () => {
@@ -211,6 +212,10 @@ export default function RoleTransitionViability({ playerId = null }: RoleTransit
       </CardContent>
     </Card>
   );
+
+  if (disableExpand) {
+    return widgetContent;
+  }
 
   return (
     <ExpandableWidget title="Role Transition Viability - Detailed View">

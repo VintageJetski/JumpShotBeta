@@ -6,6 +6,7 @@ import ExpandableWidget from '../ExpandableWidget';
 
 interface RosterROIProps {
   teamName?: string;
+  disableExpand?: boolean;
 }
 
 interface ROIData {
@@ -23,7 +24,7 @@ interface ROIData {
   pivShare: number;
 }
 
-export default function RosterROI({ teamName }: RosterROIProps) {
+export default function RosterROI({ teamName, disableExpand = false }: RosterROIProps) {
   const [sortBy, setSortBy] = useState<'roiScore' | 'valueContribution' | 'efficiencyRating'>('roiScore');
 
   const { data: roiData = [], isLoading } = useQuery<ROIData[]>({
@@ -228,6 +229,10 @@ export default function RosterROI({ teamName }: RosterROIProps) {
       </CardContent>
     </Card>
   );
+
+  if (disableExpand) {
+    return widgetContent;
+  }
 
   return (
     <ExpandableWidget title="Roster ROI - Detailed View">

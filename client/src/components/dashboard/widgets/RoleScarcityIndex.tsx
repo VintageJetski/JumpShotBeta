@@ -3,7 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Loader2, Users, AlertCircle, TrendingUp } from 'lucide-react';
 import ExpandableWidget from '../ExpandableWidget';
 
-interface RoleScarcityIndexProps {}
+interface RoleScarcityIndexProps {
+  disableExpand?: boolean;
+}
 
 interface RoleScarcityData {
   role: string;
@@ -15,7 +17,7 @@ interface RoleScarcityData {
   tier: 'abundant' | 'balanced' | 'scarce' | 'rare';
 }
 
-export default function RoleScarcityIndex({}: RoleScarcityIndexProps) {
+export default function RoleScarcityIndex({ disableExpand = false }: RoleScarcityIndexProps) {
   const { data: scarcityData = [], isLoading } = useQuery<RoleScarcityData[]>({
     queryKey: ['/api/dashboard/role-scarcity']
   });
@@ -169,6 +171,10 @@ export default function RoleScarcityIndex({}: RoleScarcityIndexProps) {
       </CardContent>
     </Card>
   );
+
+  if (disableExpand) {
+    return widgetContent;
+  }
 
   return (
     <ExpandableWidget title="Role Scarcity Index - Detailed View">
