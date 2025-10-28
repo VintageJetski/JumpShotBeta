@@ -130,3 +130,108 @@ export function calculateRosterROI(
     };
   });
 }
+
+export interface PlayerConsistency {
+  playerId: string;
+  playerName: string;
+  team: string;
+  piv: number;
+  teamAvgPIV: number;
+  pivDeviation: number;
+  consistencyScore: number;
+  riskCategory: 'low' | 'medium' | 'high';
+  quadrant: string;
+}
+
+export interface TeamConsistency {
+  team: string;
+  tir: number;
+  avgPIV: number;
+  stdDev: number;
+  variance: number;
+  consistencyScore: number;
+  playerCount: number;
+}
+
+export interface ConsistencyData {
+  players: PlayerConsistency[];
+  teams: TeamConsistency[];
+}
+
+export function calculateConsistency(
+  players: PlayerWithPIV[],
+  teams: TeamWithTIR[],
+  teamName?: string
+): ConsistencyData {
+  const filteredPlayers = teamName
+    ? players.filter(p => p.team === teamName)
+    : players;
+
+  const teamConsistency: TeamConsistency[] = [];
+  const playerConsistency: PlayerConsistency[] = [];
+
+  const teamGroups = new Map<string, PlayerWithPIV[]>();
+  filteredPlayers.forEach(player => {
+    if (!teamGroups.has(player.team)) {
+      teamGroups.set(player.team, []);
+    }
+    teamGroups.get(player.team)!.push(player);
+  });
+
+  teamGroups.forEach((teamPlayers, teamName) => {
+    const team = teams.find(t => t.name === teamName);
+    const pivValues = teamPlayers.map(p => p.piv || 0);
+    const avgPIV = pivValues.reduce((sum, v) => sum + v, 0) / pivValues.length;
+
+    const variance = pivValues.reduce((sum, v) => sum + Math.pow(v - avgPIV, 2), 0) / pivValues.length;
+    const stdDev = Math.sqrt(variance);
+
+    const consistencyScore = avgPIV > 0 ? Math.max(0, 100 - (stdDev / avgPIV) * 100) : 0;
+
+    teamConsistency.push({
+      team: teamName,
+      tir: team?.tir || 0,
+      avgPIV,
+      stdDev,
+      variance,
+      consistencyScore,
+      playerCount: teamPlayers.length
+    });
+
+    teamPlayers.forEach(player => {
+      const pivDeviation = Math.abs((player.piv || 0) - avgPIV);
+      const playerConsScore = avgPIV > 0 ? Math.max(0, 100 - (pivDeviation / avgPIV) * 100) : 0;
+
+      let riskCategory: 'low' | 'medium' | 'high';
+      if (playerConsScore >= 70) riskCategory = 'low';
+      else if (playerConsScore >= 40) riskCategory = 'medium';
+      else riskCategory = 'high';
+
+      const isAboveAvg = (player.piv || 0) >= avgPIV;
+      const isConsistent = playerConsScore >= 70;
+      
+      let quadrant: string;
+      if (isAboveAvg && isConsistent) quadrant = 'Star';
+      else if (isAboveAvg && !isConsistent) quadrant = 'Volatile';
+      else if (!isAboveAvg && isConsistent) quadrant = 'Reliable';
+      else quadrant = 'Risky';
+
+      playerConsistency.push({
+        playerId: player.id,
+        playerName: player.name,
+        team: player.team,
+        piv: player.piv || 0,
+        teamAvgPIV: avgPIV,
+        pivDeviation,
+        consistencyScore: playerConsScore,
+        riskCategory,
+        quadrant
+      });
+    });
+  });
+
+  return {
+    players: playerConsistency,
+    teams: teamConsistency
+  };
+}
