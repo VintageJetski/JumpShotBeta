@@ -60,153 +60,116 @@ interface EventsCache {
 let eventsCache: EventsCache = { data: null, timestamp: 0 };
 const EVENTS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes in milliseconds
 
-// Players PIV cache with TTL (keyed by event filter)
-interface PlayersCache {
-  data: any[] | null;
-  timestamp: number;
-  eventFilter: string;
-}
-let playersCache: PlayersCache = { data: null, timestamp: 0, eventFilter: '' };
-const PLAYERS_CACHE_TTL = 60 * 60 * 1000; // 1 hour in milliseconds
-
-async function prewarmPlayersCache(eventFilter?: string) {
-  try {
-    const filterToUse = eventFilter || 'All Events';
+/**
+ * Calculate fresh PIV data for all players with event filtering
+ * Used by dashboard endpoints - no caching, always fresh calculation
+ * Uses same logic as POST /api/players
+ */
+async function calculateFreshPlayerData(eventFilter?: string): Promise<PlayerWithPIV[]> {
+  const filterToUse = eventFilter || 'All Events';
+  
+  // Load PIV weightings
+  const { completePivWeightings } = await import('../shared/pivWeightings');
+  const componentsToUse = {} as Record<string, any>;
+  completePivWeightings.forEach(comp => {
+    componentsToUse[comp.id] = comp;
+  });
+  
+  // Load managed_players data
+  const { db } = await import('./db');
+  const { managedPlayers } = await import('@shared/schema');
+  const { eq } = await import('drizzle-orm');
+  const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+  
+  // Create price lookup map
+  const priceMap = new Map<string, number>();
+  rawRosterData.forEach(player => {
+    priceMap.set(safeSteamId(player.steamId), player.price || 0);
+  });
+  
+  const rosterData = rawRosterData.map(player => ({
+    name: player.name,
+    steam_id: safeSteamId(player.steamId),
+    team: player.team,
+    t_role: player.tRole,
+    ct_role: player.ctRole,
+    igl: player.igl,
+    price: player.price || 0
+  }));
+  
+  // Extract steamIds for clutch data filtering
+  const rosterSteamIds = safeSteamIdArray(rosterData.map(p => p.steam_id));
+  
+  // Load Supabase data
+  const { supabaseDataLoader } = await import('./supabaseDataLoader');
+  const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
+  const { LivePIVCalculator } = await import('./livePIVCalculator');
+  
+  const supabasePlayerData = await supabaseDataLoader.loadPlayerStats(filterToUse, rosterData);
+  const [supabaseClutchData, supabaseRoundData] = await Promise.all([
+    supabaseDataLoader.loadClutchData(filterToUse, rosterSteamIds),
+    supabaseDataLoader.loadRoundData(filterToUse)
+  ]);
+  
+  // Convert and calculate PIV
+  const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+  const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+  const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
+  
+  const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+  await pivCalculator.loadRoleAssignments();
+  
+  const fourStageResults = await pivCalculator.calculateFourStagePIV(undefined, componentsToUse);
+  
+  // Map to PlayerWithPIV format
+  const playersWithLivePIV = fourStageResults.map(result => {
+    const clutchStats = pivCalculator.getPlayerClutchStats(String(result.id));
     
-    // Load PIV weightings
-    const { completePivWeightings } = await import('../shared/pivWeightings');
-    const componentsToUse = {} as Record<string, any>;
-    completePivWeightings.forEach(comp => {
-      componentsToUse[comp.id] = comp;
-    });
-    
-    // Load managed_players data
-    const { db } = await import('./db');
-    const { managedPlayers } = await import('@shared/schema');
-    const { eq } = await import('drizzle-orm');
-    const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
-    
-    // Create price lookup map
-    const priceMap = new Map<string, number>();
-    rawRosterData.forEach(player => {
-      priceMap.set(safeSteamId(player.steamId), player.price || 0);
-    });
-    
-    const rosterData = rawRosterData.map(player => ({
-      name: player.name,
-      steam_id: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
-      team: player.team,
-      t_role: player.tRole,
-      ct_role: player.ctRole,
-      igl: player.igl,
-      price: player.price || 0
-    }));
-    
-    // Extract steamIds for clutch data filtering
-    const rosterSteamIds = safeSteamIdArray(rosterData.map(p => p.steam_id));
-    
-    // Load Supabase data
-    const { supabaseDataLoader } = await import('./supabaseDataLoader');
-    const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
-    const { LivePIVCalculator } = await import('./livePIVCalculator');
-    
-    const supabasePlayerData = await supabaseDataLoader.loadPlayerStats(filterToUse, rosterData);
-    const [supabaseClutchData, supabaseRoundData] = await Promise.all([
-      supabaseDataLoader.loadClutchData(filterToUse, rosterSteamIds),
-      supabaseDataLoader.loadRoundData(filterToUse)
-    ]);
-    
-    // Convert and calculate PIV
-    const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
-    const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
-    const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
-    
-    const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
-    await pivCalculator.loadRoleAssignments();
-    
-    const fourStageResults = await pivCalculator.calculateFourStagePIV(undefined, componentsToUse);
-    
-    // Map to PlayerWithPIV format
-    const playersWithLivePIV = fourStageResults.map(result => {
-      // Get clutch stats for this player from the PIV calculator
-      const clutchStats = pivCalculator.getPlayerClutchStats(String(result.id));
-      
-      return {
-        id: result.id,
-        steamId: result.id,
-        userName: result.name,
-        name: result.name,
-        team: result.team,
-        tRole: result.tRole as any,
-        ctRole: result.ctRole as any,
-        isIGL: result.isIGL,
-        isMainAwper: result.tRole === 'AWP' || result.ctRole === 'AWP',
-        piv: result.piv,
-        authenticPIV: result.piv,
-        tSidePIV: result.tSidePIV,
-        ctSidePIV: result.ctSidePIV,
-        primaryMetric: result.primaryMetric,
-        adr: (result.rawStats as any).adrTotal || (result.rawStats as any).adr || 0,
-        kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
-        kd: result.kd || 0,
-        rating: 0,
-        
-        // Price from managed_players
-        price: priceMap.get(String(result.id)) || 0,
-        
-        // Clutch stats from PIV calculator
-        clutchWins: clutchStats?.clutchesWon || 0,
-        clutchAttempts: clutchStats?.totalClutches || 0,
-        clutchByScenario: clutchStats?.clutchByScenario || {
-          '1v1': { wins: 0, attempts: 0, rate: 0 },
-          '1v2': { wins: 0, attempts: 0, rate: 0 },
-          '1v3': { wins: 0, attempts: 0, rate: 0 },
-          '1v4+': { wins: 0, attempts: 0, rate: 0 }
-        },
-        
-        rawStats: result.rawStats as any,
-        metrics: {
-          role: result.role as any,
-          roleScores: {},
-          topMetrics: {},
-          roleMetrics: {},
-          rcs: { value: (result as any).metrics?.rcs || 0, metrics: {} },
-          icf: { value: (result as any).metrics?.icf || 0, sigma: 0 },
-          sc: { value: (result as any).metrics?.sc || 0, metric: '' },
-          osm: (result as any).metrics?.osm || 0,
-          piv: result.piv
-        }
-      };
-    });
-    
-    // Update cache
-    playersCache = {
-      data: playersWithLivePIV,
-      timestamp: Date.now(),
-      eventFilter: filterToUse
+    return {
+      id: result.id,
+      steamId: result.id,
+      userName: result.name,
+      name: result.name,
+      team: result.team,
+      tRole: result.tRole as any,
+      ctRole: result.ctRole as any,
+      isIGL: result.isIGL,
+      isMainAwper: result.tRole === 'AWP' || result.ctRole === 'AWP',
+      piv: result.piv,
+      authenticPIV: result.piv,
+      tSidePIV: result.tSidePIV,
+      ctSidePIV: result.ctSidePIV,
+      primaryMetric: result.primaryMetric,
+      adr: (result.rawStats as any).adrTotal || (result.rawStats as any).adr || 0,
+      kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
+      kd: result.kd || 0,
+      rating: 0,
+      price: priceMap.get(String(result.id)) || 0,
+      clutchWins: clutchStats?.clutchesWon || 0,
+      clutchAttempts: clutchStats?.totalClutches || 0,
+      clutchByScenario: clutchStats?.clutchByScenario || {
+        '1v1': { wins: 0, attempts: 0, rate: 0 },
+        '1v2': { wins: 0, attempts: 0, rate: 0 },
+        '1v3': { wins: 0, attempts: 0, rate: 0 },
+        '1v4+': { wins: 0, attempts: 0, rate: 0 }
+      },
+      rawStats: result.rawStats as any,
+      metrics: {
+        role: result.role as any,
+        roleScores: {},
+        topMetrics: {},
+        roleMetrics: {},
+        rcs: { value: (result as any).metrics?.rcs || 0, metrics: {} },
+        icf: { value: (result as any).metrics?.icf || 0, sigma: 0 },
+        sc: { value: (result as any).metrics?.sc || 0, metric: '' },
+        osm: (result as any).metrics?.osm || 0,
+        piv: result.piv
+      }
     };
-    
-    console.log(`💾 Cache pre-warmed: ${playersWithLivePIV.length} players cached for "${filterToUse}" (TTL: ${PLAYERS_CACHE_TTL / 1000 / 60} minutes)`);
-  } catch (error) {
-    console.error('❌ Failed to pre-warm cache:', error);
-    // Don't throw - allow server to start even if pre-warming fails
-  }
-}
-
-// Helper function for dashboard endpoints to ensure fresh player data
-async function ensureFreshPlayerCache(requestedEventFilter?: string): Promise<PlayerWithPIV[]> {
-  const filterToUse = requestedEventFilter || 'All Events';
-  const now = Date.now();
-  const cacheAge = now - playersCache.timestamp;
-  const cacheEventFilterMismatch = playersCache.eventFilter !== filterToUse;
+  });
   
-  // Refresh cache if stale or filter mismatch
-  if (!playersCache.data || cacheAge >= PLAYERS_CACHE_TTL || cacheEventFilterMismatch) {
-    console.log(`🔄 Dashboard: Cache ${!playersCache.data ? 'empty' : cacheAge >= PLAYERS_CACHE_TTL ? 'expired' : 'filter mismatch'} - refreshing for "${filterToUse}"...`);
-    await prewarmPlayersCache(filterToUse);
-  }
-  
-  return playersCache.data || [];
+  console.log(`✅ Calculated fresh PIV data: ${playersWithLivePIV.length} players for "${filterToUse}"`);
+  return playersWithLivePIV;
 }
 
 async function initializeDataIfNeeded() {
@@ -320,10 +283,6 @@ async function initializeDataIfNeeded() {
     console.log('🔄 Initializing round metrics processing...');
     await initializeRoundData();
     console.log('✅ Round metrics initialization complete');
-    
-    // Pre-warm players cache on startup
-    await prewarmPlayersCache();
-    console.log('✅ Players cache pre-warmed and ready');
     
     dataInitialized = true;
   } catch (error) {
@@ -953,34 +912,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`✅ Loaded ${Object.keys(componentsToUse).length} components from pivWeightings`);
       }
       
-      // CRITICAL FIX: ALWAYS bypass cache when component weights are provided (after loading if needed)
-      // Cache was built before component weight fixes, so must recalculate to get correct PIV values
-      const currentEventFilter = eventFilter || 'All Events';
-      const now = Date.now();
-      const cacheAge = now - playersCache.timestamp;
-      const hasComponentWeights = componentsToUse && Object.keys(componentsToUse).length > 0;
-      
-      console.log(`🔍 CACHE DEBUG:`, {
-        hasComponentWeights,
-        componentCount: componentsToUse ? Object.keys(componentsToUse).length : 0,
-        hasCacheData: !!playersCache.data,
-        cacheEventFilter: playersCache.eventFilter,
-        currentEventFilter,
-        cacheAge: Math.round(cacheAge / 1000),
-        cacheTTL: Math.round(PLAYERS_CACHE_TTL / 1000)
-      });
-      
-      if (!hasComponentWeights && playersCache.data && 
-          playersCache.eventFilter === currentEventFilter && 
-          cacheAge < PLAYERS_CACHE_TTL) {
-        console.log(`💾 ❌ RETURNING CACHED DATA (${playersCache.data.length} players) - THIS IS THE BUG!`);
-        return res.json(playersCache.data);
-      }
-      
-      const reason = hasComponentWeights ? 'component weights provided - bypassing cache for fresh calculation' : 
-                     (playersCache.data ? 'expired or event filter changed' : 'empty');
-      console.log(`🔄 ✅ Cache ${reason} - calculating fresh PIV data...`);
-
       console.log('🎯 POST: Received', Object.keys(components || {}).length, 'components');
       
       // CRITICAL FIX: Load event-filtered data from Supabase and use adapter for PIV calculations
@@ -1173,29 +1104,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const totalRequestTime = Date.now() - requestStartTime;
       console.log(`📊 REQUEST COMPLETE - Total time: ${totalRequestTime}ms`);
-      
-      // Only update cache if using DEFAULT weights (no custom weights provided)
-      // This ensures GET endpoints (Teams, Scout, Match Predictor) always consume default-weight PIV
-      // Handle cases where customWeights exists but contains default values or undefined fields
-      const isDefaultWeights = !customWeights || (
-        (customWeights.icfMultiplier === undefined || customWeights.icfMultiplier === 1.0) &&
-        (customWeights.scAdditive === undefined || customWeights.scAdditive === 0.0) &&
-        (customWeights.osmMultiplier === undefined || customWeights.osmMultiplier === 1.0) &&
-        (!customWeights.roleSpecificWeights || Object.keys(customWeights.roleSpecificWeights || {}).length === 0)
-      );
-      
-      if (isDefaultWeights && !role) { // Only update cache for unfiltered default-weight results
-        playersCache = {
-          data: filteredPlayers,
-          timestamp: Date.now(),
-          eventFilter: currentEventFilter
-        };
-        console.log(`💾 Cache updated: ${filteredPlayers.length} players cached for event "${currentEventFilter}" (TTL: ${PLAYERS_CACHE_TTL / 1000 / 60} minutes)`);
-      } else {
-        const reason = !isDefaultWeights ? 'custom weights detected' : 'role filter applied';
-        console.log(`⚠️ NOT updating shared cache (${reason}) - cache remains safe for GET endpoints`);
-      }
-      
       console.log(`✅ Players POST API response: ${filteredPlayers.length} players calculated successfully`);
       res.json(filteredPlayers);
       
@@ -2023,44 +1931,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enhanced Players endpoint - Returns players with tPIV/ctPIV for Scout feature (using playersCache)
+  // Enhanced Players endpoint - Returns players with tPIV/ctPIV for Scout feature
   app.get("/api/enhanced/players", async (req: Request, res: Response) => {
     try {
       const requestedEventFilter = (req.query.eventFilter as string) || 'All Events';
-      console.log(`🎯 GET /api/enhanced/players - Checking playersCache for "${requestedEventFilter}"...`);
+      console.log(`🎯 GET /api/enhanced/players - Calculating fresh PIV for "${requestedEventFilter}"...`);
       
-      // Use shared playersCache (maintained by POST /api/players with 60-minute TTL)
-      const now = Date.now();
-      const cacheAge = now - playersCache.timestamp;
-      const cacheEventFilterMismatch = playersCache.eventFilter !== requestedEventFilter;
+      // Calculate fresh PIV data (no caching - always fresh)
+      const players = await calculateFreshPlayerData(requestedEventFilter);
       
-      if (!playersCache.data || cacheAge >= PLAYERS_CACHE_TTL || cacheEventFilterMismatch) {
-        const reason = cacheEventFilterMismatch ? `event filter mismatch (cached: "${playersCache.eventFilter}", requested: "${requestedEventFilter}")` : 
-                       cacheAge >= PLAYERS_CACHE_TTL ? 'cache expired' : 'cache empty';
-        console.log(`⚠️ PlayersCache invalid (${reason}) - automatically repopulating...`);
-        await prewarmPlayersCache(requestedEventFilter);
-        
-        // Verify cache was successfully updated with correct filter
-        const postWarmupAge = Date.now() - playersCache.timestamp;
-        if (!playersCache.data || playersCache.eventFilter !== requestedEventFilter || postWarmupAge >= PLAYERS_CACHE_TTL) {
-          console.error('❌ Cache warmup failed - cache is still invalid');
-          return res.status(503).json({ 
-            message: 'Failed to populate player cache. Please try again.',
-            suggestion: 'Server may be initializing. Try again in a few seconds.',
-            debug: {
-              hasData: !!playersCache.data,
-              cacheFilter: playersCache.eventFilter,
-              requestedFilter: requestedEventFilter,
-              cacheAge: Math.floor(postWarmupAge / 1000)
-            }
-          });
-        }
-      }
-      
-      console.log(`✅ Using cached player data (${playersCache.data.length} players, filter: "${playersCache.eventFilter}", age: ${Math.floor((Date.now() - playersCache.timestamp) / 1000)}s)`);
-      
-      // Use cached players directly (PIV already calculated with correct weights)
-      const enhancedPlayers = playersCache.data.map((player: any) => ({
+      // Map to enhanced players format
+      const enhancedPlayers = players.map((player: any) => ({
         id: player.id,
         steamId: player.id,
         name: player.name,
@@ -2096,7 +1977,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }));
       
-      console.log(`✅ GET /api/enhanced/players - Returned ${enhancedPlayers.length} players using playersCache (consistent PIV)`);
+      console.log(`✅ GET /api/enhanced/players - Returned ${enhancedPlayers.length} players using fresh calculation`);
       
       // Prevent caching to ensure fresh PIV data
       res.set({
@@ -2112,43 +1993,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Teams endpoint - GET version using playersCache (for Teams page, Match Predictor, Dashboard, etc.)
+  // Teams endpoint - GET version using fresh calculation (for Teams page, Match Predictor, Dashboard, etc.)
   app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
       const requestedEventFilter = (req.query.eventFilter as string) || 'All Events';
-      console.log(`🎯 GET /api/enhanced/teams - Checking playersCache for "${requestedEventFilter}"...`);
+      console.log(`🎯 GET /api/enhanced/teams - Calculating fresh PIV for "${requestedEventFilter}"...`);
       
-      // Use shared playersCache (maintained by POST /api/players with 60-minute TTL)
-      const now = Date.now();
-      const cacheAge = now - playersCache.timestamp;
-      const cacheEventFilterMismatch = playersCache.eventFilter !== requestedEventFilter;
-      
-      if (!playersCache.data || cacheAge >= PLAYERS_CACHE_TTL || cacheEventFilterMismatch) {
-        const reason = cacheEventFilterMismatch ? `event filter mismatch (cached: "${playersCache.eventFilter}", requested: "${requestedEventFilter}")` : 
-                       cacheAge >= PLAYERS_CACHE_TTL ? 'cache expired' : 'cache empty';
-        console.log(`⚠️ PlayersCache invalid (${reason}) - automatically repopulating...`);
-        await prewarmPlayersCache(requestedEventFilter);
-        
-        // Verify cache was successfully updated with correct filter
-        const postWarmupAge = Date.now() - playersCache.timestamp;
-        if (!playersCache.data || playersCache.eventFilter !== requestedEventFilter || postWarmupAge >= PLAYERS_CACHE_TTL) {
-          console.error('❌ Cache warmup failed - cache is still invalid');
-          return res.status(503).json({ 
-            message: 'Failed to populate player cache. Please try again.',
-            suggestion: 'Server may be initializing. Try again in a few seconds.',
-            debug: {
-              hasData: !!playersCache.data,
-              cacheFilter: playersCache.eventFilter,
-              requestedFilter: requestedEventFilter,
-              cacheAge: Math.floor(postWarmupAge / 1000)
-            }
-          });
-        }
-      }
-      
-      console.log(`✅ Using cached player data (${playersCache.data.length} players, filter: "${playersCache.eventFilter}", age: ${Math.floor((Date.now() - playersCache.timestamp) / 1000)}s)`);
-      
-      const allPlayers = playersCache.data;
+      // Calculate fresh PIV data (no caching - always fresh)
+      const allPlayers = await calculateFreshPlayerData(requestedEventFilter);
       
       // Load managed_players for price/age/contract metadata (non-PIV data)
       const { db } = await import('./db');
@@ -2232,7 +2084,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Sort by TIR descending
       teams.sort((a, b) => b.tir - a.tir);
       
-      console.log(`✅ GET /api/enhanced/teams - Returned ${teams.length} teams using playersCache (consistent PIV)`);
+      console.log(`✅ GET /api/enhanced/teams - Returned ${teams.length} teams using fresh calculation`);
       
       // Prevent caching to ensure fresh PIV/TIR data
       res.set({
@@ -2822,7 +2674,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`💰 Roster ROI requested${teamName ? ` for team: ${teamName}` : ' (all teams)'}`);
 
       // Ensure fresh player cache with current component weights
-      const players: PlayerWithPIV[] = await ensureFreshPlayerCache(eventFilter as string);
+      const players: PlayerWithPIV[] = await calculateFreshPlayerData(eventFilter as string);
 
       // Get teams with TIR
       const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
@@ -2922,7 +2774,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Ensure fresh player cache with current component weights
-      const allPlayers: PlayerWithPIV[] = await ensureFreshPlayerCache(eventFilter as string);
+      const allPlayers: PlayerWithPIV[] = await calculateFreshPlayerData(eventFilter as string);
 
       const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
       const allTeams: TeamWithTIR[] = await teamsResponse.json();
@@ -2990,7 +2842,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🎯 Consistency index requested${teamName ? ` for team: ${teamName}` : ' (all players/teams)'}`);
 
       // Ensure fresh player cache with current component weights
-      const allPlayers: PlayerWithPIV[] = await ensureFreshPlayerCache(eventFilter as string);
+      const allPlayers: PlayerWithPIV[] = await calculateFreshPlayerData(eventFilter as string);
 
       const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
       const allTeams: TeamWithTIR[] = await teamsResponse.json();
@@ -3091,7 +2943,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🎯 Competitive positioning requested for teams: ${teamNames.join(', ') || 'all'}`);
 
       // Ensure fresh player cache with current component weights
-      const allPlayers: PlayerWithPIV[] = await ensureFreshPlayerCache(eventFilter as string);
+      const allPlayers: PlayerWithPIV[] = await calculateFreshPlayerData(eventFilter as string);
 
       const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
       const allTeams: TeamWithTIR[] = await teamsResponse.json();
@@ -3181,7 +3033,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('📊 Role scarcity index requested');
 
       // Ensure fresh player cache with current component weights
-      const allPlayers: PlayerWithPIV[] = await ensureFreshPlayerCache(eventFilter as string);
+      const allPlayers: PlayerWithPIV[] = await calculateFreshPlayerData(eventFilter as string);
 
       // Calculate dataset-wide metrics for relative comparison
       const datasetAvgPIV = allPlayers.reduce((sum, p) => sum + (p.authenticPIV || 0), 0) / allPlayers.length;
@@ -3275,7 +3127,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('🌟 Breakout player prediction requested');
 
       // Ensure fresh player cache with current component weights
-      const allPlayers: PlayerWithPIV[] = await ensureFreshPlayerCache(eventFilter as string);
+      const allPlayers: PlayerWithPIV[] = await calculateFreshPlayerData(eventFilter as string);
 
       // Get consistency data for growth trends
       const consistencyResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/dashboard/consistency`);
@@ -3356,7 +3208,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🔄 Role transition analysis requested${playerId ? ` for player: ${playerId}` : ' (all players)'}`);
 
       // Ensure fresh player cache with current component weights
-      const allPlayers: PlayerWithPIV[] = await ensureFreshPlayerCache(eventFilter as string);
+      const allPlayers: PlayerWithPIV[] = await calculateFreshPlayerData(eventFilter as string);
 
       // Filter if specific player requested
       const playersToAnalyze = playerId
@@ -3521,18 +3373,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`🎯 Match prediction requested: ${team1Name} vs ${team2Name}${mapName ? ` on ${mapName}` : ''}`);
 
-      // Use shared playersCache (maintained by POST /api/players with 60-minute TTL)
-      const now = Date.now();
-      const cacheAge = now - playersCache.timestamp;
-      
-      if (!playersCache.data || cacheAge >= PLAYERS_CACHE_TTL) {
-        return res.status(503).json({ 
-          message: 'Player data cache is empty or expired. Please wait for cache to warm up.',
-          suggestion: 'Try again in a few seconds'
-        });
-      }
-      
-      const allPlayers = playersCache.data;
+      // Calculate fresh PIV data (no caching - always fresh)
+      const allPlayers = await calculateFreshPlayerData();
       
       // Find team players (cache already includes clutch stats, PIV, roles)
       const team1Players = allPlayers.filter((p: any) => p.team === team1Name);
@@ -3593,18 +3435,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`📊 Series prediction requested: ${team1Name} vs ${team2Name} (${seriesFormat})`);
       console.log(`📍 Maps: ${maps.join(', ')}`);
 
-      // Use shared playersCache (maintained by POST /api/players with 60-minute TTL)
-      const now = Date.now();
-      const cacheAge = now - playersCache.timestamp;
-      
-      if (!playersCache.data || cacheAge >= PLAYERS_CACHE_TTL) {
-        return res.status(503).json({ 
-          message: 'Player data cache is empty or expired. Please wait for cache to warm up.',
-          suggestion: 'Try again in a few seconds'
-        });
-      }
-      
-      const allPlayers = playersCache.data;
+      // Calculate fresh PIV data (no caching - always fresh)
+      const allPlayers = await calculateFreshPlayerData();
       
       // Find team players (cache already includes clutch stats, PIV, roles)
       const team1Players = allPlayers.filter((p: any) => p.team === team1Name);
