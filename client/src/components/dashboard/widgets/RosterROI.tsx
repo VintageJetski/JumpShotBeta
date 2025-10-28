@@ -3,40 +3,26 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Loader2, DollarSign, TrendingUp, TrendingDown, Award, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import ExpandableWidget from '../ExpandableWidget';
+import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { calculateRosterROI, type ROIData } from '@/lib/dashboardCalculations';
+import type { TeamWithTIR } from '@/lib/calculations/types';
 
 interface RosterROIProps {
   teamName?: string;
 }
 
-interface ROIData {
-  playerId: string;
-  playerName: string;
-  team: string;
-  piv: number;
-  price: number;
-  valueContribution: number;
-  efficiencyRating: number;
-  pricePerPIV: number;
-  roiScore: number;
-  teamTIR: number;
-  teamAvgPIV: number;
-  pivShare: number;
-}
-
 export default function RosterROI({ teamName }: RosterROIProps) {
   const [sortBy, setSortBy] = useState<'roiScore' | 'valueContribution' | 'efficiencyRating'>('roiScore');
 
-  const { data: roiData = [], isLoading } = useQuery<ROIData[]>({
-    queryKey: ['/api/dashboard/roster-roi', teamName],
-    queryFn: async () => {
-      const url = teamName 
-        ? `/api/dashboard/roster-roi?teamName=${encodeURIComponent(teamName)}`
-        : '/api/dashboard/roster-roi';
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Failed to fetch ROI data');
-      return response.json();
-    }
+  const { data: players = [], isLoading: loadingPlayers } = usePIVPlayers();
+  const { data: teams = [], isLoading: loadingTeams } = useQuery<TeamWithTIR[]>({
+    queryKey: ['/api/enhanced/teams']
   });
+
+  const isLoading = loadingPlayers || loadingTeams;
+  const roiData = (!isLoading && players.length > 0 && teams.length > 0) 
+    ? calculateRosterROI(players, teams, teamName)
+    : [];
 
   if (isLoading) {
     return (

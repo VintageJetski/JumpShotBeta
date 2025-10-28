@@ -1,22 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Users, AlertCircle, TrendingUp } from 'lucide-react';
 import ExpandableWidget from '../ExpandableWidget';
-
-interface RoleScarcityData {
-  role: string;
-  count: number;
-  avgPIV: number;
-  avgPrice: number;
-  topPIV: number;
-  scarcityScore: number; // Composite metric: higher = more scarce/valuable
-  tier: 'abundant' | 'balanced' | 'scarce' | 'rare';
-}
+import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { calculateRoleScarcity } from '@/lib/dashboardCalculations';
 
 export default function RoleScarcityIndex() {
-  const { data: scarcityData = [], isLoading } = useQuery<RoleScarcityData[]>({
-    queryKey: ['/api/dashboard/role-scarcity']
-  });
+  const { data: players = [], isLoading } = usePIVPlayers();
+  
+  const scarcityData = players.length > 0 ? calculateRoleScarcity(players) : [];
 
   if (isLoading) {
     return (
