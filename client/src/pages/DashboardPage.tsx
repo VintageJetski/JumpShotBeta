@@ -978,7 +978,7 @@ export default function DashboardPage() {
                 Add Widget
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-h-[85vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>
                   {editingWidgetId ? 'Edit Widget' : 'Add Widget'}
@@ -991,7 +991,7 @@ export default function DashboardPage() {
               </DialogHeader>
               
               {!editingWidgetId && (
-                <div className="grid grid-cols-2 gap-2 py-4">
+                <div className="grid grid-cols-2 gap-2 py-4 max-h-[50vh] overflow-y-auto pr-2">
                   {Object.entries(WIDGET_TYPES).map(([key, value]) => (
                     <Card 
                       key={key} 
