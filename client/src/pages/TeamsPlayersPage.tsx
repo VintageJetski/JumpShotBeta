@@ -418,7 +418,7 @@ export default function TeamsPlayersPage() {
                   <TableHead>Active</TableHead>
                   <TableHead>Country</TableHead>
                   <TableHead>Age</TableHead>
-                  <TableHead>Contract Price</TableHead>
+                  <TableHead>Est. Transfer Value (Buyout)</TableHead>
                   <TableHead>Contract End</TableHead>
                 </TableRow>
               </TableHeader>
