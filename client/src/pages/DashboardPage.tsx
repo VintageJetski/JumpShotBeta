@@ -48,7 +48,6 @@ import ValueGapAnalyzer from '@/components/dashboard/widgets/ValueGapAnalyzer';
 import RoleScarcityIndex from '@/components/dashboard/widgets/RoleScarcityIndex';
 import BreakoutPlayerPredictor from '@/components/dashboard/widgets/BreakoutPlayerPredictor';
 import RoleTransitionViability from '@/components/dashboard/widgets/RoleTransitionViability';
-import QuickStatsBar from '@/components/dashboard/QuickStatsBar';
 
 // Widget types
 const WIDGET_TYPES = {
@@ -1056,9 +1055,6 @@ export default function DashboardPage() {
           </Dialog>
         </div>
       </div>
-      
-      {/* Quick Stats Bar */}
-      <QuickStatsBar />
       
       {/* Dashboard Content */}
       <div className="border border-blue-900/30 rounded-lg p-4 bg-blue-950/40">
