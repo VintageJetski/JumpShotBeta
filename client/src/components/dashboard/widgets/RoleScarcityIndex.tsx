@@ -67,19 +67,13 @@ export default function RoleScarcityIndex() {
         {/* Heatmap-style role grid */}
         <div className="space-y-2">
           {(() => {
-            // Calculate min/max once for all roles (performance optimization)
-            const minScore = Math.min(...sortedData.map(r => r.scarcityScore));
-            const maxScore = Math.max(...sortedData.map(r => r.scarcityScore));
-            const scoreRange = maxScore - minScore;
-            
             return sortedData.map((role) => {
               const colors = getTierColor(role.tier);
               
-              // Calculate abundance bar width (inverse of scarcity - normalized to dataset range)
+              // Calculate abundance bar width (inverse of scarcity - absolute 0-100 scale)
               // Invert: higher scarcity score = lower abundance bar width
-              const abundanceWidth = scoreRange > 0 
-                ? ((maxScore - role.scarcityScore) / scoreRange) * 100 
-                : 50;
+              // Using absolute scale so small differences in scores show as small differences in bars
+              const abundanceWidth = 100 - role.scarcityScore;
             
             return (
               <div
