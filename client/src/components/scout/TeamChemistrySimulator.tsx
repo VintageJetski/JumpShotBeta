@@ -299,14 +299,104 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
   const [deficiencyAnalysis, setDeficiencyAnalysis] = useState<DeficiencyAnalysis | null>(null);
   const [isAnalyzingDeficiencies, setIsAnalyzingDeficiencies] = useState(false);
 
-  // Fetch teams data using enhanced API with authentic TIR calculations
+  // Fetch teams data using POST endpoint with component weights (like Dashboard does)
   const { data: teams, isLoading: isLoadingTeams, refetch: refetchTeams } = useQuery<TeamWithCurrentData[]>({
-    queryKey: ['/api/enhanced/teams'],
+    queryKey: ['/api/enhanced/teams', 'with-weights'],
+    queryFn: async () => {
+      console.log('🎯 Scout: Fetching PIV weightings first...');
+      
+      // Step 1: Fetch PIV component weights
+      const pivResponse = await fetch('/api/piv-weightings');
+      if (!pivResponse.ok) {
+        throw new Error(`PIV weightings fetch failed: ${pivResponse.statusText}`);
+      }
+      
+      const pivWeightings = await pivResponse.json();
+      console.log('✅ Scout: PIV weightings loaded:', Object.keys(pivWeightings.componentWeights).length, 'components');
+      
+      // Step 2: Call teams API with component weights via POST
+      const requestBody = {
+        components: pivWeightings.componentWeights,
+        weights: pivWeightings.formulaWeights,
+        eventFilter: 'All Events'
+      };
+      
+      console.log('🚀 Scout: Fetching teams with PIV weights via POST...');
+      
+      const teamsResponse = await fetch('/api/enhanced/teams', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestBody)
+      });
+      
+      if (!teamsResponse.ok) {
+        const errorData = await teamsResponse.json().catch(() => ({}));
+        throw new Error(`Teams API failed: ${teamsResponse.status} - ${errorData.message || teamsResponse.statusText}`);
+      }
+      
+      const teamsData = await teamsResponse.json();
+      console.log('✅ Scout: Teams loaded:', Array.isArray(teamsData) ? `${teamsData.length} teams` : typeof teamsData);
+      
+      return teamsData;
+    },
+    staleTime: 30 * 1000, // 30 seconds
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    refetchOnWindowFocus: true,
   });
 
-  // Fetch players data using enhanced API with authentic PIV calculations
+  // Fetch players data using POST endpoint with component weights (like Dashboard does)
   const { data: players, isLoading: isLoadingPlayers, refetch: refetchPlayers } = useQuery<PlayerWithCurrentData[]>({
-    queryKey: ['/api/enhanced/players'],
+    queryKey: ['/api/enhanced/players', 'with-weights'],
+    queryFn: async () => {
+      console.log('🎯 Scout: Fetching PIV weightings for players...');
+      
+      // Step 1: Fetch PIV component weights
+      const pivResponse = await fetch('/api/piv-weightings');
+      if (!pivResponse.ok) {
+        throw new Error(`PIV weightings fetch failed: ${pivResponse.statusText}`);
+      }
+      
+      const pivWeightings = await pivResponse.json();
+      console.log('✅ Scout: PIV weightings loaded for players:', Object.keys(pivWeightings.componentWeights).length, 'components');
+      
+      // Step 2: Call players API with component weights via POST
+      const requestBody = {
+        components: pivWeightings.componentWeights,
+        weights: pivWeightings.formulaWeights,
+        eventFilter: 'All Events'
+      };
+      
+      console.log('🚀 Scout: Fetching players with PIV weights via POST...');
+      
+      const playersResponse = await fetch('/api/players', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestBody)
+      });
+      
+      if (!playersResponse.ok) {
+        const errorData = await playersResponse.json().catch(() => ({}));
+        throw new Error(`Players API failed: ${playersResponse.status} - ${errorData.message || playersResponse.statusText}`);
+      }
+      
+      const playersData = await playersResponse.json();
+      console.log('✅ Scout: Players loaded:', Array.isArray(playersData) ? `${playersData.length} players` : typeof playersData);
+      
+      // Ensure we always return an array
+      if (!Array.isArray(playersData)) {
+        console.error('⚠️ Expected array but got:', typeof playersData, playersData);
+        throw new Error('Invalid data format: expected array of players');
+      }
+      
+      return playersData;
+    },
+    staleTime: 30 * 1000, // 30 seconds  
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    refetchOnWindowFocus: true,
   });
 
   // Teams already include PlayerWithPIV data - no separate PIV fetch needed
@@ -337,11 +427,15 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     
     return players.map((player) => {
       // Ensure player has required PIV fields for scout calculation
+      // Fall back to tSidePIV/ctSidePIV if tPIV/ctPIV aren't present (critical for weighted PIV)
+      const tPIV = player.tPIV ?? player.tSidePIV ?? 0;
+      const ctPIV = player.ctPIV ?? player.ctSidePIV ?? 0;
+      
       const playerWithCorrectFields = {
         ...player,
-        tPIV: player.tPIV || 0,
-        ctPIV: player.ctPIV || 0,
-        piv: player.piv || ((player.tPIV || 0) + (player.ctPIV || 0)) / 2,
+        tPIV,
+        ctPIV,
+        piv: player.piv || (tPIV + ctPIV) / 2,
       };
       
       // Use the updated scout calculator with authentic data

@@ -9,8 +9,11 @@ export interface PlayerWithCurrentData {
   ctRole: PlayerRole;
   isIGL: boolean;
   piv: number;
+  // Side-specific PIV values - both naming conventions for compatibility
   tPIV: number;
   ctPIV: number;
+  tSidePIV?: number;  // Alternate field name from API
+  ctSidePIV?: number; // Alternate field name from API
   kd: number;
   primaryMetric: {
     name: string;
