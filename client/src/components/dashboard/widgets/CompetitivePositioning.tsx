@@ -1,32 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, BarChart3, AlertCircle, ArrowUpDown } from 'lucide-react';
 import { useState } from 'react';
 import ExpandableWidget from '../ExpandableWidget';
+import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { useQuery } from '@tanstack/react-query';
+import type { TeamWithTIR } from '@/lib/calculations/types';
+import { calculateCompetitivePositioning, type PositioningData } from '@/lib/dashboardCalculations';
 
 interface CompetitivePositioningProps {
   teams?: string[];
-}
-
-interface PositioningData {
-  team: string;
-  metrics: {
-    tir: number;
-    avgPIV: number;
-    clutchRate: number;
-    sideBalance: number;
-    tradePerformance: number;
-  };
-  raw: {
-    tir: number;
-    avgPIV: number;
-    clutchRate: number;
-    avgTSidePIV: number;
-    avgCTSidePIV: number;
-    sideImbalance: number;
-    avgTradeKills: number;
-    avgTradeDeaths: number;
-  };
 }
 
 type MetricKey = 'tir' | 'avgPIV' | 'clutchRate' | 'sideBalance' | 'tradePerformance';
@@ -35,16 +17,16 @@ type SortConfig = { key: MetricKey; direction: 'asc' | 'desc' } | null;
 export default function CompetitivePositioning({ teams = [] }: CompetitivePositioningProps) {
   const [sortConfig, setSortConfig] = useState<SortConfig>(null);
 
-  const { data: positioningData = [], isLoading } = useQuery<PositioningData[]>({
-    queryKey: ['/api/dashboard/positioning', teams],
-    queryFn: async () => {
-      const params = teams.length > 0 ? `?teams=${teams.join(',')}` : '';
-      const url = `/api/dashboard/positioning${params}`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Failed to fetch positioning data');
-      return response.json();
-    }
+  const { data: players = [], isLoading: loadingPlayers } = usePIVPlayers();
+  const { data: teamData = [], isLoading: loadingTeams } = useQuery<TeamWithTIR[]>({
+    queryKey: ['/api/enhanced/teams']
   });
+
+  const isLoading = loadingPlayers || loadingTeams;
+
+  const positioningData: PositioningData[] = (!isLoading && players.length > 0 && teamData.length > 0)
+    ? calculateCompetitivePositioning(players, teamData, teams.length > 0 ? teams : undefined)
+    : [];
 
   if (isLoading) {
     return (
@@ -203,7 +185,7 @@ export default function CompetitivePositioning({ teams = [] }: CompetitivePositi
               </tr>
             </thead>
             <tbody>
-              {sortedData.map((team, teamIndex) => (
+              {sortedData.map((team) => (
                 <tr 
                   key={team.team}
                   className="border-b border-blue-800/10 hover:bg-blue-950/10 transition-colors"

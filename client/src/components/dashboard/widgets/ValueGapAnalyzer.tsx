@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, TrendingDown, Gem, AlertCircle } from 'lucide-react';
 import { ScatterChart, Scatter, XAxis, YAxis, ZAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { calculatePlayerValuation } from '@/lib/playerValuation';
 import ExpandableWidget from '../ExpandableWidget';
+import { usePIVPlayers } from '@/hooks/usePIVPlayers';
 
 interface ValueGapAnalyzerProps {
   roleFilter?: string;
@@ -21,9 +21,7 @@ interface PlayerData {
 }
 
 export default function ValueGapAnalyzer({ roleFilter = 'All Roles', limit = 15 }: ValueGapAnalyzerProps) {
-  const { data: players = [], isLoading } = useQuery<PlayerData[]>({
-    queryKey: ['/api/enhanced/players']
-  });
+  const { data: players = [], isLoading } = usePIVPlayers();
 
   if (isLoading) {
     return (

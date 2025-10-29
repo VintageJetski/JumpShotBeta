@@ -237,3 +237,164 @@ export function calculateConsistency(
     teams: teamConsistency
   };
 }
+
+export interface PositioningData {
+  team: string;
+  metrics: {
+    tir: number;
+    avgPIV: number;
+    clutchRate: number;
+    sideBalance: number;
+    tradePerformance: number;
+  };
+  raw: {
+    tir: number;
+    avgPIV: number;
+    clutchRate: number;
+    avgTSidePIV: number;
+    avgCTSidePIV: number;
+    sideImbalance: number;
+    avgTradeKills: number;
+    avgTradeDeaths: number;
+  };
+}
+
+export function calculateCompetitivePositioning(
+  players: PlayerWithPIV[],
+  teams: TeamWithTIR[],
+  filterTeams?: string[]
+): PositioningData[] {
+  const teamsToAnalyze = filterTeams && filterTeams.length > 0
+    ? teams.filter(t => filterTeams.includes(t.name))
+    : teams;
+
+  return teamsToAnalyze.map(team => {
+    const teamPlayers = players.filter(p => p.team === team.name);
+    
+    const avgPIV = teamPlayers.length > 0
+      ? teamPlayers.reduce((sum, p) => sum + (p.piv || 0), 0) / teamPlayers.length
+      : 0;
+
+    const avgTSidePIV = teamPlayers.length > 0
+      ? teamPlayers.reduce((sum, p) => sum + (p.tSidePIV || 0), 0) / teamPlayers.length
+      : 0;
+
+    const avgCTSidePIV = teamPlayers.length > 0
+      ? teamPlayers.reduce((sum, p) => sum + (p.ctSidePIV || 0), 0) / teamPlayers.length
+      : 0;
+
+    const sideImbalance = avgTSidePIV + avgCTSidePIV > 0
+      ? Math.abs(avgTSidePIV - avgCTSidePIV) / (avgTSidePIV + avgCTSidePIV)
+      : 0;
+    const sideBalance = Math.max(0, 100 - (sideImbalance * 100));
+
+    const playersWithClutch = teamPlayers.filter(p => 
+      p.clutchStats && p.clutchStats.totalClutches > 0
+    );
+    const clutchRate = playersWithClutch.length > 0
+      ? (playersWithClutch.reduce((sum, p) => 
+          sum + ((p.clutchStats?.clutchesWon || 0) / (p.clutchStats?.totalClutches || 1))
+        , 0) / playersWithClutch.length) * 100
+      : 0;
+
+    const avgTradeKills = teamPlayers.length > 0
+      ? teamPlayers.reduce((sum, p) => sum + (p.tradeKills || 0), 0) / teamPlayers.length
+      : 0;
+
+    const avgTradeDeaths = teamPlayers.length > 0
+      ? teamPlayers.reduce((sum, p) => sum + (p.tradeDeaths || 0), 0) / teamPlayers.length
+      : 0;
+
+    const tradePerformance = avgTradeDeaths > 0
+      ? (avgTradeKills / avgTradeDeaths) * 100
+      : avgTradeKills > 0 ? 100 : 0;
+
+    return {
+      team: team.name,
+      metrics: {
+        tir: team.tir || 0,
+        avgPIV,
+        clutchRate,
+        sideBalance,
+        tradePerformance
+      },
+      raw: {
+        tir: team.tir || 0,
+        avgPIV,
+        clutchRate,
+        avgTSidePIV,
+        avgCTSidePIV,
+        sideImbalance,
+        avgTradeKills,
+        avgTradeDeaths
+      }
+    };
+  });
+}
+
+export interface MomentumData {
+  team: string;
+  currentTIR: number;
+  currentAvgPIV: number;
+  avgTIR: number;
+  momentumDirection: 'up' | 'down' | 'stable';
+  momentumStrength: number;
+  pivVariance: number;
+  trend: '+' | '-' | '=';
+}
+
+export function calculateMomentum(
+  players: PlayerWithPIV[],
+  teams: TeamWithTIR[],
+  teamName?: string
+): MomentumData[] {
+  const filteredTeams = teamName
+    ? teams.filter(t => t.name === teamName)
+    : teams;
+
+  const leagueAvgTIR = teams.length > 0
+    ? teams.reduce((sum, t) => sum + (t.tir || 0), 0) / teams.length
+    : 0;
+
+  return filteredTeams.map(team => {
+    const teamPlayers = players.filter(p => p.team === team.name);
+    
+    const currentAvgPIV = teamPlayers.length > 0
+      ? teamPlayers.reduce((sum, p) => sum + (p.piv || 0), 0) / teamPlayers.length
+      : 0;
+
+    const pivValues = teamPlayers.map(p => p.piv || 0);
+    const pivVariance = pivValues.length > 1
+      ? pivValues.reduce((sum, v) => sum + Math.pow(v - currentAvgPIV, 2), 0) / (pivValues.length - 1)
+      : 0;
+
+    const currentTIR = team.tir || 0;
+    const tirDiffFromAvg = currentTIR - leagueAvgTIR;
+    const momentumStrength = leagueAvgTIR > 0 ? (tirDiffFromAvg / leagueAvgTIR) * 100 : 0;
+
+    let momentumDirection: 'up' | 'down' | 'stable';
+    let trend: '+' | '-' | '=';
+    
+    if (momentumStrength > 5) {
+      momentumDirection = 'up';
+      trend = '+';
+    } else if (momentumStrength < -5) {
+      momentumDirection = 'down';
+      trend = '-';
+    } else {
+      momentumDirection = 'stable';
+      trend = '=';
+    }
+
+    return {
+      team: team.name,
+      currentTIR,
+      currentAvgPIV,
+      avgTIR: leagueAvgTIR,
+      momentumDirection,
+      momentumStrength: Math.abs(momentumStrength),
+      pivVariance,
+      trend
+    };
+  }).sort((a, b) => b.momentumStrength - a.momentumStrength);
+}

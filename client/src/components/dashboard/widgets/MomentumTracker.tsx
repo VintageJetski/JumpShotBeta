@@ -1,39 +1,27 @@
-import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, TrendingUp, TrendingDown, Minus, Zap, AlertCircle } from 'lucide-react';
 import ExpandableWidget from '../ExpandableWidget';
+import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { useQuery } from '@tanstack/react-query';
+import type { TeamWithTIR } from '@/lib/calculations/types';
+import { calculateMomentum, type MomentumData } from '@/lib/dashboardCalculations';
 
 interface MomentumTrackerProps {
   teamName?: string;
   eventCount?: number;
 }
 
-interface MomentumData {
-  team: string;
-  currentTIR: number;
-  currentAvgPIV: number;
-  avgTIR: number;
-  momentumDirection: 'up' | 'down' | 'stable';
-  momentumStrength: number;
-  pivVariance: number;
-  recentEvents: any[];
-  trend: '+' | '-' | '=';
-}
-
-export default function MomentumTracker({ teamName, eventCount = 3 }: MomentumTrackerProps) {
-  const { data: momentumData = [], isLoading } = useQuery<MomentumData[]>({
-    queryKey: ['/api/dashboard/momentum', teamName, eventCount],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (teamName) params.append('teamName', teamName);
-      params.append('eventCount', eventCount.toString());
-      
-      const url = `/api/dashboard/momentum?${params.toString()}`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Failed to fetch momentum data');
-      return response.json();
-    }
+export default function MomentumTracker({ teamName }: MomentumTrackerProps) {
+  const { data: players = [], isLoading: loadingPlayers } = usePIVPlayers();
+  const { data: teams = [], isLoading: loadingTeams } = useQuery<TeamWithTIR[]>({
+    queryKey: ['/api/enhanced/teams']
   });
+
+  const isLoading = loadingPlayers || loadingTeams;
+
+  const momentumData: MomentumData[] = (!isLoading && players.length > 0 && teams.length > 0)
+    ? calculateMomentum(players, teams, teamName)
+    : [];
 
   if (isLoading) {
     return (
