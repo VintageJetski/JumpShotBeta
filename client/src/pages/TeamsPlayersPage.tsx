@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { Save, Crown, Filter, PlusCircle, X, Edit3 } from "lucide-react";
+import { Save, Crown, Filter, PlusCircle, X, Edit3, DollarSign } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -96,8 +96,11 @@ export default function TeamsPlayersPage() {
     },
 
     onSettled: () => {
-      // Always refetch to get server truth, removing optimistic update complexity
+      // Invalidate all player-related queries to ensure dashboard widgets and Scout get updated data
       queryClient.invalidateQueries({ queryKey: ['/api/teams-players'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/players-with-piv'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/enhanced/players'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/players'] });
       setEditingCell(null);
     }
   });
@@ -213,7 +216,7 @@ export default function TeamsPlayersPage() {
     player: TeamPlayer,
     field: string,
     value: any,
-    type?: 'text' | 'select' | 'switch',
+    type?: 'text' | 'select' | 'switch' | 'number',
     options?: string[]
   }) => {
     const cellId = `${player.name}-${field}`;
@@ -247,6 +250,58 @@ export default function TeamsPlayersPage() {
             ))}
           </SelectContent>
         </Select>
+      );
+    }
+
+    if (type === 'number') {
+      const [localValue, setLocalValue] = useState(String(value || '0'));
+      
+      // Sync local state with prop value when it changes (e.g., after refetch)
+      // Normalize to string to handle both string and number props
+      useEffect(() => {
+        setLocalValue(String(value || '0'));
+      }, [value]);
+      
+      const formatPrice = (price: number) => {
+        if (price >= 1000000) {
+          return `$${(price / 1000000).toFixed(1)}M`;
+        } else if (price >= 1000) {
+          return `$${(price / 1000).toFixed(0)}K`;
+        }
+        return `$${price}`;
+      };
+
+      const handleSave = (newValue: string) => {
+        const numValue = Number(newValue) || 0;
+        const originalValue = Number(value) || 0;
+        if (numValue !== originalValue) {
+          handleFieldUpdate(player.name, field, numValue);
+        }
+      };
+
+      return (
+        <div className="flex items-center gap-2">
+          <Input
+            type="number"
+            value={localValue}
+            onChange={(e) => setLocalValue(e.target.value)}
+            onBlur={(e) => handleSave(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                handleSave(e.currentTarget.value);
+                e.currentTarget.blur();
+              }
+            }}
+            className="min-w-[120px]"
+            disabled={updateFieldMutation.isPending}
+            min={0}
+            step={10000}
+            data-testid={`input-${field}-${player.name}`}
+          />
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatPrice(Number(localValue) || 0)}
+          </span>
+        </div>
       );
     }
 
@@ -515,9 +570,8 @@ export default function TeamsPlayersPage() {
                       <EditableCell 
                         player={player}
                         field="price"
-                        value={player.price?.toString() || ''}
-                        type="select"
-                        options={['50000', '100000', '200000', '300000', '500000', '750000', '1000000']}
+                        value={player.price?.toString() || '0'}
+                        type="number"
                       />
                     </TableCell>
                     <TableCell>
