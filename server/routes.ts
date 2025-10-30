@@ -2658,6 +2658,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'Players array required' });
       }
 
+      // Debug: Check if clutchByScenario is present in players
+      console.log(`🔍 DEFICIENCY API - Received ${players.length} players`);
+      if (players.length > 0) {
+        const firstPlayer = players[0];
+        console.log(`🔍 DEFICIENCY API - First player:`, {
+          name: firstPlayer.name,
+          hasClutchByScenario: !!(firstPlayer as any).clutchByScenario,
+          clutchByScenario: (firstPlayer as any).clutchByScenario,
+          clutchWins: firstPlayer.clutchWins,
+          clutchAttempts: firstPlayer.clutchAttempts
+        });
+      }
+
       const { analyzeTeamDeficiencies } = await import('./deficiencyAnalyzer');
       const analysis = analyzeTeamDeficiencies(players);
       

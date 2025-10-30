@@ -21,6 +21,15 @@ export interface PlayerWithCurrentData {
   };
   rawStats?: any;
   metrics?: any;
+  // Clutch performance data
+  clutchWins?: number;
+  clutchAttempts?: number;
+  clutchByScenario?: {
+    '1v1': { wins: number; attempts: number; rate: number };
+    '1v2': { wins: number; attempts: number; rate: number };
+    '1v3': { wins: number; attempts: number; rate: number };
+    '1v4+': { wins: number; attempts: number; rate: number };
+  };
 }
 
 export interface TeamWithCurrentData {

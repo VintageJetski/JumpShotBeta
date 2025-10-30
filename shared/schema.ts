@@ -110,6 +110,12 @@ export interface PlayerWithPIV {
   kd: number;
   clutchWins?: number;     // Total clutch rounds won (for deficiency analysis)
   clutchAttempts?: number; // Total clutch rounds attempted (for deficiency analysis)
+  clutchByScenario?: {     // Clutch performance broken down by scenario
+    '1v1': { wins: number; attempts: number; rate: number };
+    '1v2': { wins: number; attempts: number; rate: number };
+    '1v3': { wins: number; attempts: number; rate: number };
+    '1v4+': { wins: number; attempts: number; rate: number };
+  };
   primaryMetric: {
     name: string;
     value: number;

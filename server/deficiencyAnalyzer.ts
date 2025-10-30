@@ -222,7 +222,31 @@ function calculateTeamMetrics(players: PlayerWithPIV[]) {
 export function analyzeTeamDeficiencies(
   currentLineup: PlayerWithPIV[]
 ): DeficiencyAnalysis {
+  // Debug: Log clutch data for first player
+  if (currentLineup.length > 0) {
+    const firstPlayer = currentLineup[0];
+    console.log(`🔍 DEFICIENCY DEBUG - First player clutch data:`, {
+      playerName: firstPlayer.name,
+      clutchWins: firstPlayer.clutchWins,
+      clutchAttempts: firstPlayer.clutchAttempts,
+      hasClutchByScenario: !!(firstPlayer as any).clutchByScenario,
+      clutchByScenario: (firstPlayer as any).clutchByScenario,
+      clutch1v1: (firstPlayer as any).clutchByScenario?.['1v1'],
+      clutch1v2: (firstPlayer as any).clutchByScenario?.['1v2'],
+      clutch1v3: (firstPlayer as any).clutchByScenario?.['1v3']
+    });
+  }
+  
   const metrics = calculateTeamMetrics(currentLineup);
+  
+  // Debug: Log calculated metrics
+  console.log(`🔍 DEFICIENCY METRICS:`, {
+    clutchWinRate: metrics.clutchWinRate,
+    clutch1v1WinRate: metrics.clutch1v1WinRate,
+    clutch1v2WinRate: metrics.clutch1v2WinRate,
+    clutch1v3WinRate: metrics.clutch1v3WinRate
+  });
+  
   const deficiencies: TeamDeficiency[] = [];
   const strengths: TeamDeficiency[] = [];
 
