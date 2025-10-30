@@ -408,25 +408,25 @@ export function analyzeTeamDeficiencies(
     });
   }
 
-  // 8. 1v1 Clutch Win Rate (Benchmark: 50%)
-  const clutch1v1Deficit = 50 - metrics.clutch1v1WinRate;
+  // 8. 1v1 Clutch Win Rate (Benchmark: 35%)
+  const clutch1v1Deficit = 35 - metrics.clutch1v1WinRate;
   if (clutch1v1Deficit > 0) {
     deficiencies.push({
       metric: 'clutch1v1WinRate',
       name: '1v1 Clutch Win Rate',
       currentValue: metrics.clutch1v1WinRate,
-      benchmark: 50,
+      benchmark: 35,
       deficit: clutch1v1Deficit,
-      severity: calculateSeverity(clutch1v1Deficit, 50),
+      severity: calculateSeverity(clutch1v1Deficit, 35),
       flag: 'Weak 1v1 clutch',
-      priority: calculatePriority(calculateSeverity(clutch1v1Deficit, 50), clutch1v1Deficit)
+      priority: calculatePriority(calculateSeverity(clutch1v1Deficit, 35), clutch1v1Deficit)
     });
   } else {
     strengths.push({
       metric: 'clutch1v1WinRate',
       name: '1v1 Clutch Win Rate',
       currentValue: metrics.clutch1v1WinRate,
-      benchmark: 50,
+      benchmark: 35,
       deficit: 0,
       severity: 'low',
       flag: 'Strong 1v1 clutch',
@@ -434,25 +434,25 @@ export function analyzeTeamDeficiencies(
     });
   }
 
-  // 9. 1v2 Clutch Win Rate (Benchmark: 20%)
-  const clutch1v2Deficit = 20 - metrics.clutch1v2WinRate;
+  // 9. 1v2 Clutch Win Rate (Benchmark: 10%)
+  const clutch1v2Deficit = 10 - metrics.clutch1v2WinRate;
   if (clutch1v2Deficit > 0) {
     deficiencies.push({
       metric: 'clutch1v2WinRate',
       name: '1v2 Clutch Win Rate',
       currentValue: metrics.clutch1v2WinRate,
-      benchmark: 20,
+      benchmark: 10,
       deficit: clutch1v2Deficit,
-      severity: calculateSeverity(clutch1v2Deficit, 20),
+      severity: calculateSeverity(clutch1v2Deficit, 10),
       flag: 'Weak 1v2 clutch',
-      priority: calculatePriority(calculateSeverity(clutch1v2Deficit, 20), clutch1v2Deficit)
+      priority: calculatePriority(calculateSeverity(clutch1v2Deficit, 10), clutch1v2Deficit)
     });
   } else {
     strengths.push({
       metric: 'clutch1v2WinRate',
       name: '1v2 Clutch Win Rate',
       currentValue: metrics.clutch1v2WinRate,
-      benchmark: 20,
+      benchmark: 10,
       deficit: 0,
       severity: 'low',
       flag: 'Strong 1v2 clutch',
@@ -460,25 +460,25 @@ export function analyzeTeamDeficiencies(
     });
   }
 
-  // 10. 1v3 Clutch Win Rate (Benchmark: 10%)
-  const clutch1v3Deficit = 10 - metrics.clutch1v3WinRate;
+  // 10. 1v3 Clutch Win Rate (Benchmark: 3%)
+  const clutch1v3Deficit = 3 - metrics.clutch1v3WinRate;
   if (clutch1v3Deficit > 0) {
     deficiencies.push({
       metric: 'clutch1v3WinRate',
       name: '1v3 Clutch Win Rate',
       currentValue: metrics.clutch1v3WinRate,
-      benchmark: 10,
+      benchmark: 3,
       deficit: clutch1v3Deficit,
-      severity: calculateSeverity(clutch1v3Deficit, 10),
+      severity: calculateSeverity(clutch1v3Deficit, 3),
       flag: 'Weak 1v3 clutch',
-      priority: calculatePriority(calculateSeverity(clutch1v3Deficit, 10), clutch1v3Deficit)
+      priority: calculatePriority(calculateSeverity(clutch1v3Deficit, 3), clutch1v3Deficit)
     });
   } else {
     strengths.push({
       metric: 'clutch1v3WinRate',
       name: '1v3 Clutch Win Rate',
       currentValue: metrics.clutch1v3WinRate,
-      benchmark: 10,
+      benchmark: 3,
       deficit: 0,
       severity: 'low',
       flag: 'Strong 1v3 clutch',
