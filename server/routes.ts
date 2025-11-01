@@ -931,6 +931,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Create price map for later use
       const priceMap = new Map(rawRosterData.map(p => [safeSteamId(p.steamId), p.price || 0]));
+      console.log(`💰 Price map created with ${priceMap.size} entries`);
+      console.log(`💰 Sample price map entries:`, Array.from(priceMap.entries()).slice(0, 3));
       
       // Transform to RosterPlayer interface format (snake_case)
       const rosterData = rawRosterData.map(player => ({
@@ -1061,7 +1063,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           rating: 0,
           
           // Price from managed_players
-          price: priceMap.get(result.id) || 0,
+          price: priceMap.get(safeSteamId(result.id)) || 0,
           
           // Clutch stats from PIV calculator
           clutchWins: clutchStats?.clutchesWon || 0,
