@@ -52,7 +52,7 @@ interface PIVWeightings {
 
 export default function TransferMarketPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [budgetMax, setBudgetMax] = useState(2500000); // $2.5M max
+  const [budgetMax, setBudgetMax] = useState(4000000); // $4M max
   const [sortBy, setSortBy] = useState<"valueRating" | "piv" | "price">("valueRating");
 
   // Fetch all teams with players using custom PIV weights
@@ -116,8 +116,8 @@ export default function TransferMarketPage() {
     // Calculate valuations for each player
     const valuations = allPlayers.map(player => {
       const valuation = calculatePlayerValuation(
-        player.piv || player.authenticPIV || 0,
         player.price || 0,
+        player.piv || player.authenticPIV || 0,
         allPlayers
       );
 
@@ -150,9 +150,6 @@ export default function TransferMarketPage() {
     // Apply sorting
     filtered.sort((a, b) => {
       if (sortBy === "valueRating") {
-        // Handle Infinity values (free players)
-        if (a.valuation.valueRating === Infinity) return -1;
-        if (b.valuation.valueRating === Infinity) return 1;
         return b.valuation.valueRating - a.valuation.valueRating;
       } else if (sortBy === "piv") {
         return (b.player.piv || 0) - (a.player.piv || 0);
@@ -215,7 +212,7 @@ export default function TransferMarketPage() {
                 value={[budgetMax]}
                 onValueChange={(value) => setBudgetMax(value[0])}
                 min={0}
-                max={2500000}
+                max={4000000}
                 step={50000}
                 className="w-full"
                 data-testid="slider-budget"
@@ -298,9 +295,7 @@ export default function TransferMarketPage() {
                           {formatContractPrice(player.price || 0)}
                         </TableCell>
                         <TableCell className="text-right font-medium text-cyan-400" data-testid={`text-value-rating-${player.id}`}>
-                          {valuation.valueRating === Infinity 
-                            ? "∞" 
-                            : valuation.valueRating.toFixed(0)}
+                          {valuation.valueRating.toFixed(0)}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
