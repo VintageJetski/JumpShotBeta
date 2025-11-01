@@ -12,12 +12,20 @@ export interface PlayerValuation {
 }
 
 /**
- * Calculate Value Rating for a player
+ * Calculate Quality-Adjusted Value Rating for a player
  * 
- * Formula: Value_Rating = min(100, (League_Avg_Price_Per_PIV / Player_Price_Per_PIV) × 50)
+ * Formula: Value Rating = (60% Performance Score) + (40% Efficiency Score)
  * 
- * Normalized to 0-100 scale:
- * - Score 80-100 = Bargain (exceptional value)
+ * Performance Score (0-100): Based on absolute PIV
+ *   - PIV × 50 (PIV 2.0 = 100, PIV 1.0 = 50, PIV 0.5 = 25)
+ * 
+ * Efficiency Score (0-100): Price efficiency relative to league average
+ *   - Better than average = higher score
+ *   - League average = 50
+ *   - Worse than average = lower score
+ * 
+ * Value Tiers:
+ * - Score 80-100 = Bargain (exceptional quality-adjusted value)
  * - Score 60-80 = Good Value
  * - Score 40-60 = Fair
  * - Score 25-40 = Expensive
@@ -49,22 +57,39 @@ export function calculatePlayerValuation(
     : 50000; // Fallback if no data
 
   // Calculate player's Price Per PIV
-  // Free players (price=0) are treated as maximum value (Infinity rating)
   const playerPricePerPIV = playerPrice > 0 && playerPIV > 0 
     ? playerPrice / playerPIV 
     : playerPrice === 0 ? 0 : Infinity;
 
-  // Calculate Value Rating (normalized to 0-100)
-  // Free players get 100 rating (ultimate bargain)
+  // Calculate Quality-Adjusted Value Rating
   let valueRating: number;
-  if (playerPricePerPIV === 0) {
-    valueRating = 100;  // Free players = ultimate bargain (100/100)
+  
+  if (playerPrice === 0 && playerPIV > 0) {
+    // Free players with PIV = ultimate value (100)
+    valueRating = 100;
   } else if (playerPricePerPIV === Infinity || playerPIV === 0) {
-    valueRating = 0;  // No PIV = no value
+    // No PIV = no value
+    valueRating = 0;
   } else {
-    const rawRating = (leagueAvgPricePerPIV / playerPricePerPIV) * 100;
-    // Normalize to 0-100 scale: cap at 200 then divide by 2
-    valueRating = Math.min(100, rawRating / 2);
+    // 1. Performance Score (0-100): PIV × 50
+    // PIV 2.0 = 100, PIV 1.0 = 50, PIV 0.5 = 25
+    const performanceScore = Math.min(100, playerPIV * 50);
+    
+    // 2. Efficiency Score (0-100): Price efficiency relative to league average
+    // Ratio = 1.0 (equal to avg) = 50
+    // Ratio = 0.5 (half the avg, very efficient) = 100
+    // Ratio = 1.5 (1.5x the avg, inefficient) = 0
+    const efficiencyRatio = playerPricePerPIV / leagueAvgPricePerPIV;
+    const efficiencyScore = Math.max(0, Math.min(100, 150 - efficiencyRatio * 100));
+    
+    // 3. Quality-Adjusted Value: 60% Performance + 40% Efficiency
+    valueRating = (performanceScore * 0.6) + (efficiencyScore * 0.4);
+    valueRating = Math.round(valueRating);
+    
+    // Debug logging for first few calculations (only in development)
+    if (import.meta.env.DEV && playerPrice > 0 && Math.random() < 0.05) {
+      console.log(`💎 Value Calc - Price: $${(playerPrice/1000).toFixed(0)}K, PIV: ${playerPIV.toFixed(2)}, Performance: ${performanceScore.toFixed(0)}, Efficiency: ${efficiencyScore.toFixed(0)}, Final: ${valueRating}`);
+    }
   }
 
   // Determine value tier (updated for 0-100 scale)
