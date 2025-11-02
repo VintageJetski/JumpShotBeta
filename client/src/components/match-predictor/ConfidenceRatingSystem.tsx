@@ -463,42 +463,58 @@ function ConfidenceFactorsView({
             </Tooltip>
           </TooltipProvider>
           
-          <div className="space-y-2">
-            <div className="relative">
-              <div className="flex justify-between items-center mb-1">
-                <span className="text-xs font-medium text-gray-300">{teamA.name}</span>
-                <span className="text-sm font-medium text-blue-300">{Math.round(factor.valueA)}%</span>
+          <div className="grid grid-cols-2 gap-3">
+            {/* Team A */}
+            <div className="relative bg-gray-900/50 rounded-lg p-3 border border-gray-800">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs font-medium text-gray-400">{teamA.name}</span>
+                <span className="text-sm font-bold text-blue-300">{Math.round(factor.valueA)}%</span>
               </div>
-              <div className="relative h-3 bg-gray-800 rounded-md overflow-hidden">
+              <div className="relative h-4 bg-gray-800 rounded-md overflow-hidden">
                 <motion.div 
-                  className="h-full bg-gradient-to-r from-blue-500 to-blue-400 rounded-md"
+                  className="h-full bg-gradient-to-r from-blue-600 to-blue-400 rounded-md"
                   style={{ width: `${factor.valueA}%` }}
                   initial={{ width: 0 }}
                   animate={{ width: `${factor.valueA}%` }}
                   transition={{ duration: 0.8, delay: 0.1 }}
                 />
               </div>
-              <div className="text-xs text-gray-500 mt-0.5">
-                {getConfidenceLabel(factor.valueA/100)}
+              <div className="flex items-center justify-between mt-1.5">
+                <span className="text-xs text-gray-500">{getConfidenceLabel(factor.valueA/100)}</span>
+                <div className={`text-xs px-1.5 py-0.5 rounded ${
+                  factor.valueA >= 70 ? 'bg-green-900/40 text-green-300' :
+                  factor.valueA >= 50 ? 'bg-yellow-900/40 text-yellow-300' :
+                  'bg-red-900/40 text-red-300'
+                }`}>
+                  {factor.valueA >= 70 ? 'High' : factor.valueA >= 50 ? 'Moderate' : 'Low'}
+                </div>
               </div>
             </div>
             
-            <div className="relative">
-              <div className="flex justify-between items-center mb-1">
-                <span className="text-xs font-medium text-gray-300">{teamB.name}</span>
-                <span className="text-sm font-medium text-purple-300">{Math.round(factor.valueB)}%</span>
+            {/* Team B */}
+            <div className="relative bg-gray-900/50 rounded-lg p-3 border border-gray-800">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs font-medium text-gray-400">{teamB.name}</span>
+                <span className="text-sm font-bold text-purple-300">{Math.round(factor.valueB)}%</span>
               </div>
-              <div className="relative h-3 bg-gray-800 rounded-md overflow-hidden">
+              <div className="relative h-4 bg-gray-800 rounded-md overflow-hidden">
                 <motion.div 
-                  className="h-full bg-gradient-to-r from-purple-500 to-purple-400 rounded-md"
+                  className="h-full bg-gradient-to-r from-purple-600 to-purple-400 rounded-md"
                   style={{ width: `${factor.valueB}%` }}
                   initial={{ width: 0 }}
                   animate={{ width: `${factor.valueB}%` }}
                   transition={{ duration: 0.8, delay: 0.1 }}
                 />
               </div>
-              <div className="text-xs text-gray-500 mt-0.5">
-                {getConfidenceLabel(factor.valueB/100)}
+              <div className="flex items-center justify-between mt-1.5">
+                <span className="text-xs text-gray-500">{getConfidenceLabel(factor.valueB/100)}</span>
+                <div className={`text-xs px-1.5 py-0.5 rounded ${
+                  factor.valueB >= 70 ? 'bg-green-900/40 text-green-300' :
+                  factor.valueB >= 50 ? 'bg-yellow-900/40 text-yellow-300' :
+                  'bg-red-900/40 text-red-300'
+                }`}>
+                  {factor.valueB >= 70 ? 'High' : factor.valueB >= 50 ? 'Moderate' : 'Low'}
+                </div>
               </div>
             </div>
           </div>

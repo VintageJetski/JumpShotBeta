@@ -116,6 +116,7 @@ interface PredictionResponse {
 
 /**
  * Calculate base prediction: TIR (20%) + Average PIV (15%)
+ * WARNING: Returns 0 when teams are equal - this is correct, not a bug
  */
 function calculateBasePrediction(
   team1: TeamWithTIR,
@@ -124,23 +125,37 @@ function calculateBasePrediction(
   team2Players: PlayerWithPIV[]
 ): { team1Score: number; team2Score: number; breakdown: any } {
   // TIR comparison (20% of total, so 0.20 / 0.35 = 0.571 of base)
-  const team1TIR = team1.tir || 1.0;
-  const team2TIR = team2.tir || 1.0;
-  const tirRatio = team1TIR / (team1TIR + team2TIR);
+  const team1TIR = team1.tir || 0;
+  const team2TIR = team2.tir || 0;
+  
+  // Log fallback usage for data validation
+  if (team1TIR === 0 || team2TIR === 0) {
+    console.warn(`⚠️  BasePrediction: Missing TIR data - Team1: ${team1TIR || 'missing'}, Team2: ${team2TIR || 'missing'}`);
+  }
+  
+  const tirRatio = (team1TIR + team2TIR) > 0 ? team1TIR / (team1TIR + team2TIR) : 0.5;
   const tirScore = (tirRatio - 0.5) * 2; // Convert to -1 to 1 scale
   
   // Average PIV comparison (15% of total, so 0.15 / 0.35 = 0.429 of base)
   const team1AvgPIV = team1Players.length > 0 
-    ? team1Players.reduce((sum, p) => sum + (p.piv || 1.0), 0) / team1Players.length
-    : 1.0;
+    ? team1Players.reduce((sum, p) => sum + (p.piv || 0), 0) / team1Players.length
+    : 0;
   const team2AvgPIV = team2Players.length > 0
-    ? team2Players.reduce((sum, p) => sum + (p.piv || 1.0), 0) / team2Players.length
-    : 1.0;
-  const pivRatio = team1AvgPIV / (team1AvgPIV + team2AvgPIV);
+    ? team2Players.reduce((sum, p) => sum + (p.piv || 0), 0) / team2Players.length
+    : 0;
+  
+  // Log fallback usage for data validation
+  if (team1AvgPIV === 0 || team2AvgPIV === 0) {
+    console.warn(`⚠️  BasePrediction: Missing PIV data - Team1 Avg: ${team1AvgPIV.toFixed(2)}, Team2 Avg: ${team2AvgPIV.toFixed(2)}`);
+  }
+  
+  const pivRatio = (team1AvgPIV + team2AvgPIV) > 0 ? team1AvgPIV / (team1AvgPIV + team2AvgPIV) : 0.5;
   const pivScore = (pivRatio - 0.5) * 2;
   
   // Weighted combination
   const team1Score = tirScore * 0.571 + pivScore * 0.429;
+  
+  console.log(`📊 BasePrediction: TIR(${team1TIR.toFixed(2)} vs ${team2TIR.toFixed(2)})=${tirScore.toFixed(3)}, PIV(${team1AvgPIV.toFixed(2)} vs ${team2AvgPIV.toFixed(2)})=${pivScore.toFixed(3)}, Final=${team1Score.toFixed(3)}`);
   
   return {
     team1Score,
@@ -686,17 +701,21 @@ export async function predictMatch(
     h2h.team1Score * 0.10 +
     deficiency.team1Score * 0.10;
   
+  console.log(`🎯 Final Weighted Score: ${team1FinalScore.toFixed(3)} (Base=${(base.team1Score * 0.35).toFixed(3)}, Map=${(mapSpecific.team1Score * 0.20).toFixed(3)}, Econ=${(economic.team1Score * 0.15).toFixed(3)}, Mom=${(momentum.team1Score * 0.10).toFixed(3)}, H2H=${(h2h.team1Score * 0.10).toFixed(3)}, Def=${(deficiency.team1Score * 0.10).toFixed(3)})`);
+  
   // Convert to probability (0-1 scale)
-  // Score ranges from -1 to 1, convert to 0-1 probability
-  const team1Probability = 0.5 + (team1FinalScore * 0.4); // Max swing of 40% from 50%
-  const team1WinProbability = Math.max(0.1, Math.min(0.9, team1Probability)); // Clamp 10-90%
+  // Score ranges from -1 to 1, use sigmoid-like transformation for more decisive predictions
+  // Increased from 0.4 to 0.48 for wider spread on obvious mismatches
+  const team1Probability = 0.5 + (team1FinalScore * 0.48);
+  const team1WinProbability = Math.max(0.05, Math.min(0.95, team1Probability)); // Clamp 5-95%
   const team2WinProbability = 1 - team1WinProbability;
   
-  // Determine confidence level
+  // Determine confidence level - adjusted thresholds for new probability range
   const spread = Math.abs(team1WinProbability - 0.5);
   const confidence: 'low' | 'medium' | 'high' = 
-    spread > 0.25 ? 'high' :
-    spread > 0.15 ? 'medium' : 'low';
+    spread > 0.20 ? 'high' :    // 70%+ or 30%- now qualifies as high
+    spread > 0.10 ? 'medium' :  // 60-70% or 30-40% is medium
+    'low';                       // 40-60% is low
   
   const insights = generateInsights(factors, team1.name, team2.name);
   

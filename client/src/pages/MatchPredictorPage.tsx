@@ -756,20 +756,34 @@ export default function MatchPredictorPage() {
                         {predictionMutation.data.factors && Object.entries(predictionMutation.data.factors).map(([key, value]) => {
                           const factorName = key === 'mapSpecific' ? 'Map Analysis' :
                                            key === 'headToHead' ? 'Head-to-Head' :
+                                           key === 'basePrediction' ? 'BasePrediction' :
                                            key.charAt(0).toUpperCase() + key.slice(1);
                           const team1Score = value.team1Score;
                           const team2Score = value.team2Score;
+                          const weight = value.weight;
+                          
+                          // Calculate weighted contribution to final probability (in percentage points)
+                          // Score is on -1 to 1 scale, weight is the factor importance
+                          // Contribution = score * weight * probability_multiplier (0.48)
+                          const team1Contribution = team1Score * weight * 0.48 * 100; // Convert to percentage points
+                          const team2Contribution = team2Score * weight * 0.48 * 100;
+                          
+                          // For visualization bar: show which team is favored
                           const total = Math.abs(team1Score) + Math.abs(team2Score);
                           const team1Pct = total > 0 ? (Math.abs(team1Score) / total) * 100 : 50;
                           
                           return (
                             <div key={key} className="space-y-1">
                               <div className="flex justify-between text-xs">
-                                <span>{factorName}</span>
+                                <span className="font-medium">{factorName} ({(weight * 100).toFixed(0)}% weight)</span>
                                 <div className="flex items-center gap-2">
-                                  <span className="text-blue-300">{team1Score.toFixed(3)}</span>
+                                  <span className={team1Contribution > 0 ? 'text-blue-400 font-medium' : 'text-blue-300'}>
+                                    {team1Contribution > 0 ? '+' : ''}{team1Contribution.toFixed(1)}%
+                                  </span>
                                   <span className="text-gray-500">vs</span>
-                                  <span className="text-purple-300">{team2Score.toFixed(3)}</span>
+                                  <span className={team2Contribution > 0 ? 'text-purple-400 font-medium' : 'text-purple-300'}>
+                                    {team2Contribution > 0 ? '+' : ''}{team2Contribution.toFixed(1)}%
+                                  </span>
                                 </div>
                               </div>
                               <div className="h-1.5 w-full bg-gray-800 rounded-full overflow-hidden">
