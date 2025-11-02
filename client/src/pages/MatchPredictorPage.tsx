@@ -211,13 +211,6 @@ export default function MatchPredictorPage() {
   // Fallback to static list while loading to prevent empty dropdown
   const availableMaps = availableMapsData?.maps || ['ancient', 'anubis', 'dust2', 'inferno', 'mirage', 'nuke', 'overpass', 'vertigo'];
   
-  // Prediction API mutation
-  const predictionMutation = useMutation<PredictionResult, Error, { team1Name: string; team2Name: string; mapName?: string }>({
-    mutationFn: async (params) => {
-      const response = await apiRequest('POST', '/api/match-predictor/predict', params);
-      return await response.json();
-    },
-  });
 
   // Series prediction mutation
   const seriesPredictionMutation = useMutation<SeriesPredictionResult, Error, { team1Name: string; team2Name: string; seriesFormat: 'BO1' | 'BO3' | 'BO5'; maps: string[] }>({
@@ -276,7 +269,6 @@ export default function MatchPredictorPage() {
     setSeriesFormat('BO1');
     setSeriesMaps(['']);
     setShowSeriesResult(false);
-    predictionMutation.reset();
     seriesPredictionMutation.reset();
   };
   
@@ -543,188 +535,7 @@ export default function MatchPredictorPage() {
         </CardContent>
       </Card>
       
-      {/* 2. Team Analysis Section - Deficiencies & Strengths */}
-      {team1 && team2 && predictionMutation.data && (predictionMutation.data.team1Deficiencies || predictionMutation.data.team2Deficiencies) && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Team Analysis</CardTitle>
-            <CardDescription>
-              Side-by-side comparison of deficiencies, strengths & map performance
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {/* Team Headers */}
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <div className="flex items-center gap-2">
-                <div className="h-6 w-6 bg-blue-900/30 rounded-full flex items-center justify-center text-xs font-bold">
-                  {predictionMutation.data.team1Name.substring(0, 2)}
-                </div>
-                <span className="font-medium text-sm">{predictionMutation.data.team1Name}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="h-6 w-6 bg-purple-900/30 rounded-full flex items-center justify-center text-xs font-bold">
-                  {predictionMutation.data.team2Name.substring(0, 2)}
-                </div>
-                <span className="font-medium text-sm">{predictionMutation.data.team2Name}</span>
-              </div>
-            </div>
-
-            <div className="space-y-6">
-              {/* Deficiencies Section */}
-              {(predictionMutation.data.team1Deficiencies?.topDeficiencies.length > 0 || predictionMutation.data.team2Deficiencies?.topDeficiencies.length > 0) && (
-                <div>
-                  <div className="text-xs font-medium text-red-400 mb-3">Deficiencies</div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      {predictionMutation.data.team1Deficiencies?.topDeficiencies.map((def, i) => (
-                        <div key={i} className="p-2 bg-red-900/10 rounded-lg border border-red-900/30" data-testid={`team1-deficiency-${i}`}>
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-xs font-medium">{def.flag}</span>
-                            <Badge variant="outline" className={`text-xs ${
-                              def.severity === 'critical' ? 'border-red-500 text-red-400' :
-                              def.severity === 'high' ? 'border-orange-500 text-orange-400' :
-                              'border-yellow-500 text-yellow-400'
-                            }`}>
-                              {def.severity}
-                            </Badge>
-                          </div>
-                          <div className="text-xs text-gray-400">
-                            {def.name}: {def.currentValue.toFixed(1)}% (benchmark: {def.benchmark}%)
-                          </div>
-                        </div>
-                      ))}
-                      {(!predictionMutation.data.team1Deficiencies?.topDeficiencies.length) && (
-                        <div className="text-xs text-gray-500 italic p-2">No critical deficiencies</div>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      {predictionMutation.data.team2Deficiencies?.topDeficiencies.map((def, i) => (
-                        <div key={i} className="p-2 bg-red-900/10 rounded-lg border border-red-900/30" data-testid={`team2-deficiency-${i}`}>
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-xs font-medium">{def.flag}</span>
-                            <Badge variant="outline" className={`text-xs ${
-                              def.severity === 'critical' ? 'border-red-500 text-red-400' :
-                              def.severity === 'high' ? 'border-orange-500 text-orange-400' :
-                              'border-yellow-500 text-yellow-400'
-                            }`}>
-                              {def.severity}
-                            </Badge>
-                          </div>
-                          <div className="text-xs text-gray-400">
-                            {def.name}: {def.currentValue.toFixed(1)}% (benchmark: {def.benchmark}%)
-                          </div>
-                        </div>
-                      ))}
-                      {(!predictionMutation.data.team2Deficiencies?.topDeficiencies.length) && (
-                        <div className="text-xs text-gray-500 italic p-2">No critical deficiencies</div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Strengths Section */}
-              {(predictionMutation.data.team1Deficiencies?.strengths.length > 0 || predictionMutation.data.team2Deficiencies?.strengths.length > 0) && (
-                <div>
-                  <div className="text-xs font-medium text-green-400 mb-3">Strengths</div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      {predictionMutation.data.team1Deficiencies?.strengths.slice(0, 3).map((strength, i) => (
-                        <div key={i} className="p-2 bg-green-900/10 rounded-lg border border-green-900/30" data-testid={`team1-strength-${i}`}>
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-green-400">{strength.flag}</span>
-                            <span className="text-xs text-gray-400">{strength.currentValue.toFixed(1)}%</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="space-y-2">
-                      {predictionMutation.data.team2Deficiencies?.strengths.slice(0, 3).map((strength, i) => (
-                        <div key={i} className="p-2 bg-green-900/10 rounded-lg border border-green-900/30" data-testid={`team2-strength-${i}`}>
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-green-400">{strength.flag}</span>
-                            <span className="text-xs text-gray-400">{strength.currentValue.toFixed(1)}%</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Strongest Maps Section */}
-              {(predictionMutation.data.team1MapPerformance?.strongest.length > 0 || predictionMutation.data.team2MapPerformance?.strongest.length > 0) && (
-                <div>
-                  <div className="text-xs font-medium text-blue-400 mb-3 flex items-center gap-1">
-                    <Map className="h-3 w-3" />
-                    Strongest Maps
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      {predictionMutation.data.team1MapPerformance?.strongest.map((map, i) => (
-                        <div key={i} className="p-2 bg-blue-900/10 rounded-lg border border-blue-900/30" data-testid={`team1-strong-map-${i}`}>
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium capitalize">{map.mapName}</span>
-                            <span className="text-xs text-blue-400 font-bold">{map.winRate.toFixed(1)}%</span>
-                          </div>
-                          <div className="text-xs text-gray-500 mt-0.5">{map.gamesPlayed} games</div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="space-y-2">
-                      {predictionMutation.data.team2MapPerformance?.strongest.map((map, i) => (
-                        <div key={i} className="p-2 bg-blue-900/10 rounded-lg border border-blue-900/30" data-testid={`team2-strong-map-${i}`}>
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium capitalize">{map.mapName}</span>
-                            <span className="text-xs text-blue-400 font-bold">{map.winRate.toFixed(1)}%</span>
-                          </div>
-                          <div className="text-xs text-gray-500 mt-0.5">{map.gamesPlayed} games</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Weakest Maps Section */}
-              {(predictionMutation.data.team1MapPerformance?.weakest.length > 0 || predictionMutation.data.team2MapPerformance?.weakest.length > 0) && (
-                <div>
-                  <div className="text-xs font-medium text-orange-400 mb-3 flex items-center gap-1">
-                    <Map className="h-3 w-3" />
-                    Weakest Maps
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      {predictionMutation.data.team1MapPerformance?.weakest.map((map, i) => (
-                        <div key={i} className="p-2 bg-orange-900/10 rounded-lg border border-orange-900/30" data-testid={`team1-weak-map-${i}`}>
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium capitalize">{map.mapName}</span>
-                            <span className="text-xs text-orange-400 font-bold">{map.winRate.toFixed(1)}%</span>
-                          </div>
-                          <div className="text-xs text-gray-500 mt-0.5">{map.gamesPlayed} games</div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="space-y-2">
-                      {predictionMutation.data.team2MapPerformance?.weakest.map((map, i) => (
-                        <div key={i} className="p-2 bg-orange-900/10 rounded-lg border border-orange-900/30" data-testid={`team2-weak-map-${i}`}>
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium capitalize">{map.mapName}</span>
-                            <span className="text-xs text-orange-400 font-bold">{map.winRate.toFixed(1)}%</span>
-                          </div>
-                          <div className="text-xs text-gray-500 mt-0.5">{map.gamesPlayed} games</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-      
-      {/* 3. Confidence Rating & Prediction Section */}
+      {/* 2. Confidence Rating & Prediction Section */}
       {team1 && team2 && (
         <Tabs defaultValue="confidence" className="w-full" value={analysisTab} onValueChange={setAnalysisTab}>
           <TabsList className="grid grid-cols-2 mb-4">
@@ -744,7 +555,7 @@ export default function MatchPredictorPage() {
               teamB={team2}
               playersA={team1Players}
               playersB={team2Players}
-              predictionResult={predictionMutation.data}
+              predictionResult={undefined}
             />
           </TabsContent>
           
@@ -839,14 +650,14 @@ export default function MatchPredictorPage() {
                               
                               <div className="grid grid-cols-3 gap-2 text-center">
                                 <div className={isFavoredTeam1 ? 'font-bold' : ''}>
-                                  <div className="text-xs text-gray-400">{team1.name}</div>
+                                  <div className="text-xs text-gray-400">{seriesPredictionMutation.data.team1Name}</div>
                                   <div className="text-lg text-blue-400">{mapPred.team1Probability.toFixed(1)}%</div>
                                 </div>
                                 <div className="flex items-center justify-center">
                                   <div className="text-xs text-gray-500">vs</div>
                                 </div>
                                 <div className={!isFavoredTeam1 ? 'font-bold' : ''}>
-                                  <div className="text-xs text-gray-400">{team2.name}</div>
+                                  <div className="text-xs text-gray-400">{seriesPredictionMutation.data.team2Name}</div>
                                   <div className="text-lg text-purple-400">{mapPred.team2Probability.toFixed(1)}%</div>
                                 </div>
                               </div>
