@@ -682,26 +682,33 @@ export async function predictMatch(
     supabaseDataLoader.loadMatchHistory(team2.name, 50)
   ]);
   
-  // Weight distribution from replit.md
+  // Dynamic weight distribution: when no map selected, redistribute 20% map weight proportionally
+  // Map-specific mode: Base 35%, Map 20%, Econ 15%, Momentum 10%, H2H 10%, Deficiency 10%
+  // All Maps mode: Base 43.75%, Map 0%, Econ 18.75%, Momentum 12.5%, H2H 12.5%, Deficiency 12.5%
+  const hasMapSelected = !!mapName;
+  const weights = hasMapSelected 
+    ? { base: 0.35, map: 0.20, econ: 0.15, momentum: 0.10, h2h: 0.10, deficiency: 0.10 }
+    : { base: 0.4375, map: 0.00, econ: 0.1875, momentum: 0.125, h2h: 0.125, deficiency: 0.125 };
+  
   const factors: PredictionFactors = {
-    basePrediction: { ...base, weight: 0.35 },
-    mapSpecific: { ...mapSpecific, weight: 0.20 },
-    economic: { ...economic, weight: 0.15 },
-    momentum: { ...momentum, weight: 0.10 },
-    headToHead: { ...h2h, weight: 0.10 },
-    deficiency: { ...deficiency, weight: 0.10 }
+    basePrediction: { ...base, weight: weights.base },
+    mapSpecific: { ...mapSpecific, weight: weights.map },
+    economic: { ...economic, weight: weights.econ },
+    momentum: { ...momentum, weight: weights.momentum },
+    headToHead: { ...h2h, weight: weights.h2h },
+    deficiency: { ...deficiency, weight: weights.deficiency }
   };
   
   // Calculate weighted final score
   const team1FinalScore = 
-    base.team1Score * 0.35 +
-    mapSpecific.team1Score * 0.20 +
-    economic.team1Score * 0.15 +
-    momentum.team1Score * 0.10 +
-    h2h.team1Score * 0.10 +
-    deficiency.team1Score * 0.10;
+    base.team1Score * weights.base +
+    mapSpecific.team1Score * weights.map +
+    economic.team1Score * weights.econ +
+    momentum.team1Score * weights.momentum +
+    h2h.team1Score * weights.h2h +
+    deficiency.team1Score * weights.deficiency;
   
-  console.log(`🎯 Final Weighted Score: ${team1FinalScore.toFixed(3)} (Base=${(base.team1Score * 0.35).toFixed(3)}, Map=${(mapSpecific.team1Score * 0.20).toFixed(3)}, Econ=${(economic.team1Score * 0.15).toFixed(3)}, Mom=${(momentum.team1Score * 0.10).toFixed(3)}, H2H=${(h2h.team1Score * 0.10).toFixed(3)}, Def=${(deficiency.team1Score * 0.10).toFixed(3)})`);
+  console.log(`🎯 Final Weighted Score: ${team1FinalScore.toFixed(3)} (Base=${(base.team1Score * weights.base).toFixed(3)}, Map=${(mapSpecific.team1Score * weights.map).toFixed(3)}, Econ=${(economic.team1Score * weights.econ).toFixed(3)}, Mom=${(momentum.team1Score * weights.momentum).toFixed(3)}, H2H=${(h2h.team1Score * weights.h2h).toFixed(3)}, Def=${(deficiency.team1Score * weights.deficiency).toFixed(3)})`);
   
   // Convert to probability (0-1 scale)
   // Score ranges from -1 to 1, use sigmoid-like transformation for more decisive predictions
