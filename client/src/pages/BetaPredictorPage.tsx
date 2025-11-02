@@ -25,6 +25,15 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Progress } from "@/components/ui/progress";
 import { 
   ArrowLeft,
@@ -46,6 +55,7 @@ export default function BetaPredictorPage() {
   const [searchQuery1, setSearchQuery1] = useState("");
   const [searchQuery2, setSearchQuery2] = useState("");
   const [selectedMap, setSelectedMap] = useState("all");
+  const [showMLDialog, setShowMLDialog] = useState(false);
 
   // Fetch teams
   const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
@@ -300,6 +310,7 @@ export default function BetaPredictorPage() {
         <Button 
           className="w-full py-6 text-lg bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700"
           data-testid="button-run-ml-prediction"
+          onClick={() => setShowMLDialog(true)}
         >
           <Brain className="h-5 w-5 mr-2" />
           Run ML Prediction
@@ -430,6 +441,38 @@ export default function BetaPredictorPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* ML Feature Not Implemented Dialog */}
+      <AlertDialog open={showMLDialog} onOpenChange={setShowMLDialog}>
+        <AlertDialogContent data-testid="dialog-ml-not-implemented">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Brain className="h-5 w-5 text-orange-500" />
+              ML Prediction Coming Soon
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-3">
+              <p>
+                The machine learning prediction system is currently under development. 
+                This feature requires:
+              </p>
+              <ul className="list-disc list-inside space-y-1 text-sm">
+                <li>Training a model on historical match data (dataset builder is ready)</li>
+                <li>Implementing ML inference endpoint for real-time predictions</li>
+                <li>Validating model performance against formula-based predictions</li>
+              </ul>
+              <p className="text-sm pt-2">
+                For now, please use the standard Match Predictor which uses a 
+                formula-based approach with the same authentic data sources.
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowMLDialog(false)} data-testid="button-close-dialog">
+              Got it
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
