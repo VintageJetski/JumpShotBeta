@@ -147,7 +147,11 @@ export async function trainModel(
     learningRate: 0.005
   });
   
-  model.train(trainX, trainY);
+  // Convert arrays to Matrix objects
+  const X = new Matrix(trainX);
+  const Y = Matrix.columnVector(trainY);
+  
+  model.train(X, Y);
   console.log('   ✅ Model training complete');
   
   // Evaluate on validation set
