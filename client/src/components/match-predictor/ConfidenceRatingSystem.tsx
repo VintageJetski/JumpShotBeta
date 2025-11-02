@@ -231,6 +231,7 @@ export default function ConfidenceRatingSystem({
             teamA={teamA}
             teamB={teamB}
             confidenceRating={confidenceRating}
+            predictionResult={predictionResult}
           />
         )}
       </CardContent>
@@ -388,13 +389,19 @@ function WinProbabilityView({
 function ConfidenceFactorsView({ 
   teamA,
   teamB,
-  confidenceRating 
+  confidenceRating,
+  predictionResult
 }: { 
   teamA: TeamWithTIR, 
   teamB: TeamWithTIR, 
-  confidenceRating: ConfidenceRating 
+  confidenceRating: ConfidenceRating,
+  predictionResult?: PredictionResultSubset
 }) {
   const { teamA: ratingA, teamB: ratingB } = confidenceRating;
+  
+  // Extract H2H data to detect "no matchup history" state
+  const h2hData = predictionResult?.factors?.headToHead?.data;
+  const hasMatchupHistory = h2hData && h2hData.totalMatches > 0;
   
   // Define factors with icons and descriptions
   const confidenceFactors = [
@@ -463,6 +470,18 @@ function ConfidenceFactorsView({
             </Tooltip>
           </TooltipProvider>
           
+          {/* Show "No matchup history" state for H2H when no data available */}
+          {factor.id === 'h2hWinRate' && !hasMatchupHistory ? (
+            <div className="col-span-2 bg-gray-900/30 rounded-lg p-4 border border-gray-800">
+              <div className="flex items-center justify-center gap-2 text-gray-400">
+                <InfoIcon className="h-4 w-4" />
+                <span className="text-sm">No previous matches found</span>
+              </div>
+              <p className="text-xs text-gray-500 text-center mt-2">
+                These teams have not faced each other in available match data
+              </p>
+            </div>
+          ) : (
           <div className="grid grid-cols-2 gap-3">
             {/* Team A */}
             <div className="relative bg-gray-900/50 rounded-lg p-3 border border-gray-800">
@@ -518,6 +537,7 @@ function ConfidenceFactorsView({
               </div>
             </div>
           </div>
+          )}
         </div>
       ))}
       
