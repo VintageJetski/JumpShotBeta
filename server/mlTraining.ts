@@ -1,0 +1,294 @@
+import LogisticRegression from 'ml-logistic-regression';
+import { Matrix } from 'ml-matrix';
+import { promises as fs } from 'fs';
+import path from 'path';
+import type { TrainingExample } from './datasetBuilder.js';
+
+export interface TrainedModel {
+  model: LogisticRegression;
+  featureCount: number;
+  trainedAt: string;
+  eventFilter: string;
+  performance: ModelPerformance;
+}
+
+export interface ModelPerformance {
+  accuracy: number;
+  brierScore: number;
+  logLoss: number;
+  rocAuc: number;
+  validationSamples: number;
+  trainingSamples: number;
+}
+
+export interface DataSplit {
+  trainX: number[][];
+  trainY: number[];
+  valX: number[][];
+  valY: number[];
+  testX: number[][];
+  testY: number[];
+}
+
+const MODEL_DIR = path.join(process.cwd(), 'ml_models');
+const MODEL_PATH = path.join(MODEL_DIR, 'match_predictor.json');
+
+/**
+ * Split dataset into train/validation/test sets with stratification
+ * 70% train, 15% validation, 15% test
+ */
+export function splitDataset(examples: TrainingExample[]): DataSplit {
+  console.log(`📊 Splitting ${examples.length} examples into train/val/test sets...`);
+  
+  // Shuffle examples for random split
+  const shuffled = [...examples].sort(() => Math.random() - 0.5);
+  
+  // Separate by class for stratification
+  const class0 = shuffled.filter(ex => ex.label === 0);
+  const class1 = shuffled.filter(ex => ex.label === 1);
+  
+  console.log(`   Class distribution: ${class0.length} losses, ${class1.length} wins`);
+  
+  // Calculate split indices for each class
+  const split = (arr: TrainingExample[]) => {
+    const trainSize = Math.floor(arr.length * 0.7);
+    const valSize = Math.floor(arr.length * 0.15);
+    
+    return {
+      train: arr.slice(0, trainSize),
+      val: arr.slice(trainSize, trainSize + valSize),
+      test: arr.slice(trainSize + valSize)
+    };
+  };
+  
+  const split0 = split(class0);
+  const split1 = split(class1);
+  
+  // Combine and convert to features/labels
+  const toArrays = (examples: TrainingExample[]) => {
+    const X = examples.map(ex => Object.values(ex.features));
+    const y = examples.map(ex => ex.label);
+    return { X, y };
+  };
+  
+  const train = toArrays([...split0.train, ...split1.train]);
+  const val = toArrays([...split0.val, ...split1.val]);
+  const test = toArrays([...split0.test, ...split1.test]);
+  
+  console.log(`   ✅ Split complete: train=${train.y.length}, val=${val.y.length}, test=${test.y.length}`);
+  
+  return {
+    trainX: train.X,
+    trainY: train.y,
+    valX: val.X,
+    valY: val.y,
+    testX: test.X,
+    testY: test.y
+  };
+}
+
+/**
+ * Train logistic regression model on match prediction data
+ */
+export async function trainModel(
+  examples: TrainingExample[],
+  eventFilter: string = 'All Events'
+): Promise<TrainedModel> {
+  console.log(`🎓 Starting model training with ${examples.length} examples...`);
+  
+  if (examples.length === 0) {
+    throw new Error('No training examples provided');
+  }
+  
+  // Split dataset
+  const { trainX, trainY, valX, valY } = splitDataset(examples);
+  
+  // Extract feature count from first example
+  const featureCount = Object.keys(examples[0].features).length;
+  console.log(`   Feature count: ${featureCount}`);
+  
+  // Train logistic regression model
+  console.log('   🔧 Training logistic regression model...');
+  const model = new LogisticRegression({
+    numSteps: 1000,
+    learningRate: 0.005
+  });
+  
+  model.train(trainX, trainY);
+  console.log('   ✅ Model training complete');
+  
+  // Evaluate on validation set
+  console.log('   📊 Evaluating model performance...');
+  const performance = evaluateModel(model, valX, valY, trainY.length);
+  
+  console.log(`   ✅ Validation Accuracy: ${(performance.accuracy * 100).toFixed(2)}%`);
+  console.log(`   ✅ Brier Score: ${performance.brierScore.toFixed(4)}`);
+  console.log(`   ✅ Log Loss: ${performance.logLoss.toFixed(4)}`);
+  console.log(`   ✅ ROC-AUC: ${performance.rocAuc.toFixed(4)}`);
+  
+  return {
+    model,
+    featureCount,
+    trainedAt: new Date().toISOString(),
+    eventFilter,
+    performance
+  };
+}
+
+/**
+ * Evaluate model performance on validation set
+ */
+function evaluateModel(
+  model: LogisticRegression,
+  valX: number[][],
+  valY: number[],
+  trainingSamples: number
+): ModelPerformance {
+  // Get predictions (probabilities)
+  const probabilities = model.predict(valX);
+  
+  // Convert to binary predictions (threshold = 0.5)
+  const predictions = probabilities.map((p: number) => p >= 0.5 ? 1 : 0);
+  
+  // Calculate accuracy
+  const correct = predictions.filter((pred: number, i: number) => pred === valY[i]).length;
+  const accuracy = correct / valY.length;
+  
+  // Calculate Brier Score (mean squared error of probabilities)
+  const brierScore = probabilities.reduce((sum: number, prob: number, i: number) => {
+    return sum + Math.pow(prob - valY[i], 2);
+  }, 0) / valY.length;
+  
+  // Calculate Log Loss (binary cross-entropy)
+  const epsilon = 1e-15; // Prevent log(0)
+  const logLoss = -probabilities.reduce((sum: number, prob: number, i: number) => {
+    const p = Math.max(epsilon, Math.min(1 - epsilon, prob));
+    const actual = valY[i];
+    return sum + (actual * Math.log(p) + (1 - actual) * Math.log(1 - p));
+  }, 0) / valY.length;
+  
+  // Calculate ROC-AUC (simplified approximation)
+  const rocAuc = calculateROCAUC(probabilities, valY);
+  
+  return {
+    accuracy,
+    brierScore,
+    logLoss,
+    rocAuc,
+    validationSamples: valY.length,
+    trainingSamples
+  };
+}
+
+/**
+ * Calculate ROC-AUC score
+ */
+function calculateROCAUC(probabilities: number[], labels: number[]): number {
+  // Create pairs of (probability, label)
+  const pairs = probabilities.map((prob, i) => ({ prob, label: labels[i] }));
+  
+  // Sort by probability descending
+  pairs.sort((a, b) => b.prob - a.prob);
+  
+  // Count positive and negative samples
+  const positives = labels.filter(l => l === 1).length;
+  const negatives = labels.length - positives;
+  
+  if (positives === 0 || negatives === 0) {
+    return 0.5; // No discrimination possible
+  }
+  
+  // Calculate AUC using trapezoidal rule
+  let truePositives = 0;
+  let falsePositives = 0;
+  let auc = 0;
+  let prevFPR = 0;
+  
+  for (const pair of pairs) {
+    if (pair.label === 1) {
+      truePositives++;
+    } else {
+      falsePositives++;
+      const tpr = truePositives / positives;
+      const fpr = falsePositives / negatives;
+      auc += (fpr - prevFPR) * tpr;
+      prevFPR = fpr;
+    }
+  }
+  
+  return auc;
+}
+
+/**
+ * Save trained model to disk
+ */
+export async function saveModel(trainedModel: TrainedModel): Promise<void> {
+  console.log('💾 Saving model to disk...');
+  
+  // Ensure model directory exists
+  await fs.mkdir(MODEL_DIR, { recursive: true });
+  
+  // Serialize model
+  const serialized = {
+    weights: trainedModel.model.weights,
+    bias: trainedModel.model.bias,
+    featureCount: trainedModel.featureCount,
+    trainedAt: trainedModel.trainedAt,
+    eventFilter: trainedModel.eventFilter,
+    performance: trainedModel.performance
+  };
+  
+  // Write to file
+  await fs.writeFile(MODEL_PATH, JSON.stringify(serialized, null, 2));
+  console.log(`   ✅ Model saved to ${MODEL_PATH}`);
+}
+
+/**
+ * Load trained model from disk
+ */
+export async function loadModel(): Promise<TrainedModel | null> {
+  try {
+    const data = await fs.readFile(MODEL_PATH, 'utf-8');
+    const parsed = JSON.parse(data);
+    
+    // Reconstruct model
+    const model = new LogisticRegression({
+      numSteps: 1,
+      learningRate: 0.005
+    });
+    
+    // Set weights and bias directly
+    (model as any).weights = parsed.weights;
+    (model as any).bias = parsed.bias;
+    
+    console.log(`✅ Loaded model trained on ${parsed.trainedAt}`);
+    
+    return {
+      model,
+      featureCount: parsed.featureCount,
+      trainedAt: parsed.trainedAt,
+      eventFilter: parsed.eventFilter,
+      performance: parsed.performance
+    };
+  } catch (error) {
+    console.log('⚠️ No saved model found');
+    return null;
+  }
+}
+
+/**
+ * Predict match outcome using trained model
+ */
+export function predictMatch(
+  model: LogisticRegression,
+  features: Record<string, number>
+): { probability: number; confidence: number } {
+  const featureArray = Object.values(features);
+  const probabilities = model.predict([featureArray]);
+  const probability = probabilities[0];
+  
+  // Calculate confidence (distance from 0.5)
+  const confidence = Math.abs(probability - 0.5) * 2;
+  
+  return { probability, confidence };
+}

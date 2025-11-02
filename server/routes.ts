@@ -3490,6 +3490,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ML Training: Train logistic regression model on historical match data
+  app.post('/api/ml/train', async (req: Request, res: Response) => {
+    try {
+      const { eventFilter, minDate, maxDate } = req.body;
+      
+      console.log(`🎓 ML Training requested:`);
+      console.log(`   Event Filter: ${eventFilter || 'All Events'}`);
+      console.log(`   Date Range: ${minDate || 'any'} to ${maxDate || 'any'}`);
+      
+      // Step 1: Build training dataset
+      console.log('📊 Step 1: Building training dataset...');
+      const { buildTrainingDataset } = await import('./datasetBuilder.js');
+      const dataset = await buildTrainingDataset({
+        eventFilter,
+        minDate,
+        maxDate
+      });
+      
+      if (dataset.examples.length === 0) {
+        return res.status(400).json({
+          message: 'No training examples available for the specified filters'
+        });
+      }
+      
+      console.log(`   ✅ Dataset ready: ${dataset.examples.length} examples`);
+      
+      // Step 2: Train model
+      console.log('🎓 Step 2: Training logistic regression model...');
+      const { trainModel, saveModel } = await import('./mlTraining.js');
+      const trainedModel = await trainModel(dataset.examples, eventFilter || 'All Events');
+      
+      // Step 3: Save model to disk
+      console.log('💾 Step 3: Saving model...');
+      await saveModel(trainedModel);
+      
+      console.log('✅ ML Training complete!');
+      
+      res.json({
+        success: true,
+        performance: trainedModel.performance,
+        featureCount: trainedModel.featureCount,
+        trainedAt: trainedModel.trainedAt,
+        eventFilter: trainedModel.eventFilter,
+        datasetSummary: {
+          totalExamples: dataset.examples.length,
+          teams: dataset.metadata.teams,
+          dateRange: dataset.metadata.dateRange
+        }
+      });
+    } catch (error) {
+      console.error('❌ ML Training error:', error);
+      res.status(500).json({ 
+        message: 'Failed to train model',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Match Predictor: Series Prediction (BO3/BO5)
   app.post('/api/match-predictor/predict-series', async (req: Request, res: Response) => {
     try {
