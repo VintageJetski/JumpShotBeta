@@ -255,6 +255,13 @@ export default function MatchPredictorPage() {
     }
   }, [team1?.name, team2?.name, selectedMap, seriesFormat]);
   
+  // Auto-switch to prediction tab when prediction data is available
+  useEffect(() => {
+    if (predictionMutation.data && seriesFormat === 'BO1') {
+      setAnalysisTab('prediction');
+    }
+  }, [predictionMutation.data, seriesFormat]);
+  
   const team1Players = allPlayers.filter(p => p.team === team1?.name);
   const team2Players = allPlayers.filter(p => p.team === team2?.name);
   
@@ -693,14 +700,14 @@ export default function MatchPredictorPage() {
                 ) : predictionMutation.data ? (
                   <div className="space-y-8">
                     {/* Prediction Display */}
-                    <div className="grid grid-cols-5 gap-2 items-center">
+                    <div className="grid grid-cols-5 gap-2 items-center" data-testid="prediction-results">
                       {/* Team 1 */}
                       <div className="col-span-2 text-center">
                         <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center text-lg font-bold mx-auto">
                           {team1.name.substring(0, 2)}
                         </div>
-                        <div className="mt-2 font-medium">{team1.name}</div>
-                        <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
+                        <div className="mt-2 font-medium" data-testid="prediction-team1-name">{team1.name}</div>
+                        <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent" data-testid="prediction-team1-probability">
                           {predictionMutation.data.team1WinProbability.toFixed(1)}%
                         </div>
                       </div>
@@ -714,7 +721,7 @@ export default function MatchPredictorPage() {
                           predictionMutation.data.confidence === 'high' ? 'bg-green-900/40 text-green-300' :
                           predictionMutation.data.confidence === 'medium' ? 'bg-yellow-900/40 text-yellow-300' :
                           'bg-gray-800 text-gray-400'
-                        }`}>
+                        }`} data-testid="prediction-confidence">
                           {predictionMutation.data.confidence}
                         </div>
                       </div>
@@ -724,8 +731,8 @@ export default function MatchPredictorPage() {
                         <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center text-lg font-bold mx-auto">
                           {team2.name.substring(0, 2)}
                         </div>
-                        <div className="mt-2 font-medium">{team2.name}</div>
-                        <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent">
+                        <div className="mt-2 font-medium" data-testid="prediction-team2-name">{team2.name}</div>
+                        <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent" data-testid="prediction-team2-probability">
                           {predictionMutation.data.team2WinProbability.toFixed(1)}%
                         </div>
                       </div>
@@ -750,7 +757,7 @@ export default function MatchPredictorPage() {
                     )}
                     
                     {/* Prediction Factors */}
-                    <div>
+                    <div data-testid="prediction-factors-breakdown">
                       <h3 className="text-sm font-medium mb-3">Prediction Factor Breakdown</h3>
                       <div className="space-y-3">
                         {predictionMutation.data.factors && Object.entries(predictionMutation.data.factors).map(([key, value]) => {
@@ -773,15 +780,15 @@ export default function MatchPredictorPage() {
                           const team1Pct = total > 0 ? (Math.abs(team1Score) / total) * 100 : 50;
                           
                           return (
-                            <div key={key} className="space-y-1">
+                            <div key={key} className="space-y-1" data-testid={`factor-${key}`}>
                               <div className="flex justify-between text-xs">
-                                <span className="font-medium">{factorName} ({(weight * 100).toFixed(0)}% weight)</span>
+                                <span className="font-medium" data-testid={`factor-${key}-name`}>{factorName} ({(weight * 100).toFixed(0)}% weight)</span>
                                 <div className="flex items-center gap-2">
-                                  <span className={team1Contribution > 0 ? 'text-blue-400 font-medium' : 'text-blue-300'}>
+                                  <span className={team1Contribution > 0 ? 'text-blue-400 font-medium' : 'text-blue-300'} data-testid={`factor-${key}-team1-contribution`}>
                                     {team1Contribution > 0 ? '+' : ''}{team1Contribution.toFixed(1)}%
                                   </span>
                                   <span className="text-gray-500">vs</span>
-                                  <span className={team2Contribution > 0 ? 'text-purple-400 font-medium' : 'text-purple-300'}>
+                                  <span className={team2Contribution > 0 ? 'text-purple-400 font-medium' : 'text-purple-300'} data-testid={`factor-${key}-team2-contribution`}>
                                     {team2Contribution > 0 ? '+' : ''}{team2Contribution.toFixed(1)}%
                                   </span>
                                 </div>
