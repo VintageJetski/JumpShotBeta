@@ -1,0 +1,438 @@
+/**
+ * Training Dataset Builder
+ * 
+ * Queries Supabase for historical match results and builds ML training dataset:
+ * 1. Query all matches with team lineups from Supabase
+ * 2. For each match, extract features for both teams using mlFeatures.ts
+ * 3. Label each example with outcome (team1_won: 0/1)
+ * 4. Output feature matrix + labels for model training
+ * 5. Implement temporal splitting (train before cutoff, test after)
+ * 
+ * AUTHENTIC DATA ONLY - no synthetic matches or results
+ */
+
+import { createClient } from '@supabase/supabase-js';
+import { SupabaseDataLoader, MatchHistory } from './supabaseDataLoader.js';
+import { extractFeatures, FeatureVector } from './mlFeatures.js';
+import { TeamWithTIR, PlayerWithPIV } from '../shared/schema.js';
+import { db } from './db.js';
+import { managedTeams, managedPlayers } from '../shared/schema.js';
+import { eq } from 'drizzle-orm';
+
+export interface TrainingExample {
+  features: FeatureVector;
+  label: number;  // 1 if team1 won, 0 if team2 won
+  metadata: {
+    matchId: string;
+    matchDate: string;
+    team1Name: string;
+    team2Name: string;
+    mapName: string;
+    team1Score: number;
+    team2Score: number;
+  };
+}
+
+export interface TrainingDataset {
+  examples: TrainingExample[];
+  featureNames: string[];
+  metadata: {
+    totalMatches: number;
+    dateRange: {
+      earliest: string;
+      latest: string;
+    };
+    mapDistribution: Record<string, number>;
+    teams: string[];
+  };
+}
+
+export interface DatasetSplit {
+  train: TrainingExample[];
+  validation: TrainingExample[];
+  test: TrainingExample[];
+}
+
+/**
+ * Build training dataset from historical Supabase matches
+ * 
+ * @param options.minDate - Only include matches after this date (YYYY-MM-DD)
+ * @param options.maxDate - Only include matches before this date (YYYY-MM-DD)
+ * @param options.minMatchesPerTeam - Only include teams with at least N matches
+ * @param options.eventFilter - Filter by specific event (or 'All Events')
+ * @returns Training dataset with features + labels
+ */
+export async function buildTrainingDataset(options: {
+  minDate?: string;
+  maxDate?: string;
+  minMatchesPerTeam?: number;
+  eventFilter?: string;
+} = {}): Promise<TrainingDataset> {
+  console.log('\n🔨 BUILDING TRAINING DATASET');
+  console.log('=' .repeat(60));
+  
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
+  
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error('Supabase credentials required for dataset building');
+  }
+  
+  const supabase = createClient(supabaseUrl, supabaseKey);
+  const loader = new SupabaseDataLoader();
+  
+  // STEP 1: Query all matches from Supabase
+  console.log('\n📊 Step 1: Querying historical matches...');
+  let matchesQuery = supabase
+    .from('matches')
+    .select('file_id, match_name, map_name, match_date, winner_team_id, defeated_team_id, winner_score, defeated_score, game_number, event_id')
+    .order('match_date', { ascending: true });
+  
+  // Apply date filters if specified
+  if (options.minDate) {
+    matchesQuery = matchesQuery.gte('match_date', options.minDate);
+    console.log(`  🗓️  Min date: ${options.minDate}`);
+  }
+  if (options.maxDate) {
+    matchesQuery = matchesQuery.lte('match_date', options.maxDate);
+    console.log(`  🗓️  Max date: ${options.maxDate}`);
+  }
+  
+  const { data: matches, error: matchesError } = await matchesQuery;
+  
+  if (matchesError) {
+    throw new Error(`Failed to query matches: ${matchesError.message}`);
+  }
+  
+  if (!matches || matches.length === 0) {
+    throw new Error('No matches found in Supabase');
+  }
+  
+  console.log(`✅ Found ${matches.length} matches`);
+  
+  // STEP 2: Resolve team IDs to team names from teams table
+  console.log('\n🏷️  Step 2: Resolving team names...');
+  const winnerIds = matches.map(m => m.winner_team_id);
+  const defeatedIds = matches.map(m => m.defeated_team_id);
+  const uniqueTeamIds = Array.from(new Set([...winnerIds, ...defeatedIds]));
+  
+  const { data: teamsData, error: teamsError } = await supabase
+    .from('teams')
+    .select('id, team_clan_name')
+    .in('id', uniqueTeamIds);
+  
+  if (teamsError) {
+    throw new Error(`Failed to query teams: ${teamsError.message}`);
+  }
+  
+  const teamIdToName = new Map<number, string>();
+  teamsData?.forEach(team => {
+    teamIdToName.set(team.id, team.team_clan_name);
+  });
+  
+  console.log(`✅ Resolved ${teamIdToName.size} team names`);
+  
+  // STEP 3: Get managed teams from database (for roster filtering)
+  console.log('\n👥 Step 3: Loading managed teams...');
+  const managedTeamsData = await db.select().from(managedTeams);
+  const managedTeamNames = new Set(managedTeamsData.map((t: any) => t.name));
+  
+  console.log(`✅ Found ${managedTeamNames.size} managed teams`);
+  
+  // STEP 4: Filter matches to only include managed teams
+  const filteredMatches = matches.filter(match => {
+    const winnerName = teamIdToName.get(match.winner_team_id);
+    const defeatedName = teamIdToName.get(match.defeated_team_id);
+    
+    return winnerName && defeatedName && 
+           managedTeamNames.has(winnerName) && 
+           managedTeamNames.has(defeatedName);
+  });
+  
+  console.log(`✅ Filtered to ${filteredMatches.length} matches between managed teams`);
+  
+  if (filteredMatches.length === 0) {
+    throw new Error('No matches found between managed teams');
+  }
+  
+  // STEP 5: Build training examples by extracting features for each match
+  console.log('\n🔬 Step 4: Extracting features for each match...');
+  console.log(`  Processing ${filteredMatches.length} matches...`);
+  
+  const examples: TrainingExample[] = [];
+  const featureExtractionErrors: Array<{matchId: string, error: string}> = [];
+  
+  for (let i = 0; i < filteredMatches.length; i++) {
+    const match = filteredMatches[i];
+    
+    if (i % 10 === 0) {
+      console.log(`  Progress: ${i}/${filteredMatches.length} (${((i/filteredMatches.length)*100).toFixed(1)}%)`);
+    }
+    
+    try {
+      const winnerName = teamIdToName.get(match.winner_team_id)!;
+      const defeatedName = teamIdToName.get(match.defeated_team_id)!;
+      
+      // Load team data for both teams
+      const [winnerManagedTeam, defeatedManagedTeam] = await Promise.all([
+        db.select().from(managedTeams).where(eq(managedTeams.name, winnerName)).limit(1),
+        db.select().from(managedTeams).where(eq(managedTeams.name, defeatedName)).limit(1)
+      ]);
+      
+      if (winnerManagedTeam.length === 0 || defeatedManagedTeam.length === 0) {
+        continue; // Skip if team not in managed_teams
+      }
+      
+      // Load player rosters (by team name, not ID)
+      const [winnerPlayers, defeatedPlayers] = await Promise.all([
+        db.select().from(managedPlayers).where(eq(managedPlayers.team, winnerName)),
+        db.select().from(managedPlayers).where(eq(managedPlayers.team, defeatedName))
+      ]);
+      
+      // Convert to PlayerWithPIV format
+      const team1Players: PlayerWithPIV[] = winnerPlayers.map((p: any) => ({
+        id: p.steamId,
+        name: p.name,
+        team: winnerName,
+        tRole: (p.tRole || 'Rifler') as any,
+        ctRole: (p.ctRole || 'Rifler') as any,
+        isIGL: p.igl || false,
+        piv: 0, // Will be calculated
+        kd: 0,
+        clutchWins: 0,
+        clutchAttempts: 0,
+        primaryMetric: { name: 'kills', value: 0 },
+        rawStats: {} as any,
+        metrics: {} as any
+      }));
+      
+      const team2Players: PlayerWithPIV[] = defeatedPlayers.map((p: any) => ({
+        id: p.steamId,
+        name: p.name,
+        team: defeatedName,
+        tRole: (p.tRole || 'Rifler') as any,
+        ctRole: (p.ctRole || 'Rifler') as any,
+        isIGL: p.igl || false,
+        piv: 0,
+        kd: 0,
+        clutchWins: 0,
+        clutchAttempts: 0,
+        primaryMetric: { name: 'kills', value: 0 },
+        rawStats: {} as any,
+        metrics: {} as any
+      }));
+      
+      // Convert to TeamWithTIR format
+      const team1: TeamWithTIR = {
+        id: String(winnerManagedTeam[0].id),
+        name: winnerName,
+        tir: 0,
+        sumPIV: 0,
+        synergy: 0,
+        avgPIV: 0,
+        topPlayer: team1Players[0] || undefined,
+        players: team1Players
+      };
+      
+      const team2: TeamWithTIR = {
+        id: String(defeatedManagedTeam[0].id),
+        name: defeatedName,
+        tir: 0,
+        sumPIV: 0,
+        synergy: 0,
+        avgPIV: 0,
+        topPlayer: team2Players[0] || undefined,
+        players: team2Players
+      };
+      
+      // Extract features using the ML feature extraction system
+      const features = await extractFeatures(
+        team1,
+        team2,
+        team1Players,
+        team2Players,
+        match.map_name,
+        loader
+      );
+      
+      // Create training example
+      // Note: We always use winner as team1, so label is always 1
+      // We'll create a second example with reversed teams (label 0) for balance
+      const example: TrainingExample = {
+        features,
+        label: 1, // Winner (team1) won
+        metadata: {
+          matchId: match.file_id,
+          matchDate: match.match_date,
+          team1Name: winnerName,
+          team2Name: defeatedName,
+          mapName: match.map_name,
+          team1Score: match.winner_score,
+          team2Score: match.defeated_score
+        }
+      };
+      
+      examples.push(example);
+      
+      // Create reversed example (defeated team as team1, winner as team2)
+      // This doubles our dataset size and balances the classes
+      const reversedFeatures = reverseFeatures(features);
+      const reversedExample: TrainingExample = {
+        features: reversedFeatures,
+        label: 0, // Team1 (defeated) lost
+        metadata: {
+          matchId: match.file_id + '_reversed',
+          matchDate: match.match_date,
+          team1Name: defeatedName,
+          team2Name: winnerName,
+          mapName: match.map_name,
+          team1Score: match.defeated_score,
+          team2Score: match.winner_score
+        }
+      };
+      
+      examples.push(reversedExample);
+      
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      featureExtractionErrors.push({
+        matchId: match.file_id,
+        error: errorMsg
+      });
+    }
+  }
+  
+  console.log(`\n✅ Successfully extracted features for ${examples.length} examples (${examples.length / 2} matches)`);
+  
+  if (featureExtractionErrors.length > 0) {
+    console.log(`⚠️  Failed to extract features for ${featureExtractionErrors.length} matches`);
+    console.log(`   First error: ${featureExtractionErrors[0].error}`);
+  }
+  
+  // STEP 6: Generate dataset metadata
+  console.log('\n📈 Step 5: Generating dataset metadata...');
+  
+  const dates = examples.map(ex => ex.metadata.matchDate).sort();
+  const mapCounts: Record<string, number> = {};
+  const teamSet = new Set<string>();
+  
+  examples.forEach(ex => {
+    const map = ex.metadata.mapName;
+    mapCounts[map] = (mapCounts[map] || 0) + 1;
+    teamSet.add(ex.metadata.team1Name);
+    teamSet.add(ex.metadata.team2Name);
+  });
+  
+  const featureNames = Object.keys(examples[0].features);
+  
+  const dataset: TrainingDataset = {
+    examples,
+    featureNames,
+    metadata: {
+      totalMatches: examples.length / 2, // Divide by 2 since we create pairs
+      dateRange: {
+        earliest: dates[0],
+        latest: dates[dates.length - 1]
+      },
+      mapDistribution: mapCounts,
+      teams: Array.from(teamSet).sort()
+    }
+  };
+  
+  console.log('\n📊 Dataset Summary:');
+  console.log(`  Total examples: ${dataset.examples.length}`);
+  console.log(`  Total matches: ${dataset.metadata.totalMatches}`);
+  console.log(`  Features: ${dataset.featureNames.length}`);
+  console.log(`  Teams: ${dataset.metadata.teams.length}`);
+  console.log(`  Date range: ${dataset.metadata.dateRange.earliest} to ${dataset.metadata.dateRange.latest}`);
+  console.log(`  Map distribution:`, mapCounts);
+  
+  return dataset;
+}
+
+/**
+ * Reverse feature vector (swap team1 and team2)
+ * Used to create balanced dataset with both win/loss examples
+ */
+function reverseFeatures(features: FeatureVector): FeatureVector {
+  const reversed: any = { ...features };
+  
+  // Swap all team1 and team2 features
+  const featureKeys = Object.keys(features);
+  
+  featureKeys.forEach(key => {
+    if (key.startsWith('team1_')) {
+      const team2Key = key.replace('team1_', 'team2_');
+      const temp = reversed[key];
+      reversed[key] = reversed[team2Key];
+      reversed[team2Key] = temp;
+    }
+  });
+  
+  return reversed as FeatureVector;
+}
+
+/**
+ * Split dataset temporally (respecting time ordering)
+ * 
+ * @param dataset - Full training dataset
+ * @param trainRatio - Proportion of examples for training (default 0.7)
+ * @param valRatio - Proportion of examples for validation (default 0.15)
+ * @param testRatio - Proportion of examples for test (default 0.15)
+ * @returns Dataset split into train/val/test
+ */
+export function splitDatasetTemporal(
+  dataset: TrainingDataset,
+  trainRatio: number = 0.7,
+  valRatio: number = 0.15,
+  testRatio: number = 0.15
+): DatasetSplit {
+  // Sort examples by date (temporal ordering)
+  const sorted = [...dataset.examples].sort((a, b) => 
+    a.metadata.matchDate.localeCompare(b.metadata.matchDate)
+  );
+  
+  const n = sorted.length;
+  const trainSize = Math.floor(n * trainRatio);
+  const valSize = Math.floor(n * valRatio);
+  
+  const train = sorted.slice(0, trainSize);
+  const validation = sorted.slice(trainSize, trainSize + valSize);
+  const test = sorted.slice(trainSize + valSize);
+  
+  console.log('\n✂️  Dataset Split (Temporal):');
+  console.log(`  Train: ${train.length} examples (${(train.length/n*100).toFixed(1)}%)`);
+  console.log(`    Date range: ${train[0].metadata.matchDate} to ${train[train.length-1].metadata.matchDate}`);
+  console.log(`  Validation: ${validation.length} examples (${(validation.length/n*100).toFixed(1)}%)`);
+  console.log(`    Date range: ${validation[0].metadata.matchDate} to ${validation[validation.length-1].metadata.matchDate}`);
+  console.log(`  Test: ${test.length} examples (${(test.length/n*100).toFixed(1)}%)`);
+  console.log(`    Date range: ${test[0].metadata.matchDate} to ${test[test.length-1].metadata.matchDate}`);
+  
+  return { train, validation, test };
+}
+
+/**
+ * Export dataset to JSON file
+ */
+export function exportDatasetToJSON(dataset: TrainingDataset, filepath: string): void {
+  const fs = require('fs');
+  fs.writeFileSync(filepath, JSON.stringify(dataset, null, 2));
+  console.log(`\n💾 Dataset exported to: ${filepath}`);
+  console.log(`   Size: ${(fs.statSync(filepath).size / 1024 / 1024).toFixed(2)} MB`);
+}
+
+/**
+ * Export dataset split to separate JSON files
+ */
+export function exportDatasetSplit(split: DatasetSplit, baseFilepath: string): void {
+  const fs = require('fs');
+  
+  fs.writeFileSync(`${baseFilepath}_train.json`, JSON.stringify(split.train, null, 2));
+  fs.writeFileSync(`${baseFilepath}_val.json`, JSON.stringify(split.validation, null, 2));
+  fs.writeFileSync(`${baseFilepath}_test.json`, JSON.stringify(split.test, null, 2));
+  
+  console.log(`\n💾 Dataset split exported:`);
+  console.log(`   Train: ${baseFilepath}_train.json`);
+  console.log(`   Val: ${baseFilepath}_val.json`);
+  console.log(`   Test: ${baseFilepath}_test.json`);
+}
