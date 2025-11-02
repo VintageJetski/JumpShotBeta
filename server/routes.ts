@@ -111,6 +111,27 @@ async function calculateFreshPlayerData(eventFilter?: string): Promise<PlayerWit
     supabaseDataLoader.loadRoundData(filterToUse)
   ]);
   
+  // DIAGNOSTIC: Check clutch data loaded for specific teams
+  const clutchBySteamId = new Map<string, number>();
+  if (supabaseClutchData && Array.isArray(supabaseClutchData)) {
+    supabaseClutchData.forEach((clutch: any) => {
+      const steamId = String(clutch.clutcher_steamid);
+      clutchBySteamId.set(steamId, (clutchBySteamId.get(steamId) || 0) + 1);
+    });
+    
+    // Log clutch data counts per team
+    const teamClutchCounts = new Map<string, number>();
+    rosterData.forEach(player => {
+      const count = clutchBySteamId.get(player.steam_id) || 0;
+      teamClutchCounts.set(player.team, (teamClutchCounts.get(player.team) || 0) + count);
+    });
+    
+    console.log(`🔍 CLUTCH DATA VERIFICATION by team:`);
+    Array.from(teamClutchCounts.entries()).forEach(([team, count]) => {
+      console.log(`   ${team}: ${count} clutch situations`);
+    });
+  }
+  
   // Convert and calculate PIV
   const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
   const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
