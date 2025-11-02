@@ -3458,11 +3458,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Match Predictor: Series Prediction (BO3/BO5)
   app.post('/api/match-predictor/predict-series', async (req: Request, res: Response) => {
     try {
-      const { team1Name, team2Name, seriesFormat, maps } = req.body;
+      const { team1Name, team2Name, seriesFormat, maps, autoSelectMaps } = req.body;
       
-      if (!team1Name || !team2Name || !seriesFormat || !maps) {
+      if (!team1Name || !team2Name || !seriesFormat) {
         return res.status(400).json({ 
-          message: 'team1Name, team2Name, seriesFormat, and maps are required' 
+          message: 'team1Name, team2Name, and seriesFormat are required' 
         });
       }
 
@@ -3470,12 +3470,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'seriesFormat must be BO1, BO3, or BO5' });
       }
 
-      if (!Array.isArray(maps)) {
-        return res.status(400).json({ message: 'maps must be an array' });
-      }
-
       console.log(`📊 Series prediction requested: ${team1Name} vs ${team2Name} (${seriesFormat})`);
-      console.log(`📍 Maps: ${maps.join(', ')}`);
+      
+      // Determine number of maps needed
+      const numMapsNeeded = seriesFormat === 'BO1' ? 1 : seriesFormat === 'BO3' ? 3 : 5;
+      
+      // Check if auto-selection is needed (no maps provided or autoSelectMaps flag)
+      const needsAutoSelection = autoSelectMaps || !maps || !Array.isArray(maps) || 
+        maps.length === 0 || maps.some((m: string) => !m || m === '');
+      
+      let selectedMaps: string[] = [];
+      let pickBanResult: any = null;
+      
+      if (needsAutoSelection) {
+        console.log(`🎮 Auto-selecting maps using pick/ban simulator...`);
+        
+        // Load map pools for both teams
+        const { analyzeMapPool } = await import('./mapPoolAnalyzer');
+        const { simulatePickBan } = await import('./pickBanSimulator');
+        
+        const [team1MapPool, team2MapPool] = await Promise.all([
+          analyzeMapPool(team1Name),
+          analyzeMapPool(team2Name)
+        ]);
+        
+        // Simulate pick/ban
+        pickBanResult = simulatePickBan(team1Name, team2Name, team1MapPool, team2MapPool, numMapsNeeded);
+        selectedMaps = pickBanResult.selectedMaps.map((m: any) => m.mapName);
+        
+        console.log(`✅ Auto-selected maps: ${selectedMaps.join(', ')}`);
+      } else {
+        selectedMaps = maps.filter((m: string) => m && m !== '');
+        console.log(`📍 User-provided maps: ${selectedMaps.join(', ')}`);
+      }
 
       // Calculate fresh PIV data (no caching - always fresh)
       const allPlayers = await calculateFreshPlayerData();
@@ -3504,11 +3531,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         team1Players,
         team2Players,
         seriesFormat as 'BO1' | 'BO3' | 'BO5',
-        maps
+        selectedMaps
       );
       
+      // Add pick/ban info to response if auto-selected
+      const response: any = {
+        ...seriesPrediction,
+        mapsSource: needsAutoSelection ? 'auto-selected' : 'user-provided'
+      };
+      
+      if (pickBanResult) {
+        response.pickBanDetails = {
+          selectedMaps: pickBanResult.selectedMaps,
+          team1FavoredMap: pickBanResult.team1FavoredMap,
+          team2FavoredMap: pickBanResult.team2FavoredMap,
+          neutralMap: pickBanResult.neutralMap,
+          bannedMaps: pickBanResult.bannedMaps
+        };
+      }
+      
       console.log(`✅ Series prediction complete: Most likely outcome - ${seriesPrediction.mostLikelyOutcome.teamName} ${seriesPrediction.mostLikelyOutcome.outcome} (${seriesPrediction.mostLikelyOutcome.probability.toFixed(1)}%)`);
-      res.json(seriesPrediction);
+      res.json(response);
     } catch (error) {
       console.error('Error generating series prediction:', error);
       res.status(500).json({ 
