@@ -15,6 +15,7 @@ import TIRWeightingSystemPage from "@/pages/TIRWeightingSystemPage";
 import DocumentationPage from "@/pages/DocumentationPage";
 import PlayerComparisonsPage from "@/pages/PlayerComparisonsPage";
 import MatchPredictorPage from "@/pages/MatchPredictorPage";
+import BetaPredictorPage from "@/pages/BetaPredictorPage";
 import MatchInfographicPage from "@/pages/MatchInfographicPage";
 import ScoutPage from "@/pages/ScoutPage";
 import SearchPlayersPage from "@/pages/SearchPlayersPage";
@@ -47,6 +48,7 @@ function Router() {
         <Route path="/documentation" component={DocumentationPage} />
         <Route path="/player-comparisons" component={PlayerComparisonsPage} />
         <Route path="/match-predictor" component={MatchPredictorPage} />
+        <Route path="/match-predictor/beta" component={BetaPredictorPage} />
         <Route path="/match-infographic" component={MatchInfographicPage} />
         <Route path="/scout" component={ScoutPage} />
         <Route path="/scout/search-players" component={SearchPlayersPage} />

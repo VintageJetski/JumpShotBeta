@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { 
   Card, 
@@ -49,7 +50,8 @@ import {
   Target,
   Eye,
   Trophy,
-  RotateCcw
+  RotateCcw,
+  Sparkles
 } from "lucide-react";
 import { PlayerWithPIV, TeamWithTIR } from "@shared/schema";
 import ConfidenceRatingSystem from "@/components/match-predictor/ConfidenceRatingSystem";
@@ -319,7 +321,7 @@ export default function MatchPredictorPage() {
   
   return (
     <div className="container mx-auto py-6 space-y-6 px-4 min-h-screen max-w-5xl">
-      {/* Header with Reset Button */}
+      {/* Header with Beta and Reset Buttons */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold flex items-center">
@@ -329,15 +331,26 @@ export default function MatchPredictorPage() {
             Advanced match prediction with confidence rating system
           </p>
         </div>
-        <Button 
-          variant="outline" 
-          onClick={handleReset}
-          className="flex items-center gap-2"
-          data-testid="button-start-new-prediction"
-        >
-          <RotateCcw className="h-4 w-4" />
-          Start New Prediction
-        </Button>
+        <div className="flex items-center gap-3">
+          <Link href="/match-predictor/beta">
+            <Button 
+              className="flex items-center gap-2 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white border-0"
+              data-testid="button-beta-predictor"
+            >
+              <Sparkles className="h-4 w-4" />
+              Beta
+            </Button>
+          </Link>
+          <Button 
+            variant="outline" 
+            onClick={handleReset}
+            className="flex items-center gap-2"
+            data-testid="button-start-new-prediction"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Start New Prediction
+          </Button>
+        </div>
       </div>
       
       {/* 1. Team Selection Section */}
