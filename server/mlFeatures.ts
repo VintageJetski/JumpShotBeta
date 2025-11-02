@@ -137,7 +137,8 @@ export async function extractFeatures(
   team1Players: PlayerWithPIV[],
   team2Players: PlayerWithPIV[],
   mapName?: string,
-  supabaseLoader?: SupabaseDataLoader
+  supabaseLoader?: SupabaseDataLoader,
+  cachedRounds?: any[] // Pre-loaded round data to avoid repeated Supabase queries
 ): Promise<FeatureVector> {
   console.log(`\n🧬 FEATURE EXTRACTION: ${team1.name} vs ${team2.name}${mapName ? ` on ${mapName}` : ''}`);
   
@@ -239,8 +240,8 @@ export async function extractFeatures(
   // === 4. ECONOMIC METRICS ===
   console.log('  💰 Extracting economic metrics...');
   if (supabaseLoader) {
-    const team1EconMetrics = await extractEconomicMetrics(team1.name, supabaseLoader);
-    const team2EconMetrics = await extractEconomicMetrics(team2.name, supabaseLoader);
+    const team1EconMetrics = await extractEconomicMetrics(team1.name, supabaseLoader, cachedRounds);
+    const team2EconMetrics = await extractEconomicMetrics(team2.name, supabaseLoader, cachedRounds);
     
     features.team1_econ_efficiency = team1EconMetrics.econEfficiency;
     features.team1_force_buy_wr = team1EconMetrics.forceRoundWR;
@@ -266,8 +267,8 @@ export async function extractFeatures(
   // === 5. MOMENTUM & FORM ===
   console.log('  📈 Extracting momentum & form features...');
   if (supabaseLoader) {
-    const team1Form = await extractFormMetrics(team1.id, team1.name, supabaseLoader);
-    const team2Form = await extractFormMetrics(team2.id, team2.name, supabaseLoader);
+    const team1Form = await extractFormMetrics(team1.id, team1.name, supabaseLoader, cachedRounds);
+    const team2Form = await extractFormMetrics(team2.id, team2.name, supabaseLoader, cachedRounds);
     
     features.team1_win_rate_last5 = team1Form.winRateLast5;
     features.team1_win_rate_last10 = team1Form.winRateLast10;
@@ -466,20 +467,28 @@ async function extractPlayerMetrics(
 
 async function extractEconomicMetrics(
   teamName: string,
-  loader: SupabaseDataLoader
+  loader: SupabaseDataLoader,
+  cachedRounds?: any[] // Optional pre-loaded rounds to avoid repeated queries
 ): Promise<{ econEfficiency: number, forceRoundWR: number, fullBuyWR: number }> {
   try {
-    // Validate Supabase credentials exist
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
+    // Use cached rounds if provided, otherwise load from Supabase
+    let allRounds: any[];
     
-    if (!supabaseUrl || !supabaseKey) {
-      throw new Error('Supabase credentials required for authentic economic metrics');
+    if (cachedRounds && cachedRounds.length > 0) {
+      allRounds = cachedRounds;
+    } else {
+      // Validate Supabase credentials exist
+      const supabaseUrl = process.env.SUPABASE_URL;
+      const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
+      
+      if (!supabaseUrl || !supabaseKey) {
+        throw new Error('Supabase credentials required for authentic economic metrics');
+      }
+      
+      // Load round data from Supabase
+      const { loadRoundData } = await import('./roundAnalytics.js');
+      allRounds = await loadRoundData();
     }
-    
-    // Load round data from Supabase
-    const { loadRoundData } = await import('./roundAnalytics.js');
-    const allRounds = await loadRoundData();
     
     // Filter rounds for this team
     const teamRounds = allRounds.filter(r => 
@@ -645,7 +654,8 @@ async function extractMapStats(
 async function extractFormMetrics(
   teamId: number | string,
   teamName: string,
-  loader: SupabaseDataLoader
+  loader: SupabaseDataLoader,
+  cachedRounds?: any[] // Optional pre-loaded rounds to avoid repeated queries
 ): Promise<{ winRateLast5: number, winRateLast10: number, pistolRoundWR: number, comebackFactor: number }> {
   try {
     // Use loadMatchHistory to get recent matches
@@ -678,11 +688,17 @@ async function extractFormMetrics(
       return sum + (isWin * weight);
     }, 0) / last10.reduce((sum, _, idx) => sum + (1.0 - idx * 0.08), 0);
     
-    // Pistol round win rate - query round data
+    // Pistol round win rate - use cached rounds if available
     let pistolRoundWR = 0; // Initialize to zero (missing data)
     try {
-      const { loadRoundData } = await import('./roundAnalytics.js');
-      const allRounds = await loadRoundData();
+      let allRounds: any[];
+      
+      if (cachedRounds && cachedRounds.length > 0) {
+        allRounds = cachedRounds;
+      } else {
+        const { loadRoundData } = await import('./roundAnalytics.js');
+        allRounds = await loadRoundData();
+      }
       
       // Filter pistol rounds (rounds 1 and 16 are pistol rounds in CS2)
       const pistolRounds = allRounds.filter(r => 

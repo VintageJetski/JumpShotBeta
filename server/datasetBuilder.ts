@@ -270,13 +270,15 @@ export async function buildTrainingDataset(options: {
       };
       
       // Extract features using the ML feature extraction system with AUTHENTIC DATA
+      // Pass cached round data to avoid repeated Supabase queries
       const features = await extractFeatures(
         team1,
         team2,
         team1Players,
         team2Players,
         match.map_name,
-        loader
+        loader,
+        roundDataForTIR // Pass cached rounds for performance
       );
       
       // Create training example
@@ -306,7 +308,8 @@ export async function buildTrainingDataset(options: {
         team2Players,
         team1Players,
         match.map_name,
-        loader
+        loader,
+        roundDataForTIR // Pass cached rounds for performance
       );
       
       const reversedExample: TrainingExample = {
