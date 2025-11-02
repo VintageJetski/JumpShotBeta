@@ -1426,14 +1426,14 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                 value={[teamBudget]}
                 onValueChange={(values) => setTeamBudget(values[0])}
                 min={250000}
-                max={5000000}
+                max={10000000}
                 step={50000}
                 className="w-full"
                 data-testid="slider-team-budget"
               />
               <div className="flex justify-between text-xs text-slate-500">
                 <span>$250K</span>
-                <span>$5M</span>
+                <span>$10M</span>
               </div>
               
               <div className="pt-2 border-t border-slate-700/50 space-y-1">
