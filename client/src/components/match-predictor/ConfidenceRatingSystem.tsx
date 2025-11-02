@@ -400,9 +400,9 @@ function ConfidenceFactorsView({
   const confidenceFactors = [
     {
       id: 'historicalConsistency',
-      name: 'Historical Consistency',
-      subtitle: 'Performance Variance Score',
-      description: 'Performance variance across all matches - lower variance means more predictable',
+      name: 'Overall Win Rate',
+      subtitle: 'All Matches',
+      description: 'Win-loss percentage across all available match history',
       icon: Shield,
       valueA: ratingA.confidenceFactors.historicalConsistency * 100,
       valueB: ratingB.confidenceFactors.historicalConsistency * 100,
@@ -544,35 +544,22 @@ function ConfidenceIndicator({ confidence }: { confidence: number }) {
   );
 }
 
-// Calculate historical consistency based on performance variance across all matches
-// Returns 0-1 where 1 = very consistent, 0 = highly variable
-function calculateHistoricalConsistency(matches: MatchHistoryItem[], teamName: string): number {
-  if (matches.length < 3) return 0.5; // Not enough data
+// Calculate overall win rate based on all match history
+// Returns 0-1 where 1 = 100% win rate, 0 = 0% win rate
+function calculateOverallWinRate(matches: MatchHistoryItem[], teamName: string): number {
+  if (matches.length === 0) return 0.5; // No data = neutral
   
-  // Get team scores from matches (need to determine if team won or lost each match)
-  const teamScores: number[] = [];
+  // Normalize team name for comparison
+  const normalizedTeamName = teamName.toLowerCase().replace(/\s+/g, '').replace(/team/gi, '');
   
-  for (const match of matches) {
-    // Determine if this team won or lost based on match_name containing team name
-    const normalizedTeamName = teamName.toLowerCase().replace(/\s+/g, '-');
-    const isWinner = match.match_name.toLowerCase().includes(normalizedTeamName);
-    
-    // Use winner_score or defeated_score depending on whether team won
-    const score = isWinner ? match.winner_score : match.defeated_score;
-    teamScores.push(score);
-  }
+  // Count wins by checking if this team is the winner
+  const wins = matches.filter(match => {
+    if (!match.winner_team_name) return false;
+    const normalizedWinner = match.winner_team_name.toLowerCase().replace(/\s+/g, '').replace(/team/gi, '');
+    return normalizedWinner.includes(normalizedTeamName) || normalizedTeamName.includes(normalizedWinner);
+  }).length;
   
-  // Calculate coefficient of variation (CV = std dev / mean)
-  const mean = teamScores.reduce((a, b) => a + b, 0) / teamScores.length;
-  const variance = teamScores.reduce((sum, score) => sum + Math.pow(score - mean, 2), 0) / teamScores.length;
-  const stdDev = Math.sqrt(variance);
-  const cv = mean > 0 ? stdDev / mean : 1;
-  
-  // Convert CV to consistency score (lower CV = higher consistency)
-  // CV typically ranges 0-1 for game scores, invert and normalize to 0.3-0.9 range
-  const consistency = Math.max(0.3, Math.min(0.9, 0.9 - (cv * 0.6)));
-  
-  return consistency;
+  return wins / matches.length;
 }
 
 // Calculate recent form based on win rate from last N matches across all opponents
@@ -633,10 +620,10 @@ function calculateConfidenceRating(
   const team1History = predictionResult?.team1MatchHistory || [];
   const team2History = predictionResult?.team2MatchHistory || [];
   
-  // 1. HISTORICAL CONSISTENCY - Performance variance across ALL matches
-  // Lower variance = higher consistency. Use coefficient of variation from match scores
-  const historicalConsistencyA = calculateHistoricalConsistency(team1History, teamA.name);
-  const historicalConsistencyB = calculateHistoricalConsistency(team2History, teamB.name);
+  // 1. OVERALL WIN RATE - W/L percentage across ALL matches
+  // Actual win rate from complete match history
+  const historicalConsistencyA = calculateOverallWinRate(team1History, teamA.name);
+  const historicalConsistencyB = calculateOverallWinRate(team2History, teamB.name);
   
   // 2. RECENT FORM - Win rate from last 10 matches across ALL opponents
   const recentFormA = calculateRecentForm(team1History, teamA.name, 10);
