@@ -311,12 +311,15 @@ export async function loadModel(): Promise<TrainedModel | null> {
 
 /**
  * Predict match outcome using trained model
+ * CRITICAL: Uses extractNumericFeatures() to match training feature shape
  */
 export function predictMatch(
   model: LogisticRegression,
-  features: Record<string, number>
+  features: Record<string, any>
 ): { probability: number; confidence: number } {
-  const featureArray = Object.values(features);
+  // CRITICAL: Extract numeric features only (excluding metadata)
+  // This MUST match the feature shape used during training
+  const featureArray = extractNumericFeatures(features);
   const probabilities = model.predict([featureArray]);
   const probability = probabilities[0];
   

@@ -3548,6 +3548,158 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ML Prediction: Predict match outcome using trained ML model
+  app.post('/api/ml/predict', async (req: Request, res: Response) => {
+    try {
+      const { team1Name, team2Name, mapName } = req.body;
+      
+      if (!team1Name || !team2Name || !mapName) {
+        return res.status(400).json({
+          message: 'team1Name, team2Name, and mapName are required'
+        });
+      }
+      
+      console.log(`🤖 ML Prediction requested: ${team1Name} vs ${team2Name} on ${mapName}`);
+      
+      // Step 1: Load trained model
+      console.log('📂 Step 1: Loading trained model...');
+      const { loadModel, predictMatch } = await import('./mlTraining.js');
+      const trainedModel = await loadModel();
+      
+      if (!trainedModel) {
+        return res.status(404).json({
+          message: 'No trained model found. Please train a model first using /api/ml/train'
+        });
+      }
+      
+      console.log(`   ✅ Model loaded (trained ${trainedModel.trainedAt})`);
+      
+      // Step 2: Load team metadata
+      console.log('📊 Step 2: Loading team metadata...');
+      const { managedTeams } = await import('@shared/schema');
+      const teamRecords = await db.select().from(managedTeams);
+      const team1Record = teamRecords.find(t => t.name === team1Name);
+      const team2Record = teamRecords.find(t => t.name === team2Name);
+      
+      if (!team1Record || !team2Record) {
+        return res.status(404).json({
+          message: 'One or both teams not found'
+        });
+      }
+      
+      console.log(`   ✅ Teams found: ${team1Name} (ID=${team1Record.id}), ${team2Name} (ID=${team2Record.id})`);
+      
+      // Step 3: Calculate PIV for all players
+      console.log('📊 Step 3: Calculating PIV for all players...');
+      const allPlayers = await calculateFreshPlayerData('All Events');
+      
+      // Group players by team
+      const team1Players = allPlayers.filter(p => p.team === team1Name);
+      const team2Players = allPlayers.filter(p => p.team === team2Name);
+      
+      if (team1Players.length === 0 || team2Players.length === 0) {
+        return res.status(404).json({
+          message: 'One or both teams have no players'
+        });
+      }
+      
+      console.log(`   ✅ Found ${team1Players.length} players for ${team1Name}, ${team2Players.length} for ${team2Name}`);
+      
+      // Step 4: Calculate TIR for both teams
+      console.log('📈 Step 4: Calculating TIR for both teams...');
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const roundData = await supabaseDataLoader.loadRoundData('All Events');
+      
+      const team1TIRData = transformToTIRTeamData(team1Name, team1Players as any, roundData);
+      const team2TIRData = transformToTIRTeamData(team2Name, team2Players as any, roundData);
+      
+      const team1TIRResult = calculateLiveTeamTIR(team1TIRData, roundData);
+      const team2TIRResult = calculateLiveTeamTIR(team2TIRData, roundData);
+      
+      // Calculate required TeamWithTIR fields
+      const team1SumPIV = team1Players.reduce((sum, p) => sum + (p.piv || 0), 0);
+      const team1AvgPIV = team1SumPIV / team1Players.length;
+      const team1TopPlayer = team1Players.reduce((top, p) => (p.piv || 0) > (top.piv || 0) ? p : top, team1Players[0]);
+      
+      const team2SumPIV = team2Players.reduce((sum, p) => sum + (p.piv || 0), 0);
+      const team2AvgPIV = team2SumPIV / team2Players.length;
+      const team2TopPlayer = team2Players.reduce((top, p) => (p.piv || 0) > (top.piv || 0) ? p : top, team2Players[0]);
+      
+      const team1WithTIR: TeamWithTIR = {
+        id: String(team1Record.id),
+        name: team1Name,
+        tir: team1TIRResult.finalTIRScaled,
+        sumPIV: team1SumPIV,
+        synergy: team1TIRResult.synergyMultiplier || 1.0,
+        avgPIV: team1AvgPIV,
+        topPlayer: {
+          name: team1TopPlayer.name,
+          piv: team1TopPlayer.piv || 0
+        },
+        players: team1Players as PlayerWithPIV[]
+      };
+      
+      const team2WithTIR: TeamWithTIR = {
+        id: String(team2Record.id),
+        name: team2Name,
+        tir: team2TIRResult.finalTIRScaled,
+        sumPIV: team2SumPIV,
+        synergy: team2TIRResult.synergyMultiplier || 1.0,
+        avgPIV: team2AvgPIV,
+        topPlayer: {
+          name: team2TopPlayer.name,
+          piv: team2TopPlayer.piv || 0
+        },
+        players: team2Players as PlayerWithPIV[]
+      };
+      
+      console.log(`   ✅ TIR calculated: ${team1Name}=${team1TIRResult.finalTIRScaled.toFixed(2)}, ${team2Name}=${team2TIRResult.finalTIRScaled.toFixed(2)}`);
+      
+      // Step 4: Extract features
+      console.log('🧬 Step 4: Extracting features...');
+      const { extractFeatures } = await import('./mlFeatures.js');
+      const features = await extractFeatures(
+        team1WithTIR as any,
+        team2WithTIR as any,
+        team1Players as any,
+        team2Players as any,
+        mapName,
+        supabaseDataLoader,
+        roundData
+      );
+      
+      console.log(`   ✅ Features extracted: ${Object.keys(features).length} total features`);
+      
+      // Step 4: Make prediction
+      console.log('🎯 Step 4: Making prediction...');
+      const prediction = predictMatch(trainedModel.model, features);
+      
+      console.log(`   ✅ Prediction: ${team1Name} ${(prediction.probability * 100).toFixed(1)}% win probability`);
+      
+      res.json({
+        team1Name,
+        team2Name,
+        mapName,
+        prediction: {
+          team1WinProbability: prediction.probability,
+          team2WinProbability: 1 - prediction.probability,
+          confidence: prediction.confidence
+        },
+        modelInfo: {
+          trainedAt: trainedModel.trainedAt,
+          eventFilter: trainedModel.eventFilter,
+          performance: trainedModel.performance
+        }
+      });
+    } catch (error) {
+      console.error('❌ ML Prediction error:', error);
+      res.status(500).json({ 
+        message: 'Failed to make prediction',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Match Predictor: Series Prediction (BO3/BO5)
   app.post('/api/match-predictor/predict-series', async (req: Request, res: Response) => {
     try {
