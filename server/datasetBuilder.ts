@@ -19,7 +19,8 @@ import { db } from './db.js';
 import { managedTeams, managedPlayers } from '../shared/schema.js';
 import { eq } from 'drizzle-orm';
 import { LivePIVCalculator } from './livePIVCalculator.js';
-import { calculateLiveTeamTIR } from './liveTIRCalculator.js';
+import { transformToTIRTeamData, calculateLiveTeamTIR } from './liveTIRCalculator.js';
+import { SupabaseDataAdapter } from './supabaseDataAdapter.js';
 
 export interface TrainingExample {
   features: FeatureVector;
@@ -82,7 +83,25 @@ export async function buildTrainingDataset(options: {
   
   const supabase = createClient(supabaseUrl, supabaseKey);
   const loader = new SupabaseDataLoader();
-  const pivCalculator = new LivePIVCalculator();
+  
+  // Load authentic Supabase data for PIV calculation
+  console.log('\n📦 Loading authentic Supabase data for PIV calculation...');
+  const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+    loader.loadPlayerStats(options.eventFilter),
+    loader.loadClutchData(options.eventFilter),
+    loader.loadRoundData(options.eventFilter)
+  ]);
+  
+  // Adapt data to PIV calculator format
+  const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+  const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+  const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
+  
+  console.log(`✅ Loaded ${adaptedPlayerData.length} players, ${adaptedClutchData.length} clutch records, ${adaptedRoundData.length} rounds`);
+  
+  // Create PIV calculator with authentic data
+  const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+  await pivCalculator.loadRoleAssignments();
   
   // STEP 1: Query all matches from Supabase
   console.log('\n📊 Step 1: Querying historical matches...');
@@ -160,13 +179,13 @@ export async function buildTrainingDataset(options: {
   
   // STEP 5: Calculate authentic PIV for all managed players (using existing pipeline)
   console.log('\n🧬 Step 4: Calculating authentic PIV/TIR for all managed players...');
-  const allPlayersWithPIV = await pivCalculator.calculateFourStagePIV();
+  const allPlayersWithPIV = await pivCalculator.calculateFourStagePIV(undefined, undefined);
   console.log(`✅ Calculated PIV for ${allPlayersWithPIV.length} players`);
   
   // Create lookup map by team name
-  const playersByTeam = new Map<string, PlayerWithPIV[]>();
-  allPlayersWithPIV.forEach((player: PlayerWithPIV) => {
-    const teamName = player.team || player.teamName;
+  const playersByTeam = new Map<string, any[]>();
+  allPlayersWithPIV.forEach((player: any) => {
+    const teamName = player.team ?? player.teamName; // Robust team lookup
     if (!teamName) return;
     
     if (!playersByTeam.has(teamName)) {
@@ -177,8 +196,13 @@ export async function buildTrainingDataset(options: {
   
   console.log(`✅ Players grouped into ${playersByTeam.size} teams`);
   
-  // STEP 6: Build training examples by extracting features for each match
-  console.log('\n🔬 Step 5: Extracting features for each match...');
+  // STEP 6: Load round data once (expensive operation - don't reload for every match)
+  console.log('\n📊 Step 5: Loading round data for TIR calculations...');
+  const roundDataForTIR = await loader.loadRoundData(options.eventFilter);
+  console.log(`✅ Loaded ${roundDataForTIR.length} rounds`);
+  
+  // STEP 7: Build training examples by extracting features for each match
+  console.log('\n🔬 Step 6: Extracting features for each match...');
   console.log(`  Processing ${filteredMatches.length} matches...`);
   
   const examples: TrainingExample[] = [];
@@ -207,41 +231,42 @@ export async function buildTrainingDataset(options: {
         continue;
       }
       
-      // Calculate authentic TIR using existing pipeline
-      const team1TIRData = {
-        name: winnerName,
-        players: team1Players
-      };
+      // Filter round data to only include rounds where each team played
+      const team1Rounds = roundDataForTIR.filter((r: any) => 
+        r.ctTeam === winnerName || r.tTeam === winnerName
+      );
+      const team2Rounds = roundDataForTIR.filter((r: any) => 
+        r.ctTeam === defeatedName || r.tTeam === defeatedName
+      );
       
-      const team2TIRData = {
-        name: defeatedName,
-        players: team2Players
-      };
+      // Transform to TIRTeamData format and calculate authentic TIR (using team-specific round data)
+      const team1TIRData = transformToTIRTeamData(winnerName, team1Players, team1Rounds);
+      const team2TIRData = transformToTIRTeamData(defeatedName, team2Players, team2Rounds);
       
-      const team1TIRResult = calculateLiveTeamTIR(team1TIRData);
-      const team2TIRResult = calculateLiveTeamTIR(team2TIRData);
+      const team1TIRResult = calculateLiveTeamTIR(team1TIRData, team1Rounds);
+      const team2TIRResult = calculateLiveTeamTIR(team2TIRData, team2Rounds);
       
       // Build TeamWithTIR with authentic metrics
       const team1: TeamWithTIR = {
         id: String(match.winner_team_id),
         name: winnerName,
         tir: team1TIRResult.finalTIRScaled,
-        sumPIV: team1Players.reduce((sum, p) => sum + (p.piv || 0), 0),
-        synergy: team1TIRResult.synergy || 0,
-        avgPIV: team1Players.reduce((sum, p) => sum + (p.piv || 0), 0) / team1Players.length,
-        topPlayer: team1Players.reduce((best, p) => (p.piv || 0) > (best.piv || 0) ? p : best, team1Players[0]),
-        players: team1Players
+        sumPIV: team1Players.reduce((sum: number, p: any) => sum + (p.piv || 0), 0),
+        synergy: team1TIRResult.tradeNetworkEfficiency,
+        avgPIV: team1Players.reduce((sum: number, p: any) => sum + (p.piv || 0), 0) / team1Players.length,
+        topPlayer: team1Players.reduce((best: any, p: any) => (p.piv || 0) > (best.piv || 0) ? p : best, team1Players[0]) as PlayerWithPIV,
+        players: team1Players as PlayerWithPIV[]
       };
       
       const team2: TeamWithTIR = {
         id: String(match.defeated_team_id),
         name: defeatedName,
         tir: team2TIRResult.finalTIRScaled,
-        sumPIV: team2Players.reduce((sum, p) => sum + (p.piv || 0), 0),
-        synergy: team2TIRResult.synergy || 0,
-        avgPIV: team2Players.reduce((sum, p) => sum + (p.piv || 0), 0) / team2Players.length,
-        topPlayer: team2Players.reduce((best, p) => (p.piv || 0) > (best.piv || 0) ? p : best, team2Players[0]),
-        players: team2Players
+        sumPIV: team2Players.reduce((sum: number, p: any) => sum + (p.piv || 0), 0),
+        synergy: team2TIRResult.tradeNetworkEfficiency,
+        avgPIV: team2Players.reduce((sum: number, p: any) => sum + (p.piv || 0), 0) / team2Players.length,
+        topPlayer: team2Players.reduce((best: any, p: any) => (p.piv || 0) > (best.piv || 0) ? p : best, team2Players[0]) as PlayerWithPIV,
+        players: team2Players as PlayerWithPIV[]
       };
       
       // Extract features using the ML feature extraction system with AUTHENTIC DATA
