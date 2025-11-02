@@ -1,10 +1,106 @@
 import { TeamWithTIR, PlayerWithPIV } from '@shared/schema';
 import { predictMatch } from './matchPredictor';
+import { HeadToHeadAnalysis } from './headToHeadAnalyzer';
 
 export interface SeriesScenario {
   outcome: string; // e.g., "2-0", "2-1", "3-0", etc.
   probability: number; // 0-100
   teamName: string;
+}
+
+interface PredictionFactors {
+  basePrediction: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      tirComparison: number;
+      avgPIVComparison: number;
+    };
+  };
+  mapSpecific: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      mapWinRate: number;
+      sideAdvantages: number;
+      pickPreference: number;
+    };
+  };
+  economic: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      econEfficiency: number;
+      forceBuySuccess: number;
+      fullBuyWinRate: number;
+    };
+  };
+  momentum: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      pistolRoundWR: number;
+      comebackFactor: number;
+      closingFactor: number;
+    };
+  };
+  headToHead: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      previousMatchups: number;
+      mapSpecificH2H: number;
+    };
+    data?: HeadToHeadAnalysis;
+  };
+  deficiency: {
+    weight: number;
+    team1Score: number;
+    team2Score: number;
+    breakdown: {
+      criticalDeficiencies: number;
+      exploitableWeaknesses: number;
+    };
+  };
+}
+
+interface TeamDeficiencySummary {
+  topDeficiencies: Array<{
+    name: string;
+    currentValue: number;
+    benchmark: number;
+    deficit: number;
+    severity: string;
+    flag: string;
+  }>;
+  strengths: Array<{
+    name: string;
+    currentValue: number;
+    flag: string;
+  }>;
+}
+
+interface MapPerformance {
+  strongest: Array<{ mapName: string; winRate: number; gamesPlayed: number; }>;
+  weakest: Array<{ mapName: string; winRate: number; gamesPlayed: number; }>;
+}
+
+interface MatchHistoryItem {
+  file_id: string;
+  match_name: string;
+  map_name: string;
+  match_date: string;
+  winner_team_id: number;
+  defeated_team_id: number;
+  winner_score: number;
+  defeated_score: number;
+  game_number: string;
+  event_id: string | number;
 }
 
 export interface SeriesPredictionResponse {
@@ -18,7 +114,18 @@ export interface SeriesPredictionResponse {
     mapName: string;
     team1Probability: number;
     team2Probability: number;
+    confidence: 'low' | 'medium' | 'high';
+    insights: string[];
+    factors: PredictionFactors;
   }>;
+  confidence: 'low' | 'medium' | 'high';
+  insights: string[];
+  team1Deficiencies?: TeamDeficiencySummary;
+  team2Deficiencies?: TeamDeficiencySummary;
+  team1MapPerformance?: MapPerformance;
+  team2MapPerformance?: MapPerformance;
+  team1MatchHistory?: MatchHistoryItem[];
+  team2MatchHistory?: MatchHistoryItem[];
 }
 
 /**
@@ -147,17 +254,23 @@ export async function predictSeries(
     throw new Error(`${seriesFormat} requires ${expectedMaps} map(s), but ${maps.length} provided`);
   }
 
-  // Get predictions for each map
-  const mapPredictions = await Promise.all(
+  // Get full predictions for each map (preserve all analysis data)
+  const fullMapPredictions = await Promise.all(
     maps.map(async (mapName) => {
       const prediction = await predictMatch(team1, team2, team1Players, team2Players, mapName);
-      return {
-        mapName,
-        team1Probability: prediction.team1WinProbability,
-        team2Probability: prediction.team2WinProbability
-      };
+      return prediction;
     })
   );
+
+  // Extract map predictions with enriched data including full factors
+  const mapPredictions = fullMapPredictions.map((prediction) => ({
+    mapName: prediction.mapName || 'Unknown',
+    team1Probability: prediction.team1WinProbability,
+    team2Probability: prediction.team2WinProbability,
+    confidence: prediction.confidence,
+    insights: prediction.insights,
+    factors: prediction.factors
+  }));
 
   // Calculate series scenarios
   let scenarios: SeriesScenario[];
@@ -181,6 +294,36 @@ export async function predictSeries(
     scenario.probability > max.probability ? scenario : max
   );
 
+  // Extract team analysis from first map prediction (deficiencies/strengths are team-level)
+  const firstPrediction = fullMapPredictions[0];
+  
+  // Aggregate insights from all maps
+  const allInsights: string[] = [];
+  fullMapPredictions.forEach((pred, index) => {
+    const mapName = maps[index].replace('de_', '').charAt(0).toUpperCase() + maps[index].replace('de_', '').slice(1);
+    pred.insights.forEach(insight => {
+      if (seriesFormat === 'BO1') {
+        allInsights.push(insight);
+      } else {
+        allInsights.push(`${mapName}: ${insight}`);
+      }
+    });
+  });
+
+  // Calculate overall confidence based on individual map confidences
+  const confidenceLevels = mapPredictions.map(m => m.confidence);
+  const highCount = confidenceLevels.filter(c => c === 'high').length;
+  const mediumCount = confidenceLevels.filter(c => c === 'medium').length;
+  let overallConfidence: 'low' | 'medium' | 'high';
+  
+  if (highCount >= mapPredictions.length / 2) {
+    overallConfidence = 'high';
+  } else if (highCount + mediumCount >= mapPredictions.length / 2) {
+    overallConfidence = 'medium';
+  } else {
+    overallConfidence = 'low';
+  }
+
   return {
     team1Name: team1.name,
     team2Name: team2.name,
@@ -188,6 +331,14 @@ export async function predictSeries(
     maps,
     scenarios,
     mostLikelyOutcome,
-    mapPredictions
+    mapPredictions,
+    confidence: overallConfidence,
+    insights: allInsights.slice(0, 5),
+    team1Deficiencies: firstPrediction.team1Deficiencies,
+    team2Deficiencies: firstPrediction.team2Deficiencies,
+    team1MapPerformance: firstPrediction.team1MapPerformance,
+    team2MapPerformance: firstPrediction.team2MapPerformance,
+    team1MatchHistory: firstPrediction.team1MatchHistory,
+    team2MatchHistory: firstPrediction.team2MatchHistory
   };
 }
