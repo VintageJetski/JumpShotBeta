@@ -34,6 +34,39 @@ const MODEL_DIR = path.join(process.cwd(), 'ml_models');
 const MODEL_PATH = path.join(MODEL_DIR, 'match_predictor.json');
 
 /**
+ * CRITICAL: Metadata fields to exclude from numeric feature matrices
+ * These are string/non-numeric fields that should NOT be included in ML training/inference
+ */
+export const METADATA_FIELDS = [
+  'team1_name', 
+  'team2_name', 
+  'map_name', 
+  'feature_extraction_date', 
+  'missing_features_count'
+];
+
+/**
+ * Extract numeric features from a feature vector, excluding metadata fields
+ * MUST be used consistently in both training and inference to ensure feature shape matches
+ */
+export function extractNumericFeatures(features: Record<string, any>): number[] {
+  const numericFeatures = Object.entries(features)
+    .filter(([key]) => !METADATA_FIELDS.includes(key))
+    .map(([_, value]) => value as number);
+  
+  // Validate all features are numeric
+  const hasInvalidFeature = numericFeatures.some(val => typeof val !== 'number' || !isFinite(val));
+  if (hasInvalidFeature) {
+    const invalidKeys = Object.entries(features)
+      .filter(([key, val]) => !METADATA_FIELDS.includes(key) && (typeof val !== 'number' || !isFinite(val)))
+      .map(([key]) => key);
+    throw new Error(`Invalid non-numeric features found: ${invalidKeys.join(', ')}`);
+  }
+  
+  return numericFeatures;
+}
+
+/**
  * Split dataset into train/validation/test sets with stratification
  * 70% train, 15% validation, 15% test
  */
@@ -64,9 +97,9 @@ export function splitDataset(examples: TrainingExample[]): DataSplit {
   const split0 = split(class0);
   const split1 = split(class1);
   
-  // Combine and convert to features/labels
+  // Combine and convert to features/labels using shared helper
   const toArrays = (examples: TrainingExample[]) => {
-    const X = examples.map(ex => Object.values(ex.features));
+    const X = examples.map(ex => extractNumericFeatures(ex.features));
     const y = examples.map(ex => ex.label);
     return { X, y };
   };
@@ -103,9 +136,9 @@ export async function trainModel(
   // Split dataset
   const { trainX, trainY, valX, valY } = splitDataset(examples);
   
-  // Extract feature count from first example
-  const featureCount = Object.keys(examples[0].features).length;
-  console.log(`   Feature count: ${featureCount}`);
+  // Extract feature count from first example (excluding metadata)
+  const featureCount = extractNumericFeatures(examples[0].features).length;
+  console.log(`   Feature count: ${featureCount} (numeric features only)`);
   
   // Train logistic regression model
   console.log('   🔧 Training logistic regression model...');
