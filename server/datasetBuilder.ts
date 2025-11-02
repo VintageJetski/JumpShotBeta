@@ -18,6 +18,8 @@ import { TeamWithTIR, PlayerWithPIV } from '../shared/schema.js';
 import { db } from './db.js';
 import { managedTeams, managedPlayers } from '../shared/schema.js';
 import { eq } from 'drizzle-orm';
+import { LivePIVCalculator } from './livePIVCalculator.js';
+import { calculateLiveTeamTIR } from './liveTIRCalculator.js';
 
 export interface TrainingExample {
   features: FeatureVector;
@@ -80,6 +82,7 @@ export async function buildTrainingDataset(options: {
   
   const supabase = createClient(supabaseUrl, supabaseKey);
   const loader = new SupabaseDataLoader();
+  const pivCalculator = new LivePIVCalculator();
   
   // STEP 1: Query all matches from Supabase
   console.log('\n📊 Step 1: Querying historical matches...');
@@ -155,8 +158,27 @@ export async function buildTrainingDataset(options: {
     throw new Error('No matches found between managed teams');
   }
   
-  // STEP 5: Build training examples by extracting features for each match
-  console.log('\n🔬 Step 4: Extracting features for each match...');
+  // STEP 5: Calculate authentic PIV for all managed players (using existing pipeline)
+  console.log('\n🧬 Step 4: Calculating authentic PIV/TIR for all managed players...');
+  const allPlayersWithPIV = await pivCalculator.calculateFourStagePIV();
+  console.log(`✅ Calculated PIV for ${allPlayersWithPIV.length} players`);
+  
+  // Create lookup map by team name
+  const playersByTeam = new Map<string, PlayerWithPIV[]>();
+  allPlayersWithPIV.forEach((player: PlayerWithPIV) => {
+    const teamName = player.team || player.teamName;
+    if (!teamName) return;
+    
+    if (!playersByTeam.has(teamName)) {
+      playersByTeam.set(teamName, []);
+    }
+    playersByTeam.get(teamName)!.push(player);
+  });
+  
+  console.log(`✅ Players grouped into ${playersByTeam.size} teams`);
+  
+  // STEP 6: Build training examples by extracting features for each match
+  console.log('\n🔬 Step 5: Extracting features for each match...');
   console.log(`  Processing ${filteredMatches.length} matches...`);
   
   const examples: TrainingExample[] = [];
@@ -173,79 +195,56 @@ export async function buildTrainingDataset(options: {
       const winnerName = teamIdToName.get(match.winner_team_id)!;
       const defeatedName = teamIdToName.get(match.defeated_team_id)!;
       
-      // Load team data for both teams
-      const [winnerManagedTeam, defeatedManagedTeam] = await Promise.all([
-        db.select().from(managedTeams).where(eq(managedTeams.name, winnerName)).limit(1),
-        db.select().from(managedTeams).where(eq(managedTeams.name, defeatedName)).limit(1)
-      ]);
+      // Get players with authentic PIV from calculated data
+      const team1Players = playersByTeam.get(winnerName) || [];
+      const team2Players = playersByTeam.get(defeatedName) || [];
       
-      if (winnerManagedTeam.length === 0 || defeatedManagedTeam.length === 0) {
-        continue; // Skip if team not in managed_teams
+      if (team1Players.length === 0 || team2Players.length === 0) {
+        featureExtractionErrors.push({
+          matchId: match.file_id,
+          error: `Missing players: ${winnerName} has ${team1Players.length}, ${defeatedName} has ${team2Players.length}`
+        });
+        continue;
       }
       
-      // Load player rosters (by team name, not ID)
-      const [winnerPlayers, defeatedPlayers] = await Promise.all([
-        db.select().from(managedPlayers).where(eq(managedPlayers.team, winnerName)),
-        db.select().from(managedPlayers).where(eq(managedPlayers.team, defeatedName))
-      ]);
-      
-      // Convert to PlayerWithPIV format
-      const team1Players: PlayerWithPIV[] = winnerPlayers.map((p: any) => ({
-        id: p.steamId,
-        name: p.name,
-        team: winnerName,
-        tRole: (p.tRole || 'Rifler') as any,
-        ctRole: (p.ctRole || 'Rifler') as any,
-        isIGL: p.igl || false,
-        piv: 0, // Will be calculated
-        kd: 0,
-        clutchWins: 0,
-        clutchAttempts: 0,
-        primaryMetric: { name: 'kills', value: 0 },
-        rawStats: {} as any,
-        metrics: {} as any
-      }));
-      
-      const team2Players: PlayerWithPIV[] = defeatedPlayers.map((p: any) => ({
-        id: p.steamId,
-        name: p.name,
-        team: defeatedName,
-        tRole: (p.tRole || 'Rifler') as any,
-        ctRole: (p.ctRole || 'Rifler') as any,
-        isIGL: p.igl || false,
-        piv: 0,
-        kd: 0,
-        clutchWins: 0,
-        clutchAttempts: 0,
-        primaryMetric: { name: 'kills', value: 0 },
-        rawStats: {} as any,
-        metrics: {} as any
-      }));
-      
-      // Convert to TeamWithTIR format
-      const team1: TeamWithTIR = {
-        id: String(winnerManagedTeam[0].id),
+      // Calculate authentic TIR using existing pipeline
+      const team1TIRData = {
         name: winnerName,
-        tir: 0,
-        sumPIV: 0,
-        synergy: 0,
-        avgPIV: 0,
-        topPlayer: team1Players[0] || undefined,
+        players: team1Players
+      };
+      
+      const team2TIRData = {
+        name: defeatedName,
+        players: team2Players
+      };
+      
+      const team1TIRResult = calculateLiveTeamTIR(team1TIRData);
+      const team2TIRResult = calculateLiveTeamTIR(team2TIRData);
+      
+      // Build TeamWithTIR with authentic metrics
+      const team1: TeamWithTIR = {
+        id: String(match.winner_team_id),
+        name: winnerName,
+        tir: team1TIRResult.finalTIRScaled,
+        sumPIV: team1Players.reduce((sum, p) => sum + (p.piv || 0), 0),
+        synergy: team1TIRResult.synergy || 0,
+        avgPIV: team1Players.reduce((sum, p) => sum + (p.piv || 0), 0) / team1Players.length,
+        topPlayer: team1Players.reduce((best, p) => (p.piv || 0) > (best.piv || 0) ? p : best, team1Players[0]),
         players: team1Players
       };
       
       const team2: TeamWithTIR = {
-        id: String(defeatedManagedTeam[0].id),
+        id: String(match.defeated_team_id),
         name: defeatedName,
-        tir: 0,
-        sumPIV: 0,
-        synergy: 0,
-        avgPIV: 0,
-        topPlayer: team2Players[0] || undefined,
+        tir: team2TIRResult.finalTIRScaled,
+        sumPIV: team2Players.reduce((sum, p) => sum + (p.piv || 0), 0),
+        synergy: team2TIRResult.synergy || 0,
+        avgPIV: team2Players.reduce((sum, p) => sum + (p.piv || 0), 0) / team2Players.length,
+        topPlayer: team2Players.reduce((best, p) => (p.piv || 0) > (best.piv || 0) ? p : best, team2Players[0]),
         players: team2Players
       };
       
-      // Extract features using the ML feature extraction system
+      // Extract features using the ML feature extraction system with AUTHENTIC DATA
       const features = await extractFeatures(
         team1,
         team2,
@@ -274,9 +273,17 @@ export async function buildTrainingDataset(options: {
       
       examples.push(example);
       
-      // Create reversed example (defeated team as team1, winner as team2)
-      // This doubles our dataset size and balances the classes
-      const reversedFeatures = reverseFeatures(features);
+      // Create reversed example by re-extracting features with swapped teams
+      // This ensures deltas and interactions are correctly calculated for the reversed scenario
+      const reversedFeatures = await extractFeatures(
+        team2, // Defeated team as team1
+        team1, // Winner as team2
+        team2Players,
+        team1Players,
+        match.map_name,
+        loader
+      );
+      
       const reversedExample: TrainingExample = {
         features: reversedFeatures,
         label: 0, // Team1 (defeated) lost
@@ -348,28 +355,6 @@ export async function buildTrainingDataset(options: {
   console.log(`  Map distribution:`, mapCounts);
   
   return dataset;
-}
-
-/**
- * Reverse feature vector (swap team1 and team2)
- * Used to create balanced dataset with both win/loss examples
- */
-function reverseFeatures(features: FeatureVector): FeatureVector {
-  const reversed: any = { ...features };
-  
-  // Swap all team1 and team2 features
-  const featureKeys = Object.keys(features);
-  
-  featureKeys.forEach(key => {
-    if (key.startsWith('team1_')) {
-      const team2Key = key.replace('team1_', 'team2_');
-      const temp = reversed[key];
-      reversed[key] = reversed[team2Key];
-      reversed[team2Key] = temp;
-    }
-  });
-  
-  return reversed as FeatureVector;
 }
 
 /**
