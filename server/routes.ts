@@ -3455,6 +3455,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ML Dataset Builder: Generate training dataset from Supabase matches
+  app.post('/api/ml/dataset/build', async (req: Request, res: Response) => {
+    try {
+      const { eventFilter, minDate, maxDate } = req.body;
+      
+      console.log(`🔨 Dataset building requested:`);
+      console.log(`   Event Filter: ${eventFilter || 'All Events'}`);
+      console.log(`   Date Range: ${minDate || 'any'} to ${maxDate || 'any'}`);
+      
+      // Import dataset builder
+      const { buildTrainingDataset } = await import('./datasetBuilder.js');
+      
+      // Build dataset with provided options
+      const dataset = await buildTrainingDataset({
+        eventFilter,
+        minDate,
+        maxDate
+      });
+      
+      console.log(`✅ Dataset built successfully:`);
+      console.log(`   Examples: ${dataset.examples.length}`);
+      console.log(`   Features: ${dataset.featureNames.length}`);
+      console.log(`   Teams: ${dataset.metadata.teams.length}`);
+      console.log(`   Date Range: ${dataset.metadata.dateRange.earliest} to ${dataset.metadata.dateRange.latest}`);
+      
+      res.json(dataset);
+    } catch (error) {
+      console.error('❌ Error building dataset:', error);
+      res.status(500).json({ 
+        message: 'Failed to build training dataset',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Match Predictor: Series Prediction (BO3/BO5)
   app.post('/api/match-predictor/predict-series', async (req: Request, res: Response) => {
     try {
