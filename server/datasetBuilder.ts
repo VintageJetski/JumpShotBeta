@@ -134,8 +134,8 @@ export async function buildTrainingDataset(options: {
   
   // STEP 2: Resolve team IDs to team names from teams table
   console.log('\n🏷️  Step 2: Resolving team names...');
-  const winnerIds = matches.map(m => m.winner_team_id);
-  const defeatedIds = matches.map(m => m.defeated_team_id);
+  const winnerIds = matches.map(m => m.winner_team_id).filter(id => id !== null);
+  const defeatedIds = matches.map(m => m.defeated_team_id).filter(id => id !== null);
   const uniqueTeamIds = Array.from(new Set([...winnerIds, ...defeatedIds]));
   
   const { data: teamsData, error: teamsError } = await supabase

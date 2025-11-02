@@ -45,11 +45,11 @@ export default function BetaPredictorPage() {
   const [team2Id, setTeam2Id] = useState("");
   const [searchQuery1, setSearchQuery1] = useState("");
   const [searchQuery2, setSearchQuery2] = useState("");
-  const [selectedMap, setSelectedMap] = useState("");
+  const [selectedMap, setSelectedMap] = useState("all");
 
   // Fetch teams
   const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/teams'],
+    queryKey: ['/api/enhanced/teams'],
   });
 
   // Fetch players with PIV
@@ -278,7 +278,7 @@ export default function BetaPredictorPage() {
                 <SelectValue placeholder="Select map (or leave blank)" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Maps (Cross-Map)</SelectItem>
+                <SelectItem value="all">All Maps (Cross-Map)</SelectItem>
                 {availableMaps.map(mapName => {
                   const displayName = mapName === 'dust2' 
                     ? 'Dust 2' 
