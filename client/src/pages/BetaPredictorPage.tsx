@@ -88,10 +88,9 @@ export default function BetaPredictorPage() {
       }).then(r => r.json());
 
       const formulaPromise = apiRequest("POST", "/api/match-predictor/predict", {
-        team1: selectedTeam1.name,
-        team2: selectedTeam2.name,
-        map: selectedMap === "all" ? "all" : selectedMap,
-        seriesType: "BO1",
+        team1Name: selectedTeam1.name,
+        team2Name: selectedTeam2.name,
+        mapName: selectedMap === "all" ? undefined : selectedMap,
       }).then(r => r.json());
       
       const [mlResult, formulaResult] = await Promise.all([mlPromise, formulaPromise]);
