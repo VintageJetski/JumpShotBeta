@@ -75,7 +75,11 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Best-of Series Prediction**: Calculates BO3/BO5 scenarios and probabilities.
 - **Map Pool Analysis**: Utilizes match data for team map preferences, win rates, and side performance.
 - **Deficiency Integration**: Leverages Scout's deficiency analyzer with scenario-specific clutch baselines.
-- **ML Beta Feature**: Machine learning predictor using logistic regression trained on historical match data. Background training via async job system with status tracking. Accessible at `/match-predictor/beta`.
+- **ML Beta Feature**: Machine learning predictor using logistic regression trained on historical match data with z-score feature normalization. Background training via async job system with status tracking. Accessible at `/match-predictor/beta`.
+  - **Feature Normalization**: Calculates mean/std from training data only (prevents data leakage), applies z-score normalization to stabilize predictions
+  - **Schema Drift Protection**: Validates feature count before normalization to prevent silent NaN errors
+  - **Prediction Safeguards**: 98%/2% clamping thresholds with normalization (vs 95%/5% without) for extreme predictions
+  - **Known Issue**: Training progress tracking stuck at 10% - under investigation (separate from normalization work)
 - **Deployment Requirement**: Published apps must use **Reserved VM Deployment** (not Autoscale) to support background ML training jobs. Development environment works with all deployment types.
 
 # External Dependencies
