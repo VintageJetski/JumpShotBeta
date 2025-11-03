@@ -84,7 +84,7 @@ export default function BetaPredictorPage() {
       const mlPromise = apiRequest("POST", "/api/ml/predict", {
         team1Name: selectedTeam1.name,
         team2Name: selectedTeam2.name,
-        map: selectedMap === "all" ? undefined : selectedMap,
+        mapName: selectedMap === "all" ? "de_dust2" : selectedMap, // Backend requires mapName
       }).then(r => r.json());
 
       const formulaPromise = apiRequest("POST", "/api/match-predictor/predict", {
