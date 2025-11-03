@@ -392,7 +392,8 @@ export default function BetaPredictorPage() {
                 <div className="h-48 overflow-y-auto rounded-md border border-gray-700 bg-background p-2">
                   {teams
                     .filter(t => 
-                      t.name.toLowerCase().includes(searchQuery1.toLowerCase())
+                      t.name.toLowerCase().includes(searchQuery1.toLowerCase()) &&
+                      t.id.toString() !== team2Id
                     )
                     .map(team => (
                       <div
@@ -452,7 +453,8 @@ export default function BetaPredictorPage() {
                 <div className="h-48 overflow-y-auto rounded-md border border-gray-700 bg-background p-2">
                   {teams
                     .filter(t => 
-                      t.name.toLowerCase().includes(searchQuery2.toLowerCase())
+                      t.name.toLowerCase().includes(searchQuery2.toLowerCase()) &&
+                      t.id.toString() !== team1Id
                     )
                     .map(team => (
                       <div
