@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { 
   Card, 
@@ -25,15 +26,6 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Progress } from "@/components/ui/progress";
 import { 
   ArrowLeft,
@@ -55,7 +47,8 @@ export default function BetaPredictorPage() {
   const [searchQuery1, setSearchQuery1] = useState("");
   const [searchQuery2, setSearchQuery2] = useState("");
   const [selectedMap, setSelectedMap] = useState("all");
-  const [showMLDialog, setShowMLDialog] = useState(false);
+  const [predictionResult, setPredictionResult] = useState<any>(null);
+  const [formulaPrediction, setFormulaPrediction] = useState<any>(null);
 
   // Fetch teams
   const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
@@ -79,6 +72,37 @@ export default function BetaPredictorPage() {
     'dust2', 'mirage', 'inferno', 'nuke', 'overpass', 
     'vertigo', 'ancient', 'anubis'
   ];
+
+  // ML Prediction Mutation
+  const predictMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedTeam1 || !selectedTeam2) {
+        throw new Error("Both teams must be selected");
+      }
+      
+      // Fetch both ML and Formula predictions in parallel
+      const mlPromise = apiRequest("POST", "/api/ml/predict", {
+        team1Name: selectedTeam1.name,
+        team2Name: selectedTeam2.name,
+        map: selectedMap === "all" ? undefined : selectedMap,
+      }).then(r => r.json());
+
+      const formulaPromise = apiRequest("POST", "/api/match-predictor/predict", {
+        team1: selectedTeam1.name,
+        team2: selectedTeam2.name,
+        map: selectedMap === "all" ? "all" : selectedMap,
+        seriesType: "BO1",
+      }).then(r => r.json());
+      
+      const [mlResult, formulaResult] = await Promise.all([mlPromise, formulaPromise]);
+      
+      return { ml: mlResult, formula: formulaResult };
+    },
+    onSuccess: (data) => {
+      setPredictionResult(data.ml);
+      setFormulaPrediction(data.formula);
+    },
+  });
 
   if (isLoadingTeams || isLoadingPlayers) {
     return (
@@ -310,11 +334,24 @@ export default function BetaPredictorPage() {
         <Button 
           className="w-full py-6 text-lg bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700"
           data-testid="button-run-ml-prediction"
-          onClick={() => setShowMLDialog(true)}
+          onClick={() => predictMutation.mutate()}
+          disabled={predictMutation.isPending}
         >
           <Brain className="h-5 w-5 mr-2" />
-          Run ML Prediction
+          {predictMutation.isPending ? "Predicting..." : "Run ML Prediction"}
         </Button>
+      )}
+
+      {/* Error Display */}
+      {predictMutation.isError && (
+        <Card className="border-red-500/30 bg-red-900/10">
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-3 text-red-400">
+              <AlertCircle className="h-5 w-5" />
+              <span>Error: {predictMutation.error instanceof Error ? predictMutation.error.message : "Failed to generate prediction"}</span>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Placeholder: ML Prediction Results */}
@@ -336,55 +373,281 @@ export default function BetaPredictorPage() {
           </TabsList>
 
           <TabsContent value="prediction" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>ML Model Prediction</CardTitle>
-                <CardDescription>
-                  Win probability with confidence intervals
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-center py-12 text-gray-400">
-                  <div className="text-center">
-                    <Zap className="h-12 w-12 mx-auto mb-3 text-orange-500/50" />
-                    <p>Click "Run ML Prediction" to see results</p>
-                    <p className="text-sm mt-1">Model predictions will appear here</p>
+            {!predictionResult && !predictMutation.isPending && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>ML Model Prediction</CardTitle>
+                  <CardDescription>
+                    Win probability with confidence intervals
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-center py-12 text-gray-400">
+                    <div className="text-center">
+                      <Zap className="h-12 w-12 mx-auto mb-3 text-orange-500/50" />
+                      <p>Click "Run ML Prediction" to see results</p>
+                      <p className="text-sm mt-1">Model predictions will appear here</p>
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
 
-            {/* Comparison with Formula */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Comparison: ML vs Formula</CardTitle>
-                <CardDescription>
-                  Side-by-side prediction comparison
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-center py-8 text-gray-400">
-                  <p className="text-sm">Comparison chart will appear after prediction</p>
-                </div>
-              </CardContent>
-            </Card>
+            {predictMutation.isPending && (
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-center py-12">
+                    <div className="text-center">
+                      <Brain className="h-12 w-12 mx-auto mb-3 text-orange-500 animate-pulse" />
+                      <p className="text-gray-300">Running ML prediction...</p>
+                      <p className="text-sm text-gray-400 mt-1">Analyzing match features</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {predictionResult && (
+              <>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>ML Model Prediction</CardTitle>
+                    <CardDescription>
+                      Data-driven win probability from trained model
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-6">
+                      {/* Win Probabilities */}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="p-6 rounded-lg bg-blue-900/20 border border-blue-500/30">
+                          <div className="text-sm text-gray-400 mb-2">
+                            {selectedTeam1?.name}
+                          </div>
+                          <div className="text-4xl font-bold text-blue-400">
+                            {(predictionResult.team1WinProbability * 100).toFixed(1)}%
+                          </div>
+                          <Progress 
+                            value={predictionResult.team1WinProbability * 100} 
+                            className="mt-3 h-2"
+                          />
+                        </div>
+                        <div className="p-6 rounded-lg bg-purple-900/20 border border-purple-500/30">
+                          <div className="text-sm text-gray-400 mb-2">
+                            {selectedTeam2?.name}
+                          </div>
+                          <div className="text-4xl font-bold text-purple-400">
+                            {(predictionResult.team2WinProbability * 100).toFixed(1)}%
+                          </div>
+                          <Progress 
+                            value={predictionResult.team2WinProbability * 100} 
+                            className="mt-3 h-2"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Model Confidence */}
+                      <div className="p-4 rounded-lg bg-orange-900/10 border border-orange-500/30">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Target className="h-5 w-5 text-orange-500" />
+                            <span className="font-medium">Model Confidence</span>
+                          </div>
+                          <Badge className="bg-orange-900/40">
+                            {predictionResult.confidence || 'Medium'}
+                          </Badge>
+                        </div>
+                        {predictionResult.modelAccuracy && (
+                          <p className="text-sm text-gray-400 mt-2">
+                            Model Accuracy: {(predictionResult.modelAccuracy * 100).toFixed(1)}%
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Match Context */}
+                      {predictionResult.map && (
+                        <div className="text-sm text-gray-400">
+                          Map: <span className="text-gray-300 font-medium">
+                            {predictionResult.map.replace('de_', '').charAt(0).toUpperCase() + 
+                             predictionResult.map.replace('de_', '').slice(1)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* ML vs Formula Comparison */}
+                {formulaPrediction && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Comparison: ML vs Formula</CardTitle>
+                      <CardDescription>
+                        Data-driven ML model vs rule-based formula approach
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <Brain className="h-4 w-4 text-orange-500" />
+                              <span className="font-medium text-orange-400">ML Model</span>
+                            </div>
+                            <div className="p-4 rounded-lg bg-orange-900/10 border border-orange-500/30">
+                              <div className="text-sm text-gray-400 mb-1">
+                                {selectedTeam1?.name}
+                              </div>
+                              <div className="text-2xl font-bold text-orange-400">
+                                {(predictionResult.team1WinProbability * 100).toFixed(1)}%
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <BarChart3 className="h-4 w-4 text-blue-500" />
+                              <span className="font-medium text-blue-400">Formula</span>
+                            </div>
+                            <div className="p-4 rounded-lg bg-blue-900/10 border border-blue-500/30">
+                              <div className="text-sm text-gray-400 mb-1">
+                                {selectedTeam1?.name}
+                              </div>
+                              <div className="text-2xl font-bold text-blue-400">
+                                {(formulaPrediction.prediction?.team1WinProbability * 100).toFixed(1)}%
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Difference Analysis */}
+                        {(() => {
+                          const mlProb = predictionResult.team1WinProbability;
+                          const formulaProb = formulaPrediction.prediction?.team1WinProbability || 0;
+                          const diff = Math.abs(mlProb - formulaProb) * 100;
+                          const agreement = diff < 10 ? 'High' : diff < 20 ? 'Medium' : 'Low';
+                          
+                          return (
+                            <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="text-sm font-medium">Model Agreement</span>
+                                <Badge variant={agreement === 'High' ? 'default' : agreement === 'Medium' ? 'outline' : 'destructive'}>
+                                  {agreement}
+                                </Badge>
+                              </div>
+                              <p className="text-xs text-gray-400">
+                                Prediction difference: {diff.toFixed(1)}% 
+                                {diff < 10 && " - Both models strongly agree"}
+                                {diff >= 10 && diff < 20 && " - Models moderately agree"}
+                                {diff >= 20 && " - Significant disagreement between models"}
+                              </p>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </>
+            )}
           </TabsContent>
 
           <TabsContent value="features" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>Feature Importance</CardTitle>
+                <CardTitle>Feature Categories</CardTitle>
                 <CardDescription>
-                  Top features driving this prediction
+                  68 features analyzed for this prediction
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center justify-center py-12 text-gray-400">
-                  <div className="text-center">
-                    <BarChart3 className="h-12 w-12 mx-auto mb-3 text-orange-500/50" />
-                    <p>Feature importance chart will appear here</p>
-                    <p className="text-sm mt-1">Shows which factors most influenced the prediction</p>
+                <div className="space-y-4">
+                  {/* Feature Categories */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                      <div className="font-medium text-orange-400 mb-2">Team Baseline (12 features)</div>
+                      <ul className="text-sm text-gray-300 space-y-1">
+                        <li>• Team Impact Rating (TIR)</li>
+                        <li>• Average Player PIV</li>
+                        <li>• PIV Standard Deviation</li>
+                        <li>• Role distribution (AWP, IGL, etc.)</li>
+                      </ul>
+                    </div>
+                    
+                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                      <div className="font-medium text-orange-400 mb-2">Player Aggregation (8 features)</div>
+                      <ul className="text-sm text-gray-300 space-y-1">
+                        <li>• Clutch success rates</li>
+                        <li>• KAST percentages</li>
+                        <li>• Role-specific strengths</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                      <div className="font-medium text-orange-400 mb-2">Map-Specific (12 features)</div>
+                      <ul className="text-sm text-gray-300 space-y-1">
+                        <li>• Map win rates</li>
+                        <li>• T-side vs CT-side performance</li>
+                        <li>• Side-specific round win %</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                      <div className="font-medium text-orange-400 mb-2">Economic (6 features)</div>
+                      <ul className="text-sm text-gray-300 space-y-1">
+                        <li>• Economic efficiency</li>
+                        <li>• Force buy win rates</li>
+                        <li>• Full buy performance</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                      <div className="font-medium text-orange-400 mb-2">Momentum & Form (8 features)</div>
+                      <ul className="text-sm text-gray-300 space-y-1">
+                        <li>• Last 5 games win rate</li>
+                        <li>• Last 10 games win rate</li>
+                        <li>• Recent form trends</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                      <div className="font-medium text-orange-400 mb-2">Head-to-Head (4 features)</div>
+                      <ul className="text-sm text-gray-300 space-y-1">
+                        <li>• Overall H2H win rate</li>
+                        <li>• Map-specific H2H</li>
+                        <li>• Recent matchup results</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                      <div className="font-medium text-orange-400 mb-2">Contextual (6 features)</div>
+                      <ul className="text-sm text-gray-300 space-y-1">
+                        <li>• Days since last match</li>
+                        <li>• Recent activity level</li>
+                        <li>• Match frequency</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                      <div className="font-medium text-orange-400 mb-2">Delta Features (12 features)</div>
+                      <ul className="text-sm text-gray-300 space-y-1">
+                        <li>• TIR difference</li>
+                        <li>• PIV difference</li>
+                        <li>• Form difference</li>
+                      </ul>
+                    </div>
                   </div>
+
+                  {!predictionResult && (
+                    <div className="p-4 rounded-lg bg-blue-900/10 border border-blue-500/30">
+                      <div className="flex items-center gap-2">
+                        <BarChart3 className="h-5 w-5 text-blue-500" />
+                        <span className="text-sm text-gray-300">
+                          Run a prediction to see how these features contributed to the result
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -401,29 +664,67 @@ export default function BetaPredictorPage() {
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                   <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700">
-                    <div className="text-sm text-gray-400 mb-1">Brier Score</div>
-                    <div className="text-2xl font-bold text-orange-400">-</div>
-                    <div className="text-xs text-gray-500 mt-1">Lower is better</div>
+                    <div className="text-sm text-gray-400 mb-1">Accuracy</div>
+                    <div className="text-2xl font-bold text-orange-400">
+                      {predictionResult?.modelAccuracy 
+                        ? `${(predictionResult.modelAccuracy * 100).toFixed(1)}%`
+                        : '-'}
+                    </div>
+                    <div className="text-xs text-gray-500 mt-1">Validation set</div>
                   </div>
                   <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700">
-                    <div className="text-sm text-gray-400 mb-1">Log Loss</div>
-                    <div className="text-2xl font-bold text-orange-400">-</div>
-                    <div className="text-xs text-gray-500 mt-1">Lower is better</div>
+                    <div className="text-sm text-gray-400 mb-1">Training Examples</div>
+                    <div className="text-2xl font-bold text-orange-400">
+                      {predictionResult?.trainingSize || '-'}
+                    </div>
+                    <div className="text-xs text-gray-500 mt-1">Historical matches</div>
                   </div>
                   <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700">
-                    <div className="text-sm text-gray-400 mb-1">ROC-AUC</div>
-                    <div className="text-2xl font-bold text-orange-400">-</div>
-                    <div className="text-xs text-gray-500 mt-1">Higher is better</div>
+                    <div className="text-sm text-gray-400 mb-1">Features Used</div>
+                    <div className="text-2xl font-bold text-orange-400">68</div>
+                    <div className="text-xs text-gray-500 mt-1">Match attributes</div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-center py-8 text-gray-400">
-                  <div className="text-center">
-                    <TrendingUp className="h-12 w-12 mx-auto mb-3 text-orange-500/50" />
-                    <p>Calibration plot and metrics will appear here</p>
-                    <p className="text-sm mt-1">Model trained on historical match data</p>
+                {!predictionResult && (
+                  <div className="flex items-center justify-center py-8 text-gray-400">
+                    <div className="text-center">
+                      <TrendingUp className="h-12 w-12 mx-auto mb-3 text-orange-500/50" />
+                      <p>Run a prediction to see model performance metrics</p>
+                      <p className="text-sm mt-1">Model trained on authentic match data</p>
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {predictionResult && (
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-lg bg-green-900/10 border border-green-500/30">
+                      <div className="flex items-center gap-2 mb-2">
+                        <CheckCircle className="h-5 w-5 text-green-500" />
+                        <span className="font-medium text-green-400">Model Information</span>
+                      </div>
+                      <p className="text-sm text-gray-300">
+                        This prediction is powered by a logistic regression model trained on 
+                        {predictionResult.trainingSize ? ` ${predictionResult.trainingSize}` : ''} historical 
+                        CS2 matches. The model analyzes 68 features including team TIR, player PIV, 
+                        map-specific performance, economic metrics, momentum, and head-to-head history.
+                      </p>
+                    </div>
+
+                    {predictionResult.modelAccuracy && predictionResult.modelAccuracy < 0.5 && (
+                      <div className="p-4 rounded-lg bg-yellow-900/10 border border-yellow-500/30">
+                        <div className="flex items-center gap-2 mb-2">
+                          <AlertCircle className="h-5 w-5 text-yellow-500" />
+                          <span className="font-medium text-yellow-400">Limited Training Data</span>
+                        </div>
+                        <p className="text-sm text-gray-300">
+                          The current model accuracy is relatively low due to limited historical match data. 
+                          As more matches are added to the database, the model's predictive power will improve.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -442,37 +743,6 @@ export default function BetaPredictorPage() {
         </Card>
       )}
 
-      {/* ML Feature Not Implemented Dialog */}
-      <AlertDialog open={showMLDialog} onOpenChange={setShowMLDialog}>
-        <AlertDialogContent data-testid="dialog-ml-not-implemented">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <Brain className="h-5 w-5 text-orange-500" />
-              ML Prediction Coming Soon
-            </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3">
-              <p>
-                The machine learning prediction system is currently under development. 
-                This feature requires:
-              </p>
-              <ul className="list-disc list-inside space-y-1 text-sm">
-                <li>Training a model on historical match data (dataset builder is ready)</li>
-                <li>Implementing ML inference endpoint for real-time predictions</li>
-                <li>Validating model performance against formula-based predictions</li>
-              </ul>
-              <p className="text-sm pt-2">
-                For now, please use the standard Match Predictor which uses a 
-                formula-based approach with the same authentic data sources.
-              </p>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setShowMLDialog(false)} data-testid="button-close-dialog">
-              Got it
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
