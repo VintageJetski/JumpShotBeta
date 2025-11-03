@@ -3490,59 +3490,132 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // ML Training: Train logistic regression model on historical match data
+  // ML Training Status: Check current training progress
+  app.get('/api/ml/training-status', (req: Request, res: Response) => {
+    const { trainingStatusStore } = require('./trainingStatus.js');
+    
+    const { jobId } = req.query;
+    
+    if (jobId && typeof jobId === 'string') {
+      // Get specific job status
+      const status = trainingStatusStore.getStatus(jobId);
+      if (!status) {
+        return res.status(404).json({
+          message: `Training job ${jobId} not found`
+        });
+      }
+      res.json(status);
+    } else {
+      // Get current training status
+      const currentStatus = trainingStatusStore.getCurrentStatus();
+      if (!currentStatus) {
+        return res.json({
+          status: 'idle',
+          message: 'No training currently running'
+        });
+      }
+      res.json(currentStatus);
+    }
+  });
+
+  // ML Training: Train logistic regression model on historical match data (async)
   app.post('/api/ml/train', async (req: Request, res: Response) => {
+    const { trainingStatusStore } = require('./trainingStatus.js');
+    
     try {
       const { eventFilter, minDate, maxDate } = req.body;
       
-      console.log(`🎓 ML Training requested:`);
-      console.log(`   Event Filter: ${eventFilter || 'All Events'}`);
-      console.log(`   Date Range: ${minDate || 'any'} to ${maxDate || 'any'}`);
-      
-      // Step 1: Build training dataset
-      console.log('📊 Step 1: Building training dataset...');
-      const { buildTrainingDataset } = await import('./datasetBuilder.js');
-      const dataset = await buildTrainingDataset({
-        eventFilter,
-        minDate,
-        maxDate
-      });
-      
-      if (dataset.examples.length === 0) {
-        return res.status(400).json({
-          message: 'No training examples available for the specified filters'
+      // Check if training is already running
+      if (trainingStatusStore.isTrainingRunning()) {
+        const currentStatus = trainingStatusStore.getCurrentStatus();
+        return res.status(409).json({
+          message: 'Training already in progress',
+          jobId: currentStatus?.jobId,
+          progress: currentStatus?.progress
         });
       }
       
-      console.log(`   ✅ Dataset ready: ${dataset.examples.length} examples`);
+      // Start a new training job
+      const jobId = trainingStatusStore.startJob(eventFilter || 'All Events');
       
-      // Step 2: Train model
-      console.log('🎓 Step 2: Training logistic regression model...');
-      const { trainModel, saveModel } = await import('./mlTraining.js');
-      const trainedModel = await trainModel(dataset.examples, eventFilter || 'All Events');
+      console.log(`🎓 ML Training requested (async):`);
+      console.log(`   Job ID: ${jobId}`);
+      console.log(`   Event Filter: ${eventFilter || 'All Events'}`);
+      console.log(`   Date Range: ${minDate || 'any'} to ${maxDate || 'any'}`);
       
-      // Step 3: Save model to disk
-      console.log('💾 Step 3: Saving model...');
-      await saveModel(trainedModel);
-      
-      console.log('✅ ML Training complete!');
-      
+      // Return immediately with job ID
       res.json({
         success: true,
-        performance: trainedModel.performance,
-        featureCount: trainedModel.featureCount,
-        trainedAt: trainedModel.trainedAt,
-        eventFilter: trainedModel.eventFilter,
-        datasetSummary: {
-          totalExamples: dataset.examples.length,
-          teams: dataset.metadata.teams,
-          dateRange: dataset.metadata.dateRange
+        jobId,
+        message: 'Training started in background',
+        statusEndpoint: `/api/ml/training-status?jobId=${jobId}`
+      });
+      
+      // Start training in background (don't await)
+      setImmediate(async () => {
+        try {
+          // Step 1: Build training dataset
+          trainingStatusStore.updateProgress(jobId, 10, 'Building training dataset...');
+          console.log('📊 Step 1: Building training dataset...');
+          
+          const { buildTrainingDataset } = await import('./datasetBuilder.js');
+          const dataset = await buildTrainingDataset({
+            eventFilter,
+            minDate,
+            maxDate
+          });
+          
+          if (dataset.examples.length === 0) {
+            trainingStatusStore.failJob(jobId, 'No training examples available for the specified filters');
+            return;
+          }
+          
+          console.log(`   ✅ Dataset ready: ${dataset.examples.length} examples`);
+          trainingStatusStore.updateProgress(jobId, 40, `Dataset built: ${dataset.examples.length} examples`);
+          
+          // Step 2: Train model
+          console.log('🎓 Step 2: Training logistic regression model...');
+          trainingStatusStore.updateProgress(jobId, 50, 'Training logistic regression model...');
+          
+          const { trainModel, saveModel } = await import('./mlTraining.js');
+          const trainedModel = await trainModel(dataset.examples, eventFilter || 'All Events');
+          
+          console.log('   ✅ Model training complete');
+          trainingStatusStore.updateProgress(jobId, 90, 'Saving model to disk...');
+          
+          // Step 3: Save model to disk
+          console.log('💾 Step 3: Saving model...');
+          await saveModel(trainedModel);
+          
+          console.log('✅ ML Training complete!');
+          
+          // Mark job as completed with results
+          trainingStatusStore.completeJob(jobId, {
+            accuracy: trainedModel.performance.accuracy,
+            brierScore: trainedModel.performance.brierScore,
+            logLoss: trainedModel.performance.logLoss,
+            rocAuc: trainedModel.performance.rocAuc,
+            validationSamples: trainedModel.performance.validationSamples,
+            trainingSamples: trainedModel.performance.trainingSamples,
+            featureCount: trainedModel.featureCount,
+            trainedAt: trainedModel.trainedAt,
+            eventFilter: trainedModel.eventFilter
+          });
+          
+          // Clean up old jobs
+          trainingStatusStore.cleanup();
+        } catch (error) {
+          console.error('❌ ML Training error:', error);
+          trainingStatusStore.failJob(
+            jobId,
+            error instanceof Error ? error.message : 'Unknown error'
+          );
         }
       });
     } catch (error) {
-      console.error('❌ ML Training error:', error);
+      console.error('❌ ML Training initialization error:', error);
       res.status(500).json({ 
-        message: 'Failed to train model',
+        message: 'Failed to start training',
         error: error instanceof Error ? error.message : 'Unknown error'
       });
     }
