@@ -181,8 +181,11 @@ function evaluateModel(
   valY: number[],
   trainingSamples: number
 ): ModelPerformance {
+  // Convert validation data to Matrix for prediction
+  const valXMatrix = new Matrix(valX);
+  
   // Get predictions (probabilities)
-  const probabilities = model.predict(valX);
+  const probabilities = model.predict(valXMatrix);
   
   // Convert to binary predictions (threshold = 0.5)
   const predictions = probabilities.map((p: number) => p >= 0.5 ? 1 : 0);
@@ -324,7 +327,10 @@ export function predictMatch(
   // CRITICAL: Extract numeric features only (excluding metadata)
   // This MUST match the feature shape used during training
   const featureArray = extractNumericFeatures(features);
-  const probabilities = model.predict([featureArray]);
+  
+  // Convert to Matrix for prediction
+  const featureMatrix = new Matrix([featureArray]);
+  const probabilities = model.predict(featureMatrix);
   const probability = probabilities[0];
   
   // Calculate confidence (distance from 0.5)
