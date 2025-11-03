@@ -317,18 +317,57 @@ export async function loadModel(): Promise<TrainedModel | null> {
 export function predictMatch(
   model: LogisticRegression,
   features: Record<string, any>
-): { probability: number; confidence: number } {
+): { probability: number; confidence: number; warning?: string } {
   // CRITICAL: Extract numeric features only (excluding metadata)
   // This MUST match the feature shape used during training
   const featureArray = extractNumericFeatures(features);
   
+  // Log feature statistics for debugging
+  console.log('\n🔍 PREDICTION FEATURE DIAGNOSTICS:');
+  console.log(`   Total features: ${featureArray.length}`);
+  console.log(`   Min value: ${Math.min(...featureArray).toFixed(4)}`);
+  console.log(`   Max value: ${Math.max(...featureArray).toFixed(4)}`);
+  console.log(`   Avg value: ${(featureArray.reduce((sum, v) => sum + v, 0) / featureArray.length).toFixed(4)}`);
+  console.log(`   Zero features: ${featureArray.filter(v => v === 0).length}`);
+  
+  // Log sample feature values for key metrics
+  const featureEntries = Object.entries(features).filter(([key]) => !METADATA_FIELDS.includes(key));
+  console.log('\n📊 Sample Feature Values:');
+  console.log(`   team1_tir: ${features.team1_tir?.toFixed(2)}`);
+  console.log(`   team2_tir: ${features.team2_tir?.toFixed(2)}`);
+  console.log(`   team1_avg_piv: ${features.team1_avg_piv?.toFixed(2)}`);
+  console.log(`   team2_avg_piv: ${features.team2_avg_piv?.toFixed(2)}`);
+  console.log(`   delta_tir: ${features.delta_tir?.toFixed(2)}`);
+  console.log(`   delta_avg_piv: ${features.delta_avg_piv?.toFixed(2)}`);
+  
   // Convert to Matrix for prediction
   const featureMatrix = new Matrix([featureArray]);
   const probabilities = model.predict(featureMatrix);
-  const probability = probabilities[0];
+  let probability = probabilities[0];
+  
+  // VALIDATION: Clamp extreme predictions to reasonable range
+  // If prediction is >95% or <5%, it's likely due to feature imbalance
+  const originalProbability = probability;
+  let warning: string | undefined;
+  
+  if (probability > 0.95) {
+    console.warn(`⚠️  EXTREME PREDICTION DETECTED: ${(probability * 100).toFixed(1)}% - clamping to 95%`);
+    probability = 0.95;
+    warning = `Prediction was extremely confident (${(originalProbability * 100).toFixed(1)}%). This may indicate feature imbalance. Model retraining with normalized features recommended.`;
+  } else if (probability < 0.05) {
+    console.warn(`⚠️  EXTREME PREDICTION DETECTED: ${(probability * 100).toFixed(1)}% - clamping to 5%`);
+    probability = 0.05;
+    warning = `Prediction was extremely confident (${((1 - originalProbability) * 100).toFixed(1)}% for opposing team). This may indicate feature imbalance. Model retraining with normalized features recommended.`;
+  }
+  
+  if (warning) {
+    console.warn(`   This suggests feature normalization or model retraining may be needed`);
+  }
   
   // Calculate confidence (distance from 0.5)
   const confidence = Math.abs(probability - 0.5) * 2;
   
-  return { probability, confidence };
+  console.log(`\n🎯 Final Prediction: ${(probability * 100).toFixed(1)}% win probability (confidence: ${(confidence * 100).toFixed(1)}%)`);
+  
+  return { probability, confidence, warning };
 }

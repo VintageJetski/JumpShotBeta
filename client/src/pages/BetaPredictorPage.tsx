@@ -671,6 +671,19 @@ export default function BetaPredictorPage() {
                         )}
                       </div>
 
+                      {/* Warning if prediction was clamped */}
+                      {predictionResult.prediction.warning && (
+                        <div className="p-4 rounded-lg bg-yellow-900/10 border border-yellow-500/30">
+                          <div className="flex items-center gap-2 mb-2">
+                            <AlertCircle className="h-5 w-5 text-yellow-500" />
+                            <span className="font-medium text-yellow-500">Model Warning</span>
+                          </div>
+                          <p className="text-sm text-gray-300">
+                            {predictionResult.prediction.warning}
+                          </p>
+                        </div>
+                      )}
+
                       {/* Match Context */}
                       {predictionResult.mapName && (
                         <div className="text-sm text-gray-400">

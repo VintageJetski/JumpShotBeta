@@ -3770,7 +3770,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         prediction: {
           team1WinProbability: prediction.probability,
           team2WinProbability: 1 - prediction.probability,
-          confidence: prediction.confidence
+          confidence: prediction.confidence,
+          warning: prediction.warning // Include warning if extreme prediction was clamped
         },
         modelInfo: {
           trainedAt: trainedModel.trainedAt,
