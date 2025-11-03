@@ -424,10 +424,10 @@ export default function BetaPredictorPage() {
                             {selectedTeam1?.name}
                           </div>
                           <div className="text-4xl font-bold text-blue-400">
-                            {(predictionResult.team1WinProbability * 100).toFixed(1)}%
+                            {(predictionResult.prediction.team1WinProbability * 100).toFixed(1)}%
                           </div>
                           <Progress 
-                            value={predictionResult.team1WinProbability * 100} 
+                            value={predictionResult.prediction.team1WinProbability * 100} 
                             className="mt-3 h-2"
                           />
                         </div>
@@ -436,10 +436,10 @@ export default function BetaPredictorPage() {
                             {selectedTeam2?.name}
                           </div>
                           <div className="text-4xl font-bold text-purple-400">
-                            {(predictionResult.team2WinProbability * 100).toFixed(1)}%
+                            {(predictionResult.prediction.team2WinProbability * 100).toFixed(1)}%
                           </div>
                           <Progress 
-                            value={predictionResult.team2WinProbability * 100} 
+                            value={predictionResult.prediction.team2WinProbability * 100} 
                             className="mt-3 h-2"
                           />
                         </div>
@@ -453,22 +453,25 @@ export default function BetaPredictorPage() {
                             <span className="font-medium">Model Confidence</span>
                           </div>
                           <Badge className="bg-orange-900/40">
-                            {predictionResult.confidence || 'Medium'}
+                            {predictionResult.prediction.confidence ? 
+                              (predictionResult.prediction.confidence > 0.7 ? 'High' : 
+                               predictionResult.prediction.confidence > 0.4 ? 'Medium' : 'Low') : 
+                              'Medium'}
                           </Badge>
                         </div>
-                        {predictionResult.modelAccuracy && (
+                        {predictionResult.modelInfo?.performance?.accuracy && (
                           <p className="text-sm text-gray-400 mt-2">
-                            Model Accuracy: {(predictionResult.modelAccuracy * 100).toFixed(1)}%
+                            Model Accuracy: {(predictionResult.modelInfo.performance.accuracy * 100).toFixed(1)}%
                           </p>
                         )}
                       </div>
 
                       {/* Match Context */}
-                      {predictionResult.map && (
+                      {predictionResult.mapName && (
                         <div className="text-sm text-gray-400">
                           Map: <span className="text-gray-300 font-medium">
-                            {predictionResult.map.replace('de_', '').charAt(0).toUpperCase() + 
-                             predictionResult.map.replace('de_', '').slice(1)}
+                            {predictionResult.mapName.replace('de_', '').charAt(0).toUpperCase() + 
+                             predictionResult.mapName.replace('de_', '').slice(1)}
                           </span>
                         </div>
                       )}
@@ -498,7 +501,7 @@ export default function BetaPredictorPage() {
                                 {selectedTeam1?.name}
                               </div>
                               <div className="text-2xl font-bold text-orange-400">
-                                {(predictionResult.team1WinProbability * 100).toFixed(1)}%
+                                {(predictionResult.prediction.team1WinProbability * 100).toFixed(1)}%
                               </div>
                             </div>
                           </div>
@@ -521,7 +524,7 @@ export default function BetaPredictorPage() {
 
                         {/* Difference Analysis */}
                         {(() => {
-                          const mlProb = predictionResult.team1WinProbability;
+                          const mlProb = predictionResult.prediction.team1WinProbability;
                           const formulaProb = formulaPrediction.prediction?.team1WinProbability || 0;
                           const diff = Math.abs(mlProb - formulaProb) * 100;
                           const agreement = diff < 10 ? 'High' : diff < 20 ? 'Medium' : 'Low';
@@ -665,8 +668,8 @@ export default function BetaPredictorPage() {
                   <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700">
                     <div className="text-sm text-gray-400 mb-1">Accuracy</div>
                     <div className="text-2xl font-bold text-orange-400">
-                      {predictionResult?.modelAccuracy 
-                        ? `${(predictionResult.modelAccuracy * 100).toFixed(1)}%`
+                      {predictionResult?.modelInfo?.performance?.accuracy 
+                        ? `${(predictionResult.modelInfo.performance.accuracy * 100).toFixed(1)}%`
                         : '-'}
                     </div>
                     <div className="text-xs text-gray-500 mt-1">Validation set</div>
@@ -674,7 +677,7 @@ export default function BetaPredictorPage() {
                   <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700">
                     <div className="text-sm text-gray-400 mb-1">Training Examples</div>
                     <div className="text-2xl font-bold text-orange-400">
-                      {predictionResult?.trainingSize || '-'}
+                      {predictionResult?.modelInfo?.performance?.examples || '-'}
                     </div>
                     <div className="text-xs text-gray-500 mt-1">Historical matches</div>
                   </div>
@@ -704,13 +707,13 @@ export default function BetaPredictorPage() {
                       </div>
                       <p className="text-sm text-gray-300">
                         This prediction is powered by a logistic regression model trained on 
-                        {predictionResult.trainingSize ? ` ${predictionResult.trainingSize}` : ''} historical 
+                        {predictionResult.modelInfo?.performance?.examples ? ` ${predictionResult.modelInfo.performance.examples}` : ''} historical 
                         CS2 matches. The model analyzes 68 features including team TIR, player PIV, 
                         map-specific performance, economic metrics, momentum, and head-to-head history.
                       </p>
                     </div>
 
-                    {predictionResult.modelAccuracy && predictionResult.modelAccuracy < 0.5 && (
+                    {predictionResult.modelInfo?.performance?.accuracy && predictionResult.modelInfo.performance.accuracy < 0.5 && (
                       <div className="p-4 rounded-lg bg-yellow-900/10 border border-yellow-500/30">
                         <div className="flex items-center gap-2 mb-2">
                           <AlertCircle className="h-5 w-5 text-yellow-500" />
