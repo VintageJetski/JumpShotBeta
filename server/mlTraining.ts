@@ -4,9 +4,16 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import type { TrainingExample } from './datasetBuilder.js';
 
+export interface NormalizationParams {
+  mean: number[];
+  std: number[];
+  featureCount: number;
+}
+
 export interface TrainedModel {
   model: LogisticRegression;
   featureCount: number;
+  normalization: NormalizationParams;
   trainedAt: string;
   eventFilter: string;
   performance: ModelPerformance;
@@ -67,6 +74,91 @@ export function extractNumericFeatures(features: Record<string, any>): number[] 
 }
 
 /**
+ * Calculate normalization parameters (mean and std) for each feature
+ * Uses training data only to avoid data leakage
+ */
+export function calculateNormalization(trainX: number[][]): NormalizationParams {
+  if (trainX.length === 0) {
+    throw new Error('Cannot calculate normalization on empty dataset');
+  }
+  
+  const featureCount = trainX[0].length;
+  const mean: number[] = new Array(featureCount).fill(0);
+  const std: number[] = new Array(featureCount).fill(0);
+  
+  // Calculate mean for each feature
+  for (let i = 0; i < trainX.length; i++) {
+    for (let j = 0; j < featureCount; j++) {
+      mean[j] += trainX[i][j];
+    }
+  }
+  for (let j = 0; j < featureCount; j++) {
+    mean[j] /= trainX.length;
+  }
+  
+  // Calculate standard deviation for each feature
+  for (let i = 0; i < trainX.length; i++) {
+    for (let j = 0; j < featureCount; j++) {
+      std[j] += Math.pow(trainX[i][j] - mean[j], 2);
+    }
+  }
+  for (let j = 0; j < featureCount; j++) {
+    std[j] = Math.sqrt(std[j] / trainX.length);
+    // Prevent division by zero for constant features
+    if (std[j] === 0) {
+      std[j] = 1.0;
+    }
+  }
+  
+  console.log(`📊 Normalization params calculated:`);
+  console.log(`   Mean range: [${Math.min(...mean).toFixed(4)}, ${Math.max(...mean).toFixed(4)}]`);
+  console.log(`   Std range: [${Math.min(...std).toFixed(4)}, ${Math.max(...std).toFixed(4)}]`);
+  
+  return { mean, std, featureCount };
+}
+
+/**
+ * Apply z-score normalization to features using pre-calculated parameters
+ * Formula: (x - mean) / std
+ */
+export function normalizeFeatures(
+  features: number[][],
+  normalization: NormalizationParams
+): number[][] {
+  if (features.length === 0) return [];
+  
+  const normalized = features.map(row => {
+    return row.map((value, j) => {
+      return (value - normalization.mean[j]) / normalization.std[j];
+    });
+  });
+  
+  return normalized;
+}
+
+/**
+ * Apply z-score normalization to a single feature vector
+ */
+export function normalizeSingleFeature(
+  features: number[],
+  normalization: NormalizationParams
+): number[] {
+  // CRITICAL: Validate feature count matches to prevent silent NaN errors
+  if (features.length !== normalization.featureCount) {
+    throw new Error(
+      `Feature count mismatch: Expected ${normalization.featureCount} features ` +
+      `(from training), but got ${features.length} features. ` +
+      `This indicates schema drift or model/feature extraction version mismatch. ` +
+      `Please retrain the model with the current feature extraction logic.`
+    );
+  }
+  
+  return features.map((value, j) => {
+    return (value - normalization.mean[j]) / normalization.std[j];
+  });
+}
+
+/**
  * Split dataset into train/validation/test sets with stratification
  * 70% train, 15% validation, 15% test
  */
@@ -122,6 +214,7 @@ export function splitDataset(examples: TrainingExample[]): DataSplit {
 
 /**
  * Train logistic regression model on match prediction data
+ * WITH FEATURE NORMALIZATION for improved prediction stability
  */
 export async function trainModel(
   examples: TrainingExample[],
@@ -140,23 +233,34 @@ export async function trainModel(
   const featureCount = extractNumericFeatures(examples[0].features).length;
   console.log(`   Feature count: ${featureCount} (numeric features only)`);
   
-  // Train logistic regression model
-  console.log('   🔧 Training logistic regression model...');
+  // Calculate normalization parameters from training data ONLY (prevent data leakage)
+  console.log('   📏 Calculating feature normalization parameters...');
+  const normalization = calculateNormalization(trainX);
+  
+  // Apply normalization to all datasets
+  console.log('   🔄 Normalizing features...');
+  const trainXNorm = normalizeFeatures(trainX, normalization);
+  const valXNorm = normalizeFeatures(valX, normalization);
+  
+  console.log(`   ✅ Normalized ${trainXNorm.length} training + ${valXNorm.length} validation samples`);
+  
+  // Train logistic regression model on NORMALIZED data
+  console.log('   🔧 Training logistic regression model on normalized features...');
   const model = new LogisticRegression({
     numSteps: 1000,
     learningRate: 0.005
   });
   
   // Convert arrays to Matrix objects
-  const X = new Matrix(trainX);
+  const X = new Matrix(trainXNorm);
   const Y = Matrix.columnVector(trainY);
   
   model.train(X, Y);
   console.log('   ✅ Model training complete');
   
-  // Evaluate on validation set
+  // Evaluate on validation set (already normalized)
   console.log('   📊 Evaluating model performance...');
-  const performance = evaluateModel(model, valX, valY, trainY.length);
+  const performance = evaluateModel(model, valXNorm, valY, trainY.length);
   
   console.log(`   ✅ Validation Accuracy: ${(performance.accuracy * 100).toFixed(2)}%`);
   console.log(`   ✅ Brier Score: ${performance.brierScore.toFixed(4)}`);
@@ -166,6 +270,7 @@ export async function trainModel(
   return {
     model,
     featureCount,
+    normalization,
     trainedAt: new Date().toISOString(),
     eventFilter,
     performance
@@ -260,7 +365,7 @@ function calculateROCAUC(probabilities: number[], labels: number[]): number {
 }
 
 /**
- * Save trained model to disk
+ * Save trained model to disk WITH normalization parameters
  */
 export async function saveModel(trainedModel: TrainedModel): Promise<void> {
   console.log('💾 Saving model to disk...');
@@ -274,6 +379,7 @@ export async function saveModel(trainedModel: TrainedModel): Promise<void> {
   const serialized = {
     model: modelData,
     featureCount: trainedModel.featureCount,
+    normalization: trainedModel.normalization,
     trainedAt: trainedModel.trainedAt,
     eventFilter: trainedModel.eventFilter,
     performance: trainedModel.performance
@@ -282,10 +388,11 @@ export async function saveModel(trainedModel: TrainedModel): Promise<void> {
   // Write to file
   await fs.writeFile(MODEL_PATH, JSON.stringify(serialized, null, 2));
   console.log(`   ✅ Model saved to ${MODEL_PATH}`);
+  console.log(`   ✅ Normalization params saved (${trainedModel.normalization.featureCount} features)`);
 }
 
 /**
- * Load trained model from disk
+ * Load trained model from disk WITH normalization parameters
  */
 export async function loadModel(): Promise<TrainedModel | null> {
   try {
@@ -295,11 +402,21 @@ export async function loadModel(): Promise<TrainedModel | null> {
     // Load model using built-in load method
     const model = LogisticRegression.load(parsed.model);
     
+    // Check if normalization params exist (backward compatibility)
+    if (!parsed.normalization) {
+      console.warn('⚠️ Loaded model without normalization params - predictions may be unstable');
+      console.warn('   Please retrain the model to generate normalization parameters');
+    }
+    
     console.log(`✅ Loaded model trained on ${parsed.trainedAt}`);
+    if (parsed.normalization) {
+      console.log(`✅ Loaded normalization params (${parsed.normalization.featureCount} features)`);
+    }
     
     return {
       model,
       featureCount: parsed.featureCount,
+      normalization: parsed.normalization,
       trainedAt: parsed.trainedAt,
       eventFilter: parsed.eventFilter,
       performance: parsed.performance
@@ -312,18 +429,19 @@ export async function loadModel(): Promise<TrainedModel | null> {
 
 /**
  * Predict match outcome using trained model
- * CRITICAL: Uses extractNumericFeatures() to match training feature shape
+ * CRITICAL: Applies normalization using saved parameters before prediction
  */
 export function predictMatch(
   model: LogisticRegression,
-  features: Record<string, any>
+  features: Record<string, any>,
+  normalization?: NormalizationParams
 ): { probability: number; confidence: number; warning?: string } {
   // CRITICAL: Extract numeric features only (excluding metadata)
   // This MUST match the feature shape used during training
-  const featureArray = extractNumericFeatures(features);
+  let featureArray = extractNumericFeatures(features);
   
-  // Log feature statistics for debugging
-  console.log('\n🔍 PREDICTION FEATURE DIAGNOSTICS:');
+  // Log feature statistics BEFORE normalization
+  console.log('\n🔍 PREDICTION FEATURE DIAGNOSTICS (Raw):');
   console.log(`   Total features: ${featureArray.length}`);
   console.log(`   Min value: ${Math.min(...featureArray).toFixed(4)}`);
   console.log(`   Max value: ${Math.max(...featureArray).toFixed(4)}`);
@@ -331,8 +449,7 @@ export function predictMatch(
   console.log(`   Zero features: ${featureArray.filter(v => v === 0).length}`);
   
   // Log sample feature values for key metrics
-  const featureEntries = Object.entries(features).filter(([key]) => !METADATA_FIELDS.includes(key));
-  console.log('\n📊 Sample Feature Values:');
+  console.log('\n📊 Sample Feature Values (Raw):');
   console.log(`   team1_tir: ${features.team1_tir?.toFixed(2)}`);
   console.log(`   team2_tir: ${features.team2_tir?.toFixed(2)}`);
   console.log(`   team1_avg_piv: ${features.team1_avg_piv?.toFixed(2)}`);
@@ -340,28 +457,44 @@ export function predictMatch(
   console.log(`   delta_tir: ${features.delta_tir?.toFixed(2)}`);
   console.log(`   delta_avg_piv: ${features.delta_avg_piv?.toFixed(2)}`);
   
+  // Apply normalization if parameters are provided
+  if (normalization) {
+    console.log('\n📏 Applying feature normalization...');
+    featureArray = normalizeSingleFeature(featureArray, normalization);
+    
+    console.log('📊 Sample Feature Values (Normalized):');
+    console.log(`   Min (normalized): ${Math.min(...featureArray).toFixed(4)}`);
+    console.log(`   Max (normalized): ${Math.max(...featureArray).toFixed(4)}`);
+    console.log(`   Avg (normalized): ${(featureArray.reduce((sum, v) => sum + v, 0) / featureArray.length).toFixed(4)}`);
+  } else {
+    console.warn('\n⚠️  No normalization parameters provided - predictions may be unstable');
+    console.warn('   Model was likely trained without normalization');
+  }
+  
   // Convert to Matrix for prediction
   const featureMatrix = new Matrix([featureArray]);
   const probabilities = model.predict(featureMatrix);
   let probability = probabilities[0];
   
   // VALIDATION: Clamp extreme predictions to reasonable range
-  // If prediction is >95% or <5%, it's likely due to feature imbalance
+  // With normalization, extreme predictions should be rare, so we use tighter bounds (98%/2%)
   const originalProbability = probability;
   let warning: string | undefined;
+  const clampThreshold = normalization ? 0.98 : 0.95; // Tighter bounds with normalization
+  const clampFloor = normalization ? 0.02 : 0.05;
   
-  if (probability > 0.95) {
-    console.warn(`⚠️  EXTREME PREDICTION DETECTED: ${(probability * 100).toFixed(1)}% - clamping to 95%`);
-    probability = 0.95;
-    warning = `Prediction was extremely confident (${(originalProbability * 100).toFixed(1)}%). This may indicate feature imbalance. Model retraining with normalized features recommended.`;
-  } else if (probability < 0.05) {
-    console.warn(`⚠️  EXTREME PREDICTION DETECTED: ${(probability * 100).toFixed(1)}% - clamping to 5%`);
-    probability = 0.05;
-    warning = `Prediction was extremely confident (${((1 - originalProbability) * 100).toFixed(1)}% for opposing team). This may indicate feature imbalance. Model retraining with normalized features recommended.`;
-  }
-  
-  if (warning) {
-    console.warn(`   This suggests feature normalization or model retraining may be needed`);
+  if (probability > clampThreshold) {
+    console.warn(`⚠️  EXTREME PREDICTION DETECTED: ${(probability * 100).toFixed(1)}% - clamping to ${(clampThreshold * 100).toFixed(0)}%`);
+    probability = clampThreshold;
+    warning = normalization 
+      ? `Prediction was extremely confident (${(originalProbability * 100).toFixed(1)}%). Even with normalization, this suggests strong team disparity or limited data.`
+      : `Prediction was extremely confident (${(originalProbability * 100).toFixed(1)}%). Model needs retraining with feature normalization.`;
+  } else if (probability < clampFloor) {
+    console.warn(`⚠️  EXTREME PREDICTION DETECTED: ${(probability * 100).toFixed(1)}% - clamping to ${(clampFloor * 100).toFixed(0)}%`);
+    probability = clampFloor;
+    warning = normalization
+      ? `Prediction was extremely confident (${((1 - originalProbability) * 100).toFixed(1)}% for opposing team). Even with normalization, this suggests strong team disparity or limited data.`
+      : `Prediction was extremely confident (${((1 - originalProbability) * 100).toFixed(1)}% for opposing team). Model needs retraining with feature normalization.`;
   }
   
   // Calculate confidence (distance from 0.5)

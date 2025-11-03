@@ -3757,9 +3757,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`   ✅ Features extracted: ${Object.keys(features).length} total features`);
       
-      // Step 4: Make prediction
-      console.log('🎯 Step 4: Making prediction...');
-      const prediction = predictMatch(trainedModel.model, features);
+      // Step 5: Make prediction WITH normalization
+      console.log('🎯 Step 5: Making prediction with feature normalization...');
+      const prediction = predictMatch(trainedModel.model, features, trainedModel.normalization);
       
       console.log(`   ✅ Prediction: ${team1Name} ${(prediction.probability * 100).toFixed(1)}% win probability`);
       
