@@ -268,10 +268,11 @@ export async function saveModel(trainedModel: TrainedModel): Promise<void> {
   // Ensure model directory exists
   await fs.mkdir(MODEL_DIR, { recursive: true });
   
-  // Serialize model
+  // Serialize model using built-in toJSON method
+  const modelData = trainedModel.model.toJSON();
+  
   const serialized = {
-    weights: trainedModel.model.weights,
-    bias: trainedModel.model.bias,
+    model: modelData,
     featureCount: trainedModel.featureCount,
     trainedAt: trainedModel.trainedAt,
     eventFilter: trainedModel.eventFilter,
@@ -291,15 +292,8 @@ export async function loadModel(): Promise<TrainedModel | null> {
     const data = await fs.readFile(MODEL_PATH, 'utf-8');
     const parsed = JSON.parse(data);
     
-    // Reconstruct model
-    const model = new LogisticRegression({
-      numSteps: 1,
-      learningRate: 0.005
-    });
-    
-    // Set weights and bias directly
-    (model as any).weights = parsed.weights;
-    (model as any).bias = parsed.bias;
+    // Load model using built-in load method
+    const model = LogisticRegression.load(parsed.model);
     
     console.log(`✅ Loaded model trained on ${parsed.trainedAt}`);
     
