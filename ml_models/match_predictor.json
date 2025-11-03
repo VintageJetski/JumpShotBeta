@@ -1,12 +1,12 @@
 {
   "featureCount": 63,
-  "trainedAt": "2025-11-03T09:55:29.301Z",
+  "trainedAt": "2025-11-03T10:16:48.995Z",
   "eventFilter": "All Events",
   "performance": {
-    "accuracy": 0.4444444444444444,
-    "brierScore": 0.5555555555555556,
-    "logLoss": 19.18860890699881,
-    "rocAuc": 0,
+    "accuracy": 0.5555555555555556,
+    "brierScore": 0.4444444444444444,
+    "logLoss": 15.350567286626971,
+    "rocAuc": 0.1111111111111111,
     "validationSamples": 18,
     "trainingSamples": 88
   }
