@@ -75,6 +75,8 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Best-of Series Prediction**: Calculates BO3/BO5 scenarios and probabilities.
 - **Map Pool Analysis**: Utilizes match data for team map preferences, win rates, and side performance.
 - **Deficiency Integration**: Leverages Scout's deficiency analyzer with scenario-specific clutch baselines.
+- **ML Beta Feature**: Machine learning predictor using logistic regression trained on historical match data. Background training via async job system with status tracking. Accessible at `/match-predictor/beta`.
+- **Deployment Requirement**: Published apps must use **Reserved VM Deployment** (not Autoscale) to support background ML training jobs. Development environment works with all deployment types.
 
 # External Dependencies
 
