@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
@@ -41,6 +41,22 @@ import {
 import { TeamWithTIR } from "@shared/schema";
 import { usePIVPlayers } from "@/hooks/usePIVPlayers";
 
+interface TrainingStatus {
+  jobId: string;
+  status: 'running' | 'completed' | 'failed' | 'idle';
+  progress: number;
+  currentStep: string;
+  error?: string;
+  result?: {
+    accuracy: number;
+    brierScore: number;
+    logLoss: number;
+    rocAuc: number;
+    validationSamples: number;
+    trainingSamples: number;
+  };
+}
+
 export default function BetaPredictorPage() {
   const [team1Id, setTeam1Id] = useState("");
   const [team2Id, setTeam2Id] = useState("");
@@ -49,6 +65,9 @@ export default function BetaPredictorPage() {
   const [selectedMap, setSelectedMap] = useState("all");
   const [predictionResult, setPredictionResult] = useState<any>(null);
   const [formulaPrediction, setFormulaPrediction] = useState<any>(null);
+  const [trainingStatus, setTrainingStatus] = useState<TrainingStatus | null>(null);
+  const [currentJobId, setCurrentJobId] = useState<string | null>(null);
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Fetch teams
   const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
@@ -72,6 +91,65 @@ export default function BetaPredictorPage() {
     'dust2', 'mirage', 'inferno', 'nuke', 'overpass', 
     'vertigo', 'ancient', 'anubis'
   ];
+
+  // ML Training Mutation
+  const trainMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/ml/train", {
+        eventFilter: "All Events"
+      });
+      return response.json();
+    },
+    onSuccess: (data: { jobId: string }) => {
+      setCurrentJobId(data.jobId);
+      setTrainingStatus({
+        jobId: data.jobId,
+        status: 'running',
+        progress: 0,
+        currentStep: 'Starting training...'
+      });
+    },
+  });
+
+  // Poll training status
+  useEffect(() => {
+    if (!currentJobId || trainingStatus?.status === 'completed' || trainingStatus?.status === 'failed') {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+      return;
+    }
+
+    const pollStatus = async () => {
+      try {
+        const response = await fetch(`/api/ml/training-status?jobId=${currentJobId}`);
+        const data = await response.json();
+        
+        setTrainingStatus(data);
+        
+        if (data.status === 'completed' || data.status === 'failed') {
+          setCurrentJobId(null);
+          if (pollingIntervalRef.current) {
+            clearInterval(pollingIntervalRef.current);
+            pollingIntervalRef.current = null;
+          }
+        }
+      } catch (error) {
+        console.error('Failed to poll training status:', error);
+      }
+    };
+
+    pollStatus();
+    pollingIntervalRef.current = setInterval(pollStatus, 2000);
+
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+    };
+  }, [currentJobId, trainingStatus?.status]);
 
   // ML Prediction Mutation
   const predictMutation = useMutation({
@@ -160,6 +238,131 @@ export default function BetaPredictorPage() {
               </p>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* ML Training Section */}
+      <Card className="border-purple-500/30">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Brain className="h-5 w-5 text-purple-500" />
+            Model Training
+          </CardTitle>
+          <CardDescription>
+            Train a new ML model on authentic match data
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {!trainingStatus && (
+            <div className="flex items-center justify-between p-4 rounded-lg bg-gray-800/50 border border-gray-700">
+              <div className="flex-1">
+                <p className="text-sm text-gray-300 mb-2">
+                  Train a new model to get the latest predictions based on recent match data
+                </p>
+                <p className="text-xs text-gray-500">
+                  Training typically takes 2-5 minutes depending on dataset size
+                </p>
+              </div>
+              <Button
+                onClick={() => trainMutation.mutate()}
+                disabled={trainMutation.isPending}
+                className="ml-4 bg-purple-600 hover:bg-purple-700"
+                data-testid="button-start-training"
+              >
+                <Zap className="h-4 w-4 mr-2" />
+                Start Training
+              </Button>
+            </div>
+          )}
+
+          {trainingStatus && trainingStatus.status === 'running' && (
+            <div className="space-y-3">
+              <div className="p-4 rounded-lg bg-blue-900/20 border border-blue-500/30">
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-500"></div>
+                  <span className="font-medium text-blue-400">Training in progress...</span>
+                </div>
+                <Progress value={trainingStatus.progress} className="h-2 mb-2" data-testid="progress-training" />
+                <p className="text-sm text-gray-400">{trainingStatus.currentStep}</p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Progress: {trainingStatus.progress}%
+                </p>
+              </div>
+            </div>
+          )}
+
+          {trainingStatus && trainingStatus.status === 'completed' && (
+            <div className="space-y-3">
+              <div className="p-4 rounded-lg bg-green-900/20 border border-green-500/30">
+                <div className="flex items-center gap-2 mb-2">
+                  <CheckCircle className="h-5 w-5 text-green-500" />
+                  <span className="font-medium text-green-400">Training Complete!</span>
+                </div>
+                <p className="text-sm text-gray-300 mb-3">
+                  Model trained successfully with {trainingStatus.result?.trainingSamples} training examples
+                </p>
+                
+                {trainingStatus.result && (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="p-3 rounded-lg bg-gray-800/50">
+                      <div className="text-xs text-gray-400 mb-1">Accuracy</div>
+                      <div className="text-lg font-bold text-green-400">
+                        {(trainingStatus.result.accuracy * 100).toFixed(1)}%
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg bg-gray-800/50">
+                      <div className="text-xs text-gray-400 mb-1">ROC-AUC</div>
+                      <div className="text-lg font-bold text-blue-400">
+                        {trainingStatus.result.rocAuc.toFixed(3)}
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg bg-gray-800/50">
+                      <div className="text-xs text-gray-400 mb-1">Brier Score</div>
+                      <div className="text-lg font-bold text-purple-400">
+                        {trainingStatus.result.brierScore.toFixed(3)}
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg bg-gray-800/50">
+                      <div className="text-xs text-gray-400 mb-1">Validation</div>
+                      <div className="text-lg font-bold text-orange-400">
+                        {trainingStatus.result.validationSamples}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <Button
+                onClick={() => setTrainingStatus(null)}
+                variant="outline"
+                className="w-full"
+                data-testid="button-train-again"
+              >
+                Train Again
+              </Button>
+            </div>
+          )}
+
+          {trainingStatus && trainingStatus.status === 'failed' && (
+            <div className="space-y-3">
+              <div className="p-4 rounded-lg bg-red-900/20 border border-red-500/30">
+                <div className="flex items-center gap-2 mb-2">
+                  <AlertCircle className="h-5 w-5 text-red-500" />
+                  <span className="font-medium text-red-400">Training Failed</span>
+                </div>
+                <p className="text-sm text-gray-300">
+                  {trainingStatus.error || 'An unknown error occurred during training'}
+                </p>
+              </div>
+              <Button
+                onClick={() => setTrainingStatus(null)}
+                variant="outline"
+                className="w-full"
+                data-testid="button-retry-training"
+              >
+                Try Again
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 
