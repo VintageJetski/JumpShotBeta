@@ -3491,8 +3491,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ML Training Status: Check current training progress
-  app.get('/api/ml/training-status', (req: Request, res: Response) => {
-    const { trainingStatusStore } = require('./trainingStatus.js');
+  app.get('/api/ml/training-status', async (req: Request, res: Response) => {
+    const { trainingStatusStore } = await import('./trainingStatus.js');
     
     const { jobId } = req.query;
     
@@ -3520,7 +3520,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ML Training: Train logistic regression model on historical match data (async)
   app.post('/api/ml/train', async (req: Request, res: Response) => {
-    const { trainingStatusStore } = require('./trainingStatus.js');
+    const { trainingStatusStore } = await import('./trainingStatus.js');
     
     try {
       const { eventFilter, minDate, maxDate } = req.body;
@@ -3553,41 +3553,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Start training in background (don't await)
       setImmediate(async () => {
+        console.log(`🚀 Background training job started for ${jobId}`);
+        
         try {
           // Step 1: Build training dataset
+          console.log(`📊 [${jobId}] Step 1: Building training dataset...`);
           trainingStatusStore.updateProgress(jobId, 10, 'Building training dataset...');
-          console.log('📊 Step 1: Building training dataset...');
           
           const { buildTrainingDataset } = await import('./datasetBuilder.js');
+          console.log(`   [${jobId}] Dataset builder imported`);
+          
           const dataset = await buildTrainingDataset({
             eventFilter,
             minDate,
             maxDate
           });
           
+          console.log(`   [${jobId}] Dataset built with ${dataset.examples.length} examples`);
+          
           if (dataset.examples.length === 0) {
+            console.error(`   [${jobId}] No training examples - failing job`);
             trainingStatusStore.failJob(jobId, 'No training examples available for the specified filters');
             return;
           }
           
-          console.log(`   ✅ Dataset ready: ${dataset.examples.length} examples`);
+          console.log(`   ✅ [${jobId}] Dataset ready: ${dataset.examples.length} examples`);
           trainingStatusStore.updateProgress(jobId, 40, `Dataset built: ${dataset.examples.length} examples`);
           
           // Step 2: Train model
-          console.log('🎓 Step 2: Training logistic regression model...');
+          console.log(`🎓 [${jobId}] Step 2: Training logistic regression model...`);
           trainingStatusStore.updateProgress(jobId, 50, 'Training logistic regression model...');
           
           const { trainModel, saveModel } = await import('./mlTraining.js');
-          const trainedModel = await trainModel(dataset.examples, eventFilter || 'All Events');
+          console.log(`   [${jobId}] Training module imported`);
           
-          console.log('   ✅ Model training complete');
+          const trainedModel = await trainModel(dataset.examples, eventFilter || 'All Events');
+          console.log(`   [${jobId}] Model trained successfully`);
+          
+          console.log(`   ✅ [${jobId}] Model training complete`);
           trainingStatusStore.updateProgress(jobId, 90, 'Saving model to disk...');
           
           // Step 3: Save model to disk
-          console.log('💾 Step 3: Saving model...');
+          console.log(`💾 [${jobId}] Step 3: Saving model...`);
           await saveModel(trainedModel);
+          console.log(`   [${jobId}] Model saved to disk`);
           
-          console.log('✅ ML Training complete!');
+          console.log(`✅ [${jobId}] ML Training complete!`);
           
           // Mark job as completed with results
           trainingStatusStore.completeJob(jobId, {
@@ -3602,10 +3613,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
             eventFilter: trainedModel.eventFilter
           });
           
+          console.log(`   [${jobId}] Job marked as completed`);
+          
           // Clean up old jobs
           trainingStatusStore.cleanup();
         } catch (error) {
-          console.error('❌ ML Training error:', error);
+          console.error(`❌ [${jobId}] ML Training error:`, error);
+          console.error(`   [${jobId}] Error stack:`, error instanceof Error ? error.stack : 'No stack trace');
           trainingStatusStore.failJob(
             jobId,
             error instanceof Error ? error.message : 'Unknown error'
