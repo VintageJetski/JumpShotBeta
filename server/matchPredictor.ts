@@ -699,16 +699,42 @@ export async function predictMatch(
     deficiency: { ...deficiency, weight: weights.deficiency }
   };
   
-  // Calculate weighted final score
-  const team1FinalScore = 
-    base.team1Score * weights.base +
-    mapSpecific.team1Score * weights.map +
-    economic.team1Score * weights.econ +
-    momentum.team1Score * weights.momentum +
-    h2h.team1Score * weights.h2h +
-    deficiency.team1Score * weights.deficiency;
+  // Calculate weighted final score with NaN detection
+  const baseContribution = base.team1Score * weights.base;
+  const mapContribution = mapSpecific.team1Score * weights.map;
+  const econContribution = economic.team1Score * weights.econ;
+  const momentumContribution = momentum.team1Score * weights.momentum;
+  const h2hContribution = h2h.team1Score * weights.h2h;
+  const deficiencyContribution = deficiency.team1Score * weights.deficiency;
   
-  console.log(`🎯 Final Weighted Score: ${team1FinalScore.toFixed(3)} (Base=${(base.team1Score * weights.base).toFixed(3)}, Map=${(mapSpecific.team1Score * weights.map).toFixed(3)}, Econ=${(economic.team1Score * weights.econ).toFixed(3)}, Mom=${(momentum.team1Score * weights.momentum).toFixed(3)}, H2H=${(h2h.team1Score * weights.h2h).toFixed(3)}, Def=${(deficiency.team1Score * weights.deficiency).toFixed(3)})`);
+  // Check for NaN in any component
+  let team1FinalScore: number;
+  
+  if (isNaN(baseContribution) || isNaN(mapContribution) || isNaN(econContribution) || 
+      isNaN(momentumContribution) || isNaN(h2hContribution) || isNaN(deficiencyContribution)) {
+    console.error('❌ NaN DETECTED IN PREDICTION COMPONENTS:');
+    console.error(`   Base: ${base.team1Score} × ${weights.base} = ${baseContribution} ${isNaN(baseContribution) ? '⚠️ NaN' : ''}`);
+    console.error(`   Map: ${mapSpecific.team1Score} × ${weights.map} = ${mapContribution} ${isNaN(mapContribution) ? '⚠️ NaN' : ''}`);
+    console.error(`   Econ: ${economic.team1Score} × ${weights.econ} = ${econContribution} ${isNaN(econContribution) ? '⚠️ NaN' : ''}`);
+    console.error(`   Momentum: ${momentum.team1Score} × ${weights.momentum} = ${momentumContribution} ${isNaN(momentumContribution) ? '⚠️ NaN' : ''}`);
+    console.error(`   H2H: ${h2h.team1Score} × ${weights.h2h} = ${h2hContribution} ${isNaN(h2hContribution) ? '⚠️ NaN' : ''}`);
+    console.error(`   Deficiency: ${deficiency.team1Score} × ${weights.deficiency} = ${deficiencyContribution} ${isNaN(deficiencyContribution) ? '⚠️ NaN' : ''}`);
+    
+    // Replace NaN values with 0 to prevent total failure
+    const safeBase = isNaN(baseContribution) ? 0 : baseContribution;
+    const safeMap = isNaN(mapContribution) ? 0 : mapContribution;
+    const safeEcon = isNaN(econContribution) ? 0 : econContribution;
+    const safeMomentum = isNaN(momentumContribution) ? 0 : momentumContribution;
+    const safeH2H = isNaN(h2hContribution) ? 0 : h2hContribution;
+    const safeDeficiency = isNaN(deficiencyContribution) ? 0 : deficiencyContribution;
+    
+    team1FinalScore = safeBase + safeMap + safeEcon + safeMomentum + safeH2H + safeDeficiency;
+    console.warn(`⚠️  Using safe fallback score: ${team1FinalScore.toFixed(3)} (NaN components replaced with 0)`);
+  } else {
+    team1FinalScore = baseContribution + mapContribution + econContribution + momentumContribution + h2hContribution + deficiencyContribution;
+  }
+  
+  console.log(`🎯 Final Weighted Score: ${team1FinalScore.toFixed(3)} (Base=${baseContribution.toFixed(3)}, Map=${mapContribution.toFixed(3)}, Econ=${econContribution.toFixed(3)}, Mom=${momentumContribution.toFixed(3)}, H2H=${h2hContribution.toFixed(3)}, Def=${deficiencyContribution.toFixed(3)})`);
   
   // Convert to probability (0-1 scale)
   // Score ranges from -1 to 1, use sigmoid-like transformation for more decisive predictions

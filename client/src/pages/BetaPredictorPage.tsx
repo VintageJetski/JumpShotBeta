@@ -158,17 +158,23 @@ export default function BetaPredictorPage() {
         throw new Error("Both teams must be selected");
       }
       
+      // Normalize map name: Add de_ prefix if not present (ML backend expects de_dust2 format)
+      const normalizedMap = selectedMap === "all" ? "de_dust2" : 
+                           selectedMap.startsWith("de_") ? selectedMap : `de_${selectedMap}`;
+      
+      console.log(`🎯 ML Prediction: ${selectedTeam1.name} vs ${selectedTeam2.name}, Map: ${selectedMap} → Normalized: ${normalizedMap}`);
+      
       // Fetch both ML and Formula predictions in parallel
       const mlPromise = apiRequest("POST", "/api/ml/predict", {
         team1Name: selectedTeam1.name,
         team2Name: selectedTeam2.name,
-        mapName: selectedMap === "all" ? "de_dust2" : selectedMap, // Backend requires mapName
+        mapName: normalizedMap, // Use normalized map name with de_ prefix
       }).then(r => r.json());
 
       const formulaPromise = apiRequest("POST", "/api/match-predictor/predict", {
         team1Name: selectedTeam1.name,
         team2Name: selectedTeam2.name,
-        mapName: selectedMap === "all" ? undefined : selectedMap,
+        mapName: selectedMap === "all" ? undefined : selectedMap, // Formula uses original format
       }).then(r => r.json());
       
       const [mlResult, formulaResult] = await Promise.all([mlPromise, formulaPromise]);

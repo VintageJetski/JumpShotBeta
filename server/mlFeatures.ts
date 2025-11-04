@@ -222,8 +222,16 @@ export async function extractFeatures(
     features.team2_map_ct_rounds_avg = team2MapStats.ctRoundsAvg;
     features.team2_map_pick_frequency = team2MapStats.pickFrequency;
     
-    console.log(`    Team1 on ${mapName}: WR=${(features.team1_map_win_rate * 100).toFixed(1)}%, T-Rounds=${features.team1_map_t_rounds_avg.toFixed(1)}`);
-    console.log(`    Team2 on ${mapName}: WR=${(features.team2_map_win_rate * 100).toFixed(1)}%, T-Rounds=${features.team2_map_t_rounds_avg.toFixed(1)}`);
+    console.log(`    Team1 on ${mapName}: WR=${(features.team1_map_win_rate * 100).toFixed(1)}%, T-Rounds=${features.team1_map_t_rounds_avg.toFixed(1)}, CT-Rounds=${features.team1_map_ct_rounds_avg.toFixed(1)}, PickFreq=${(features.team1_map_pick_frequency * 100).toFixed(1)}%`);
+    console.log(`    Team2 on ${mapName}: WR=${(features.team2_map_win_rate * 100).toFixed(1)}%, T-Rounds=${features.team2_map_t_rounds_avg.toFixed(1)}, CT-Rounds=${features.team2_map_ct_rounds_avg.toFixed(1)}, PickFreq=${(features.team2_map_pick_frequency * 100).toFixed(1)}%`);
+    
+    // Check if all map features are zero (data quality warning)
+    const allZero = features.team1_map_win_rate === 0 && features.team2_map_win_rate === 0 &&
+                    features.team1_map_t_rounds_avg === 0 && features.team2_map_t_rounds_avg === 0 &&
+                    features.team1_map_ct_rounds_avg === 0 && features.team2_map_ct_rounds_avg === 0;
+    if (allZero) {
+      console.warn(`    ⚠️  ALL MAP FEATURES ARE ZERO - No authentic data for ${mapName}! Model will ignore map selection.`);
+    }
   } else {
     // No map selected - set to zero to indicate missing data
     features.team1_map_win_rate = 0;
@@ -235,6 +243,8 @@ export async function extractFeatures(
     features.team2_map_t_rounds_avg = 0;
     features.team2_map_ct_rounds_avg = 0;
     features.team2_map_pick_frequency = 0;
+    
+    console.log(`    ⚠️  No map specified - all map features set to 0`);
   }
   
   // === 4. ECONOMIC METRICS ===
@@ -573,6 +583,8 @@ async function extractMapStats(
     const supabase = createClient(supabaseUrl, supabaseKey);
     const teamIdNum = typeof teamId === 'string' ? parseInt(teamId) : teamId;
     
+    console.log(`      🔍 Querying matches for team ${teamName} (ID=${teamIdNum}) on map "${mapName}"...`);
+    
     // Query matches on this specific map where this team played
     const { data: matches, error } = await supabase
       .from('matches')
@@ -582,11 +594,15 @@ async function extractMapStats(
       .limit(50); // Last 50 matches on this map
       
     if (error) {
+      console.error(`      ❌ Map stats query error: ${error.message}`);
       throw new Error(`Map stats query error: ${error.message}`);
     }
     
+    console.log(`      📊 Found ${matches?.length || 0} matches for ${teamName} on ${mapName}`);
+    
     if (!matches || matches.length === 0) {
       // No matches found - return zeros to indicate missing data
+      console.warn(`      ⚠️  NO MATCHES FOUND for ${teamName} on ${mapName} - returning zeros`);
       return { winRate: 0, tRoundsAvg: 0, ctRoundsAvg: 0, pickFrequency: 0 };
     }
     
