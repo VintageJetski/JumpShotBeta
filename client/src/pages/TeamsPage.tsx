@@ -12,9 +12,51 @@ export default function TeamsPage() {
   const [location, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Fetch enhanced teams data with authentic TIR
+  // Fetch enhanced teams data with authentic TIR using unified PIV weights
   const { data: teams, isLoading, isError } = useQuery<TeamWithTIR[]>({
-    queryKey: ["/api/enhanced/teams"],
+    queryKey: ["/api/enhanced/teams", "with-weights"],
+    queryFn: async () => {
+      console.log('🎯 Teams: Fetching PIV weightings first...');
+      
+      // Step 1: Fetch PIV component weights
+      const pivResponse = await fetch('/api/piv-weightings');
+      if (!pivResponse.ok) {
+        throw new Error(`PIV weightings fetch failed: ${pivResponse.statusText}`);
+      }
+      
+      const pivWeightings = await pivResponse.json();
+      console.log('✅ Teams: PIV weightings loaded:', Object.keys(pivWeightings.componentWeights).length, 'components');
+      
+      // Step 2: Call teams API with component weights via POST
+      const requestBody = {
+        components: pivWeightings.componentWeights,
+        weights: pivWeightings.formulaWeights,
+        eventFilter: 'All Events'
+      };
+      
+      console.log('🚀 Teams: Fetching teams with PIV weights via POST...');
+      
+      const teamsResponse = await fetch('/api/enhanced/teams', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestBody)
+      });
+      
+      if (!teamsResponse.ok) {
+        const errorData = await teamsResponse.json().catch(() => ({}));
+        throw new Error(`Teams API failed: ${teamsResponse.status} - ${errorData.message || teamsResponse.statusText}`);
+      }
+      
+      const teamsData = await teamsResponse.json();
+      console.log('✅ Teams: Teams loaded:', Array.isArray(teamsData) ? `${teamsData.length} teams` : typeof teamsData);
+      
+      return teamsData;
+    },
+    staleTime: 30 * 1000, // 30 seconds
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    refetchOnWindowFocus: true,
   });
 
   // Apply search filter

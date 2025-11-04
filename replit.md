@@ -2,6 +2,23 @@
 
 The CS2 Analytics Platform provides in-depth analysis of Counter-Strike 2 player and team performance using authentic match data. Its core purpose is to calculate Player Impact Value (PIV) and Team Impact Rating (TIR), offering unique insights for scouting, optimizing team compositions, and predicting match outcomes. The platform aims to be a leading analytical tool for the competitive CS2 ecosystem, offering insights beyond conventional statistics, including a robust match predictor and an advanced scouting system.
 
+# Recent Changes
+
+## November 4, 2025: Teams Page PIV Calculation Fix
+
+**Issue**: Teams page (/teams) was displaying incorrect PIV values that differed from Players, Scout, and Match Predictor features.
+
+**Root Cause**: The Teams page was using a simple GET request to `/api/enhanced/teams` without sending current PIV component weights. This caused it to fall back to file-based weights from `shared/pivWeightings.ts`, which could be outdated or different from the unified weights used by other features.
+
+**Fix**: Updated `client/src/pages/TeamsPage.tsx` to follow the same pattern as Scout feature:
+1. Fetch current PIV weights from `/api/piv-weightings`
+2. Send those weights via POST to `/api/enhanced/teams`
+3. This ensures all features (Players, Teams, Scout, Match Predictor) use the exact same PIV calculation with identical weights
+
+**Why It Happened**: Likely a regression where someone simplified the Teams page query to a GET request, breaking the unified PIV calculation approach.
+
+**Prevention**: All features that display PIV values MUST use the POST pattern with current weights. GET requests without weights will use potentially outdated file-based fallbacks.
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language. NO placation phrases like "you're absolutely right/correct" - provide facts only, even if negative. Tell user directly if they're doing something incorrect.
