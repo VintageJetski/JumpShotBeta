@@ -1,0 +1,162 @@
+videoStreamBlocker.js:1 Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+chunk-276SZO74.js?v=a5825a92:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+beta:1 Unchecked runtime.lastError: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+beta:1 Unchecked runtime.lastError: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+beta:1 Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+beta:1 Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+BetaPredictorPage.tsx:165 🎯 ML Prediction: Natus Vincere vs Team Vitality, Map: de_dust2 → Normalized: de_dust2
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+BetaPredictorPage.tsx:165 🎯 ML Prediction: Natus Vincere vs Team Vitality, Map: de_inferno → Normalized: de_inferno
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+BetaPredictorPage.tsx:165 🎯 ML Prediction: Natus Vincere vs Team Vitality, Map: de_nuke → Normalized: de_nuke
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+index.js:1 {name: 'ChromeRuntimeError', message: 'Could not establish connection. Receiving end does not exist.', via: 'sendMessage'}
+$ @ index.js:1
+N.error @ index.js:1
+(anonymous) @ index.js:1
+Promise.catch
+(anonymous) @ index.js:1
+_t @ index.js:1
+index.js:1 {"msg":"captureError","name":"ChromeRuntimeError","message":"Could not establish connection. Receiving end does not exist."}
+Dt @ index.js:1
+(anonymous) @ index.js:1
+Promise.catch
+(anonymous) @ index.js:1
+_t @ index.js:1
+beta:1 Unchecked runtime.lastError: Could not establish connection. Receiving end does not exist.
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+index.js:1 Cleanup timeout triggered
+$ @ index.js:1
+N.warn @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+setTimeout
+(anonymous) @ index.js:1
+X @ index.js:1
+y @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+a @ index.js:1
+s @ index.js:1
+Promise.then
+a @ index.js:1
+s @ index.js:1
+Promise.then
+a @ index.js:1
+s @ index.js:1
+Promise.then
+a @ index.js:1
+s @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+a @ index.js:1
+s @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+At @ index.js:1
+(anonymous) @ index.js:1
+Promise.then
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+a @ index.js:1
+s @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+At @ index.js:1
+(anonymous) @ index.js:1
+Promise.then
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+a @ index.js:1
+s @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+At @ index.js:1
+(anonymous) @ index.js:1
+Promise.then
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+a @ index.js:1
+s @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+At @ index.js:1
+(anonymous) @ index.js:1
+Promise.then
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+a @ index.js:1
+s @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+At @ index.js:1
+(anonymous) @ index.js:1
+Promise.then
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+a @ index.js:1
+s @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+At @ index.js:1
+(anonymous) @ index.js:1
+Promise.then
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+a @ index.js:1
+s @ index.js:1
+(anonymous) @ index.js:1
+(anonymous) @ index.js:1
+At @ index.js:1
+(anonymous) @ index.js:1
+Promise.then
+(anonymous) @ index.js:1
+_t @ index.js:1
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players

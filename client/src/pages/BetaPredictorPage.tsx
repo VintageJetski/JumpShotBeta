@@ -164,26 +164,60 @@ export default function BetaPredictorPage() {
       
       console.log(`🎯 ML Prediction: ${selectedTeam1.name} vs ${selectedTeam2.name}, Map: ${selectedMap} → Normalized: ${normalizedMap}`);
       
-      // Fetch both ML and Formula predictions in parallel
-      const mlPromise = apiRequest("POST", "/api/ml/predict", {
-        team1Name: selectedTeam1.name,
-        team2Name: selectedTeam2.name,
-        mapName: normalizedMap, // Use normalized map name with de_ prefix
-      }).then(r => r.json());
-
-      const formulaPromise = apiRequest("POST", "/api/match-predictor/predict", {
-        team1Name: selectedTeam1.name,
-        team2Name: selectedTeam2.name,
-        mapName: selectedMap === "all" ? undefined : selectedMap, // Formula uses original format
-      }).then(r => r.json());
+      // Fetch both ML and Formula predictions separately with individual error handling
+      let mlResult = null;
+      let formulaResult = null;
       
-      const [mlResult, formulaResult] = await Promise.all([mlPromise, formulaPromise]);
+      try {
+        console.log('📡 Calling ML prediction API...');
+        const mlResponse = await apiRequest("POST", "/api/ml/predict", {
+          team1Name: selectedTeam1.name,
+          team2Name: selectedTeam2.name,
+          mapName: normalizedMap,
+        });
+        
+        if (!mlResponse.ok) {
+          const errorText = await mlResponse.text();
+          console.error(`❌ ML API error (${mlResponse.status}):`, errorText);
+          throw new Error(`ML prediction failed: ${mlResponse.status} - ${errorText}`);
+        }
+        
+        mlResult = await mlResponse.json();
+        console.log('✅ ML prediction result:', mlResult);
+      } catch (error) {
+        console.error('❌ ML prediction error:', error);
+        throw error;
+      }
+      
+      try {
+        console.log('📡 Calling Formula prediction API...');
+        const formulaResponse = await apiRequest("POST", "/api/match-predictor/predict", {
+          team1Name: selectedTeam1.name,
+          team2Name: selectedTeam2.name,
+          mapName: selectedMap === "all" ? undefined : selectedMap,
+        });
+        
+        if (!formulaResponse.ok) {
+          const errorText = await formulaResponse.text();
+          console.error(`❌ Formula API error (${formulaResponse.status}):`, errorText);
+          throw new Error(`Formula prediction failed: ${formulaResponse.status} - ${errorText}`);
+        }
+        
+        formulaResult = await formulaResponse.json();
+        console.log('✅ Formula prediction result:', formulaResult);
+      } catch (error) {
+        console.error('❌ Formula prediction error:', error);
+        throw error;
+      }
       
       return { ml: mlResult, formula: formulaResult };
     },
     onSuccess: (data) => {
       setPredictionResult(data.ml);
       setFormulaPrediction(data.formula);
+    },
+    onError: (error) => {
+      console.error('❌ Prediction mutation error:', error);
     },
   });
 
