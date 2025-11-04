@@ -1,0 +1,47 @@
+chunk-276SZO74.js?v=a5825a92:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+PlayersPage.tsx:104 🔍 Filtering players: Object
+PlayersPage.tsx:106 ⚠️ No players to filter
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+PlayersPage.tsx:94 📊 Players data update: Object
+usePIVWeightings.ts:119 ✅ Loaded authentic saved PIV weightings from backend
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+useEvents.ts:25 ✅ Fetched 4 events from API
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+beta:1 Unchecked runtime.lastError: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+beta:1 Unchecked runtime.lastError: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+beta:1 Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
+usePIVPlayers.ts:65 ✅ Players loaded: 102 players
+BetaPredictorPage.tsx:165 🎯 ML Prediction: Team Vitality vs Natus Vincere, Map: de_dust2 → Normalized: de_dust2
+BetaPredictorPage.tsx:172 📡 Calling ML prediction API...
+BetaPredictorPage.tsx:186 ✅ ML prediction result: {team1Name: 'Team Vitality', team2Name: 'Natus Vincere', mapName: 'de_dust2', prediction: {…}, modelInfo: {…}}
+BetaPredictorPage.tsx:193 📡 Calling Formula prediction API...
+BetaPredictorPage.tsx:207 ✅ Formula prediction result: {team1Name: 'Team Vitality', team2Name: 'Natus Vincere', team1WinProbability: 55.10518750258531, team2WinProbability: 44.89481249741469, confidence: 'low', …}
+cookieCrumbler.js:1 err Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+getCookieElements @ cookieCrumbler.js:1
+videoStreamBlocker.js:1 Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+beta:1 Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received
+usePIVPlayers.ts:24 🎯 Fetching PIV weightings first...
+usePIVPlayers.ts:33 ✅ PIV weightings loaded: 53 components
+usePIVPlayers.ts:42 🚀 Fetching players with PIV weights via POST...
+usePIVPlayers.ts:43 📋 Component count: 53
