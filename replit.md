@@ -75,12 +75,114 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Best-of Series Prediction**: Calculates BO3/BO5 scenarios and probabilities.
 - **Map Pool Analysis**: Utilizes match data for team map preferences, win rates, and side performance.
 - **Deficiency Integration**: Leverages Scout's deficiency analyzer with scenario-specific clutch baselines.
-- **ML Beta Feature**: Machine learning predictor using logistic regression trained on historical match data with z-score feature normalization. Background training via async job system with status tracking. Accessible at `/match-predictor/beta`.
-  - **Feature Normalization**: Calculates mean/std from training data only (prevents data leakage), applies z-score normalization to stabilize predictions
-  - **Schema Drift Protection**: Validates feature count before normalization to prevent silent NaN errors
-  - **Prediction Safeguards**: 98%/2% clamping thresholds with normalization (vs 95%/5% without) for extreme predictions
-  - **Known Issue**: Training progress tracking stuck at 10% - under investigation (separate from normalization work)
-- **Deployment Requirement**: Published apps must use **Reserved VM Deployment** (not Autoscale) to support background ML training jobs. Development environment works with all deployment types.
+- **ML Beta Feature (EXPERIMENTAL - NON-FUNCTIONAL)**: Accessible at `/match-predictor/beta`. **STATUS: BROKEN - PRODUCES NONSENSICAL OUTPUTS**
+
+## ML Beta: Complete Status Documentation
+
+### What Was Built
+
+**1. ML Training System (`server/mlTraining.ts`)**
+- Background job system for async model training
+- Feature extraction from match history data (24 features per team)
+- Logistic regression model using `ml-logistic-regression` library
+- Z-score normalization for feature scaling
+- Model persistence to `ml_models/match_predictor.json`
+- Training status tracking via job IDs
+
+**2. Feature Set (`server/mlFeatures.ts`)**
+Extracts 24 features per team from match data:
+- Team statistics: TIR, average PIV
+- Map-specific: win rates, round differentials  
+- Economic: equipment value, save round performance
+- Momentum: recent form indicators
+- Head-to-head: historical matchup data
+- Features normalized using z-scores calculated from training data only
+
+**3. Prediction Endpoints**
+- `/api/ml/predict` - ML model predictions
+- `/api/ml/train` - Initiates training job
+- `/api/ml/training-status/:jobId` - Polls training progress
+
+**4. Frontend Integration (`client/src/pages/BetaPredictorPage.tsx`)**
+- Team selection dropdowns
+- Map selection
+- Training controls with progress tracking
+- Side-by-side comparison: ML vs Formula predictions
+- Model confidence indicators
+
+### Critical Problems (ALL UNRESOLVED)
+
+**Problem 1: ML Model Produces Absurd Predictions**
+- **Symptom**: Predictions like 2.0% vs 98.0% for evenly matched teams (Vitality vs Natus Vincere)
+- **Expected**: Predictions between 30-70% for balanced matchups
+- **Indicates**: Model is completely untrained, broken, or learning incorrect patterns
+- **Status**: UNRESOLVED - Model is non-functional
+
+**Problem 2: Training Progress Stuck at 10%**
+- **Symptom**: Training job reports 10% immediately, never updates
+- **Investigation**: Background job starts, no errors in logs, status polling works
+- **Likely cause**: Training loop never completes or progress calculation broken
+- **Status**: UNRESOLVED
+
+**Problem 3: Formula Predictor Returns NaN**
+- **Symptom**: Formula predictions display as "NaN%" in UI despite API returning valid data
+- **Investigation attempts**:
+  1. Added NaN detection in all calculation components
+  2. Component-level fallback logic (zeros for missing data)
+  3. Map name normalization (de_ prefix alignment)
+  4. Comprehensive error logging
+- **Root cause**: API calls were failing silently - no error handling in frontend mutation
+- **Current status**: API calls now work (returns 55.1% vs 44.9%), but NaN still appears in UI display layer
+- **Status**: PARTIALLY FIXED - API works but UI display broken
+
+**Problem 4: Feature Quality Unknown**
+- No validation that extracted features correlate with match outcomes
+- No baseline metrics to compare against random guessing
+- Extreme predictions (2% vs 98%) suggest features are producing invalid values
+- **Status**: UNVALIDATED
+
+**Problem 5: Map Name Format Inconsistency**
+- **Issue**: Frontend sends "dust2", ML expects "de_dust2"
+- **Fix**: Normalize to de_ prefix format in frontend
+- **Status**: FIXED
+
+### Technical Assessment
+
+The ML system has **fundamental architectural failures**:
+
+1. **Training may not actually run** - 10% stuck progress suggests training loop never completes
+2. **Model producing nonsense** - 2% vs 98% indicates:
+   - Model never trained and uses random weights, OR
+   - Feature extraction produces extreme/invalid values, OR
+   - Normalization completely broken, OR
+   - Model learned incorrect patterns from bad data
+3. **No validation pipeline** - Zero testing against historical match outcomes
+4. **No debugging visibility** - Can't see feature values or training loop execution
+5. **Complexity too high** - 24 features makes debugging nearly impossible
+
+### Files Modified
+
+Core ML files:
+- `server/mlTraining.ts` - Training system with job tracking
+- `server/mlFeatures.ts` - Feature extraction with z-score normalization
+- `server/datasetBuilder.ts` - Training data aggregation
+- `server/routes.ts` - ML prediction endpoints
+
+Related fixes attempted:
+- `server/matchPredictor.ts` - Formula predictor with NaN detection (didn't help)
+- `client/src/pages/BetaPredictorPage.tsx` - Frontend with error logging
+
+### Recommended Actions (If Continuing)
+
+1. **Start over with simple model** - Use 5 features instead of 24 to debug
+2. **Debug training loop** - Add extensive logging inside actual training process
+3. **Validate features manually** - Print feature values for known matches to verify sanity
+4. **Test against known outcomes** - Use historical matches with known results
+5. **Fix formula predictor first** - Verify non-ML prediction works independently
+6. **Consider abandoning ML** - Formula-based approach may be more reliable for this domain
+
+### Deployment Note
+Published apps must use **Reserved VM Deployment** (not Autoscale) to support background ML training jobs. Development environment works with all deployment types.
 
 # External Dependencies
 
