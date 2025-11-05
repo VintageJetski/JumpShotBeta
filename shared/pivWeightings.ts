@@ -124,7 +124,7 @@ export const icfComponents: PIVComponent[] = [
 
 // Situational Context (SC) Components - Additive context factors
 export const scComponents: PIVComponent[] = [
-  { id: 'sc-multi-kill', component: 'SC', metricName: 'Multi-kill Bonus', weight: 0.6000000000, baseline: 0.0000000000, description: 'Additional points for multi-frags', csvDataSource: '2k, 3k, 4k, 5k' },
+  { id: 'sc-multi-kill', component: 'SC', metricName: 'Multi-kill Bonus', weight: 0.6000000000, baseline: 1.0000000000, description: 'Additional points for multi-frags', csvDataSource: '2k, 3k, 4k, 5k' },
   { id: 'sc-clutch-bonus', component: 'SC', metricName: 'Clutch Performance Bonus', weight: 0.4000000000, baseline: 0.1500000000, description: 'Clutch round completion bonus from authentic clutch data', csvDataSource: 'clutch_outcome' }
 ];
 
