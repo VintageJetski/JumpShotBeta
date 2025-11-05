@@ -57,6 +57,7 @@ import { PlayerWithPIV, TeamWithTIR } from "@shared/schema";
 import ConfidenceRatingSystem from "@/components/match-predictor/ConfidenceRatingSystem";
 import { cn } from "@/lib/utils";
 import { usePIVPlayers } from "@/hooks/usePIVPlayers";
+import { usePIVData } from "@/hooks/usePIVData";
 
 // Helper component for toggle options
 function ToggleOption({ 
@@ -214,8 +215,10 @@ export default function MatchPredictorPage() {
   const seriesOutcomeRef = useRef<HTMLDivElement>(null);
   
   // Fetch teams with TIR data for predictions
-  const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ["/api/enhanced/teams"],
+  const { data: teams = [], isLoading: isLoadingTeams } = usePIVData<TeamWithTIR[]>({
+    endpoint: '/api/enhanced/teams',
+    queryKeySuffix: 'with-weights',
+    eventFilter: 'All Events'
   });
   
   // Fetch players for roster display
@@ -284,14 +287,16 @@ export default function MatchPredictorPage() {
   const team2Players = allPlayers.filter(p => p.team === team2?.name);
   
   // Auto-select first two teams if none selected
-  if (teams.length >= 2 && !team1Id && !team2Id) {
-    // Find two teams that aren't the same
-    const firstTeam = teams[0];
-    const secondTeam = teams[1];
-    
-    setTeam1Id(firstTeam.name);
-    setTeam2Id(secondTeam.name);
-  }
+  useEffect(() => {
+    if (teams.length >= 2 && !team1Id && !team2Id) {
+      // Find two teams that aren't the same
+      const firstTeam = teams[0];
+      const secondTeam = teams[1];
+      
+      setTeam1Id(firstTeam.name);
+      setTeam2Id(secondTeam.name);
+    }
+  }, [teams, team1Id, team2Id]);
   
   // Reset function
   const handleReset = () => {

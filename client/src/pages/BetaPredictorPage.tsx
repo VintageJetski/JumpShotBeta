@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { TeamWithTIR } from "@shared/schema";
 import { usePIVPlayers } from "@/hooks/usePIVPlayers";
+import { usePIVData } from "@/hooks/usePIVData";
 
 interface TrainingStatus {
   jobId: string;
@@ -70,8 +71,10 @@ export default function BetaPredictorPage() {
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Fetch teams
-  const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/enhanced/teams'],
+  const { data: teams = [], isLoading: isLoadingTeams } = usePIVData<TeamWithTIR[]>({
+    endpoint: '/api/enhanced/teams',
+    queryKeySuffix: 'with-weights',
+    eventFilter: 'All Events'
   });
 
   // Fetch players with PIV
