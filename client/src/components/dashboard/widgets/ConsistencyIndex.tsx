@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Target, AlertTriangle, CheckCircle, AlertCircle } from 'lucide-react';
 import ExpandableWidget from '../ExpandableWidget';
 import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { usePIVData } from '@/hooks/usePIVData';
 import { calculateConsistency } from '@/lib/dashboardCalculations';
 import type { TeamWithTIR } from '@/lib/calculations/types';
 
@@ -12,8 +12,10 @@ interface ConsistencyIndexProps {
 
 export default function ConsistencyIndex({ teamName }: ConsistencyIndexProps) {
   const { data: players = [], isLoading: loadingPlayers } = usePIVPlayers();
-  const { data: teams = [], isLoading: loadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/enhanced/teams']
+  const { data: teams = [], isLoading: loadingTeams } = usePIVData<TeamWithTIR[]>({
+    endpoint: '/api/enhanced/teams',
+    queryKeySuffix: 'consistency',
+    eventFilter: 'All Events'
   });
 
   const isLoading = loadingPlayers || loadingTeams;

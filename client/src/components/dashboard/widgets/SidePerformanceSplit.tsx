@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, TrendingUp, TrendingDown } from 'lucide-react';
 import { PlayerWithPIV } from '@shared/schema';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import ExpandableWidget from '../ExpandableWidget';
+import { usePIVData } from '@/hooks/usePIVData';
 
 interface SidePerformanceSplitProps {
   playerIds?: string[] | null;
@@ -11,8 +11,10 @@ interface SidePerformanceSplitProps {
 }
 
 export default function SidePerformanceSplit({ playerIds, limit = 5 }: SidePerformanceSplitProps) {
-  const { data: allPlayers = [], isLoading } = useQuery<PlayerWithPIV[]>({
-    queryKey: ['/api/enhanced/players'],
+  const { data: allPlayers = [], isLoading } = usePIVData<PlayerWithPIV[]>({
+    endpoint: '/api/enhanced/players',
+    queryKeySuffix: 'side-split',
+    eventFilter: 'All Events'
   });
 
   const selectedPlayers = playerIds && playerIds.length > 0

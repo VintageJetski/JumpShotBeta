@@ -3,7 +3,7 @@ import { Loader2, BarChart3, AlertCircle, ArrowUpDown } from 'lucide-react';
 import { useState } from 'react';
 import ExpandableWidget from '../ExpandableWidget';
 import { usePIVPlayers } from '@/hooks/usePIVPlayers';
-import { useQuery } from '@tanstack/react-query';
+import { usePIVData } from '@/hooks/usePIVData';
 import type { TeamWithTIR } from '@/lib/calculations/types';
 import { calculateCompetitivePositioning, type PositioningData } from '@/lib/dashboardCalculations';
 
@@ -18,8 +18,10 @@ export default function CompetitivePositioning({ teams = [] }: CompetitivePositi
   const [sortConfig, setSortConfig] = useState<SortConfig>(null);
 
   const { data: players = [], isLoading: loadingPlayers } = usePIVPlayers();
-  const { data: teamData = [], isLoading: loadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/enhanced/teams']
+  const { data: teamData = [], isLoading: loadingTeams } = usePIVData<TeamWithTIR[]>({
+    endpoint: '/api/enhanced/teams',
+    queryKeySuffix: 'competitive-positioning',
+    eventFilter: 'All Events'
   });
 
   const isLoading = loadingPlayers || loadingTeams;

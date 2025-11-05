@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Loader2, TrendingUp, TrendingDown, Minus, Zap, AlertCircle } from 'lucide-react';
 import ExpandableWidget from '../ExpandableWidget';
 import { usePIVPlayers } from '@/hooks/usePIVPlayers';
-import { useQuery } from '@tanstack/react-query';
+import { usePIVData } from '@/hooks/usePIVData';
 import type { TeamWithTIR } from '@/lib/calculations/types';
 import { calculateMomentum, type MomentumData } from '@/lib/dashboardCalculations';
 
@@ -13,8 +13,10 @@ interface MomentumTrackerProps {
 
 export default function MomentumTracker({ teamName }: MomentumTrackerProps) {
   const { data: players = [], isLoading: loadingPlayers } = usePIVPlayers();
-  const { data: teams = [], isLoading: loadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/enhanced/teams']
+  const { data: teams = [], isLoading: loadingTeams } = usePIVData<TeamWithTIR[]>({
+    endpoint: '/api/enhanced/teams',
+    queryKeySuffix: 'momentum',
+    eventFilter: 'All Events'
   });
 
   const isLoading = loadingPlayers || loadingTeams;
