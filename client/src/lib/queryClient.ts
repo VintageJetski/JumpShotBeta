@@ -55,3 +55,15 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+// ONE-TIME FIX: Clear persisted cache on app load to remove stale PIV data
+// This fixes the issue where cached PIV values were calculated with wrong formula weights
+// (icfMultiplier=1.0 instead of 0.8, scAdditive=0.0 instead of 0.5)
+const CACHE_VERSION = 'v2-formula-weights-fix';
+const cachedVersion = localStorage.getItem('piv-cache-version');
+if (cachedVersion !== CACHE_VERSION) {
+  console.log('🔄 Clearing stale PIV cache due to formula weights fix...');
+  queryClient.clear();
+  localStorage.setItem('piv-cache-version', CACHE_VERSION);
+  console.log('✅ Cache cleared, fresh PIV calculations will be used');
+}

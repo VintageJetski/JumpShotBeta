@@ -62,6 +62,17 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Cache-First Architecture**: A comprehensive cache-sharing system ensures consistent PIV values across all features for a given event filter, maintaining automatic cache health and supporting automatic repopulation when stale or mismatched.
 - **Default Event Filter**: Initial data load and all features default to "All Events" when no specific event filter is provided. This aggregates performance data across all tournaments in the dataset.
 
+### CRITICAL PIV FORMULA WEIGHTS FIX (November 2025)
+**ROOT CAUSE**: TanStack Query persisted cache + wrong backend fallback defaults caused 8% PIV inflation
+- **Issue**: Backend POST endpoints used hardcoded fallback defaults (icfMultiplier=1.0, scAdditive=0.0) instead of authoritative file values (0.8, 0.5)
+- **Impact**: Cached PIV values were inflated by ~8% (e.g., donk showed 2.12 instead of ~1.97)
+- **Fix Applied**:
+  1. **Backend** (server/routes.ts): POST /api/players and POST /api/enhanced/teams now dynamically import `pivFormulaWeights` from shared/pivWeightings.ts for fallback defaults
+  2. **Frontend** (client/src/lib/queryClient.ts): One-time cache clear on app load removes stale persisted TanStack Query data (version-gated via localStorage)
+  3. **Prevention**: Both componentWeights AND formulaWeights must always be sent in POST requests; server fallbacks now use correct file values
+- **Verification**: Server logs confirm icfMultiplier=0.8, scAdditive=0.5 received; cache clear message appears in browser console
+- **NEVER**: Hardcode formula weight defaults again - always import from shared/pivWeightings.ts
+
 ## Scout Feature
 - **Player Roles**: Derived from `managed_players`.
 - **FIT/POT Score**: Measures player suitability based on role, TIR synergy, and chemistry.

@@ -926,16 +926,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('🔍 WEIGHTS OBJECT STRUCTURE:', JSON.stringify(weights, null, 2));
       }
       
+      // Load authoritative formula weights from pivWeightings.ts
+      const { pivFormulaWeights } = await import('../shared/pivWeightings');
+      
       // Extract roleSpecificWeights properly from weights object
       let customWeights: PIVFormulaWeights | undefined;
       if (weights) {
         customWeights = {
-          rcsWeight: weights.rcsWeight ?? 0.5,
-          basicScoreWeight: weights.basicScoreWeight ?? 0.5,
-          icfMultiplier: weights.icfMultiplier ?? 1.0,
-          scAdditive: weights.scAdditive ?? 0.0,
-          osmMultiplier: weights.osmMultiplier ?? 1.0,
-          roleSpecificWeights: weights.roleSpecificWeights  // Critical fix!
+          rcsWeight: weights.rcsWeight ?? pivFormulaWeights.rcsWeight,
+          basicScoreWeight: weights.basicScoreWeight ?? pivFormulaWeights.basicScoreWeight,
+          icfMultiplier: weights.icfMultiplier ?? pivFormulaWeights.icfMultiplier,
+          scAdditive: weights.scAdditive ?? pivFormulaWeights.scAdditive,
+          osmMultiplier: weights.osmMultiplier ?? pivFormulaWeights.osmMultiplier,
+          roleSpecificWeights: weights.roleSpecificWeights
         };
         console.log('🎯 Using custom weights with roleSpecificWeights:', customWeights.roleSpecificWeights ? Object.keys(customWeights.roleSpecificWeights) : 'none');
       }
@@ -1989,14 +1992,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Extract custom weights from request body (same as /api/players POST)
       const { components, weights } = req.body || {};
       
+      // Load authoritative formula weights from pivWeightings.ts
+      const { pivFormulaWeights } = await import('../shared/pivWeightings');
+      
       let customWeights: PIVFormulaWeights | undefined;
       if (weights) {
         customWeights = {
-          rcsWeight: weights.rcsWeight ?? 0.5,
-          basicScoreWeight: weights.basicScoreWeight ?? 0.5,
-          icfMultiplier: weights.icfMultiplier ?? 1.0,
-          scAdditive: weights.scAdditive ?? 0.0,
-          osmMultiplier: weights.osmMultiplier ?? 1.0,
+          rcsWeight: weights.rcsWeight ?? pivFormulaWeights.rcsWeight,
+          basicScoreWeight: weights.basicScoreWeight ?? pivFormulaWeights.basicScoreWeight,
+          icfMultiplier: weights.icfMultiplier ?? pivFormulaWeights.icfMultiplier,
+          scAdditive: weights.scAdditive ?? pivFormulaWeights.scAdditive,
+          osmMultiplier: weights.osmMultiplier ?? pivFormulaWeights.osmMultiplier,
           roleSpecificWeights: weights.roleSpecificWeights
         };
         console.log('🎯 Using custom weights for team PIV calculations');
