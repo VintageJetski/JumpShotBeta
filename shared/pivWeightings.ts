@@ -124,13 +124,13 @@ export const icfComponents: PIVComponent[] = [
 
 // Situational Context (SC) Components - Additive context factors
 export const scComponents: PIVComponent[] = [
-  { id: 'sc-multi-kill', component: 'SC', metricName: 'Multi-kill Bonus', weight: 0.6000000000, baseline: undefined, description: 'Additional points for multi-frags', csvDataSource: '2k, 3k, 4k, 5k' },
+  { id: 'sc-multi-kill', component: 'SC', metricName: 'Multi-kill Bonus', weight: 0.6000000000, baseline: 0.0000000000, description: 'Additional points for multi-frags', csvDataSource: '2k, 3k, 4k, 5k' },
   { id: 'sc-clutch-bonus', component: 'SC', metricName: 'Clutch Performance Bonus', weight: 0.4000000000, baseline: 0.1500000000, description: 'Clutch round completion bonus from authentic clutch data', csvDataSource: 'clutch_outcome' }
 ];
 
 // Opponent Strength Modifier (OSM) Components - Opposition quality impact
 export const osmComponents: PIVComponent[] = [
-  { id: 'osm-opponent-team', component: 'OSM', metricName: 'Opponent Team Strength', weight: 0.1500000000, baseline: undefined, description: 'Team TIR rating of faced opponents', csvDataSource: 'opponent_team_tir' },
+  { id: 'osm-opponent-team', component: 'OSM', metricName: 'Opponent Team Strength', weight: 0.1500000000, baseline: 1.0000000000, description: 'Team TIR rating of faced opponents', csvDataSource: 'opponent_team_tir' },
   { id: 'osm-opponent-individual', component: 'OSM', metricName: 'Opponent Individual Strength', weight: 0.8500000000, baseline: 1.0000000000, description: 'Average PIV of individual opponents faced', csvDataSource: 'opponent_average_piv' }
 ];
 

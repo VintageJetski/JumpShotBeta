@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { DragDropContext, Draggable, Droppable, DropResult } from "react-beautiful-dnd";
-import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { usePIVData } from "@/hooks/usePIVData";
 import { 
   Card, 
   CardContent, 
@@ -299,104 +299,18 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
   const [deficiencyAnalysis, setDeficiencyAnalysis] = useState<DeficiencyAnalysis | null>(null);
   const [isAnalyzingDeficiencies, setIsAnalyzingDeficiencies] = useState(false);
 
-  // Fetch teams data using POST endpoint with component weights (like Dashboard does)
-  const { data: teams, isLoading: isLoadingTeams, refetch: refetchTeams } = useQuery<TeamWithCurrentData[]>({
-    queryKey: ['/api/enhanced/teams', 'with-weights'],
-    queryFn: async () => {
-      console.log('🎯 Scout: Fetching PIV weightings first...');
-      
-      // Step 1: Fetch PIV component weights
-      const pivResponse = await fetch('/api/piv-weightings');
-      if (!pivResponse.ok) {
-        throw new Error(`PIV weightings fetch failed: ${pivResponse.statusText}`);
-      }
-      
-      const pivWeightings = await pivResponse.json();
-      console.log('✅ Scout: PIV weightings loaded:', Object.keys(pivWeightings.componentWeights).length, 'components');
-      
-      // Step 2: Call teams API with component weights via POST
-      const requestBody = {
-        components: pivWeightings.componentWeights,
-        weights: pivWeightings.formulaWeights,
-        eventFilter: 'All Events'
-      };
-      
-      console.log('🚀 Scout: Fetching teams with PIV weights via POST...');
-      
-      const teamsResponse = await fetch('/api/enhanced/teams', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestBody)
-      });
-      
-      if (!teamsResponse.ok) {
-        const errorData = await teamsResponse.json().catch(() => ({}));
-        throw new Error(`Teams API failed: ${teamsResponse.status} - ${errorData.message || teamsResponse.statusText}`);
-      }
-      
-      const teamsData = await teamsResponse.json();
-      console.log('✅ Scout: Teams loaded:', Array.isArray(teamsData) ? `${teamsData.length} teams` : typeof teamsData);
-      
-      return teamsData;
-    },
-    staleTime: 30 * 1000, // 30 seconds
-    gcTime: 10 * 60 * 1000, // 10 minutes
-    refetchOnWindowFocus: true,
+  // Fetch teams data using shared usePIVData hook for consistent POST-with-weights pattern
+  const { data: teams, isLoading: isLoadingTeams, refetch: refetchTeams } = usePIVData<TeamWithCurrentData[]>({
+    endpoint: '/api/enhanced/teams',
+    queryKeySuffix: 'scout-with-weights',
+    eventFilter: 'All Events'
   });
 
-  // Fetch players data using POST endpoint with component weights (like Dashboard does)
-  const { data: players, isLoading: isLoadingPlayers, refetch: refetchPlayers } = useQuery<PlayerWithCurrentData[]>({
-    queryKey: ['/api/enhanced/players', 'with-weights'],
-    queryFn: async () => {
-      console.log('🎯 Scout: Fetching PIV weightings for players...');
-      
-      // Step 1: Fetch PIV component weights
-      const pivResponse = await fetch('/api/piv-weightings');
-      if (!pivResponse.ok) {
-        throw new Error(`PIV weightings fetch failed: ${pivResponse.statusText}`);
-      }
-      
-      const pivWeightings = await pivResponse.json();
-      console.log('✅ Scout: PIV weightings loaded for players:', Object.keys(pivWeightings.componentWeights).length, 'components');
-      
-      // Step 2: Call players API with component weights via POST
-      const requestBody = {
-        components: pivWeightings.componentWeights,
-        weights: pivWeightings.formulaWeights,
-        eventFilter: 'All Events'
-      };
-      
-      console.log('🚀 Scout: Fetching players with PIV weights via POST...');
-      
-      const playersResponse = await fetch('/api/players', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestBody)
-      });
-      
-      if (!playersResponse.ok) {
-        const errorData = await playersResponse.json().catch(() => ({}));
-        throw new Error(`Players API failed: ${playersResponse.status} - ${errorData.message || playersResponse.statusText}`);
-      }
-      
-      const playersData = await playersResponse.json();
-      console.log('✅ Scout: Players loaded:', Array.isArray(playersData) ? `${playersData.length} players` : typeof playersData);
-      
-      // Ensure we always return an array
-      if (!Array.isArray(playersData)) {
-        console.error('⚠️ Expected array but got:', typeof playersData, playersData);
-        throw new Error('Invalid data format: expected array of players');
-      }
-      
-      return playersData;
-    },
-    staleTime: 30 * 1000, // 30 seconds  
-    gcTime: 10 * 60 * 1000, // 10 minutes
-    refetchOnWindowFocus: true,
+  // Fetch players data using shared usePIVData hook for consistent POST-with-weights pattern
+  const { data: players, isLoading: isLoadingPlayers, refetch: refetchPlayers } = usePIVData<PlayerWithCurrentData[]>({
+    endpoint: '/api/players',
+    queryKeySuffix: 'scout-with-weights',
+    eventFilter: 'All Events'
   });
 
   // Teams already include PlayerWithPIV data - no separate PIV fetch needed
