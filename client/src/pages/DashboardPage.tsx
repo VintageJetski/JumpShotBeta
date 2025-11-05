@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { PlayerWithPIV, TeamWithTIR } from '@shared/schema';
 import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { usePIVData } from '@/hooks/usePIVData';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -182,8 +182,10 @@ export default function DashboardPage() {
   // Fetch players and teams for the widget configurations
   const { data: players = [], isLoading: isLoadingPlayers } = usePIVPlayers();
 
-  const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/enhanced/teams'],
+  const { data: teams = [], isLoading: isLoadingTeams } = usePIVData<TeamWithTIR[]>({
+    endpoint: '/api/enhanced/teams',
+    queryKeySuffix: 'dashboard',
+    eventFilter: 'All Events'
   });
 
   // Load dashboards from local storage
