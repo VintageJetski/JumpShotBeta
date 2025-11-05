@@ -64,16 +64,37 @@ const EVENTS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes in milliseconds
  * Calculate fresh PIV data for all players with event filtering
  * Used by dashboard endpoints - no caching, always fresh calculation
  * Uses same logic as POST /api/players
+ * 
+ * @param eventFilter - Event to filter by (defaults to 'All Events')
+ * @param components - Optional PIV components with current weights. If not provided, uses file-based defaults (may be stale).
+ *                     Callers should fetch current components from /api/piv-weightings and pass them here.
  */
-async function calculateFreshPlayerData(eventFilter?: string): Promise<PlayerWithPIV[]> {
+async function calculateFreshPlayerData(eventFilter?: string, components?: Record<string, any>): Promise<PlayerWithPIV[]> {
   const filterToUse = eventFilter || 'All Events';
   
-  // Load PIV weightings
-  const { completePivWeightings } = await import('../shared/pivWeightings');
-  const componentsToUse = {} as Record<string, any>;
-  completePivWeightings.forEach(comp => {
-    componentsToUse[comp.id] = comp;
-  });
+  // Load PIV weightings - use provided components or fetch fresh from /api/piv-weightings
+  let componentsToUse: Record<string, any>;
+  
+  if (components && Object.keys(components).length > 0) {
+    // Use provided components (caller already fetched fresh weights)
+    componentsToUse = components;
+    console.log(`✅ Using provided PIV components (${Object.keys(componentsToUse).length} components)`);
+  } else {
+    // Fallback: fetch fresh components from /api/piv-weightings endpoint (avoids module cache)
+    // NOTE: Callers should pass components directly to avoid this internal fetch overhead
+    console.warn('⚠️ calculateFreshPlayerData fetching components from /api/piv-weightings - callers should pass components for better performance');
+    
+    const port = process.env.PORT || 5000;
+    const weightsResponse = await fetch(`http://localhost:${port}/api/piv-weightings`);
+    
+    if (!weightsResponse.ok) {
+      throw new Error(`Failed to fetch fresh PIV weights: ${weightsResponse.statusText}`);
+    }
+    
+    const weightsData = await weightsResponse.json();
+    componentsToUse = weightsData.componentWeights;
+    console.log(`✅ Fetched fresh PIV components from endpoint (${Object.keys(componentsToUse).length} components)`);
+  }
   
   // Load managed_players data
   const { db } = await import('./db');
@@ -1960,176 +1981,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Enhanced Players endpoint - Returns players with tPIV/ctPIV for Scout feature
-  app.get("/api/enhanced/players", async (req: Request, res: Response) => {
-    try {
-      const requestedEventFilter = (req.query.eventFilter as string) || 'All Events';
-      console.log(`🎯 GET /api/enhanced/players - Calculating fresh PIV for "${requestedEventFilter}"...`);
-      
-      // Calculate fresh PIV data (no caching - always fresh)
-      const players = await calculateFreshPlayerData(requestedEventFilter);
-      
-      // Map to enhanced players format
-      const enhancedPlayers = players.map((player: any) => ({
-        id: player.id,
-        steamId: player.id,
-        name: player.name,
-        team: player.team,
-        tRole: player.tRole,
-        ctRole: player.ctRole,
-        isIGL: player.igl,
-        piv: player.piv,
-        authenticPIV: player.authenticPIV || player.piv,
-        tPIV: player.tPIV,           // Already in cache
-        ctPIV: player.ctPIV,         // Already in cache
-        tSidePIV: player.tSidePIV,   // Already in cache
-        ctSidePIV: player.ctSidePIV, // Already in cache
-        kd: player.kd,
-        primaryMetric: player.primaryMetric,
-        rawStats: player.rawStats,
-        
-        // Price from managed_players (already in cache)
-        price: player.price || 0,
-        
-        // Clutch stats already in cache
-        clutchWins: player.clutchWins || 0,
-        clutchAttempts: player.clutchAttempts || 0,
-        clutchByScenario: player.clutchByScenario || {
-          '1v1': { wins: 0, attempts: 0, rate: 0 },
-          '1v2': { wins: 0, attempts: 0, rate: 0 },
-          '1v3': { wins: 0, attempts: 0, rate: 0 },
-          '1v4+': { wins: 0, attempts: 0, rate: 0 }
-        },
-        
-        metrics: {
-          icf: ((player.tSidePIV + player.ctSidePIV) / 2) * 0.15 // Approximate ICF
-        }
-      }));
-      
-      console.log(`✅ GET /api/enhanced/players - Returned ${enhancedPlayers.length} players using fresh calculation`);
-      
-      // Prevent caching to ensure fresh PIV data
-      res.set({
-        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
-        'Pragma': 'no-cache',
-        'Expires': '0'
-      });
-      
-      res.json(enhancedPlayers);
-    } catch (error) {
-      console.error("Error fetching enhanced players:", error);
-      res.status(500).json({ error: "Failed to fetch enhanced players" });
-    }
-  });
-
-  // Teams endpoint - GET version using fresh calculation (for Teams page, Match Predictor, Dashboard, etc.)
-  app.get("/api/enhanced/teams", async (req: Request, res: Response) => {
-    try {
-      const requestedEventFilter = (req.query.eventFilter as string) || 'All Events';
-      console.log(`🎯 GET /api/enhanced/teams - Calculating fresh PIV for "${requestedEventFilter}"...`);
-      
-      // Calculate fresh PIV data (no caching - always fresh)
-      const allPlayers = await calculateFreshPlayerData(requestedEventFilter);
-      
-      // Load managed_players for price/age/contract metadata (non-PIV data)
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      const { eq } = await import('drizzle-orm');
-      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
-      
-      // Create lookup maps for metadata
-      const priceMap = new Map(rawRosterData.map(p => [safeSteamId(p.steamId), p.price || 0]));
-      const metadataMap = new Map(rawRosterData.map(p => [safeSteamId(p.steamId), {
-        age: p.age,
-        countryCode: p.countryCode,
-        contractEnd: p.contractEnd
-      }]));
-      
-      // Group cached players by team (PIV values already calculated correctly)
-      const teamMap = new Map();
-      allPlayers.forEach((player: any) => {
-        if (!teamMap.has(player.team)) {
-          teamMap.set(player.team, {
-            name: player.team,
-            players: [],
-            avgPIV: 0,
-            tir: 0
-          });
-        }
-        teamMap.get(player.team).players.push(player);
-      });
-      
-      // Calculate team averages using cached PIV data
-      const teams = await Promise.all(Array.from(teamMap.values()).map(async team => {
-        const avgPIV = team.players.reduce((sum: number, p: any) => sum + (p.piv || 0), 0) / team.players.length;
-        
-        // Map cached players with metadata from managed_players (no recalculation)
-        const teamPlayers = team.players.map((player: any) => {
-          const metadata = metadataMap.get(safeSteamId(player.id)) || {};
-          return {
-            name: player.name,
-            steamId: player.id,
-            tRole: player.tRole || 'Support',
-            ctRole: player.ctRole || 'Anchor',
-            igl: player.igl || false,
-            piv: player.piv,
-            tPIV: player.tPIV,           // Already in cache
-            ctPIV: player.ctPIV,         // Already in cache
-            tSidePIV: player.tSidePIV,   // Already in cache
-            ctSidePIV: player.ctSidePIV, // Already in cache
-            kd: player.kd,
-            primaryMetric: player.primaryMetric,
-            rawStats: player.rawStats,
-            clutchWins: player.clutchWins || 0,        // Already in cache
-            clutchAttempts: player.clutchAttempts || 0, // Already in cache
-            price: priceMap.get(safeSteamId(player.id)) || 0,
-            age: metadata.age,
-            countryCode: metadata.countryCode,
-            contractEnd: metadata.contractEnd
-          };
-        });
-        
-        // Sophisticated TIR calculation using Economic Synergy system
-        const { loadRoundData } = await import('./roundAnalytics.js');
-        const roundData = await loadRoundData();
-        const { transformToTIRTeamData, calculateLiveTeamTIR } = await import('./liveTIRCalculator.js');
-        
-        const tirTeamData = transformToTIRTeamData(team.name, teamPlayers, roundData);
-        const tirResult = calculateLiveTeamTIR(tirTeamData, roundData);
-        const authenticTIR = tirResult.finalTIRScaled;
-        
-        // Generate consistent ID from team name hash
-        const teamId = Buffer.from(team.name).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 16);
-        
-        return {
-          ...team,
-          id: teamId,  // Always include ID for consistency
-          players: teamPlayers,
-          avgPIV,
-          tir: authenticTIR
-        };
-      }));
-      
-      // Sort by TIR descending
-      teams.sort((a, b) => b.tir - a.tir);
-      
-      console.log(`✅ GET /api/enhanced/teams - Returned ${teams.length} teams using fresh calculation`);
-      
-      // Prevent caching to ensure fresh PIV/TIR data
-      res.set({
-        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
-        'Pragma': 'no-cache',
-        'Expires': '0'
-      });
-      
-      res.json(teams);
-    } catch (error) {
-      console.error("Error fetching teams (GET):", error);
-      res.status(500).json({ error: "Failed to fetch teams" });
-    }
-  });
-
-  // Teams endpoint - POST version with custom weights (for Transfer Market and custom analysis)
+  // Teams endpoint - POST version with custom weights (for all features using POST-with-weights pattern)
   app.post("/api/enhanced/teams", async (req: Request, res: Response) => {
     try {
       console.log('🎯 POST /api/enhanced/teams - Creating fresh PIV calculator instance with custom weights...');

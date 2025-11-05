@@ -77,6 +77,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Live Calculations**: PIV and TIR are calculated on-demand.
 - **Roster-First Filtering**: All Supabase queries filtered by `managed_players` steamIDs.
 - **Cache-First Architecture**: A comprehensive cache-sharing system ensures consistent PIV values across all features for a given event filter, maintaining automatic cache health and supporting automatic repopulation when stale or mismatched.
+- **Default Event Filter**: Initial data load and all features default to "All Events" when no specific event filter is provided. This aggregates performance data across all tournaments in the dataset.
 
 ## Scout Feature
 - **Player Roles**: Derived from `managed_players`.

@@ -85,11 +85,6 @@ export class ClutchDataProcessor {
       console.log(`🔍 CLUTCH PROCESSOR: Loaded ${rosterSteamIds.length} valid roster steamIds from ${activePlayers.length} players`);
       console.log(`🔍 CLUTCH PROCESSOR: Sample roster steamIds:`, rosterSteamIds.slice(0, 5));
       
-      // Check for MongolZ steamIds in roster
-      const mongolzIds = ['76561198838822582', '76561198920720017', '76561198959824088', '76561198966340160', '76561199203563345'];
-      const mongolzInRoster = mongolzIds.filter(id => rosterSteamIds.includes(id));
-      console.log(`🔍 CLUTCH PROCESSOR: The MongolZ steamIds in roster: ${mongolzInRoster.length}/5`, mongolzInRoster);
-      
       // Supabase-only loading - no CSV fallback per replit.md
       const { supabaseDataLoader } = await import('./supabaseDataLoader');
       await supabaseDataLoader.initialize();
@@ -122,11 +117,6 @@ export class ClutchDataProcessor {
     const uniqueSteamIds = new Set(this.clutchData.map(c => c.clutcher_steamid));
     console.log(`🔍 CLUTCH DATA: ${this.clutchData.length} clutch situations for ${uniqueSteamIds.size} unique steamIds`);
     console.log(`🔍 Sample steamIds in clutch data:`, Array.from(uniqueSteamIds).slice(0, 5));
-    
-    // Check for The MongolZ steamIds (use strings to match Set type)
-    const mongolzIds = ['76561198838822582', '76561198920720017', '76561198959824088', '76561198966340160', '76561199203563345'];
-    const mongolzFound = mongolzIds.filter(id => uniqueSteamIds.has(id));
-    console.log(`🔍 The MongolZ steamIds in clutch data: ${mongolzFound.length}/5 found`, mongolzFound);
 
     // Initialize player stats
     this.clutchData.forEach(clutch => {
