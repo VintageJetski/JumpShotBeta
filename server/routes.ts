@@ -1249,8 +1249,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           customWeights = {
             rcsWeight: parsedWeights.rcsWeight ?? 0.5,
             basicScoreWeight: parsedWeights.basicScoreWeight ?? 0.5,
-            icfMultiplier: parsedWeights.icfMultiplier ?? 1.0,
-            scAdditive: parsedWeights.scAdditive ?? 0.0,
+            icfMultiplier: parsedWeights.icfMultiplier ?? pivFormulaWeights.icfMultiplier,
+            scAdditive: parsedWeights.scAdditive ?? pivFormulaWeights.scAdditive,
             osmMultiplier: parsedWeights.osmMultiplier ?? 1.0,
             roleSpecificWeights: parsedWeights.roleSpecificWeights // CRITICAL: Include role-specific weights
           };
@@ -1262,12 +1262,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       } catch (error) {
         console.warn('Failed to parse PIV weights from query params:', error);
-        // Use defaults to prevent NaN
+        // Use authoritative defaults from pivWeightings.ts
         customWeights = {
           rcsWeight: 0.5,
           basicScoreWeight: 0.5,
-          icfMultiplier: 1.0,
-          scAdditive: 0.0,
+          icfMultiplier: pivFormulaWeights.icfMultiplier,
+          scAdditive: pivFormulaWeights.scAdditive,
           osmMultiplier: 1.0
         };
       }
@@ -2463,8 +2463,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               {
                 rcsWeight: formulaWeights?.rcsWeight || 0.5,
                 basicScoreWeight: formulaWeights?.basicScoreWeight || 0.5,
-                icfMultiplier: formulaWeights?.icfMultiplier || 1.0,
-                scAdditive: formulaWeights?.scAdditive || 0.0,
+                icfMultiplier: formulaWeights?.icfMultiplier || pivFormulaWeights.icfMultiplier,
+                scAdditive: formulaWeights?.scAdditive || pivFormulaWeights.scAdditive,
                 osmMultiplier: formulaWeights?.osmMultiplier || 1.0,
                 roleSpecificWeights: formulaWeights?.roleSpecificWeights
               },

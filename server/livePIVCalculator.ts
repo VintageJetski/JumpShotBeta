@@ -473,9 +473,15 @@ export class LivePIVCalculator {
       icfValue += await this.calculateComponentValue(player, comp);
     }
     
-    // Apply ICF multiplier from formula weights
-    const icfMultiplier = customWeights?.icfMultiplier ?? 1.0;
+    // Apply ICF multiplier from formula weights - use authoritative source
+    const { pivFormulaWeights } = await import('../shared/pivWeightings.js');
+    const icfMultiplier = customWeights?.icfMultiplier ?? pivFormulaWeights.icfMultiplier;
     const finalICF = icfValue * icfMultiplier;
+    
+    if (player.userName === 'donk') {
+      console.log(`🔍 DONK ICF CALC: icfValue=${icfValue}, icfMultiplier=${icfMultiplier}, finalICF=${finalICF}`);
+      console.log(`🔍 DONK customWeights:`, JSON.stringify(customWeights));
+    }
     
     return finalICF;
   }
@@ -500,9 +506,14 @@ export class LivePIVCalculator {
       scValue += await this.calculateComponentValue(player, comp);
     }
     
-    // Apply SC additive multiplier from formula weights
-    const scAdditive = customWeights?.scAdditive ?? 1.0;
+    // Apply SC additive multiplier from formula weights - use authoritative source
+    const { pivFormulaWeights } = await import('../shared/pivWeightings.js');
+    const scAdditive = customWeights?.scAdditive ?? pivFormulaWeights.scAdditive;
     const finalSC = scValue * scAdditive;
+    
+    if (player.userName === 'donk') {
+      console.log(`🔍 DONK SC CALC: scValue=${scValue}, scAdditive=${scAdditive}, finalSC=${finalSC}`);
+    }
     
     return finalSC;
   }

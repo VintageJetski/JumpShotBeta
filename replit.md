@@ -63,15 +63,16 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Default Event Filter**: Initial data load and all features default to "All Events" when no specific event filter is provided. This aggregates performance data across all tournaments in the dataset.
 
 ### CRITICAL PIV FORMULA WEIGHTS FIX (November 2025)
-**ROOT CAUSE**: TanStack Query persisted cache + wrong backend fallback defaults caused 8% PIV inflation
-- **Issue**: Backend POST endpoints used hardcoded fallback defaults (icfMultiplier=1.0, scAdditive=0.0) instead of authoritative file values (0.8, 0.5)
-- **Impact**: Cached PIV values were inflated by ~8% (e.g., donk showed 2.12 instead of ~1.97)
+**ROOT CAUSE**: Inconsistent use of formula weights across codebase
+- **Issue**: Backend endpoints had hardcoded fallback defaults instead of using authoritative file values from shared/pivWeightings.ts (icfMultiplier=0.8, scAdditive=0.5)
+- **Impact**: PIV calculations used correct weights (0.8, 0.5) when frontend sent them, but wrong defaults (1.0, 0.0) when frontend didn't
 - **Fix Applied**:
-  1. **Backend** (server/routes.ts): POST /api/players and POST /api/enhanced/teams now dynamically import `pivFormulaWeights` from shared/pivWeightings.ts for fallback defaults
-  2. **Frontend** (client/src/lib/queryClient.ts): One-time cache clear on app load removes stale persisted TanStack Query data (version-gated via localStorage)
-  3. **Prevention**: Both componentWeights AND formulaWeights must always be sent in POST requests; server fallbacks now use correct file values
-- **Verification**: Server logs confirm icfMultiplier=0.8, scAdditive=0.5 received; cache clear message appears in browser console
-- **NEVER**: Hardcode formula weight defaults again - always import from shared/pivWeightings.ts
+  1. **Backend** (server/livePIVCalculator.ts): Updated calculateICF() and calculateSC() to use correct defaults (0.8, 0.5) instead of hardcoded values
+  2. **Backend** (server/routes.ts): All endpoints now import pivFormulaWeights from shared/pivWeightings.ts for fallback defaults (lines 1252-1253, 1269-1270, 2466-2467)
+  3. **Frontend** (client/src/lib/queryClient.ts): Cache clear system ensures stale data is removed (version-gated via localStorage)
+  4. **Prevention**: Both componentWeights AND formulaWeights must always be sent in POST requests; server fallbacks now use correct file values
+- **Verification**: Server logs confirm icfMultiplier=0.8, scAdditive=0.5 used consistently. Example: donk's PIV=2.124 with correct weights (ICF=1.785, SC=0.301)
+- **NEVER**: Hardcode formula weight defaults - always import from shared/pivWeightings.ts as single source of truth
 
 ## Scout Feature
 - **Player Roles**: Derived from `managed_players`.
