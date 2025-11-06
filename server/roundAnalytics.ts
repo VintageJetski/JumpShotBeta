@@ -38,6 +38,44 @@ export function groupRoundsByMatch(rounds: RoundData[]): Map<string, RoundData[]
 }
 
 /**
+ * Calculate overall side performance metrics for a team
+ */
+function calculateOverallSidePerformance(rounds: RoundData[], teamName: string): {
+  overallCTWinRate: number;
+  overallTWinRate: number;
+  ctRoundsPlayed: number;
+  tRoundsPlayed: number;
+} {
+  let ctRounds = 0;
+  let tRounds = 0;
+  let ctWins = 0;
+  let tWins = 0;
+
+  rounds.forEach(round => {
+    const isCT = round.ctTeam === teamName;
+    const isT = round.tTeam === teamName;
+    const isWinner = round.winnerTeam === teamName;
+
+    if (isCT) {
+      ctRounds++;
+      if (isWinner) ctWins++;
+    }
+
+    if (isT) {
+      tRounds++;
+      if (isWinner) tWins++;
+    }
+  });
+
+  return {
+    overallCTWinRate: ctRounds > 0 ? ctWins / ctRounds : 0,
+    overallTWinRate: tRounds > 0 ? tWins / tRounds : 0,
+    ctRoundsPlayed: ctRounds,
+    tRoundsPlayed: tRounds
+  };
+}
+
+/**
  * Calculate economy-related metrics for a team
  */
 function calculateEconomyMetrics(rounds: RoundData[], teamName: string): {
@@ -356,6 +394,7 @@ function calculateMapPerformance(rounds: RoundData[], teamName: string): {
  * Calculate all round-based metrics for a team
  */
 export function calculateTeamRoundMetrics(rounds: RoundData[], teamName: string): TeamRoundMetrics {
+  const sidePerformance = calculateOverallSidePerformance(rounds, teamName);
   const economyMetrics = calculateEconomyMetrics(rounds, teamName);
   const strategicMetrics = calculateStrategicMetrics(rounds, teamName);
   const momentumMetrics = calculateMomentumMetrics(rounds, teamName);
@@ -364,6 +403,7 @@ export function calculateTeamRoundMetrics(rounds: RoundData[], teamName: string)
   return {
     id: (teamName || 'unknown-team').toLowerCase().replace(/\s+/g, '-'),
     name: teamName || 'Unknown Team',
+    ...sidePerformance,
     ...economyMetrics,
     ...strategicMetrics,
     ...momentumMetrics,
