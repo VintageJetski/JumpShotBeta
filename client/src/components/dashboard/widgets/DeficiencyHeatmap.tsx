@@ -29,7 +29,7 @@ interface DeficiencyAnalysis {
 
 export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
   const { data: allPlayers = [], isLoading: loadingPlayers } = usePIVData<PlayerWithPIV[]>({
-    endpoint: '/api/enhanced/players',
+    endpoint: '/api/players',
     queryKeySuffix: 'deficiency-players',
     eventFilter: 'All Events'
   });
@@ -40,36 +40,13 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
     eventFilter: 'All Events'
   });
 
-  console.log('[DeficiencyHeatmap] teamId prop:', teamId);
-  console.log('[DeficiencyHeatmap] Teams loaded:', teams.length);
-  if (teams.length > 0) {
-    console.log('[DeficiencyHeatmap] Sample teams:', teams.slice(0, 3).map(t => ({ id: t.id, name: t.name })));
-  }
-
   const selectedTeam = teamId 
     ? teams.find(t => t.id === teamId || t.name === teamId)
     : null;
 
-  console.log('[DeficiencyHeatmap] Selected team:', selectedTeam ? { id: selectedTeam.id, name: selectedTeam.name } : 'NONE');
-  console.log('[DeficiencyHeatmap] All players count:', allPlayers.length);
-  if (allPlayers.length > 0) {
-    console.log('[DeficiencyHeatmap] Sample player teams:', allPlayers.slice(0, 5).map(p => ({ name: p.name, team: p.team })));
-  }
-
   const teamPlayers = selectedTeam
-    ? allPlayers.filter(p => {
-        const matches = p.team === selectedTeam.name;
-        if (!matches && allPlayers.indexOf(p) < 3) {
-          console.log('[DeficiencyHeatmap] No match:', { playerTeam: p.team, selectedTeamName: selectedTeam.name });
-        }
-        return matches;
-      })
+    ? allPlayers.filter(p => p.team === selectedTeam.name)
     : allPlayers;
-
-  console.log('[DeficiencyHeatmap] Team players count:', teamPlayers.length);
-  if (teamPlayers.length > 0) {
-    console.log('[DeficiencyHeatmap] Sample team players:', teamPlayers.slice(0, 3).map(p => ({ name: p.name, team: p.team })));
-  }
 
   const { data: deficiencyData, isLoading: loadingDeficiencies } = useQuery<DeficiencyAnalysis>({
     queryKey: ['/api/scout/analyze-deficiencies', teamId],
