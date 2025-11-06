@@ -478,10 +478,23 @@ function evaluateModel(
 /**
  * Analyze feature importance based on model weights
  * For logistic regression, larger absolute weights indicate more important features
+ * 
+ * NOTE: ml-logistic-regression includes bias/intercept as first element in weights array
  */
 function analyzeFeatureImportance(model: LogisticRegression, featureNames: string[]): void {
   // Get model weights (coefficients)
-  const weights = model.weights.to1DArray();
+  // IMPORTANT: First element is the intercept/bias term, skip it
+  const allWeights = model.weights.to1DArray();
+  const weights = allWeights.slice(1); // Skip intercept
+  const intercept = allWeights[0];
+  
+  console.log(`   Intercept (bias): ${intercept.toFixed(4)}`);
+  console.log(`   Feature weights: ${weights.length} (should match ${featureNames.length} features)`);
+  
+  if (weights.length !== featureNames.length) {
+    console.warn(`   ⚠️  WARNING: Weight count (${weights.length}) doesn't match feature count (${featureNames.length})`);
+    console.warn(`   Feature importance analysis may be misaligned!`);
+  }
   
   // Create feature importance scores (absolute value of weights)
   const importance = weights.map((weight: number, i: number) => ({
