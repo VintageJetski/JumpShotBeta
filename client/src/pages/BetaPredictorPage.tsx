@@ -70,6 +70,22 @@ export default function BetaPredictorPage() {
   const [currentJobId, setCurrentJobId] = useState<string | null>(null);
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Fetch model cache info
+  const { data: modelInfo, refetch: refetchModelInfo } = useQuery({
+    queryKey: ['/api/ml/model-info'],
+    refetchInterval: trainingStatus?.status === 'completed' ? false : 5000,
+  });
+
+  const clearCacheMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/ml/clear-cache", {});
+      return response.json();
+    },
+    onSuccess: () => {
+      refetchModelInfo();
+    }
+  });
+
   // Fetch teams
   const { data: teams = [], isLoading: isLoadingTeams } = usePIVData<TeamWithTIR[]>({
     endpoint: '/api/enhanced/teams',
@@ -296,11 +312,57 @@ export default function BetaPredictorPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Model Cache Status */}
+          {modelInfo && modelInfo.cached && (
+            <div className="p-4 rounded-lg bg-green-900/10 border border-green-500/30">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="h-4 w-4 text-green-500" />
+                  <span className="font-semibold text-green-400">Cached Model Available</span>
+                </div>
+                <Button
+                  onClick={() => clearCacheMutation.mutate()}
+                  disabled={clearCacheMutation.isPending}
+                  variant="outline"
+                  size="sm"
+                  className="text-xs"
+                  data-testid="button-clear-cache"
+                >
+                  Clear Cache
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                <div>
+                  <span className="text-gray-400">Trained:</span>
+                  <div className="font-medium text-gray-200">
+                    {new Date(modelInfo.trainedAt).toLocaleDateString()}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-gray-400">Dataset Size:</span>
+                  <div className="font-medium text-gray-200">{modelInfo.datasetSize} matches</div>
+                </div>
+                <div>
+                  <span className="text-gray-400">Accuracy:</span>
+                  <div className="font-medium text-green-400">
+                    {(modelInfo.accuracy * 100).toFixed(1)}%
+                  </div>
+                </div>
+                <div>
+                  <span className="text-gray-400">Log Loss:</span>
+                  <div className="font-medium text-blue-400">{modelInfo.logLoss.toFixed(3)}</div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {!trainingStatus && (
             <div className="flex items-center justify-between p-4 rounded-lg bg-gray-800/50 border border-gray-700">
               <div className="flex-1">
                 <p className="text-sm text-gray-300 mb-2">
-                  Train a new model to get the latest predictions based on recent match data
+                  {modelInfo?.cached 
+                    ? 'Retrain to update the model with latest match data'
+                    : 'Train a new model to get predictions based on authentic match data'}
                 </p>
                 <p className="text-xs text-gray-500">
                   Training typically takes 2-5 minutes depending on dataset size
@@ -313,7 +375,7 @@ export default function BetaPredictorPage() {
                 data-testid="button-start-training"
               >
                 <Zap className="h-4 w-4 mr-2" />
-                Start Training
+                {modelInfo?.cached ? 'Force Retrain' : 'Start Training'}
               </Button>
             </div>
           )}

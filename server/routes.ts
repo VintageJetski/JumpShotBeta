@@ -3542,10 +3542,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`🤖 ML Prediction requested: ${team1Name} vs ${team2Name} on ${mapName}`);
       
-      // Step 1: Load trained model
-      console.log('📂 Step 1: Loading trained model...');
-      const { loadModel, predictMatch } = await import('./mlTraining.js');
-      const trainedModel = await loadModel();
+      // Step 1: Load trained model from cache
+      console.log('📂 Step 1: Loading trained model from cache...');
+      const { loadModel: loadCachedModel } = await import('./mlModelCache.js');
+      const { loadModel: loadLegacyModel, predictMatch } = await import('./mlTraining.js');
+      
+      // Try cache first, fall back to legacy storage
+      const cached = await loadCachedModel();
+      let trainedModel;
+      
+      if (cached.model && cached.metadata) {
+        console.log(`   ✅ Using cached model (trained ${cached.metadata.trainedAt})`);
+        trainedModel = {
+          model: cached.model,
+          featureCount: cached.metadata.featureCount,
+          normalization: { mean: [], std: [], featureCount: cached.metadata.featureCount },
+          trainedAt: cached.metadata.trainedAt,
+          eventFilter: cached.metadata.eventFilter,
+          performance: {
+            accuracy: cached.metadata.accuracy,
+            brierScore: cached.metadata.brierScore,
+            logLoss: cached.metadata.logLoss,
+            rocAuc: cached.metadata.rocAuc,
+            validationSamples: 0,
+            trainingSamples: cached.metadata.datasetSize
+          }
+        };
+      } else {
+        console.log('   ⚠️  No cached model, trying legacy storage...');
+        trainedModel = await loadLegacyModel();
+      }
       
       if (!trainedModel) {
         return res.status(404).json({
