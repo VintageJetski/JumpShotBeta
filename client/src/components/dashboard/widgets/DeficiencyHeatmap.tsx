@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, AlertTriangle } from 'lucide-react';
-import { PlayerWithPIV } from '@shared/schema';
+import { PlayerWithPIV, TeamWithTIR } from '@shared/schema';
 import { apiRequest } from '@/lib/queryClient';
+import { usePIVData } from '@/hooks/usePIVData';
 import ExpandableWidget from '../ExpandableWidget';
 
 interface DeficiencyHeatmapProps {
@@ -27,12 +28,16 @@ interface DeficiencyAnalysis {
 }
 
 export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
-  const { data: allPlayers = [], isLoading: loadingPlayers } = useQuery<PlayerWithPIV[]>({
-    queryKey: ['/api/enhanced/players'],
+  const { data: allPlayers = [], isLoading: loadingPlayers } = usePIVData<PlayerWithPIV[]>({
+    endpoint: '/api/enhanced/players',
+    queryKeySuffix: 'deficiency-players',
+    eventFilter: 'All Events'
   });
 
-  const { data: teams = [] } = useQuery<any[]>({
-    queryKey: ['/api/enhanced/teams'],
+  const { data: teams = [] } = usePIVData<TeamWithTIR[]>({
+    endpoint: '/api/enhanced/teams',
+    queryKeySuffix: 'deficiency-teams',
+    eventFilter: 'All Events'
   });
 
   const selectedTeam = teamId 
