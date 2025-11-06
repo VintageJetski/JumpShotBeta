@@ -3349,6 +3349,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ML Model Cache: Get cached model metadata
+  app.get('/api/ml/model-info', async (req: Request, res: Response) => {
+    try {
+      const { getCachedMetadata } = await import('./mlModelCache.js');
+      const metadata = await getCachedMetadata();
+      
+      if (!metadata) {
+        return res.json({
+          cached: false,
+          message: 'No cached model available'
+        });
+      }
+      
+      res.json({
+        cached: true,
+        ...metadata
+      });
+    } catch (error) {
+      console.error('❌ Error getting model info:', error);
+      res.status(500).json({
+        message: 'Failed to get model info',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // ML Model Cache: Clear cache and force retrain
+  app.post('/api/ml/clear-cache', async (req: Request, res: Response) => {
+    try {
+      const { clearCache } = await import('./mlModelCache.js');
+      await clearCache();
+      
+      console.log('🗑️  Model cache cleared - next training will create fresh model');
+      
+      res.json({
+        success: true,
+        message: 'Model cache cleared successfully'
+      });
+    } catch (error) {
+      console.error('❌ Error clearing cache:', error);
+      res.status(500).json({
+        message: 'Failed to clear cache',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // ML Training Status: Check current training progress
   app.get('/api/ml/training-status', async (req: Request, res: Response) => {
     const { jobId } = req.query;
@@ -3439,19 +3486,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log(`🎓 [${jobId}] Step 2: Training logistic regression model...`);
           trainingStatusStore.updateProgress(jobId, 50, 'Training logistic regression model...');
           
-          const { trainModel, saveModel } = await import('./mlTraining.js');
+          const { trainModel } = await import('./mlTraining.js');
           console.log(`   [${jobId}] Training module imported`);
           
           const trainedModel = await trainModel(dataset.examples, eventFilter || 'All Events');
-          console.log(`   [${jobId}] Model trained successfully`);
-          
-          console.log(`   ✅ [${jobId}] Model training complete`);
-          trainingStatusStore.updateProgress(jobId, 90, 'Saving model to disk...');
-          
-          // Step 3: Save model to disk
-          console.log(`💾 [${jobId}] Step 3: Saving model...`);
-          await saveModel(trainedModel);
-          console.log(`   [${jobId}] Model saved to disk`);
+          console.log(`   [${jobId}] Model trained and cached successfully`);
           
           console.log(`✅ [${jobId}] ML Training complete!`);
           

@@ -3,6 +3,7 @@ import { Matrix } from 'ml-matrix';
 import { promises as fs } from 'fs';
 import path from 'path';
 import type { TrainingExample } from './datasetBuilder.js';
+import { saveModel, type ModelMetadata } from './mlModelCache.js';
 
 export interface NormalizationParams {
   mean: number[];
@@ -417,11 +418,37 @@ export async function trainModel(
   const featureNames = Object.keys(examples[0].features).filter(key => !METADATA_FIELDS.includes(key));
   analyzeFeatureImportance(model, featureNames);
   
+  const trainedAt = new Date().toISOString();
+  
+  // Save model to cache
+  console.log('\n💾 Saving model to cache...');
+  const metadata: ModelMetadata = {
+    trainedAt,
+    datasetSize: examples.length,
+    accuracy: performance.accuracy,
+    logLoss: performance.logLoss,
+    rocAuc: performance.rocAuc,
+    brierScore: performance.brierScore,
+    eventFilter,
+    hyperparameters: {
+      learningRate: bestHyperparams.learningRate,
+      iterations: bestHyperparams.numSteps
+    },
+    featureCount,
+    crossValidationFolds: examples.length >= 50 ? 5 : 0
+  };
+  
+  try {
+    await saveModel(model, metadata);
+  } catch (error) {
+    console.error('⚠️  Failed to save model to cache:', error);
+  }
+  
   return {
     model,
     featureCount,
     normalization,
-    trainedAt: new Date().toISOString(),
+    trainedAt,
     eventFilter,
     performance
   };
@@ -482,19 +509,32 @@ function evaluateModel(
  * NOTE: ml-logistic-regression includes bias/intercept as first element in weights array
  */
 function analyzeFeatureImportance(model: LogisticRegression, featureNames: string[]): void {
-  // Get model weights (coefficients)
-  // IMPORTANT: First element is the intercept/bias term, skip it
-  const allWeights = model.weights.to1DArray();
-  const weights = allWeights.slice(1); // Skip intercept
-  const intercept = allWeights[0];
-  
-  console.log(`   Intercept (bias): ${intercept.toFixed(4)}`);
-  console.log(`   Feature weights: ${weights.length} (should match ${featureNames.length} features)`);
-  
-  if (weights.length !== featureNames.length) {
-    console.warn(`   ⚠️  WARNING: Weight count (${weights.length}) doesn't match feature count (${featureNames.length})`);
-    console.warn(`   Feature importance analysis may be misaligned!`);
+  // Safety check: Ensure model has weights
+  if (!model || !model.weights) {
+    console.warn('   ⚠️  Model weights not available - skipping feature importance analysis');
+    return;
   }
+
+  try {
+    // Get model weights (coefficients)
+    // IMPORTANT: First element is the intercept/bias term, skip it
+    const allWeights = model.weights.to1DArray();
+    
+    if (!allWeights || allWeights.length === 0) {
+      console.warn('   ⚠️  Model weights array is empty - skipping feature importance analysis');
+      return;
+    }
+    
+    const weights = allWeights.slice(1); // Skip intercept
+    const intercept = allWeights[0];
+    
+    console.log(`   Intercept (bias): ${intercept.toFixed(4)}`);
+    console.log(`   Feature weights: ${weights.length} (should match ${featureNames.length} features)`);
+    
+    if (weights.length !== featureNames.length) {
+      console.warn(`   ⚠️  WARNING: Weight count (${weights.length}) doesn't match feature count (${featureNames.length})`);
+      console.warn(`   Feature importance analysis may be misaligned!`);
+    }
   
   // Create feature importance scores (absolute value of weights)
   const importance = weights.map((weight: number, i: number) => ({
@@ -515,11 +555,14 @@ function analyzeFeatureImportance(model: LogisticRegression, featureNames: strin
     console.log(`   ${(i + 1).toString().padStart(2)}. ${item.feature.padEnd(35)} ${sign} ${bar} ${item.absWeight.toFixed(4)}`);
   });
   
-  // Show features with near-zero weights (potentially redundant)
-  const lowImportance = importance.filter(f => f.absWeight < 0.01);
-  if (lowImportance.length > 0) {
-    console.log(`\n   ⚠️  ${lowImportance.length} features have very low importance (<0.01) - consider removal:`);
-    console.log(`      ${lowImportance.slice(0, 5).map(f => f.feature).join(', ')}${lowImportance.length > 5 ? '...' : ''}`);
+    // Show features with near-zero weights (potentially redundant)
+    const lowImportance = importance.filter(f => f.absWeight < 0.01);
+    if (lowImportance.length > 0) {
+      console.log(`\n   ⚠️  ${lowImportance.length} features have very low importance (<0.01) - consider removal:`);
+      console.log(`      ${lowImportance.slice(0, 5).map(f => f.feature).join(', ')}${lowImportance.length > 5 ? '...' : ''}`);
+    }
+  } catch (error) {
+    console.warn('   ⚠️  Error analyzing feature importance:', error instanceof Error ? error.message : String(error));
   }
 }
 
