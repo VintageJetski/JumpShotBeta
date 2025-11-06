@@ -101,6 +101,11 @@ export async function analyzeMapPool(teamName: string): Promise<MapPoolAnalysis>
   const mapFileIds: { [key: string]: string[] } = {};
 
   for (const match of matches) {
+    // Skip matches with null/undefined map names
+    if (!match.map_name) {
+      continue;
+    }
+    
     const map = match.map_name.toLowerCase();
     
     // Initialize map if not exists
