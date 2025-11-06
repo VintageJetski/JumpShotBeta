@@ -45,6 +45,7 @@ import { analyzeMapPool, CS2_MAPS } from './mapPoolAnalyzer.js';
 import { analyzeHeadToHead } from './headToHeadAnalyzer.js';
 import { livePIVCalculator } from './livePIVCalculator.js';
 import { safeSteamId, safeSteamIdArray } from './steamIdUtils.js';
+import { trainingStatusStore } from './trainingStatus.js';
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -3350,8 +3351,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ML Training Status: Check current training progress
   app.get('/api/ml/training-status', async (req: Request, res: Response) => {
-    const { trainingStatusStore } = await import('./trainingStatus.js');
-    
     const { jobId } = req.query;
     
     if (jobId && typeof jobId === 'string') {
@@ -3378,8 +3377,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ML Training: Train logistic regression model on historical match data (async)
   app.post('/api/ml/train', async (req: Request, res: Response) => {
-    const { trainingStatusStore } = await import('./trainingStatus.js');
-    
     try {
       const { eventFilter, minDate, maxDate } = req.body;
       
