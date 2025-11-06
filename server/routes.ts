@@ -3551,12 +3551,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const cached = await loadCachedModel();
       let trainedModel;
       
-      if (cached.model && cached.metadata) {
+      if (cached.model && cached.metadata && cached.normalization) {
         console.log(`   ✅ Using cached model (trained ${cached.metadata.trainedAt})`);
         trainedModel = {
           model: cached.model,
           featureCount: cached.metadata.featureCount,
-          normalization: { mean: [], std: [], featureCount: cached.metadata.featureCount },
+          normalization: cached.normalization,
           trainedAt: cached.metadata.trainedAt,
           eventFilter: cached.metadata.eventFilter,
           performance: {

@@ -24,8 +24,15 @@ export interface ModelMetadata {
   crossValidationFolds: number;
 }
 
+export interface NormalizationParams {
+  mean: number[];
+  std: number[];
+  featureCount: number;
+}
+
 export interface SerializedModel {
   weights: number[];
+  normalization: NormalizationParams;
   options: {
     numSteps: number;
     learningRate: number;
@@ -35,9 +42,11 @@ export interface SerializedModel {
 
 let cachedModel: LogisticRegression | null = null;
 let cachedMetadata: ModelMetadata | null = null;
+let cachedNormalization: NormalizationParams | null = null;
 
 export async function saveModel(
   model: LogisticRegression,
+  normalization: NormalizationParams,
   metadata: ModelMetadata
 ): Promise<void> {
   try {
@@ -47,6 +56,7 @@ export async function saveModel(
     
     const serialized: SerializedModel = {
       weights: weightsArray,
+      normalization,
       options: {
         numSteps: model.options?.numSteps || 1000,
         learningRate: model.options?.learningRate || 0.005
@@ -62,6 +72,7 @@ export async function saveModel(
 
     cachedModel = model;
     cachedMetadata = metadata;
+    cachedNormalization = normalization;
 
     console.log('💾 Model saved to cache:', modelPath);
     console.log('📊 Model metadata:', {
@@ -79,10 +90,11 @@ export async function saveModel(
 export async function loadModel(): Promise<{
   model: LogisticRegression | null;
   metadata: ModelMetadata | null;
+  normalization: NormalizationParams | null;
 }> {
-  if (cachedModel && cachedMetadata) {
+  if (cachedModel && cachedMetadata && cachedNormalization) {
     console.log('✅ Using in-memory cached model');
-    return { model: cachedModel, metadata: cachedMetadata };
+    return { model: cachedModel, metadata: cachedMetadata, normalization: cachedNormalization };
   }
 
   try {
@@ -106,7 +118,9 @@ export async function loadModel(): Promise<{
     const { LogisticRegression } = await import('ml-logistic-regression');
     const Matrix = (await import('ml-matrix')).Matrix;
 
-    const weightsMatrix = new Matrix([serialized.weights]);
+    // CRITICAL: Create column vector (N×1) not row vector (1×N)
+    // ml-logistic-regression expects weights as a column vector
+    const weightsMatrix = Matrix.columnVector(serialized.weights);
     
     const model = new LogisticRegression({
       numSteps: serialized.options.numSteps,
@@ -117,6 +131,7 @@ export async function loadModel(): Promise<{
 
     cachedModel = model;
     cachedMetadata = metadata;
+    cachedNormalization = serialized.normalization;
 
     console.log('✅ Loaded model from cache:', {
       trainedAt: metadata.trainedAt,
@@ -125,10 +140,10 @@ export async function loadModel(): Promise<{
       age: getModelAge(metadata.trainedAt)
     });
 
-    return { model, metadata };
+    return { model, metadata, normalization: serialized.normalization };
   } catch (error) {
     console.error('❌ Failed to load model from cache:', error);
-    return { model: null, metadata: null };
+    return { model: null, metadata: null, normalization: null };
   }
 }
 
@@ -142,6 +157,7 @@ export async function clearCache(): Promise<void> {
 
     cachedModel = null;
     cachedMetadata = null;
+    cachedNormalization = null;
 
     console.log('🗑️  Model cache cleared');
   } catch (error) {

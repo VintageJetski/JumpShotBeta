@@ -439,7 +439,7 @@ export async function trainModel(
   };
   
   try {
-    await saveModel(model, metadata);
+    await saveModel(model, normalization, metadata);
   } catch (error) {
     console.error('⚠️  Failed to save model to cache:', error);
   }

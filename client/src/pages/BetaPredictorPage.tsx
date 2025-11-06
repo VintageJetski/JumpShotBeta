@@ -83,6 +83,7 @@ export default function BetaPredictorPage() {
     },
     onSuccess: () => {
       refetchModelInfo();
+      setTrainingStatus(null);
     }
   });
 
@@ -153,6 +154,8 @@ export default function BetaPredictorPage() {
             clearInterval(pollingIntervalRef.current);
             pollingIntervalRef.current = null;
           }
+          // Refresh model info when training completes
+          refetchModelInfo();
         }
       } catch (error) {
         console.error('Failed to poll training status:', error);
@@ -168,7 +171,7 @@ export default function BetaPredictorPage() {
         pollingIntervalRef.current = null;
       }
     };
-  }, [currentJobId, trainingStatus?.status]);
+  }, [currentJobId, trainingStatus?.status, refetchModelInfo]);
 
   // ML Prediction Mutation
   const predictMutation = useMutation({
