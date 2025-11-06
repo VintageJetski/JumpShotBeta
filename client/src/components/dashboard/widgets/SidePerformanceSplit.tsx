@@ -17,9 +17,20 @@ export default function SidePerformanceSplit({ playerIds, limit = 5 }: SidePerfo
     eventFilter: 'All Events'
   });
 
+  console.log('[SidePerformanceSplit] Component props:', { playerIds, limit });
+  console.log('[SidePerformanceSplit] All players loaded:', allPlayers.length);
+  if (allPlayers.length > 0) {
+    console.log('[SidePerformanceSplit] Sample player IDs:', allPlayers.slice(0, 3).map(p => ({ id: p.id, name: p.name })));
+  }
+
   const selectedPlayers = playerIds && playerIds.length > 0
     ? allPlayers.filter(p => playerIds.includes(p.id))
     : allPlayers.slice(0, limit);
+
+  console.log('[SidePerformanceSplit] Selected players count:', selectedPlayers.length);
+  if (selectedPlayers.length > 0) {
+    console.log('[SidePerformanceSplit] Selected players:', selectedPlayers.map(p => ({ id: p.id, name: p.name })));
+  }
 
   const chartData = selectedPlayers.map(player => ({
     name: player.name,
