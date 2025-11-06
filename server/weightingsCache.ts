@@ -195,6 +195,18 @@ class WeightingsCache {
   isInitialized(): boolean {
     return this.initialized;
   }
+
+  /**
+   * Get cache statistics
+   */
+  getStats() {
+    return {
+      initialized: this.initialized,
+      pivVersion: this.pivWeightings?.version || null,
+      tirVersion: this.tirWeightings?.version || null,
+      pivComponentCount: this.pivWeightings ? Object.keys(this.pivWeightings.componentWeights).length : 0
+    };
+  }
 }
 
 // Singleton instance

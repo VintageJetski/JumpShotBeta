@@ -360,6 +360,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Cache telemetry endpoint - monitor cache effectiveness
+  app.get('/api/cache/stats', async (req: Request, res: Response) => {
+    try {
+      const { dataCache } = await import('./dataCache.js');
+      const { calculationCache } = await import('./calculationCache.js');
+      const { weightingsCache } = await import('./weightingsCache.js');
+
+      const dataStats = dataCache.getStats();
+      const calcStats = calculationCache.getStats();
+      const weightStats = weightingsCache.getStats();
+
+      // Calculate total cache effectiveness
+      const totalCacheRequests = dataStats.totalHits + dataStats.totalMisses + calcStats.totalHits + calcStats.totalMisses;
+      const totalCacheHits = dataStats.totalHits + calcStats.totalHits;
+      const overallHitRate = totalCacheRequests > 0 ? (totalCacheHits / totalCacheRequests) * 100 : 0;
+
+      // Estimate memory usage (rough approximation)
+      const estimatedMemoryKB = 
+        (dataStats.playerStats.entries + dataStats.clutchData.entries + dataStats.roundData.entries) * 50 + // ~50KB per data cache entry
+        (calcStats.piv.entries + calcStats.tir.entries) * 10; // ~10KB per calculation cache entry
+
+      res.json({
+        timestamp: new Date().toISOString(),
+        summary: {
+          overallHitRate: Math.round(overallHitRate * 100) / 100,
+          totalRequests: totalCacheRequests,
+          totalHits: totalCacheHits,
+          totalMisses: dataStats.totalMisses + calcStats.totalMisses,
+          estimatedMemoryKB,
+          estimatedMemoryMB: Math.round(estimatedMemoryKB / 1024 * 100) / 100
+        },
+        dataCache: {
+          hitRate: Math.round(dataStats.hitRate * 100) / 100,
+          playerStats: {
+            entries: dataStats.playerStats.entries,
+            hits: dataStats.playerStats.hits,
+            misses: dataStats.playerStats.misses,
+            hitRate: dataStats.playerStats.hits + dataStats.playerStats.misses > 0 
+              ? Math.round((dataStats.playerStats.hits / (dataStats.playerStats.hits + dataStats.playerStats.misses)) * 10000) / 100 
+              : 0
+          },
+          clutchData: {
+            entries: dataStats.clutchData.entries,
+            hits: dataStats.clutchData.hits,
+            misses: dataStats.clutchData.misses,
+            hitRate: dataStats.clutchData.hits + dataStats.clutchData.misses > 0 
+              ? Math.round((dataStats.clutchData.hits / (dataStats.clutchData.hits + dataStats.clutchData.misses)) * 10000) / 100 
+              : 0
+          },
+          roundData: {
+            entries: dataStats.roundData.entries,
+            hits: dataStats.roundData.hits,
+            misses: dataStats.roundData.misses,
+            hitRate: dataStats.roundData.hits + dataStats.roundData.misses > 0 
+              ? Math.round((dataStats.roundData.hits / (dataStats.roundData.hits + dataStats.roundData.misses)) * 10000) / 100 
+              : 0
+          },
+          rosterVersionMemoization: {
+            queries: dataStats.rosterVersionQueries,
+            memoHits: dataStats.rosterVersionMemoHits,
+            memoHitRate: Math.round(dataStats.rosterVersionMemoHitRate * 100) / 100
+          }
+        },
+        calculationCache: {
+          overallHitRate: Math.round(calcStats.overallHitRate * 100) / 100,
+          piv: {
+            entries: calcStats.piv.entries,
+            hits: calcStats.piv.hits,
+            misses: calcStats.piv.misses,
+            hitRate: Math.round(calcStats.piv.hitRate * 100) / 100
+          },
+          tir: {
+            entries: calcStats.tir.entries,
+            hits: calcStats.tir.hits,
+            misses: calcStats.tir.misses,
+            hitRate: Math.round(calcStats.tir.hitRate * 100) / 100
+          }
+        },
+        weightingsCache: {
+          initialized: weightStats.initialized,
+          pivVersion: weightStats.pivVersion,
+          tirVersion: weightStats.tirVersion,
+          pivComponentCount: weightStats.pivComponentCount
+        }
+      });
+    } catch (error) {
+      console.error('❌ Cache stats endpoint error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
   // Get all available events from Supabase with in-memory caching
   app.get('/api/events', async (req: Request, res: Response) => {
     try {

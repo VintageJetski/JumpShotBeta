@@ -31,11 +31,17 @@ class DataCache {
   private roundDataCache = new Map<string, CacheEntry<any[]>>();
   
   private readonly TTL = 60 * 60 * 1000; // 1 hour
+  private readonly ROSTER_VERSION_MEMO_TTL = 2000; // 2 seconds - request-scoped memoization
+  
+  // Request-scoped memoization for roster version (avoids redundant DB queries)
+  private rosterVersionMemo: { version: string; timestamp: number } | null = null;
   
   private stats = {
     playerStats: { hits: 0, misses: 0 },
     clutchData: { hits: 0, misses: 0 },
-    roundData: { hits: 0, misses: 0 }
+    roundData: { hits: 0, misses: 0 },
+    rosterVersionQueries: 0,
+    rosterVersionMemoHits: 0
   };
 
   /**
@@ -60,8 +66,18 @@ class DataCache {
 
   /**
    * Get roster version hash from managed_players state
+   * Uses request-scoped memoization (2s TTL) to avoid redundant DB queries
+   * when multiple loaders run in the same request
    */
   async getRosterVersion(): Promise<string> {
+    // Check memo cache first
+    if (this.rosterVersionMemo && Date.now() - this.rosterVersionMemo.timestamp < this.ROSTER_VERSION_MEMO_TTL) {
+      this.stats.rosterVersionMemoHits++;
+      return this.rosterVersionMemo.version;
+    }
+    
+    // Memo cache miss or expired - query database
+    this.stats.rosterVersionQueries++;
     const { db } = await import('./db');
     const { managedPlayers } = await import('@shared/schema');
     
@@ -80,7 +96,15 @@ class DataCache {
       a.steamId.localeCompare(b.steamId)
     ));
     
-    return crypto.createHash('md5').update(rosterString).digest('hex').substring(0, 8);
+    const version = crypto.createHash('md5').update(rosterString).digest('hex').substring(0, 8);
+    
+    // Update memo cache
+    this.rosterVersionMemo = {
+      version,
+      timestamp: Date.now()
+    };
+    
+    return version;
   }
 
   /**
@@ -337,7 +361,7 @@ class DataCache {
   }
 
   /**
-   * Get cache statistics
+   * Get cache statistics including roster version memoization metrics
    */
   getStats(): {
     playerStats: CacheStats;
@@ -346,6 +370,9 @@ class DataCache {
     totalHits: number;
     totalMisses: number;
     hitRate: number;
+    rosterVersionQueries: number;
+    rosterVersionMemoHits: number;
+    rosterVersionMemoHitRate: number;
   } {
     const getMapStats = (map: Map<string, CacheEntry<any>>): CacheStats => {
       const timestamps = Array.from(map.values()).map(e => e.timestamp);
@@ -361,6 +388,11 @@ class DataCache {
     const totalHits = this.stats.playerStats.hits + this.stats.clutchData.hits + this.stats.roundData.hits;
     const totalMisses = this.stats.playerStats.misses + this.stats.clutchData.misses + this.stats.roundData.misses;
     const hitRate = totalHits + totalMisses > 0 ? (totalHits / (totalHits + totalMisses)) * 100 : 0;
+
+    const totalRosterVersionCalls = this.stats.rosterVersionQueries + this.stats.rosterVersionMemoHits;
+    const rosterVersionMemoHitRate = totalRosterVersionCalls > 0 
+      ? (this.stats.rosterVersionMemoHits / totalRosterVersionCalls) * 100 
+      : 0;
 
     return {
       playerStats: {
@@ -380,7 +412,10 @@ class DataCache {
       },
       totalHits,
       totalMisses,
-      hitRate
+      hitRate,
+      rosterVersionQueries: this.stats.rosterVersionQueries,
+      rosterVersionMemoHits: this.stats.rosterVersionMemoHits,
+      rosterVersionMemoHitRate
     };
   }
 }
