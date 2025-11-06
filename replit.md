@@ -46,6 +46,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **API Design**: RESTful with JSON responses.
 - **Dual-Mode Endpoints**: Critical endpoints support both GET (default weights) and POST (custom weights) for player and team data.
 - **Dashboard Endpoints**: Utilize `ensureFreshPlayerCache()` helper to ensure consistent, fresh PIV data across all dashboard widgets, respecting cache TTL and event filters. Helper automatically refreshes cache using current component weights from database when stale or event filter changes.
+- **Available Player Endpoints**: `/api/players` (GET/POST) returns player arrays with PIV data. NOTE: `/api/enhanced/players` does not exist - was deleted to avoid confusion. Use `/api/players` for player data and `/api/enhanced/teams` for team data with embedded player info.
 
 ## Core Analytics
 - **Player Impact Value (PIV)**: Calculated from authentic match data, considering various performance metrics. Weights are dynamic and frontend-configurable.

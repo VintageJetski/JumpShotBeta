@@ -1,4 +1,5 @@
 import type { PlayerWithPIV, TeamWithTIR } from '@/lib/calculations/types';
+import { calculatePlayerValuation } from './playerValuation';
 
 export interface RoleScarcityData {
   role: string;
@@ -23,6 +24,8 @@ export interface ROIData {
   teamTIR: number;
   teamAvgPIV: number;
   pivShare: number;
+  valueRating: number;
+  valueTier: 'bargain' | 'good_value' | 'fair' | 'expensive' | 'overpriced';
 }
 
 export function calculateRoleScarcity(players: PlayerWithPIV[]): RoleScarcityData[] {
@@ -114,6 +117,9 @@ export function calculateRosterROI(
       ? ((player.piv || 0) / playerPrice) * 1000000
       : playerPrice === 0 ? Infinity : 0;
 
+    // Use proper player valuation logic from playerValuation.ts
+    const valuation = calculatePlayerValuation(playerPrice, player.piv || 0, players);
+
     return {
       playerId: player.id,
       playerName: player.name,
@@ -124,6 +130,8 @@ export function calculateRosterROI(
       efficiencyRating,
       pricePerPIV,
       roiScore,
+      valueRating: valuation.valueRating,
+      valueTier: valuation.valueTier,
       teamTIR: team?.tir || 0,
       teamAvgPIV,
       pivShare

@@ -40,6 +40,7 @@ import TopPlayersByRole from '@/components/dashboard/widgets/TopPlayersByRole';
 import DetailedTeamInfo from '@/components/dashboard/widgets/DetailedTeamInfo';
 import DeficiencyHeatmap from '@/components/dashboard/widgets/DeficiencyHeatmap';
 import SidePerformanceSplit from '@/components/dashboard/widgets/SidePerformanceSplit';
+import SideWinRate from '@/components/dashboard/widgets/SideWinRate';
 import RosterROI from '@/components/dashboard/widgets/RosterROI';
 import MomentumTracker from '@/components/dashboard/widgets/MomentumTracker';
 import ConsistencyIndex from '@/components/dashboard/widgets/ConsistencyIndex';
@@ -56,6 +57,7 @@ const WIDGET_TYPES = {
   DETAILED_TEAM_INFO: 'detailed_team_info',
   DEFICIENCY_HEATMAP: 'deficiency_heatmap',
   SIDE_PERFORMANCE_SPLIT: 'side_performance_split',
+  SIDE_WIN_RATE: 'side_win_rate',
   ROSTER_ROI: 'roster_roi',
   MOMENTUM_TRACKER: 'momentum_tracker',
   CONSISTENCY_INDEX: 'consistency_index',
@@ -88,6 +90,10 @@ const WIDGET_INFO = {
   [WIDGET_TYPES.SIDE_PERFORMANCE_SPLIT]: {
     name: 'Side Performance Split',
     description: 'Compare T-side vs CT-side PIV performance for players',
+  },
+  [WIDGET_TYPES.SIDE_WIN_RATE]: {
+    name: 'Side Win Rate',
+    description: 'T-side vs CT-side win percentage comparison for teams',
   },
   [WIDGET_TYPES.ROSTER_ROI]: {
     name: 'Roster ROI Tracker',
@@ -473,6 +479,10 @@ export default function DashboardPage() {
         return <SidePerformanceSplit playerIds={config.playerIds} limit={config.limit || 5} />;
       }
       
+      case WIDGET_TYPES.SIDE_WIN_RATE: {
+        return <SideWinRate teamId={config.teamId} />;
+      }
+      
       case WIDGET_TYPES.ROSTER_ROI: {
         return <RosterROI teamName={config.teamName} />;
       }
@@ -610,6 +620,21 @@ export default function DashboardPage() {
                 selectedTeamId={widgetConfig.teamId || null}
                 onSelect={(value) => setWidgetConfig({ ...widgetConfig, teamId: value })}
                 placeholder="Search for a team..."
+              />
+            </div>
+          </div>
+        );
+      
+      case WIDGET_TYPES.SIDE_WIN_RATE:
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Select Team</Label>
+              <TeamCombobox
+                teams={teams}
+                selectedTeamId={widgetConfig.teamId || null}
+                onSelect={(teamId) => setWidgetConfig({ ...widgetConfig, teamId })}
+                placeholder="Select a team..."
               />
             </div>
           </div>

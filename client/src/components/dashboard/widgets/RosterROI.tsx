@@ -75,12 +75,26 @@ export default function RosterROI({ teamName }: RosterROIProps) {
     return 'text-red-500';
   };
 
-  const getRatingBadge = (score: number) => {
-    if (score === Infinity) return 'FREE';
-    if (score >= 120) return 'BARGAIN';
-    if (score >= 100) return 'VALUE';
-    if (score >= 80) return 'FAIR';
-    return 'EXPENSIVE';
+  const getRatingBadge = (tier: string) => {
+    switch (tier) {
+      case 'bargain': return 'BARGAIN';
+      case 'good_value': return 'VALUE';
+      case 'fair': return 'FAIR';
+      case 'expensive': return 'EXPENSIVE';
+      case 'overpriced': return 'OVERPRICED';
+      default: return 'UNKNOWN';
+    }
+  };
+
+  const getTierColor = (tier: string) => {
+    switch (tier) {
+      case 'bargain': return 'bg-green-500/20 text-green-400';
+      case 'good_value': return 'bg-blue-500/20 text-blue-400';
+      case 'fair': return 'bg-gray-500/20 text-gray-400';
+      case 'expensive': return 'bg-orange-500/20 text-orange-400';
+      case 'overpriced': return 'bg-red-500/20 text-red-400';
+      default: return 'bg-gray-500/20 text-gray-400';
+    }
   };
 
   const widgetContent = (
@@ -170,14 +184,8 @@ export default function RosterROI({ teamName }: RosterROIProps) {
 
               {/* Metrics */}
               <div className="flex-shrink-0 flex flex-col items-end gap-1">
-                <div className={`px-2 py-0.5 rounded text-xs font-bold ${
-                  player.roiScore === Infinity ? 'bg-green-500/20 text-green-400' :
-                  player.roiScore >= 120 ? 'bg-green-500/20 text-green-400' :
-                  player.roiScore >= 100 ? 'bg-blue-500/20 text-blue-400' :
-                  player.roiScore >= 80 ? 'bg-yellow-500/20 text-yellow-400' :
-                  'bg-red-500/20 text-red-400'
-                }`}>
-                  {getRatingBadge(player.roiScore)}
+                <div className={`px-2 py-0.5 rounded text-xs font-bold ${getTierColor(player.valueTier)}`}>
+                  {getRatingBadge(player.valueTier)}
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <div className="flex items-center gap-1">
