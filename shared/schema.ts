@@ -184,6 +184,12 @@ export interface TeamRoundMetrics {
   id: string;
   name: string;
   
+  // Overall side performance
+  overallCTWinRate: number; // Overall CT-side win rate across all maps
+  overallTWinRate: number; // Overall T-side win rate across all maps
+  ctRoundsPlayed: number; // Total CT rounds played
+  tRoundsPlayed: number; // Total T rounds played
+  
   // Economy metrics
   econEfficiencyRatio: number; // Results achieved relative to money spent
   forceRoundWinRate: number;
