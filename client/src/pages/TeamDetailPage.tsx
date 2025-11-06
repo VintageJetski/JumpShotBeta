@@ -9,20 +9,25 @@ import TeamPIVBarChart from "@/components/charts/TeamPIVBarChart";
 import { ArrowLeft, Rocket, Users, ShieldCheck, Star, Activity, Zap, BarChart } from "lucide-react";
 import { DataTable } from "@/components/ui/data-table";
 import RoundMetricsCard from "@/components/team-detail/RoundMetricsCard";
+import { usePIVData } from "@/hooks/usePIVData";
 
 export default function TeamDetailPage() {
   const { name } = useParams();
   const decodedName = name ? decodeURIComponent(name) : "";
   const [location, setLocation] = useLocation();
   
-  // ✅ FIXED: Use enhanced teams endpoint for TIR data
-  const { data: teams = [], isLoading, isError } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/enhanced/teams'],
+  // Use usePIVData to fetch teams with weighted PIV calculations
+  const { data: teams = [], isLoading, isError } = usePIVData<TeamWithTIR[]>({
+    endpoint: '/api/enhanced/teams',
+    queryKeySuffix: 'team-detail',
+    eventFilter: 'All Events'
   });
   
-  // ✅ FIXED: Use enhanced players endpoint for side-specific PIV data
-  const { data: allPlayers = [], isLoading: isLoadingPlayers } = useQuery<PlayerWithPIV[]>({
-    queryKey: ['/api/enhanced/players'],
+  // Use usePIVData to fetch players with weighted PIV calculations
+  const { data: allPlayers = [], isLoading: isLoadingPlayers } = usePIVData<PlayerWithPIV[]>({
+    endpoint: '/api/players',
+    queryKeySuffix: 'team-detail-players',
+    eventFilter: 'All Events'
   });
   
   // Find the specific team from the enhanced teams data

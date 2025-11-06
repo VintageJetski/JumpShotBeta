@@ -19,13 +19,13 @@ export default function SideWinRate({ teamId }: SideWinRateProps) {
     ? teams.find(t => t.id === teamId || t.name === teamId)
     : null;
 
-  // Calculate team round stats from player data
+  // Calculate team round stats from player rawStats (embedded in player data)
   const teamPlayers = selectedTeam?.players || [];
   const tRoundsWon = teamPlayers.length > 0
-    ? Math.round(teamPlayers.reduce((sum, p) => sum + (p.tRoundsWon || 0), 0) / teamPlayers.length)
+    ? Math.round(teamPlayers.reduce((sum, p) => sum + ((p as any).rawStats?.tRoundsWon || (p as any).tRoundsWon || 0), 0) / teamPlayers.length)
     : 0;
   const ctRoundsWon = teamPlayers.length > 0
-    ? Math.round(teamPlayers.reduce((sum, p) => sum + (p.ctRoundsWon || 0), 0) / teamPlayers.length)
+    ? Math.round(teamPlayers.reduce((sum, p) => sum + ((p as any).rawStats?.ctRoundsWon || (p as any).ctRoundsWon || 0), 0) / teamPlayers.length)
     : 0;
   const totalRoundsPlayed = tRoundsWon + ctRoundsWon;
 
