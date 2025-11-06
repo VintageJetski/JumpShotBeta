@@ -881,15 +881,122 @@ export default function BetaPredictorPage() {
           </TabsContent>
 
           <TabsContent value="features" className="space-y-4">
+            {/* Feature Categories Card */}
             <Card>
               <CardHeader>
-                <CardTitle>Model Caching System</CardTitle>
+                <CardTitle>Feature Categories</CardTitle>
                 <CardDescription>
-                  Comprehensive documentation of the ML model caching implementation
+                  80+ features analyzed across 8 categories for comprehensive match prediction
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                    <div className="font-medium text-orange-400 mb-2">Team Baseline (12 features)</div>
+                    <ul className="text-sm text-gray-300 space-y-1">
+                      <li>• Team Impact Rating (TIR)</li>
+                      <li>• Average Player PIV</li>
+                      <li>• PIV Standard Deviation</li>
+                      <li>• Role distribution (AWP, IGL, etc.)</li>
+                    </ul>
+                  </div>
+                  
+                  <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                    <div className="font-medium text-orange-400 mb-2">Player Aggregation (8 features)</div>
+                    <ul className="text-sm text-gray-300 space-y-1">
+                      <li>• Clutch success rates</li>
+                      <li>• KAST percentages</li>
+                      <li>• Role-specific strengths</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                    <div className="font-medium text-orange-400 mb-2">Map-Specific (12 features)</div>
+                    <ul className="text-sm text-gray-300 space-y-1">
+                      <li>• Map win rates</li>
+                      <li>• T-side vs CT-side performance</li>
+                      <li>• Side-specific round win %</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                    <div className="font-medium text-orange-400 mb-2">Economic (6 features)</div>
+                    <ul className="text-sm text-gray-300 space-y-1">
+                      <li>• Economic efficiency</li>
+                      <li>• Force buy win rates</li>
+                      <li>• Full buy performance</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                    <div className="font-medium text-orange-400 mb-2">Momentum & Form (8 features)</div>
+                    <ul className="text-sm text-gray-300 space-y-1">
+                      <li>• Last 5 games win rate</li>
+                      <li>• Last 10 games win rate</li>
+                      <li>• Recent form trends</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                    <div className="font-medium text-orange-400 mb-2">Head-to-Head (4 features)</div>
+                    <ul className="text-sm text-gray-300 space-y-1">
+                      <li>• Overall H2H win rate</li>
+                      <li>• Map-specific H2H</li>
+                      <li>• Recent matchup results</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                    <div className="font-medium text-orange-400 mb-2">Contextual (6 features)</div>
+                    <ul className="text-sm text-gray-300 space-y-1">
+                      <li>• Days since last match</li>
+                      <li>• Recent activity level</li>
+                      <li>• Match frequency</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                    <div className="font-medium text-orange-400 mb-2">Delta Features (12 features)</div>
+                    <ul className="text-sm text-gray-300 space-y-1">
+                      <li>• TIR difference</li>
+                      <li>• PIV difference</li>
+                      <li>• Form difference</li>
+                    </ul>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Implementation Notes Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Implementation Notes</CardTitle>
+                <CardDescription>
+                  Technical details of the ML model implementation and caching system
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
+                  {/* Hyperparameter Tuning */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-orange-400 mb-3">Hyperparameter Tuning</h3>
+                    <div className="space-y-3 text-sm text-gray-300">
+                      <p>
+                        The model uses <span className="text-orange-400 font-medium">grid search</span> to find optimal hyperparameters:
+                      </p>
+                      <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                        <ul className="space-y-2 text-xs">
+                          <li>• <span className="text-blue-400 font-medium">Learning Rate:</span> [0.01, 0.05, 0.1] - Controls training step size</li>
+                          <li>• <span className="text-blue-400 font-medium">Iterations:</span> [500, 1000, 2000] - Number of gradient descent steps</li>
+                          <li>• <span className="text-blue-400 font-medium">Selection Metric:</span> Log loss (lower is better)</li>
+                        </ul>
+                        <p className="mt-2 text-xs text-gray-400">
+                          Each configuration is evaluated on a validation set, and the best-performing combination is selected automatically.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Cache Architecture */}
                   <div>
                     <h3 className="text-lg font-semibold text-orange-400 mb-3">Cache Architecture</h3>
