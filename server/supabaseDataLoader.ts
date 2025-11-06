@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { PlayerRawStats } from '@shared/schema';
 import { safeSteamId, safeSteamIdArray } from './steamIdUtils.js';
+import { dataCache } from './dataCache.js';
 
 interface RosterPlayer {
   name: string;
@@ -80,6 +81,11 @@ export class SupabaseDataLoader {
    * @param rosterSteamIds - Array of steamIds to constrain results to (roster filtering)
    */
   async loadPlayerStats(eventFilter?: string, rosterPlayers?: RosterPlayer[]): Promise<PlayerRawStats[]> {
+    const eventFilterKey = eventFilter || 'All Events';
+    
+    // Compute roster version once to avoid repeated DB queries
+    const rosterVersion = await dataCache.getRosterVersion();
+    
     // Create roster lookup map for authoritative names and roles  
     const rosterMap = new Map<string, RosterPlayer>();
     const rosterSteamIds: string[] = [];
@@ -91,6 +97,12 @@ export class SupabaseDataLoader {
         rosterMap.set(steamIdString, player);
         rosterSteamIds.push(steamIdString);
       });
+    }
+    
+    // Check cache first (pass roster version and constraint to avoid recomputation and incorrect caching)
+    const cached = await dataCache.getPlayerStats(eventFilterKey, rosterVersion, rosterSteamIds.length > 0 ? rosterSteamIds : undefined);
+    if (cached) {
+      return cached;
     }
     
     console.log(`🔄 Loading player stats from Supabase... ${rosterPlayers ? `(constrained to ${rosterPlayers.length} roster players)` : '(no roster constraint)'}`);
@@ -476,6 +488,10 @@ export class SupabaseDataLoader {
       });
 
       console.log(`✅ Loaded ${players.length} players from Supabase`);
+      
+      // Cache the results for future requests (pass roster version and constraint to avoid recomputation)
+      await dataCache.setPlayerStats(eventFilterKey, players, rosterVersion, rosterSteamIds.length > 0 ? rosterSteamIds : undefined);
+      
       return players;
 
     } catch (error) {
@@ -488,9 +504,20 @@ export class SupabaseDataLoader {
    * Load round data from Supabase with event filtering
    */
   async loadRoundData(eventFilter?: string): Promise<any[]> {
+    const eventFilterKey = eventFilter || 'All Events';
+    
+    // Compute roster version once to avoid repeated DB queries
+    const rosterVersion = await dataCache.getRosterVersion();
+    
+    // Check cache first (pass roster version to avoid recomputation)
+    const cached = await dataCache.getRoundData(eventFilterKey, rosterVersion);
+    if (cached) {
+      return cached;
+    }
+    
     console.log("🔄 Loading round data from Supabase...");
 
-    try {
+    try{
       // Apply same event filtering logic as player stats loading
       let eventsQuery = supabase.from('events').select('event_id, event_name');
       
@@ -547,6 +574,10 @@ export class SupabaseDataLoader {
       }));
 
       console.log(`✅ Loaded ${mappedRounds.length} rounds from Supabase with proper mapping`);
+      
+      // Cache the results for future requests (pass roster version to avoid recomputation)
+      await dataCache.setRoundData(eventFilterKey, mappedRounds, rosterVersion);
+      
       return mappedRounds;
 
     } catch (error) {
@@ -561,6 +592,17 @@ export class SupabaseDataLoader {
    * @param rosterSteamIds - Array of steamIds to constrain results to (roster filtering)
    */
   async loadClutchData(eventFilter?: string, rosterSteamIds?: string[]): Promise<any[]> {
+    const eventFilterKey = eventFilter || 'All Events';
+    
+    // Compute roster version once to avoid repeated DB queries
+    const rosterVersion = await dataCache.getRosterVersion();
+    
+    // Check cache first (pass roster version and constraint to avoid recomputation and incorrect caching)
+    const cached = await dataCache.getClutchData(eventFilterKey, rosterVersion, rosterSteamIds);
+    if (cached) {
+      return cached;
+    }
+    
     console.log(`🔄 Loading clutch data from Supabase... ${rosterSteamIds ? `(constrained to ${rosterSteamIds.length} roster steamIds)` : '(no roster constraint)'}`);
     
     try {
@@ -693,6 +735,9 @@ export class SupabaseDataLoader {
       if (sample1v1.length > 0) {
         console.log(`📋 Sample 1v1 situations:`, JSON.stringify(sample1v1, null, 2));
       }
+      
+      // Cache the results for future requests (pass roster version and constraint to avoid recomputation)
+      await dataCache.setClutchData(eventFilterKey, mappedClutchData, rosterVersion, rosterSteamIds);
       
       return mappedClutchData;
       

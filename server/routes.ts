@@ -341,6 +341,12 @@ async function initializeDataIfNeeded() {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Initialize weightings cache at startup
+  console.log('🔧 Initializing weightings cache...');
+  const { weightingsCache } = await import('./weightingsCache.js');
+  await weightingsCache.initialize();
+  console.log('✅ Weightings cache initialized');
+  
   // Initialize data asynchronously in background
   initializeDataIfNeeded();
   
@@ -544,149 +550,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // PIV Weightings System API Routes - CRITICAL for live PIV calculations
   app.get('/api/piv-weightings', async (req: Request, res: Response) => {
     try {
-      // Return PIV component definitions from shared/pivWeightings.ts
-      // Read role-specific weights directly from file to bypass module cache
-      const fs = await import('fs/promises');
-      const path = await import('path');
-      const filePath = path.join(process.cwd(), 'shared', 'pivWeightings.ts');
+      // Get PIV weightings from cache (no file I/O)
+      const { weightingsCache } = await import('./weightingsCache.js');
+      const pivData = weightingsCache.getPIVWeightings();
       
-      // Load saved role weights AND formula weights from file - no fallback defaults
-      let savedRoleWeights = null;
-      let savedFormulaWeights = null;
-      try {
-        const fileContent = await fs.readFile(filePath, 'utf-8');
-        
-        // Extract roleSpecificWeights safely without eval()
-        const roleWeightsMatch = fileContent.match(/export let roleSpecificWeights: any = ([^;]+);/);
-        if (roleWeightsMatch && roleWeightsMatch[1] !== 'null') {
-          try {
-            // Convert JavaScript object literal to JSON and parse safely
-            const jsObjectLiteral = roleWeightsMatch[1].trim();
-            // Replace single quotes with double quotes and parse as JSON
-            const jsonString = jsObjectLiteral.replace(/'/g, '"');
-            savedRoleWeights = JSON.parse(jsonString);
-            console.log('✅ Loaded saved role weights from file:', Object.keys(savedRoleWeights || {}));
-          } catch (parseError) {
-            console.error('❌ Failed to parse roleSpecificWeights as JSON:', parseError);
-            return res.status(500).json({ error: 'Invalid role weights format in file' });
-          }
-        } else {
-          console.error('❌ No saved PIV weightings found in file - roleSpecificWeights is null');
-          return res.status(404).json({ error: 'No saved weightings available' });
-        }
-        
-        // Extract authentic ICF/SC/OSM values from file content  
-        const icfMatch = fileContent.match(/icfMultiplier: ([0-9.]+)/);
-        const scMatch = fileContent.match(/scAdditive: ([0-9.-]+)/);
-        const osmMatch = fileContent.match(/osmMultiplier: ([0-9.]+)/);
-        
-        if (icfMatch && scMatch && osmMatch) {
-          savedFormulaWeights = {
-            rcsWeight: 0.5,  // Legacy - use roleSpecificWeights instead
-            basicScoreWeight: 0.5,  // Legacy - use roleSpecificWeights instead
-            icfMultiplier: parseFloat(icfMatch[1]),
-            scAdditive: parseFloat(scMatch[1]),
-            osmMultiplier: parseFloat(osmMatch[1]),
-            roleSpecificWeights: savedRoleWeights
-          };
-          console.log('✅ Loaded authentic formula weights from file: ICF=' + icfMatch[1] + ', SC=' + scMatch[1] + ', OSM=' + osmMatch[1]);
-        } else {
-          console.error('❌ Failed to extract ICF/SC/OSM values from file');
-          return res.status(500).json({ error: 'Invalid formula weights in file' });
-        }
-      } catch (error) {
-        console.error('❌ Error reading PIV weightings file:', error);
-        return res.status(500).json({ error: 'Failed to load weightings' });
-      }
-      
-      // Parse componentWeights directly from file content to get fresh values
-      let fileComponentWeights: Record<string, any> = {};
-      try {
-        // Re-read the file to parse componentWeights (since fileContent is out of scope)
-        const fs = await import('fs/promises');
-        const path = await import('path');
-        const filePath = path.join(process.cwd(), 'shared', 'pivWeightings.ts');
-        const fileContent = await fs.readFile(filePath, 'utf-8');
-        
-        // Parse component weights directly from file content using two separate regexes 
-        // RCS components (with role and side)
-        const rcsRegex = /{\s*id:\s*'([^']+)',\s*role:\s*'([^']*)',\s*component:\s*'([^']+)',\s*metricName:\s*'([^']*)',\s*weight:\s*([0-9.]+),\s*baseline:\s*(undefined|[0-9.]+),\s*description:\s*'([^']*)',\s*csvDataSource:\s*'([^']*)',\s*side:\s*'([^']*)'/g;
-        // Basic components (without role and side)
-        const basicRegex = /{\s*id:\s*'([^']+)',\s*component:\s*'([^']+)',\s*metricName:\s*'([^']*)',\s*weight:\s*([0-9.]+),\s*baseline:\s*(undefined|[0-9.]+),\s*description:\s*'([^']*)',\s*csvDataSource:\s*'([^']*)'\s*}/g;
-        
-        let componentCount = 0;
-        let rcsCount = 0;
-        let basicCount = 0;
-        
-        // Parse RCS components first
-        let rcsMatch;
-        while ((rcsMatch = rcsRegex.exec(fileContent)) !== null) {
-          const [, id, role, component, metricName, weight, baseline, description, csvDataSource, side] = rcsMatch;
-          
-          
-          (fileComponentWeights as Record<string, any>)[id] = {
-            id,
-            role,
-            component, 
-            metricName,
-            weight: parseFloat(weight),
-            baseline: baseline === 'undefined' ? undefined : parseFloat(baseline),
-            description,
-            csvDataSource,
-            side
-          };
-          componentCount++;
-          rcsCount++;
-        }
-        
-        // Parse basic components
-        let basicMatch;
-        while ((basicMatch = basicRegex.exec(fileContent)) !== null) {
-          const [, id, component, metricName, weight, baseline, description, csvDataSource] = basicMatch;
-          
-          
-          (fileComponentWeights as Record<string, any>)[id] = {
-            id,
-            component, 
-            metricName,
-            weight: parseFloat(weight),
-            baseline: baseline === 'undefined' ? undefined : parseFloat(baseline),
-            description,
-            csvDataSource
-          };
-          componentCount++;
-          basicCount++;
-        }
-        
-        console.log(`🎯 Parsed ${rcsCount} RCS components and ${basicCount} basic components (${componentCount} total)`);
-        
-        // Log specific ICF/SC/OSM weights to verify they're updated
-        const icfWeight = (fileComponentWeights as Record<string, any>)['icf-clutch-situation']?.weight;
-        const scWeight = (fileComponentWeights as Record<string, any>)['sc-multi-kill']?.weight;
-        const osmWeight = (fileComponentWeights as Record<string, any>)['osm-opponent-team']?.weight;
-        console.log(`🔍 File-parsed weights: ICF=${icfWeight}, SC=${scWeight}, OSM=${osmWeight}`);
-        
-      } catch (error) {
-        console.error('❌ Error parsing componentWeights from file:', error);
-        // Fallback to imported constants if file parsing fails
-        fileComponentWeights = [
-          ...rcsComponents,
-          ...basicScoreComponents, 
-          ...icfComponents,
-          ...scComponents,
-          ...osmComponents
-        ].reduce((acc, comp) => {
-          acc[comp.id] = comp;
-          return acc;
-        }, {} as Record<string, any>);
-      }
-
       const pivWeightings = {
-        formulaWeights: savedFormulaWeights,
-        componentWeights: fileComponentWeights
+        formulaWeights: pivData.formulaWeights,
+        componentWeights: pivData.componentWeights,
+        version: pivData.version
       };
       
-      console.log('📊 GET /api/piv-weightings: Returning PIV calculation formulas');
+      console.log(`📊 GET /api/piv-weightings: Returning PIV calculation formulas (version: ${pivData.version})`);
       res.json(pivWeightings);
     } catch (error) {
       console.error('Error fetching PIV weightings:', error);
@@ -843,7 +717,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         console.log('✅ PIV weightings saved as new global defaults');
-        res.json({ message: 'PIV weightings saved successfully' });
+        
+        // Reload weightings cache to pick up changes
+        const { weightingsCache } = await import('./weightingsCache.js');
+        const newVersion = await weightingsCache.reloadPIVWeightings();
+        console.log(`🔄 Weightings cache reloaded with new version: ${newVersion}`);
+        
+        // Clear calculation cache since weights changed
+        const { calculationCache } = await import('./calculationCache.js');
+        calculationCache.clearAll();
+        console.log('🗑️  Cleared calculation cache due to weight change');
+        
+        res.json({ message: 'PIV weightings saved successfully', version: newVersion });
       } catch (writeError) {
         // SECURITY: Rollback on failure
         console.error('❌ File write failed, rolling back:', writeError);
