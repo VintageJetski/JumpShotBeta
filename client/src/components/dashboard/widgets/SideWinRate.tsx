@@ -59,14 +59,18 @@ export default function SideWinRate({ teamId }: SideWinRateProps) {
             <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
           </CardContent>
         </Card>
-      ) : !selectedTeam ? (
+      ) : !selectedTeam || !roundMetrics ? (
         <Card data-testid="side-winrate-empty">
           <CardHeader>
             <CardTitle>Side Win Rate</CardTitle>
-            <CardDescription>Select a team to view side performance</CardDescription>
+            <CardDescription>
+              {!selectedTeam ? 'Select a team to view side performance' : 'Loading round metrics...'}
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex items-center justify-center h-64">
-            <p className="text-sm text-muted-foreground">No team selected</p>
+            <p className="text-sm text-muted-foreground">
+              {!selectedTeam ? 'No team selected' : 'Fetching authentic match data...'}
+            </p>
           </CardContent>
         </Card>
       ) : (
