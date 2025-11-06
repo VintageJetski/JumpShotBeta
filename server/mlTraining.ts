@@ -213,8 +213,138 @@ export function splitDataset(examples: TrainingExample[]): DataSplit {
 }
 
 /**
+ * Hyperparameter tuning configuration
+ */
+export interface HyperparamConfig {
+  learningRate: number;
+  numSteps: number;
+}
+
+export interface HyperparamSearchResult extends HyperparamConfig {
+  performance: ModelPerformance;
+}
+
+/**
+ * Perform grid search hyperparameter tuning
+ * Tests multiple combinations to find optimal parameters
+ */
+function hyperparameterTuning(
+  trainX: number[][],
+  trainY: number[],
+  valX: number[][],
+  valY: number[]
+): HyperparamSearchResult {
+  console.log('\n🔍 HYPERPARAMETER TUNING (Grid Search)');
+  console.log('   Testing combinations of learning rate × iterations...');
+  
+  // Define hyperparameter grid
+  const learningRates = [0.001, 0.005, 0.01];
+  const numStepsOptions = [500, 1000, 2000];
+  
+  let bestConfig: HyperparamSearchResult | null = null;
+  let bestScore = Infinity; // Lower log loss is better
+  
+  for (const learningRate of learningRates) {
+    for (const numSteps of numStepsOptions) {
+      console.log(`\n   Testing: lr=${learningRate}, steps=${numSteps}`);
+      
+      // Train model with this configuration
+      const model = new LogisticRegression({ learningRate, numSteps });
+      const X = new Matrix(trainX);
+      const Y = Matrix.columnVector(trainY);
+      model.train(X, Y);
+      
+      // Evaluate on validation set
+      const performance = evaluateModel(model, valX, valY, trainY.length);
+      
+      console.log(`     → LogLoss: ${performance.logLoss.toFixed(4)}, Acc: ${(performance.accuracy * 100).toFixed(1)}%`);
+      
+      // Track best configuration (using log loss as primary metric)
+      if (performance.logLoss < bestScore) {
+        bestScore = performance.logLoss;
+        bestConfig = { learningRate, numSteps, performance };
+        console.log(`     ✨ NEW BEST! (LogLoss: ${bestScore.toFixed(4)})`);
+      }
+    }
+  }
+  
+  if (!bestConfig) {
+    throw new Error('Hyperparameter tuning failed - no valid configuration found');
+  }
+  
+  console.log('\n   ✅ BEST CONFIGURATION:');
+  console.log(`      Learning Rate: ${bestConfig.learningRate}`);
+  console.log(`      Iterations: ${bestConfig.numSteps}`);
+  console.log(`      Log Loss: ${bestConfig.performance.logLoss.toFixed(4)}`);
+  console.log(`      Accuracy: ${(bestConfig.performance.accuracy * 100).toFixed(2)}%`);
+  
+  return bestConfig;
+}
+
+/**
+ * K-Fold Cross-Validation for robust performance estimation
+ */
+function kFoldCrossValidation(
+  examples: TrainingExample[],
+  k: number = 5,
+  bestConfig: HyperparamConfig
+): { avgLogLoss: number; avgAccuracy: number; std: number } {
+  console.log(`\n🔄 K-FOLD CROSS-VALIDATION (k=${k})`);
+  console.log(`   Using best hyperparameters: lr=${bestConfig.learningRate}, steps=${bestConfig.numSteps}`);
+  
+  const foldSize = Math.floor(examples.length / k);
+  const scores: number[] = [];
+  const accuracies: number[] = [];
+  
+  for (let i = 0; i < k; i++) {
+    console.log(`\n   Fold ${i + 1}/${k}...`);
+    
+    // Split into train/val for this fold
+    const valStart = i * foldSize;
+    const valEnd = valStart + foldSize;
+    const valExamples = examples.slice(valStart, valEnd);
+    const trainExamples = [...examples.slice(0, valStart), ...examples.slice(valEnd)];
+    
+    // Extract features
+    const trainX = trainExamples.map(ex => extractNumericFeatures(ex.features));
+    const trainY = trainExamples.map(ex => ex.label);
+    const valX = valExamples.map(ex => extractNumericFeatures(ex.features));
+    const valY = valExamples.map(ex => ex.label);
+    
+    // Normalize
+    const normalization = calculateNormalization(trainX);
+    const trainXNorm = normalizeFeatures(trainX, normalization);
+    const valXNorm = normalizeFeatures(valX, normalization);
+    
+    // Train with best hyperparameters
+    const model = new LogisticRegression(bestConfig);
+    const X = new Matrix(trainXNorm);
+    const Y = Matrix.columnVector(trainY);
+    model.train(X, Y);
+    
+    // Evaluate
+    const performance = evaluateModel(model, valXNorm, valY, trainY.length);
+    scores.push(performance.logLoss);
+    accuracies.push(performance.accuracy);
+    
+    console.log(`     LogLoss: ${performance.logLoss.toFixed(4)}, Acc: ${(performance.accuracy * 100).toFixed(1)}%`);
+  }
+  
+  const avgLogLoss = scores.reduce((sum, s) => sum + s, 0) / k;
+  const avgAccuracy = accuracies.reduce((sum, a) => sum + a, 0) / k;
+  const variance = scores.reduce((sum, s) => sum + Math.pow(s - avgLogLoss, 2), 0) / k;
+  const std = Math.sqrt(variance);
+  
+  console.log('\n   ✅ CROSS-VALIDATION RESULTS:');
+  console.log(`      Avg Log Loss: ${avgLogLoss.toFixed(4)} ± ${std.toFixed(4)}`);
+  console.log(`      Avg Accuracy: ${(avgAccuracy * 100).toFixed(2)}%`);
+  
+  return { avgLogLoss, avgAccuracy, std };
+}
+
+/**
  * Train logistic regression model on match prediction data
- * WITH FEATURE NORMALIZATION for improved prediction stability
+ * WITH HYPERPARAMETER TUNING, CROSS-VALIDATION, AND FEATURE NORMALIZATION
  */
 export async function trainModel(
   examples: TrainingExample[],
@@ -224,6 +354,11 @@ export async function trainModel(
   
   if (examples.length === 0) {
     throw new Error('No training examples provided');
+  }
+  
+  if (examples.length < 50) {
+    console.warn(`⚠️  WARNING: Only ${examples.length} examples available.`);
+    console.warn(`   This is likely insufficient for reliable ML. Recommend at least 500+ examples.`);
   }
   
   // Split dataset
@@ -244,11 +379,21 @@ export async function trainModel(
   
   console.log(`   ✅ Normalized ${trainXNorm.length} training + ${valXNorm.length} validation samples`);
   
-  // Train logistic regression model on NORMALIZED data
-  console.log('   🔧 Training logistic regression model on normalized features...');
+  // Perform hyperparameter tuning via grid search
+  const bestHyperparams = hyperparameterTuning(trainXNorm, trainY, valXNorm, valY);
+  
+  // Perform k-fold cross-validation for robustness
+  if (examples.length >= 50) {
+    kFoldCrossValidation(examples, 5, bestHyperparams);
+  } else {
+    console.log('\n⚠️  Skipping cross-validation due to insufficient data (<50 examples)');
+  }
+  
+  // Train final model on full training set with best hyperparameters
+  console.log('\n   🔧 Training final model with best hyperparameters...');
   const model = new LogisticRegression({
-    numSteps: 1000,
-    learningRate: 0.005
+    learningRate: bestHyperparams.learningRate,
+    numSteps: bestHyperparams.numSteps
   });
   
   // Convert arrays to Matrix objects
@@ -266,6 +411,11 @@ export async function trainModel(
   console.log(`   ✅ Brier Score: ${performance.brierScore.toFixed(4)}`);
   console.log(`   ✅ Log Loss: ${performance.logLoss.toFixed(4)}`);
   console.log(`   ✅ ROC-AUC: ${performance.rocAuc.toFixed(4)}`);
+  
+  // Feature importance analysis
+  console.log('\n📊 FEATURE IMPORTANCE ANALYSIS');
+  const featureNames = Object.keys(examples[0].features).filter(key => !METADATA_FIELDS.includes(key));
+  analyzeFeatureImportance(model, featureNames);
   
   return {
     model,
@@ -323,6 +473,41 @@ function evaluateModel(
     validationSamples: valY.length,
     trainingSamples
   };
+}
+
+/**
+ * Analyze feature importance based on model weights
+ * For logistic regression, larger absolute weights indicate more important features
+ */
+function analyzeFeatureImportance(model: LogisticRegression, featureNames: string[]): void {
+  // Get model weights (coefficients)
+  const weights = model.weights.to1DArray();
+  
+  // Create feature importance scores (absolute value of weights)
+  const importance = weights.map((weight: number, i: number) => ({
+    feature: featureNames[i] || `feature_${i}`,
+    weight,
+    absWeight: Math.abs(weight)
+  }));
+  
+  // Sort by absolute weight (descending)
+  importance.sort((a, b) => b.absWeight - a.absWeight);
+  
+  // Display top 10 most important features
+  console.log('\n   📈 TOP 10 MOST PREDICTIVE FEATURES:');
+  console.log('   ' + '='.repeat(60));
+  importance.slice(0, 10).forEach((item, i) => {
+    const sign = item.weight > 0 ? '+' : '-';
+    const bar = '█'.repeat(Math.floor(item.absWeight * 20));
+    console.log(`   ${(i + 1).toString().padStart(2)}. ${item.feature.padEnd(35)} ${sign} ${bar} ${item.absWeight.toFixed(4)}`);
+  });
+  
+  // Show features with near-zero weights (potentially redundant)
+  const lowImportance = importance.filter(f => f.absWeight < 0.01);
+  if (lowImportance.length > 0) {
+    console.log(`\n   ⚠️  ${lowImportance.length} features have very low importance (<0.01) - consider removal:`);
+    console.log(`      ${lowImportance.slice(0, 5).map(f => f.feature).join(', ')}${lowImportance.length > 5 ? '...' : ''}`);
+  }
 }
 
 /**

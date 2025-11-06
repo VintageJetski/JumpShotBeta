@@ -130,7 +130,7 @@ export async function buildTrainingDataset(options: {
     throw new Error('No matches found in Supabase');
   }
   
-  console.log(`✅ Found ${matches.length} matches`);
+  console.log(`✅ Found ${matches.length} total matches in Supabase`);
   
   // STEP 2: Resolve team IDs to team names from teams table
   console.log('\n🏷️  Step 2: Resolving team names...');
@@ -152,16 +152,18 @@ export async function buildTrainingDataset(options: {
     teamIdToName.set(team.id, team.team_clan_name);
   });
   
-  console.log(`✅ Resolved ${teamIdToName.size} team names`);
+  console.log(`✅ Resolved ${teamIdToName.size} team names from ${uniqueTeamIds.length} unique team IDs`);
   
   // STEP 3: Get managed teams from database (for roster filtering)
   console.log('\n👥 Step 3: Loading managed teams...');
   const managedTeamsData = await db.select().from(managedTeams);
   const managedTeamNames = new Set(managedTeamsData.map((t: any) => t.name));
   
-  console.log(`✅ Found ${managedTeamNames.size} managed teams`);
+  console.log(`✅ Found ${managedTeamNames.size} managed teams in local database`);
+  console.log(`   Managed teams: ${Array.from(managedTeamNames).slice(0, 5).join(', ')}${managedTeamNames.size > 5 ? '...' : ''}`);
   
   // STEP 4: Filter matches to only include managed teams
+  console.log('\n🔍 Step 4: Filtering matches by managed teams...');
   const filteredMatches = matches.filter(match => {
     const winnerName = teamIdToName.get(match.winner_team_id);
     const defeatedName = teamIdToName.get(match.defeated_team_id);
@@ -171,10 +173,20 @@ export async function buildTrainingDataset(options: {
            managedTeamNames.has(defeatedName);
   });
   
-  console.log(`✅ Filtered to ${filteredMatches.length} matches between managed teams`);
+  // Log filtering statistics
+  const filterRate = (filteredMatches.length / matches.length * 100).toFixed(1);
+  console.log(`✅ Filtered to ${filteredMatches.length} matches between managed teams (${filterRate}% of total)`);
+  console.log(`   Excluded ${matches.length - filteredMatches.length} matches involving non-managed teams`);
   
   if (filteredMatches.length === 0) {
-    throw new Error('No matches found between managed teams');
+    throw new Error('No matches found between managed teams. Consider adding more teams to the managed teams list.');
+  }
+  
+  if (filteredMatches.length < 100) {
+    console.warn(`⚠️  WARNING: Only ${filteredMatches.length} matches found.`);
+    console.warn(`   This will result in ~${filteredMatches.length * 2} training examples (each match creates 2).`);
+    console.warn(`   Recommend at least 500 matches for reliable ML predictions.`);
+    console.warn(`   Consider: expanding the managed teams list or adjusting date filters.`);
   }
   
   // STEP 5: Calculate authentic PIV for all managed players (using existing pipeline)
