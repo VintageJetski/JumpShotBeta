@@ -676,7 +676,7 @@ export default function BetaPredictorPage() {
             </TabsTrigger>
             <TabsTrigger value="features">
               <BarChart3 className="h-4 w-4 mr-2" />
-              Feature Importance
+              Model Detail
             </TabsTrigger>
             <TabsTrigger value="performance">
               <TrendingUp className="h-4 w-4 mr-2" />
@@ -883,99 +883,184 @@ export default function BetaPredictorPage() {
           <TabsContent value="features" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>Feature Categories</CardTitle>
+                <CardTitle>Model Caching System</CardTitle>
                 <CardDescription>
-                  68 features analyzed for this prediction
+                  Comprehensive documentation of the ML model caching implementation
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {/* Feature Categories */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
-                      <div className="font-medium text-orange-400 mb-2">Team Baseline (12 features)</div>
-                      <ul className="text-sm text-gray-300 space-y-1">
-                        <li>• Team Impact Rating (TIR)</li>
-                        <li>• Average Player PIV</li>
-                        <li>• PIV Standard Deviation</li>
-                        <li>• Role distribution (AWP, IGL, etc.)</li>
-                      </ul>
-                    </div>
-                    
-                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
-                      <div className="font-medium text-orange-400 mb-2">Player Aggregation (8 features)</div>
-                      <ul className="text-sm text-gray-300 space-y-1">
-                        <li>• Clutch success rates</li>
-                        <li>• KAST percentages</li>
-                        <li>• Role-specific strengths</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
-                      <div className="font-medium text-orange-400 mb-2">Map-Specific (12 features)</div>
-                      <ul className="text-sm text-gray-300 space-y-1">
-                        <li>• Map win rates</li>
-                        <li>• T-side vs CT-side performance</li>
-                        <li>• Side-specific round win %</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
-                      <div className="font-medium text-orange-400 mb-2">Economic (6 features)</div>
-                      <ul className="text-sm text-gray-300 space-y-1">
-                        <li>• Economic efficiency</li>
-                        <li>• Force buy win rates</li>
-                        <li>• Full buy performance</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
-                      <div className="font-medium text-orange-400 mb-2">Momentum & Form (8 features)</div>
-                      <ul className="text-sm text-gray-300 space-y-1">
-                        <li>• Last 5 games win rate</li>
-                        <li>• Last 10 games win rate</li>
-                        <li>• Recent form trends</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
-                      <div className="font-medium text-orange-400 mb-2">Head-to-Head (4 features)</div>
-                      <ul className="text-sm text-gray-300 space-y-1">
-                        <li>• Overall H2H win rate</li>
-                        <li>• Map-specific H2H</li>
-                        <li>• Recent matchup results</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
-                      <div className="font-medium text-orange-400 mb-2">Contextual (6 features)</div>
-                      <ul className="text-sm text-gray-300 space-y-1">
-                        <li>• Days since last match</li>
-                        <li>• Recent activity level</li>
-                        <li>• Match frequency</li>
-                      </ul>
-                    </div>
-
-                    <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
-                      <div className="font-medium text-orange-400 mb-2">Delta Features (12 features)</div>
-                      <ul className="text-sm text-gray-300 space-y-1">
-                        <li>• TIR difference</li>
-                        <li>• PIV difference</li>
-                        <li>• Form difference</li>
-                      </ul>
+                <div className="space-y-6">
+                  {/* Cache Architecture */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-orange-400 mb-3">Cache Architecture</h3>
+                    <div className="space-y-3 text-sm text-gray-300">
+                      <p>
+                        The ML model caching system enables a <span className="text-orange-400 font-medium">train-once-use-many</span> workflow 
+                        by persisting trained models to disk. This eliminates the need to retrain the model on every server restart or prediction request.
+                      </p>
+                      <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                        <div className="font-medium text-blue-400 mb-2">File Storage Location</div>
+                        <code className="text-xs text-green-400">/server/ml_cache/</code>
+                        <ul className="mt-2 space-y-1 text-xs">
+                          <li>• <code className="text-green-400">model.json</code> - Serialized logistic regression model weights</li>
+                          <li>• <code className="text-green-400">metadata.json</code> - Training metadata and performance metrics</li>
+                        </ul>
+                      </div>
                     </div>
                   </div>
 
-                  {!predictionResult && (
-                    <div className="p-4 rounded-lg bg-blue-900/10 border border-blue-500/30">
-                      <div className="flex items-center gap-2">
-                        <BarChart3 className="h-5 w-5 text-blue-500" />
-                        <span className="text-sm text-gray-300">
-                          Run a prediction to see how these features contributed to the result
-                        </span>
+                  {/* Normalization Persistence */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-orange-400 mb-3">Normalization Persistence</h3>
+                    <div className="space-y-3 text-sm text-gray-300">
+                      <p>
+                        Feature normalization parameters (mean/std for each feature) are now saved alongside the model. 
+                        This was a <span className="text-red-400 font-medium">critical bug fix</span> - predictions failed when normalization 
+                        data was missing from cache.
+                      </p>
+                      <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                        <div className="font-medium text-blue-400 mb-2">Stored Normalization Data</div>
+                        <ul className="space-y-1 text-xs">
+                          <li>• <span className="text-orange-400">mean[]</span> - Mean value for each of 80+ features</li>
+                          <li>• <span className="text-orange-400">std[]</span> - Standard deviation for each feature</li>
+                          <li>• <span className="text-orange-400">featureCount</span> - Number of features (validation check)</li>
+                        </ul>
+                        <p className="mt-2 text-xs text-gray-400">
+                          Normalization ensures consistent feature scaling across training and prediction time
+                        </p>
                       </div>
                     </div>
-                  )}
+                  </div>
+
+                  {/* Save/Load Workflow */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-orange-400 mb-3">Automatic Save/Load</h3>
+                    <div className="space-y-3 text-sm text-gray-300">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="p-4 rounded-lg bg-green-900/10 border border-green-500/30">
+                          <div className="font-medium text-green-400 mb-2">Save on Training</div>
+                          <ul className="space-y-1 text-xs">
+                            <li>✓ Triggered automatically when training completes</li>
+                            <li>✓ Saves model weights as 2D array</li>
+                            <li>✓ Saves normalization parameters</li>
+                            <li>✓ Records metadata (accuracy, log loss, ROC-AUC)</li>
+                            <li>✓ Timestamp for cache age tracking</li>
+                          </ul>
+                        </div>
+                        
+                        <div className="p-4 rounded-lg bg-blue-900/10 border border-blue-500/30">
+                          <div className="font-medium text-blue-400 mb-2">Load on Startup</div>
+                          <ul className="space-y-1 text-xs">
+                            <li>✓ Checks for cached model at server startup</li>
+                            <li>✓ Validates model structure and normalization</li>
+                            <li>✓ Reconstructs LogisticRegression instance</li>
+                            <li>✓ Falls back to training if cache invalid</li>
+                            <li>✓ In-memory caching for fast predictions</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Cache Health Checks */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-orange-400 mb-3">Cache Health & Management</h3>
+                    <div className="space-y-3 text-sm text-gray-300">
+                      <div className="p-4 rounded-lg bg-gray-800/30 border border-gray-700">
+                        <div className="font-medium text-purple-400 mb-2">API Endpoints</div>
+                        <ul className="space-y-2 text-xs">
+                          <li>
+                            <code className="text-green-400">GET /api/ml/model-info</code>
+                            <p className="mt-1 text-gray-400">
+                              Returns cache status, training date, dataset size, accuracy, log loss. 
+                              Used by UI to display green "Cached Model Available" banner.
+                            </p>
+                          </li>
+                          <li className="mt-3">
+                            <code className="text-green-400">POST /api/ml/clear-cache</code>
+                            <p className="mt-1 text-gray-400">
+                              Deletes cached files and clears in-memory cache. Forces full retrain on next prediction.
+                            </p>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bug Fixes Implemented */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-orange-400 mb-3">Critical Bug Fixes</h3>
+                    <div className="space-y-3 text-sm text-gray-300">
+                      <div className="space-y-3">
+                        <div className="p-3 rounded-lg bg-red-900/10 border border-red-500/30">
+                          <div className="font-medium text-red-400 mb-1">Fixed: to1DArray Crash</div>
+                          <p className="text-xs text-gray-400">
+                            Added null checks to prevent crashes when model weights undefined during feature importance analysis
+                          </p>
+                        </div>
+                        
+                        <div className="p-3 rounded-lg bg-red-900/10 border border-red-500/30">
+                          <div className="font-medium text-red-400 mb-1">Fixed: Matrix Orientation</div>
+                          <p className="text-xs text-gray-400">
+                            Corrected model weight serialization - must save as 2D array [weights] not column vector [[weight1], [weight2]]
+                          </p>
+                        </div>
+                        
+                        <div className="p-3 rounded-lg bg-red-900/10 border border-red-500/30">
+                          <div className="font-medium text-red-400 mb-1">Fixed: Missing Normalization</div>
+                          <p className="text-xs text-gray-400">
+                            Normalization parameters now persist to cache - predictions failed when mean/std missing after restart
+                          </p>
+                        </div>
+
+                        <div className="p-3 rounded-lg bg-red-900/10 border border-red-500/30">
+                          <div className="font-medium text-red-400 mb-1">Fixed: Stale UI Cache Status</div>
+                          <p className="text-xs text-gray-400">
+                            UI now auto-refreshes model info when training completes or cache cleared
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Train-Once-Use-Many Workflow */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-orange-400 mb-3">Train-Once-Use-Many Workflow</h3>
+                    <div className="space-y-3 text-sm text-gray-300">
+                      <p>
+                        The caching system optimizes the development workflow by eliminating redundant training:
+                      </p>
+                      <div className="p-4 rounded-lg bg-orange-900/10 border border-orange-500/30">
+                        <ol className="space-y-2 text-xs list-decimal list-inside">
+                          <li><span className="text-orange-400 font-medium">Initial Training:</span> User clicks "Start Training" → Model trains on 80+ features → Saves to /server/ml_cache/</li>
+                          <li><span className="text-orange-400 font-medium">Cached Predictions:</span> All subsequent predictions load cached model instantly (no retraining)</li>
+                          <li><span className="text-orange-400 font-medium">Server Restart:</span> Model automatically loads from cache on startup</li>
+                          <li><span className="text-orange-400 font-medium">Data Updates:</span> When new matches added to Supabase → Click "Force Retrain" to update model</li>
+                          <li><span className="text-orange-400 font-medium">Cache Management:</span> "Clear Cache" button available for manual cache invalidation</li>
+                        </ol>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Current Limitations */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-orange-400 mb-3">Current Data Limitations</h3>
+                    <div className="p-4 rounded-lg bg-yellow-900/10 border border-yellow-500/30">
+                      <div className="flex items-center gap-2 mb-2">
+                        <AlertCircle className="h-4 w-4 text-yellow-500" />
+                        <span className="font-medium text-yellow-400 text-sm">Insufficient Training Data</span>
+                      </div>
+                      <p className="text-xs text-gray-300">
+                        Dataset contains only ~106 matches (212 examples with home/away flipping). 
+                        This is insufficient for training on 80+ features. ML models typically require 
+                        at least 10-20 examples per feature (800-1600 matches minimum) for reliable predictions.
+                      </p>
+                      <p className="text-xs text-gray-400 mt-2">
+                        <span className="text-orange-400 font-medium">Solution:</span> Add more tournament matches to Supabase database. 
+                        The caching system will efficiently retrain when new data is available.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
