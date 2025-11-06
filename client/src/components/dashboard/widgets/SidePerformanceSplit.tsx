@@ -22,9 +22,18 @@ export default function SidePerformanceSplit({ playerIds, limit = 5 }: SidePerfo
   if (allPlayers.length > 0) {
     console.log('[SidePerformanceSplit] Sample player IDs:', allPlayers.slice(0, 3).map(p => ({ id: p.id, name: p.name })));
   }
+  if (playerIds && playerIds.length > 0) {
+    console.log('[SidePerformanceSplit] Config playerIds:', playerIds);
+  }
 
   const selectedPlayers = playerIds && playerIds.length > 0
-    ? allPlayers.filter(p => playerIds.includes(p.id))
+    ? allPlayers.filter(p => {
+        const matches = playerIds.includes(p.id);
+        if (!matches && allPlayers.indexOf(p) < 3 && playerIds.length > 0) {
+          console.log('[SidePerformanceSplit] No match for player:', { playerId: p.id, playerName: p.name, configIds: playerIds });
+        }
+        return matches;
+      })
     : allPlayers.slice(0, limit);
 
   console.log('[SidePerformanceSplit] Selected players count:', selectedPlayers.length);

@@ -51,9 +51,19 @@ export default function DeficiencyHeatmap({ teamId }: DeficiencyHeatmapProps) {
     : null;
 
   console.log('[DeficiencyHeatmap] Selected team:', selectedTeam ? { id: selectedTeam.id, name: selectedTeam.name } : 'NONE');
+  console.log('[DeficiencyHeatmap] All players count:', allPlayers.length);
+  if (allPlayers.length > 0) {
+    console.log('[DeficiencyHeatmap] Sample player teams:', allPlayers.slice(0, 5).map(p => ({ name: p.name, team: p.team })));
+  }
 
   const teamPlayers = selectedTeam
-    ? allPlayers.filter(p => p.team === selectedTeam.name)
+    ? allPlayers.filter(p => {
+        const matches = p.team === selectedTeam.name;
+        if (!matches && allPlayers.indexOf(p) < 3) {
+          console.log('[DeficiencyHeatmap] No match:', { playerTeam: p.team, selectedTeamName: selectedTeam.name });
+        }
+        return matches;
+      })
     : allPlayers;
 
   console.log('[DeficiencyHeatmap] Team players count:', teamPlayers.length);
