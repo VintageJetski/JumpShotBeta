@@ -27,8 +27,8 @@ export let roleSpecificWeights: any = {
     "basicScoreWeight": 0.65
   },
   "Support": {
-    "rcsWeight": 0.5,
-    "basicScoreWeight": 0.5
+    "rcsWeight": 0.2,
+    "basicScoreWeight": 0.8
   },
   "Anchor": {
     "rcsWeight": 0.5,
