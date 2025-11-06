@@ -1,7 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Shield, Swords } from 'lucide-react';
-import { TeamWithTIR } from '@shared/schema';
+import { TeamWithTIR, TeamRoundMetrics } from '@shared/schema';
 import { usePIVData } from '@/hooks/usePIVData';
+import { useQuery } from '@tanstack/react-query';
 import ExpandableWidget from '../ExpandableWidget';
 
 interface SideWinRateProps {
@@ -19,24 +20,18 @@ export default function SideWinRate({ teamId }: SideWinRateProps) {
     ? teams.find(t => t.id === teamId || t.name === teamId)
     : null;
 
-  // Calculate team round stats from player rawStats (embedded in player data)
-  const teamPlayers = selectedTeam?.players || [];
-  const tRoundsWon = teamPlayers.length > 0
-    ? Math.round(teamPlayers.reduce((sum, p) => sum + ((p as any).rawStats?.tRoundsWon || (p as any).tRoundsWon || 0), 0) / teamPlayers.length)
-    : 0;
-  const ctRoundsWon = teamPlayers.length > 0
-    ? Math.round(teamPlayers.reduce((sum, p) => sum + ((p as any).rawStats?.ctRoundsWon || (p as any).ctRoundsWon || 0), 0) / teamPlayers.length)
-    : 0;
-  const totalRoundsPlayed = tRoundsWon + ctRoundsWon;
+  // Fetch round metrics for the selected team
+  const { data: roundMetrics, isLoading: isLoadingMetrics } = useQuery<TeamRoundMetrics>({
+    queryKey: [`/api/round-metrics/${encodeURIComponent(selectedTeam?.name || '')}`],
+    enabled: !!selectedTeam?.name
+  });
 
-  // Calculate win rates
-  const tSideWinRate = tRoundsWon > 0 && totalRoundsPlayed > 0
-    ? (tRoundsWon / (totalRoundsPlayed / 2)) * 100
-    : 0;
-
-  const ctSideWinRate = ctRoundsWon > 0 && totalRoundsPlayed > 0
-    ? (ctRoundsWon / (totalRoundsPlayed / 2)) * 100
-    : 0;
+  // Use authentic round data from TeamRoundMetrics
+  const tSideWinRate = (roundMetrics?.overallTWinRate || 0) * 100;
+  const ctSideWinRate = (roundMetrics?.overallCTWinRate || 0) * 100;
+  const tRoundsPlayed = roundMetrics?.tRoundsPlayed || 0;
+  const ctRoundsPlayed = roundMetrics?.ctRoundsPlayed || 0;
+  const totalRoundsPlayed = tRoundsPlayed + ctRoundsPlayed;
 
   const getWinRateColor = (winRate: number) => {
     if (winRate >= 55) return 'text-green-400';
@@ -54,7 +49,7 @@ export default function SideWinRate({ teamId }: SideWinRateProps) {
 
   return (
     <ExpandableWidget title="Side Win Rate - Extended View">
-      {isLoading ? (
+      {isLoading || isLoadingMetrics ? (
         <Card data-testid="side-winrate-loading">
           <CardHeader>
             <CardTitle>Side Win Rate</CardTitle>
@@ -99,7 +94,7 @@ export default function SideWinRate({ teamId }: SideWinRateProps) {
                     {tSideWinRate.toFixed(1)}%
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {tRoundsWon} wins / {Math.floor(totalRoundsPlayed / 2)} rounds
+                    {Math.round(tRoundsPlayed * tSideWinRate / 100)} wins / {tRoundsPlayed} rounds
                   </div>
                 </div>
               </div>
@@ -115,7 +110,7 @@ export default function SideWinRate({ teamId }: SideWinRateProps) {
                     {ctSideWinRate.toFixed(1)}%
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {ctRoundsWon} wins / {Math.floor(totalRoundsPlayed / 2)} rounds
+                    {Math.round(ctRoundsPlayed * ctSideWinRate / 100)} wins / {ctRoundsPlayed} rounds
                   </div>
                 </div>
               </div>
