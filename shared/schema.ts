@@ -17,9 +17,9 @@ export const managedTeams = pgTable("managed_teams", {
 
 export const managedPlayers = pgTable("managed_players", {
   id: serial("id").primaryKey(),
-  name: text("name").notNull().unique(),
+  name: text("name").notNull(),
   team: text("team").notNull(), // Team name, not foreign key for flexibility
-  steamId: text("steam_id").notNull(),
+  steamId: text("steam_id").unique(),
   tRole: text("t_role").notNull(), // T-side role
   ctRole: text("ct_role").notNull(), // CT-side role
   igl: boolean("igl").default(false).notNull(), // In-Game Leader
