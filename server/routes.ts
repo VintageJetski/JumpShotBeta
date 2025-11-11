@@ -3879,38 +3879,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Import players
         for (const player of players) {
           try {
-            // Validate player has required fields
-            if (!player.steamId || !player.name || !player.team || !player.tRole || !player.ctRole) {
-              console.log(`⚠️ Skipping player ${player.name} with missing required fields`);
+            // Validate player has required fields (steamId is optional now)
+            if (!player.name || !player.team || !player.tRole || !player.ctRole) {
+              console.log(`⚠️ Skipping player ${player.name || 'unknown'} with missing required fields`);
               continue;
             }
             
-            const existing = await tx
-              .select()
-              .from(managedPlayers)
-              .where(eq(managedPlayers.steamId, player.steamId))
-              .limit(1);
-            
-            if (existing.length > 0) {
-              playersSkipped++;
-            } else {
-              await tx.insert(managedPlayers).values({
-                name: player.name,
-                team: player.team,
-                steamId: player.steamId,
-                tRole: player.tRole,
-                ctRole: player.ctRole,
-                igl: player.igl || false,
-                isActive: player.isActive !== undefined ? player.isActive : true,
-                playerImageUrl: player.playerImageUrl || null,
-                countryCode: player.countryCode || null,
-                age: player.age || null,
-                price: player.price || null,
-                contractEnd: player.contractEnd || null,
-                specialistMaps: player.specialistMaps || null
-              });
-              playersInserted++;
+            // Only check for duplicate steamId if player has one
+            if (player.steamId) {
+              const existing = await tx
+                .select()
+                .from(managedPlayers)
+                .where(eq(managedPlayers.steamId, player.steamId))
+                .limit(1);
+              
+              if (existing.length > 0) {
+                playersSkipped++;
+                console.log(`⚠️ Skipping player ${player.name} - steamId ${player.steamId} already exists`);
+                continue;
+              }
             }
+            
+            await tx.insert(managedPlayers).values({
+              name: player.name,
+              team: player.team,
+              steamId: player.steamId || null,
+              tRole: player.tRole,
+              ctRole: player.ctRole,
+              igl: player.igl || false,
+              isActive: player.isActive !== undefined ? player.isActive : true,
+              playerImageUrl: player.playerImageUrl || null,
+              countryCode: player.countryCode || null,
+              age: player.age || null,
+              price: player.price || null,
+              contractEnd: player.contractEnd || null,
+              specialistMaps: player.specialistMaps || null
+            });
+            playersInserted++;
           } catch (playerError) {
             console.error(`❌ Error importing player ${player.name}:`, playerError);
             throw new Error(`Failed to import player ${player.name}: ${playerError instanceof Error ? playerError.message : 'Unknown error'}`);
