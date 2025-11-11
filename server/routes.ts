@@ -3836,6 +3836,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let teamsInserted = 0;
       let teamsUpdated = 0;
       let playersInserted = 0;
+      let playersUpdated = 0;
       
       // Use transaction for atomic import
       await db.transaction(async (tx) => {
@@ -3890,7 +3891,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`🏆 Teams: ${teamsInserted} inserted, ${teamsUpdated} updated`);
         
         // Import players (UPSERT: update existing, insert new)
-        let playersUpdated = 0;
         for (const player of players) {
           try {
             // Validate player has required fields (steamId is optional now)
