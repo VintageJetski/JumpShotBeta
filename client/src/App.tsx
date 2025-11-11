@@ -32,6 +32,7 @@ import TerritoryPage from "@/pages/TerritoryPage";
 import TacticalInsightsPage from "@/pages/TacticalInsightsPage";
 import Layout from "@/components/layout/Layout";
 import TeamsPlayersPage from "@/pages/TeamsPlayersPage";
+import AdminImportPage from "@/pages/AdminImportPage";
 
 function Router() {
   return (
@@ -65,6 +66,7 @@ function Router() {
 
         <Route path="/players/:id" component={PlayerDetailPageEnhanced} />
         <Route path="/teams/:name" component={TeamDetailPage} />
+        <Route path="/admin/import-data" component={AdminImportPage} />
         <Route path="/admin" component={() => <div className="p-8"><h1 className="text-2xl font-bold">Admin Dashboard</h1><p>System statistics and management tools would go here.</p></div>} />
         <Route component={NotFound} />
       </Switch>

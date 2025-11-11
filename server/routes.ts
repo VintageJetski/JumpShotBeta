@@ -3790,6 +3790,158 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin: Import data to production database
+  app.post('/api/admin/import-data', async (req: Request, res: Response) => {
+    try {
+      console.log('🔐 Admin import request received');
+      
+      const { password, data } = req.body;
+      
+      // Validate password
+      const adminPassword = process.env.ADMIN_IMPORT_PASSWORD || 'import2024';
+      if (password !== adminPassword) {
+        console.log('❌ Unauthorized import attempt');
+        return res.status(401).json({ 
+          success: false,
+          message: 'Unauthorized: Invalid password' 
+        });
+      }
+      
+      // Validate payload structure
+      if (!data || typeof data !== 'object') {
+        return res.status(400).json({ 
+          success: false,
+          message: 'Invalid payload: data object required' 
+        });
+      }
+      
+      if (!Array.isArray(data.teams)) {
+        return res.status(400).json({ 
+          success: false,
+          message: 'Invalid payload: teams array required' 
+        });
+      }
+      
+      if (!Array.isArray(data.players)) {
+        return res.status(400).json({ 
+          success: false,
+          message: 'Invalid payload: players array required' 
+        });
+      }
+      
+      console.log('✅ Password verified and payload validated, starting import...');
+      console.log(`📊 Import contains ${data.teams.length} teams and ${data.players.length} players`);
+      
+      const { teams, players } = data;
+      let teamsInserted = 0;
+      let teamsSkipped = 0;
+      let playersInserted = 0;
+      let playersSkipped = 0;
+      
+      // Use transaction for atomic import
+      await db.transaction(async (tx) => {
+        // Import teams first (players depend on them)
+        for (const team of teams) {
+          try {
+            // Validate team has required fields
+            if (!team.name) {
+              console.log('⚠️ Skipping team with missing name');
+              continue;
+            }
+            
+            const existing = await tx
+              .select()
+              .from(managedTeams)
+              .where(eq(managedTeams.name, team.name))
+              .limit(1);
+            
+            if (existing.length > 0) {
+              teamsSkipped++;
+            } else {
+              await tx.insert(managedTeams).values({
+                name: team.name,
+                region: team.region || null,
+                teamLogoUrl: team.teamLogoUrl || null,
+                primaryColor: team.primaryColor || null,
+                secondaryColor: team.secondaryColor || null,
+                foundedYear: team.foundedYear || null
+              });
+              teamsInserted++;
+            }
+          } catch (teamError) {
+            console.error(`❌ Error importing team ${team.name}:`, teamError);
+            throw new Error(`Failed to import team ${team.name}: ${teamError instanceof Error ? teamError.message : 'Unknown error'}`);
+          }
+        }
+        
+        console.log(`🏆 Teams: ${teamsInserted} inserted, ${teamsSkipped} skipped`);
+        
+        // Import players
+        for (const player of players) {
+          try {
+            // Validate player has required fields
+            if (!player.steamId || !player.name || !player.team || !player.tRole || !player.ctRole) {
+              console.log(`⚠️ Skipping player ${player.name} with missing required fields`);
+              continue;
+            }
+            
+            const existing = await tx
+              .select()
+              .from(managedPlayers)
+              .where(eq(managedPlayers.steamId, player.steamId))
+              .limit(1);
+            
+            if (existing.length > 0) {
+              playersSkipped++;
+            } else {
+              await tx.insert(managedPlayers).values({
+                name: player.name,
+                team: player.team,
+                steamId: player.steamId,
+                tRole: player.tRole,
+                ctRole: player.ctRole,
+                igl: player.igl || false,
+                isActive: player.isActive !== undefined ? player.isActive : true,
+                playerImageUrl: player.playerImageUrl || null,
+                countryCode: player.countryCode || null,
+                age: player.age || null,
+                price: player.price || null,
+                contractEnd: player.contractEnd || null,
+                specialistMaps: player.specialistMaps || null
+              });
+              playersInserted++;
+            }
+          } catch (playerError) {
+            console.error(`❌ Error importing player ${player.name}:`, playerError);
+            throw new Error(`Failed to import player ${player.name}: ${playerError instanceof Error ? playerError.message : 'Unknown error'}`);
+          }
+        }
+        
+        console.log(`👥 Players: ${playersInserted} inserted, ${playersSkipped} skipped`);
+      });
+      
+      console.log('✅ Import transaction completed successfully');
+      
+      res.json({
+        success: true,
+        teams: { inserted: teamsInserted, skipped: teamsSkipped },
+        players: { inserted: playersInserted, skipped: playersSkipped }
+      });
+    } catch (error) {
+      console.error('❌ Import error:', error);
+      
+      // Return user-friendly error message
+      const errorMessage = error instanceof Error 
+        ? error.message 
+        : 'Import failed due to an unexpected error';
+      
+      res.status(500).json({ 
+        success: false,
+        message: `Import failed: ${errorMessage}`
+      });
+    }
+  });
+
   // Health check endpoint
   app.get('/health', (req: Request, res: Response) => {
     res.status(200).json({ status: 'healthy', timestamp: new Date().toISOString() });
