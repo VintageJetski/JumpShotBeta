@@ -6,7 +6,33 @@ Sync development database records (teams and players) to production database whe
 ## Problem Solved
 Replit only syncs database schema when publishing - not the actual data. When you add teams/players via the Teams & Players frontend in development, those records don't transfer to production. This tool allows you to manually sync that data.
 
-## How to Use
+## IMPORTANT: Schema Migration Required First
+
+Before importing data for the first time, you must apply the schema migration to your production database:
+
+### Production Database Schema Update
+
+The `managed_players` table was updated to use `steamId` as the unique identifier instead of player `name`:
+
+**Changes Made:**
+- `steamId` is now the unique identifier (allows players without steamIds to coexist)
+- Player `name` is no longer unique (multiple players can share names in rare cases)
+
+**How to Apply in Production:**
+
+1. Open a new terminal/shell in your **production** Repl
+2. Run the migration command:
+   ```bash
+   npm run db:push
+   ```
+3. Confirm the schema changes when prompted
+4. Verify it completes successfully
+
+**Note:** This migration is safe - it won't delete any existing players, including those without steamIds.
+
+---
+
+## How to Use (After Schema Migration)
 
 ### Step 1: Export Development Data
 Run the export script in your development environment:
