@@ -50,7 +50,8 @@ export default function AdminImportPage() {
         data: parsedData
       });
       
-      setResult(response as any);
+      const result = await response.json();
+      setResult(result);
     } catch (error) {
       setResult({ 
         success: false, 
