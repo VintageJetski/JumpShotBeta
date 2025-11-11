@@ -13,8 +13,8 @@ export default function AdminImportPage() {
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<{
     success: boolean;
-    teams?: { inserted: number; skipped: number };
-    players?: { inserted: number; skipped: number };
+    teams?: { inserted: number; updated: number };
+    players?: { inserted: number; updated: number };
     message?: string;
   } | null>(null);
 
@@ -141,8 +141,8 @@ export default function AdminImportPage() {
                   <div className="space-y-2">
                     <p className="font-semibold">Import Successful!</p>
                     <div className="text-sm">
-                      <p>Teams: {result.teams?.inserted} inserted, {result.teams?.skipped} already existed</p>
-                      <p>Players: {result.players?.inserted} inserted, {result.players?.skipped} already existed</p>
+                      <p>Teams: {result.teams?.inserted} inserted, {result.teams?.updated} updated</p>
+                      <p>Players: {result.players?.inserted} inserted, {result.players?.updated} updated</p>
                     </div>
                     <p className="text-sm mt-4 text-green-400">
                       ✅ Your production database is now synced with development!

@@ -3834,13 +3834,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const { teams, players } = data;
       let teamsInserted = 0;
-      let teamsSkipped = 0;
+      let teamsUpdated = 0;
       let playersInserted = 0;
-      let playersSkipped = 0;
       
       // Use transaction for atomic import
       await db.transaction(async (tx) => {
-        // Import teams first (players depend on them)
+        // Import teams first (UPSERT: update existing, insert new)
         for (const team of teams) {
           try {
             // Validate team has required fields
@@ -3849,15 +3848,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
               continue;
             }
             
-            const existing = await tx
+            const result = await tx
               .select()
               .from(managedTeams)
               .where(eq(managedTeams.name, team.name))
               .limit(1);
             
-            if (existing.length > 0) {
-              teamsSkipped++;
+            if (result.length > 0) {
+              // Update existing team
+              await tx
+                .update(managedTeams)
+                .set({
+                  region: team.region || null,
+                  teamLogoUrl: team.teamLogoUrl || null,
+                  primaryColor: team.primaryColor || null,
+                  secondaryColor: team.secondaryColor || null,
+                  foundedYear: team.foundedYear || null
+                })
+                .where(eq(managedTeams.name, team.name));
+              teamsUpdated++;
+              console.log(`✅ Updated team ${team.name}`);
             } else {
+              // Insert new team
               await tx.insert(managedTeams).values({
                 name: team.name,
                 region: team.region || null,
@@ -3867,6 +3879,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 foundedYear: team.foundedYear || null
               });
               teamsInserted++;
+              console.log(`✅ Inserted new team ${team.name}`);
             }
           } catch (teamError) {
             console.error(`❌ Error importing team ${team.name}:`, teamError);
@@ -3874,9 +3887,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         
-        console.log(`🏆 Teams: ${teamsInserted} inserted, ${teamsSkipped} skipped`);
+        console.log(`🏆 Teams: ${teamsInserted} inserted, ${teamsUpdated} updated`);
         
-        // Import players
+        // Import players (UPSERT: update existing, insert new)
+        let playersUpdated = 0;
         for (const player of players) {
           try {
             // Validate player has required fields (steamId is optional now)
@@ -3885,52 +3899,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
               continue;
             }
             
-            // Only check for duplicate steamId if player has one
+            // Check if player exists (by steamId if present)
+            let existing = null;
             if (player.steamId) {
-              const existing = await tx
+              const result = await tx
                 .select()
                 .from(managedPlayers)
                 .where(eq(managedPlayers.steamId, player.steamId))
                 .limit(1);
-              
-              if (existing.length > 0) {
-                playersSkipped++;
-                console.log(`⚠️ Skipping player ${player.name} - steamId ${player.steamId} already exists`);
-                continue;
-              }
+              existing = result[0];
             }
             
-            await tx.insert(managedPlayers).values({
-              name: player.name,
-              team: player.team,
-              steamId: player.steamId || null,
-              tRole: player.tRole,
-              ctRole: player.ctRole,
-              igl: player.igl || false,
-              isActive: player.isActive !== undefined ? player.isActive : true,
-              playerImageUrl: player.playerImageUrl || null,
-              countryCode: player.countryCode || null,
-              age: player.age || null,
-              price: player.price || null,
-              contractEnd: player.contractEnd || null,
-              specialistMaps: player.specialistMaps || null
-            });
-            playersInserted++;
+            if (existing) {
+              // Update existing player
+              await tx
+                .update(managedPlayers)
+                .set({
+                  name: player.name,
+                  team: player.team,
+                  tRole: player.tRole,
+                  ctRole: player.ctRole,
+                  igl: player.igl || false,
+                  isActive: player.isActive !== undefined ? player.isActive : true,
+                  playerImageUrl: player.playerImageUrl || null,
+                  countryCode: player.countryCode || null,
+                  age: player.age || null,
+                  price: player.price || null,
+                  contractEnd: player.contractEnd || null,
+                  specialistMaps: player.specialistMaps || null
+                })
+                .where(eq(managedPlayers.steamId, player.steamId));
+              playersUpdated++;
+              console.log(`✅ Updated player ${player.name}`);
+            } else {
+              // Insert new player
+              await tx.insert(managedPlayers).values({
+                name: player.name,
+                team: player.team,
+                steamId: player.steamId || null,
+                tRole: player.tRole,
+                ctRole: player.ctRole,
+                igl: player.igl || false,
+                isActive: player.isActive !== undefined ? player.isActive : true,
+                playerImageUrl: player.playerImageUrl || null,
+                countryCode: player.countryCode || null,
+                age: player.age || null,
+                price: player.price || null,
+                contractEnd: player.contractEnd || null,
+                specialistMaps: player.specialistMaps || null
+              });
+              playersInserted++;
+              console.log(`✅ Inserted new player ${player.name}`);
+            }
           } catch (playerError) {
             console.error(`❌ Error importing player ${player.name}:`, playerError);
             throw new Error(`Failed to import player ${player.name}: ${playerError instanceof Error ? playerError.message : 'Unknown error'}`);
           }
         }
         
-        console.log(`👥 Players: ${playersInserted} inserted, ${playersSkipped} skipped`);
+        console.log(`👥 Players: ${playersInserted} inserted, ${playersUpdated} updated`);
       });
       
       console.log('✅ Import transaction completed successfully');
       
       res.json({
         success: true,
-        teams: { inserted: teamsInserted, skipped: teamsSkipped },
-        players: { inserted: playersInserted, skipped: playersSkipped }
+        teams: { inserted: teamsInserted, updated: teamsUpdated },
+        players: { inserted: playersInserted, updated: playersUpdated }
       });
     } catch (error) {
       console.error('❌ Import error:', error);
