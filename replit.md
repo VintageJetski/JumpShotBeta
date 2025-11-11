@@ -56,7 +56,8 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 ## Data Flow & Naming Conventions
 - **Pipeline**: Strict 6-step process: Roster management, PIV weight configuration, raw data from Supabase, PIV calculation, TIR calculation, and API distribution.
-- **Authoritative Data**: `managed_players` for identity, `managed_teams` for team metadata, Supabase for performance. `steamID` is the sole link.
+- **Authoritative Data**: `managed_players` for identity, `managed_teams` for team metadata, Supabase for performance. `steamID` is the unique identifier and sole link between systems.
+- **Schema Migration (November 2025)**: Updated `managed_players` table to use `steamId` as unique identifier instead of player `name`. This allows multiple players without steamIds (nullable) while ensuring steamId uniqueness when present. Player names no longer require uniqueness.
 - **No Synthetic Data**: Only authentic data from Supabase.
 - **Live Calculations**: PIV and TIR are calculated on-demand.
 - **Roster-First Filtering**: All Supabase queries filtered by `managed_players` steamIDs.
