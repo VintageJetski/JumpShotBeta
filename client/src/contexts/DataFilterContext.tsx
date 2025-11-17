@@ -22,12 +22,15 @@ const DEFAULT_FILTERS: DataFilters = {
   mapFilter: 'All Maps'
 };
 
-const STORAGE_KEY = 'cs2-analytics-data-filters';
+interface DataFilterProviderProps {
+  children: ReactNode;
+  storageKey?: string;
+}
 
-export function DataFilterProvider({ children }: { children: ReactNode }) {
+export function DataFilterProvider({ children, storageKey = 'cs2-analytics-data-filters' }: DataFilterProviderProps) {
   const [filters, setFilters] = useState<DataFilters>(() => {
     // Load from localStorage on mount
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(storageKey);
     if (stored) {
       try {
         return JSON.parse(stored);
@@ -41,8 +44,8 @@ export function DataFilterProvider({ children }: { children: ReactNode }) {
 
   // Sync to localStorage whenever filters change
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
-  }, [filters]);
+    localStorage.setItem(storageKey, JSON.stringify(filters));
+  }, [filters, storageKey]);
 
   const setEventFilter = (event: string) => {
     setFilters(prev => ({ ...prev, eventFilter: event }));
