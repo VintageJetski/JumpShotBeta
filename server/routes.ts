@@ -489,10 +489,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json([]);
       }
       
+      // Fetch match date ranges for each event
+      const eventIds = events.map(e => e.event_id);
+      const { data: matchDates, error: matchError } = await supabase
+        .from('matches')
+        .select('event_id, match_date')
+        .in('event_id', eventIds);
+      
+      if (matchError) {
+        console.error('⚠️ Error fetching match dates:', matchError);
+      }
+      
+      // Group matches by event and calculate date ranges
+      const eventDateRanges = new Map<number, { startDate: string; endDate: string }>();
+      if (matchDates && matchDates.length > 0) {
+        const matchesByEvent = matchDates.reduce((acc, match) => {
+          if (!acc[match.event_id]) {
+            acc[match.event_id] = [];
+          }
+          if (match.match_date) {
+            acc[match.event_id].push(match.match_date);
+          }
+          return acc;
+        }, {} as Record<number, string[]>);
+        
+        Object.entries(matchesByEvent).forEach(([eventId, dates]) => {
+          if (dates.length > 0) {
+            const sorted = dates.sort();
+            eventDateRanges.set(Number(eventId), {
+              startDate: sorted[0],
+              endDate: sorted[sorted.length - 1]
+            });
+          }
+        });
+      }
+      
+      // Enhance events with date ranges
+      const eventsWithDates = events.map(event => ({
+        ...event,
+        dateRange: eventDateRanges.get(event.event_id) || null
+      }));
+      
       // Update cache with fresh data
-      eventsCache = { data: events, timestamp: now };
-      console.log(`✅ Fetched ${events.length} events from Supabase (cached for ${EVENTS_CACHE_TTL / 1000}s):`, events.map(e => e.event_name).join(', '));
-      res.json(events);
+      eventsCache = { data: eventsWithDates, timestamp: now };
+      console.log(`✅ Fetched ${eventsWithDates.length} events from Supabase (cached for ${EVENTS_CACHE_TTL / 1000}s):`, eventsWithDates.map(e => e.event_name).join(', '));
+      res.json(eventsWithDates);
     } catch (error) {
       console.error('❌ Events endpoint error:', error);
       res.status(500).json({ error: error instanceof Error ? error.message : String(error) });

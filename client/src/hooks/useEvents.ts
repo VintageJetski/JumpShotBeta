@@ -3,6 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 export interface Event {
   event_id: number;
   event_name: string;
+  dateRange?: {
+    startDate: string;
+    endDate: string;
+  } | null;
 }
 
 export function useEvents() {

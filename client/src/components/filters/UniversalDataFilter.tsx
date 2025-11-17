@@ -14,6 +14,50 @@ const TIME_RANGES = [
   { value: 'Last Year', label: 'Last Year' }
 ];
 
+// Format date range for display
+function formatDateRange(dateRange: { startDate: string; endDate: string } | null | undefined): string {
+  if (!dateRange) return '';
+  
+  // Parse dates as local time to avoid UTC timezone shifts
+  // Append 'T00:00:00' to ensure date is treated as local midnight, not UTC
+  const start = new Date(dateRange.startDate + 'T00:00:00');
+  const end = new Date(dateRange.endDate + 'T00:00:00');
+  
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+  
+  const formatYear = (date: Date) => {
+    return date.toLocaleDateString('en-US', { year: 'numeric' });
+  };
+  
+  // If same day, just show one date
+  if (start.toDateString() === end.toDateString()) {
+    return `${formatDate(start)}, ${formatYear(start)}`;
+  }
+  
+  // If same year, show month-day range with year at end
+  if (start.getFullYear() === end.getFullYear()) {
+    return `${formatDate(start)} - ${formatDate(end)}, ${formatYear(end)}`;
+  }
+  
+  // Different years, show full dates
+  return `${formatDate(start)}, ${formatYear(start)} - ${formatDate(end)}, ${formatYear(end)}`;
+}
+
+// Format event name with cleaner display
+function formatEventName(eventName: string, dateRange: { startDate: string; endDate: string } | null | undefined): string {
+  // Replace underscores with spaces and clean up
+  const cleanName = eventName.replace(/_/g, ' ');
+  
+  if (!dateRange) {
+    return cleanName;
+  }
+  
+  const dateStr = formatDateRange(dateRange);
+  return `${cleanName} (${dateStr})`;
+}
+
 export function UniversalDataFilter() {
   const { filters, setEventFilter, setTimeRange, setMapFilter, resetFilters } = useDataFilter();
   
@@ -62,7 +106,7 @@ export function UniversalDataFilter() {
                 <SelectItem value="All Events">All Events</SelectItem>
                 {events.map((event) => (
                   <SelectItem key={event.event_id} value={event.event_name}>
-                    {event.event_name}
+                    {formatEventName(event.event_name, event.dateRange)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -145,7 +189,10 @@ export function UniversalDataFilter() {
           <span className="text-gray-500">Active:</span>
           {filters.eventFilter !== 'All Events' && (
             <span className="bg-blue-500/20 text-blue-400 px-2 py-1 rounded">
-              {filters.eventFilter}
+              {(() => {
+                const event = events.find(e => e.event_name === filters.eventFilter);
+                return event ? formatEventName(event.event_name, event.dateRange) : filters.eventFilter;
+              })()}
             </span>
           )}
           {filters.timeRange !== 'All Time' && (
