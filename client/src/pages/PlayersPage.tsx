@@ -1,7 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { useLocation } from "wouter";
-import { usePIVPlayers } from "@/hooks/usePIVPlayers";
-import { useEvents } from "@/hooks/useEvents";
+import { usePIVDataWithFilters } from "@/hooks/usePIVDataWithFilters";
+import { DataFilterProvider } from "@/contexts/DataFilterContext";
+import { UniversalDataFilter } from "@/components/filters/UniversalDataFilter";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,11 +21,10 @@ import EnhancedPlayerCard from "@/components/enhanced/EnhancedPlayerCard";
 import { usePIVWeightings } from "@/hooks/usePIVWeightings";
 import { useQueryClient } from "@tanstack/react-query";
 
-export default function PlayersPage() {
+function PlayersPageContent() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("All Roles");
-  const [eventFilter, setEventFilter] = useState<string>("All Events");
   const [viewMode, setViewMode] = useState<"cards" | "table" | "teams">("cards");
   const [isRefreshing, setIsRefreshing] = useState(false);
   
@@ -35,11 +35,11 @@ export default function PlayersPage() {
   // Query client for manual cache invalidation
   const queryClient = useQueryClient();
   
-  // Fetch available events from Supabase
-  const { data: events, isLoading: eventsLoading } = useEvents();
-  
-  // Use custom hook that automatically fetches PIV weightings and player data
-  const { data: players, isLoading, error } = usePIVPlayers(roleFilter, eventFilter);
+  // Use usePIVDataWithFilters to fetch player data with universal filters from context
+  const { data: players, isLoading, error } = usePIVDataWithFilters<PlayerWithPIV[]>({
+    endpoint: '/api/players',
+    queryKeySuffix: 'players-filtered'
+  });
 
   // Refresh handler to invalidate cache and fetch fresh data
   const handleRefresh = async () => {
@@ -354,47 +354,6 @@ export default function PlayersPage() {
             </motion.div>
           </motion.div>
           
-          {/* Event Selector */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.25 }}
-            whileHover={{ scale: 1.02 }}
-          >
-            <Select value={eventFilter} onValueChange={setEventFilter}>
-              <SelectTrigger 
-                className="w-48 rounded-lg bg-blue-900/20 border-blue-500/30 text-blue-300 hover:border-blue-500 transition-all duration-300"
-                data-testid="select-event-filter"
-              >
-                <SelectValue placeholder="Select Event" />
-              </SelectTrigger>
-              <SelectContent className="bg-slate-900 border-blue-500/30">
-                <SelectItem value="All Events" className="text-blue-300 hover:bg-blue-800/30">
-                  All Events (Combined)
-                </SelectItem>
-                {eventsLoading ? (
-                  <SelectItem value="loading" disabled className="text-blue-300/50">
-                    Loading events...
-                  </SelectItem>
-                ) : events && events.length > 0 ? (
-                  events.map((event) => (
-                    <SelectItem 
-                      key={event.event_id} 
-                      value={event.event_name}
-                      className="text-blue-300 hover:bg-blue-800/30"
-                    >
-                      {event.event_name.replace(/_/g, ' ')}
-                    </SelectItem>
-                  ))
-                ) : (
-                  <SelectItem value="no-events" disabled className="text-blue-300/50">
-                    No events available
-                  </SelectItem>
-                )}
-              </SelectContent>
-            </Select>
-          </motion.div>
-          
           {/* View Mode Selector */}
           <div className="glassmorphism rounded-lg flex p-1 relative overflow-hidden">
             {/* Animated background highlight */}
@@ -477,6 +436,9 @@ export default function PlayersPage() {
           </motion.div>
         </motion.div>
       </div>
+
+      {/* Universal Data Filter */}
+      <UniversalDataFilter />
       
       {/* Role Filter */}
       <RoleFilterChips 
@@ -629,5 +591,13 @@ export default function PlayersPage() {
         </AnimatePresence>
       </div>
     </motion.div>
+  );
+}
+
+export default function PlayersPage() {
+  return (
+    <DataFilterProvider storageKey="players-filters">
+      <PlayersPageContent />
+    </DataFilterProvider>
   );
 }
