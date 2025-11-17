@@ -9,25 +9,25 @@ import TeamPIVBarChart from "@/components/charts/TeamPIVBarChart";
 import { ArrowLeft, Rocket, Users, ShieldCheck, Star, Activity, Zap, BarChart } from "lucide-react";
 import { DataTable } from "@/components/ui/data-table";
 import RoundMetricsCard from "@/components/team-detail/RoundMetricsCard";
-import { usePIVData } from "@/hooks/usePIVData";
+import { usePIVDataWithFilters } from "@/hooks/usePIVDataWithFilters";
+import { DataFilterProvider } from "@/contexts/DataFilterContext";
+import { UniversalDataFilter } from "@/components/filters/UniversalDataFilter";
 
-export default function TeamDetailPage() {
+function TeamDetailPageContent() {
   const { name } = useParams();
   const decodedName = name ? decodeURIComponent(name) : "";
   const [location, setLocation] = useLocation();
   
-  // Use usePIVData to fetch teams with weighted PIV calculations
-  const { data: teams = [], isLoading, isError } = usePIVData<TeamWithTIR[]>({
+  // Use usePIVDataWithFilters to fetch teams with weighted PIV calculations and filters
+  const { data: teams = [], isLoading, isError } = usePIVDataWithFilters<TeamWithTIR[]>({
     endpoint: '/api/enhanced/teams',
-    queryKeySuffix: 'team-detail',
-    eventFilter: 'All Events'
+    queryKeySuffix: 'team-detail-filtered'
   });
   
-  // Use usePIVData to fetch players with weighted PIV calculations
-  const { data: allPlayers = [], isLoading: isLoadingPlayers } = usePIVData<PlayerWithPIV[]>({
+  // Use usePIVDataWithFilters to fetch players with weighted PIV calculations and filters
+  const { data: allPlayers = [], isLoading: isLoadingPlayers } = usePIVDataWithFilters<PlayerWithPIV[]>({
     endpoint: '/api/players',
-    queryKeySuffix: 'team-detail-players',
-    eventFilter: 'All Events'
+    queryKeySuffix: 'team-detail-players-filtered'
   });
   
   // Find the specific team from the enhanced teams data
@@ -154,11 +154,15 @@ export default function TeamDetailPage() {
         <button 
           className="text-primary hover:text-primary-dark flex items-center"
           onClick={() => setLocation('/teams')}
+          data-testid="button-back-to-teams"
         >
           <ArrowLeft className="h-5 w-5 mr-1" />
           Back to Teams
         </button>
       </div>
+
+      {/* Universal Data Filter */}
+      <UniversalDataFilter />
       
       <Card className="bg-background-light rounded-lg border border-gray-700 p-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
@@ -399,6 +403,14 @@ export default function TeamDetailPage() {
         </div>
       </Card>
     </div>
+  );
+}
+
+export default function TeamDetailPage() {
+  return (
+    <DataFilterProvider storageKey="team-detail-filters">
+      <TeamDetailPageContent />
+    </DataFilterProvider>
   );
 }
 

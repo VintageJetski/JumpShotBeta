@@ -6,17 +6,18 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import StatsCard from "@/components/stats/StatsCard";
 import { Search, BarChart3, Users, Zap, Rocket } from "lucide-react";
-import { usePIVData } from "@/hooks/usePIVData";
+import { usePIVDataWithFilters } from "@/hooks/usePIVDataWithFilters";
+import { DataFilterProvider } from "@/contexts/DataFilterContext";
+import { UniversalDataFilter } from "@/components/filters/UniversalDataFilter";
 
-export default function TeamsPage() {
+function TeamsPageContent() {
   const [location, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Fetch enhanced teams data with authentic TIR using unified PIV weights via shared hook
-  const { data: teams, isLoading, isError } = usePIVData<TeamWithTIR[]>({
+  // Fetch enhanced teams data with universal filters from DataFilterContext
+  const { data: teams, isLoading, isError } = usePIVDataWithFilters<TeamWithTIR[]>({
     endpoint: '/api/enhanced/teams',
-    queryKeySuffix: 'with-weights',
-    eventFilter: 'All Events'
+    queryKeySuffix: 'teams-filtered'
   });
 
   // Apply search filter
@@ -124,7 +125,7 @@ export default function TeamsPage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
         <div>
-          <h2 className="text-2xl font-bold">Teams</h2>
+          <h2 className="text-2xl font-bold" data-testid="text-teams-title">Teams</h2>
           <p className="text-gray-400 text-sm">Ranked by Team Impact Rating (TIR)</p>
         </div>
         
@@ -136,11 +137,15 @@ export default function TeamsPage() {
               className="rounded-lg bg-gray-800 border-gray-700 text-sm py-2 pl-10 pr-4 w-full sm:w-64"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              data-testid="input-search-teams"
             />
             <Search className="h-5 w-5 text-gray-400 absolute left-3 top-2.5" />
           </div>
         </div>
       </div>
+
+      {/* Universal Data Filter */}
+      <UniversalDataFilter />
       
       {/* Team Stats Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -240,5 +245,13 @@ export default function TeamsPage() {
         )}
       </Card>
     </div>
+  );
+}
+
+export default function TeamsPage() {
+  return (
+    <DataFilterProvider storageKey="teams-filters">
+      <TeamsPageContent />
+    </DataFilterProvider>
   );
 }
