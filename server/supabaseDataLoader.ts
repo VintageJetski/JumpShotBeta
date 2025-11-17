@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { PlayerRawStats } from '@shared/schema';
 import { safeSteamId, safeSteamIdArray } from './steamIdUtils.js';
 import { dataCache } from './dataCache.js';
+import { timeRangeToDateRange, normalizeMapFilter } from './filterUtils.js';
 
 interface RosterPlayer {
   name: string;
@@ -78,10 +79,14 @@ export class SupabaseDataLoader {
    * Load player statistics by joining normalized Supabase tables
    * Maps to the flat PlayerRawStats structure expected by PIV calculations
    * @param eventFilter - Filter by specific event or 'All Events'
-   * @param rosterSteamIds - Array of steamIds to constrain results to (roster filtering)
+   * @param rosterPlayers - Array of roster players to constrain results to (roster filtering)
+   * @param timeRange - Filter by time period (e.g., 'Last Month', 'Last 3 Months', 'All Time')
+   * @param mapFilter - Filter by specific map or 'All Maps'
    */
-  async loadPlayerStats(eventFilter?: string, rosterPlayers?: RosterPlayer[]): Promise<PlayerRawStats[]> {
+  async loadPlayerStats(eventFilter?: string, rosterPlayers?: RosterPlayer[], timeRange?: string, mapFilter?: string): Promise<PlayerRawStats[]> {
     const eventFilterKey = eventFilter || 'All Events';
+    const timeRangeKey = timeRange || 'All Time';
+    const mapFilterKey = mapFilter || 'All Maps';
     
     // Compute roster version once to avoid repeated DB queries
     const rosterVersion = await dataCache.getRosterVersion();
@@ -100,12 +105,16 @@ export class SupabaseDataLoader {
     }
     
     // Check cache first (pass roster version and constraint to avoid recomputation and incorrect caching)
-    const cached = await dataCache.getPlayerStats(eventFilterKey, rosterVersion, rosterSteamIds.length > 0 ? rosterSteamIds : undefined);
+    // Include timeRange and mapFilter in cache key for proper cache separation
+    const cacheKey = `${eventFilterKey}_${timeRangeKey}_${mapFilterKey}`;
+    const cached = await dataCache.getPlayerStats(cacheKey, rosterVersion, rosterSteamIds.length > 0 ? rosterSteamIds : undefined);
     if (cached) {
+      console.log(`✅ Using cached player stats (Event: ${eventFilterKey}, Time: ${timeRangeKey}, Map: ${mapFilterKey})`);
       return cached;
     }
     
     console.log(`🔄 Loading player stats from Supabase... ${rosterPlayers ? `(constrained to ${rosterPlayers.length} roster players)` : '(no roster constraint)'}`);
+    console.log(`📋 Filters - Event: ${eventFilterKey}, Time: ${timeRangeKey}, Map: ${mapFilterKey}`);
 
     try {
       
@@ -131,6 +140,43 @@ export class SupabaseDataLoader {
 
       const eventIds = events.map(e => e.event_id);
       console.log(`🎯 Loading data from ALL events: ${events.map(e => e.event_name).join(', ')} (${events.length} events total)`);
+
+      // Apply time range and map filters
+      const dateRange = timeRangeToDateRange(timeRange);
+      const mapName = normalizeMapFilter(mapFilter);
+      
+      // If map or time filters are active, we need to filter via matches table first
+      let filteredFileIds: string[] | null = null;
+      if (dateRange.startDate || mapName) {
+        console.log(`🔍 Applying additional filters via matches table...`);
+        let matchesQuery = supabase
+          .from('matches')
+          .select('file_id')
+          .in('event_id', eventIds);
+        
+        if (dateRange.startDate) {
+          matchesQuery = matchesQuery.gte('match_date', dateRange.startDate);
+          console.log(`   📅 Time filter: After ${new Date(dateRange.startDate).toLocaleDateString()}`);
+        }
+        if (dateRange.endDate) {
+          matchesQuery = matchesQuery.lte('match_date', dateRange.endDate);
+        }
+        if (mapName) {
+          matchesQuery = matchesQuery.eq('map_name', mapName);
+          console.log(`   🗺️  Map filter: ${mapName}`);
+        }
+        
+        const { data: matchesData, error: matchesError } = await matchesQuery;
+        if (matchesError) throw matchesError;
+        
+        if (matchesData && matchesData.length > 0) {
+          filteredFileIds = matchesData.map(m => m.file_id);
+          console.log(`   ✅ Found ${filteredFileIds.length} matches matching filters`);
+        } else {
+          console.log(`   ⚠️  No matches found matching filters - returning empty results`);
+          return [];
+        }
+      }
 
       // STEP 1: Validate steamIds using players table as authoritative bridge
       console.log(`🔍 Validating ${rosterSteamIds.length} managed_players steamIds against Supabase players table...`);
@@ -503,19 +549,24 @@ export class SupabaseDataLoader {
   /**
    * Load round data from Supabase with event filtering
    */
-  async loadRoundData(eventFilter?: string): Promise<any[]> {
+  async loadRoundData(eventFilter?: string, timeRange?: string, mapFilter?: string): Promise<any[]> {
     const eventFilterKey = eventFilter || 'All Events';
+    const timeRangeKey = timeRange || 'All Time';
+    const mapFilterKey = mapFilter || 'All Maps';
     
     // Compute roster version once to avoid repeated DB queries
     const rosterVersion = await dataCache.getRosterVersion();
     
     // Check cache first (pass roster version to avoid recomputation)
-    const cached = await dataCache.getRoundData(eventFilterKey, rosterVersion);
+    const cacheKey = `${eventFilterKey}_${timeRangeKey}_${mapFilterKey}`;
+    const cached = await dataCache.getRoundData(cacheKey, rosterVersion);
     if (cached) {
+      console.log(`✅ Using cached round data (Event: ${eventFilterKey}, Time: ${timeRangeKey}, Map: ${mapFilterKey})`);
       return cached;
     }
     
     console.log("🔄 Loading round data from Supabase...");
+    console.log(`📋 Filters - Event: ${eventFilterKey}, Time: ${timeRangeKey}, Map: ${mapFilterKey}`);
 
     try{
       // Apply same event filtering logic as player stats loading
@@ -591,19 +642,24 @@ export class SupabaseDataLoader {
    * @param eventFilter - Filter by specific event or 'All Events'
    * @param rosterSteamIds - Array of steamIds to constrain results to (roster filtering)
    */
-  async loadClutchData(eventFilter?: string, rosterSteamIds?: string[]): Promise<any[]> {
+  async loadClutchData(eventFilter?: string, rosterSteamIds?: string[], timeRange?: string, mapFilter?: string): Promise<any[]> {
     const eventFilterKey = eventFilter || 'All Events';
+    const timeRangeKey = timeRange || 'All Time';
+    const mapFilterKey = mapFilter || 'All Maps';
     
     // Compute roster version once to avoid repeated DB queries
     const rosterVersion = await dataCache.getRosterVersion();
     
     // Check cache first (pass roster version and constraint to avoid recomputation and incorrect caching)
-    const cached = await dataCache.getClutchData(eventFilterKey, rosterVersion, rosterSteamIds);
+    const cacheKey = `${eventFilterKey}_${timeRangeKey}_${mapFilterKey}`;
+    const cached = await dataCache.getClutchData(cacheKey, rosterVersion, rosterSteamIds);
     if (cached) {
+      console.log(`✅ Using cached clutch data (Event: ${eventFilterKey}, Time: ${timeRangeKey}, Map: ${mapFilterKey})`);
       return cached;
     }
     
     console.log(`🔄 Loading clutch data from Supabase... ${rosterSteamIds ? `(constrained to ${rosterSteamIds.length} roster steamIds)` : '(no roster constraint)'}`);
+    console.log(`📋 Filters - Event: ${eventFilterKey}, Time: ${timeRangeKey}, Map: ${mapFilterKey}`);
     
     try {
       // Apply same event filtering logic as player stats and round data
