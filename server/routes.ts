@@ -322,10 +322,16 @@ async function initializeDataIfNeeded() {
     
     console.log(`✅ Unified data pipeline initialized: ${allData.players.length} players processed through Supabase → Adapter → Calculator`);
     
-    // ✅ FIXED: Initialize round metrics data processing during startup
-    console.log('🔄 Initializing round metrics processing...');
-    await initializeRoundData();
-    console.log('✅ Round metrics initialization complete');
+    // Initialize round metrics data processing in background (non-blocking - 21,104 rounds)
+    setTimeout(async () => {
+      try {
+        console.log('🔄 Initializing round metrics processing...');
+        await initializeRoundData();
+        console.log('✅ Round metrics initialization complete');
+      } catch (error) {
+        console.error('Error initializing round metrics:', error);
+      }
+    }, 2000);
     
     dataInitialized = true;
   } catch (error) {
