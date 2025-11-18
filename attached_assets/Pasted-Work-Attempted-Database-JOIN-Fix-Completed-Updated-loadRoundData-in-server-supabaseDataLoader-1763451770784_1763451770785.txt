@@ -1,0 +1,66 @@
+Work Attempted
+Database JOIN Fix (Completed ✅)
+
+Updated loadRoundData() in server/supabaseDataLoader.ts to JOIN rounds table with matches table via file_id
+Successfully populated map_name field in round data
+Verified map names working (ancient, anubis, dust2, mirage, vertigo)
+Database Schema Documentation (Completed ✅)
+
+Updated replit.md with complete Supabase schema details
+Documented table relationships: rounds JOIN matches via file_id, stats tables keyed by event_id/steam_id
+Data Integrity Investigation (Completed ✅)
+
+Discovered root cause: Supabase rounds table contains inconsistent team naming
+Example: "Spirit" (12 rounds) + "Team Spirit" (112 rounds) = 124 total rounds for same team
+Confirmed similar issues exist across dataset (NaVi/Natus Vincere, FaZe/FaZe Clan, etc.)
+Problems Discovered
+Missing Normalization in Round Processing
+
+normalizeTeamName() function existed in matchPredictor.ts and headToHeadAnalyzer.ts
+roundAnalytics.ts lacked this normalization, causing split team entries
+Result: "Spirit" (36.4% CT, 0% T, 12 rounds) separate from "Team Spirit" (52.5% CT, 47.2% T, 112 rounds)
+API Display Name Inconsistency
+
+Initial fix returned normalized keys as display names ("spirit" instead of "Team Spirit")
+Broke UI expectations for proper team branding
+Fixes Applied
+Added Team Name Normalization to roundAnalytics.ts
+
+Exported normalizeTeamName() function with comprehensive alias mapping (Spirit/Team Spirit → spirit, NaVi/Natus Vincere → natus vincere, etc.)
+Updated all calculation functions to normalize team names during comparisons:
+calculateOverallSidePerformance()
+calculateEconomyMetrics()
+calculateStrategicMetrics()
+calculateMomentumMetrics()
+calculateMapPerformance()
+Display Name Preservation
+
+Added getDisplayName() function mapping normalized names to proper branding
+Updated processRoundData() to:
+Track first-seen raw names alongside normalized keys
+Use getDisplayName() for user-facing TeamRoundMetrics.name field
+Store metrics under normalized keys for consistent lookup
+API Endpoint Normalization
+
+Updated /api/round-metrics/:teamName in server/routes.ts
+Normalizes incoming query parameter before map lookup
+Supports queries with any variation (Spirit, Team Spirit, spirit, SPIRIT)
+Verification Results
+Before Fix:
+
+/api/round-metrics/Spirit: 11 CT rounds (36.4%), 1 T round (0%), 12 total
+/api/round-metrics/Team Spirit: 59 CT rounds (52.5%), 53 T rounds (47.2%), 112 total
+After Fix:
+
+/api/round-metrics/Spirit: 70 CT rounds (50%), 54 T rounds (46.3%), 124 total ✅
+/api/round-metrics/Team Spirit: 70 CT rounds (50%), 54 T rounds (46.3%), 124 total ✅
+Display name: "Team Spirit" (proper branding) ✅
+Other Teams Verified:
+
+MOUZ → "MOUZ"
+faze → "FaZe"
+navi → "Natus Vincere"
+Files Modified
+server/roundAnalytics.ts: Added normalization logic, display name mapping
+server/routes.ts: Added normalization to API endpoint (line 1678)
+replit.md: Updated with Supabase database schema documentation
