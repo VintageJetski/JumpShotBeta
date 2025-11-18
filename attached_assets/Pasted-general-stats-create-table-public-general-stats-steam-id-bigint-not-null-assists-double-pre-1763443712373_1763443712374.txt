@@ -1,0 +1,97 @@
+general_stats:
+
+create table public.general_stats (
+  steam_id bigint not null,
+  assists double precision null,
+  deaths double precision null,
+  trade_kills double precision null,
+  trade_deaths double precision null,
+  kd double precision null,
+  k_d_diff double precision null,
+  adr_total double precision null,
+  adr_ct_side double precision null,
+  adr_t_side double precision null,
+  kast_total double precision null,
+  kast_ct_side double precision null,
+  kast_t_side double precision null,
+  total_rounds_won double precision null,
+  t_rounds_won double precision null,
+  ct_rounds_won double precision null,
+  event_id integer not null,
+  constraint general_stats_pkey primary key (steam_id, event_id),
+  constraint unique_general_event unique (steam_id, event_id),
+  constraint unique_steam_event_general_stats unique (steam_id, event_id),
+  constraint fk_general_stats_event foreign KEY (event_id) references events (event_id),
+  constraint general_stats_steam_id_fkey foreign KEY (steam_id) references players (steam_id)
+) TABLESPACE pg_default;
+
+kill_stats:
+
+CREATE  TABLE public.kill_stats (
+  steam_id bigint NOT NULL,
+  kills integer NULL,
+  headshots integer NULL,
+  wallbang_kills integer NULL,
+  no_scope integer NULL,
+  through_smoke integer NULL,
+  airborne_kills integer NULL,
+  blind_kills integer NULL,
+  victim_blind_kills integer NULL,
+  awp_kills integer NULL,
+  pistol_kills integer NULL,
+  first_kills integer NULL,
+  ct_first_kills integer NULL,
+  t_first_kills integer NULL,
+  first_deaths integer NULL,
+  ct_first_deaths integer NULL,
+  t_first_deaths integer NULL,
+  event_id integer NOT NULL,
+  2k integer NULL,
+  3k integer NULL,
+  4k integer NULL,
+  5k integer NULL,
+  ct_kills integer NULL,
+  t_kills integer NULL,
+  ct_assisted_flashes integer NULL,
+  t_assisted_flashes integer NULL,
+  CONSTRAINT kill_stats_pkey PRIMARY KEY (steam_id, event_id),
+  CONSTRAINT unique_kill_event UNIQUE (steam_id, event_id),
+  CONSTRAINT unique_steam_event_kill_stats UNIQUE (steam_id, event_id),
+  CONSTRAINT fk_kill_stats_event FOREIGN KEY (event_id) REFERENCES events(event_id),
+  CONSTRAINT kill_stats_steam_id_fkey FOREIGN KEY (steam_id) REFERENCES players(steam_id)
+) TABLESPACE pg_default;
+
+
+Utility_stats
+
+create table public.utility_stats (
+  steam_id bigint not null,
+  assisted_flashes integer null,
+  flashes_thrown integer null,
+  ct_flashes_thrown integer null,
+  t_flashes_thrown integer null,
+  flashes_thrown_in_pistol_round integer null,
+  he_thrown integer null,
+  ct_he_thrown integer null,
+  t_he_thrown integer null,
+  he_thrown_in_pistol_round integer null,
+  infernos_thrown integer null,
+  ct_infernos_thrown integer null,
+  t_infernos_thrown integer null,
+  infernos_thrown_in_pistol_round integer null,
+  smokes_thrown integer null,
+  ct_smokes_thrown integer null,
+  t_smokes_thrown integer null,
+  smokes_thrown_in_pistol_round integer null,
+  util_in_pistol_round integer null,
+  total_util_thrown integer null,
+  total_util_dmg integer null,
+  ct_total_util_dmg integer null,
+  t_total_util_dmg integer null,
+  event_id integer not null,
+  constraint utility_stats_pkey primary key (steam_id, event_id),
+  constraint unique_steam_event_utility_stats unique (steam_id, event_id),
+  constraint unique_utility_event unique (steam_id, event_id),
+  constraint fk_utility_stats_event foreign KEY (event_id) references events (event_id),
+  constraint utility_stats_steam_id_fkey foreign KEY (steam_id) references players (steam_id)
+) TABLESPACE pg_default;
