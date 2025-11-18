@@ -61,6 +61,11 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **No Synthetic Data**: Only authentic data from Supabase.
 - **Live Calculations**: PIV and TIR are calculated on-demand.
 - **Roster-First Filtering**: All Supabase queries filtered by `managed_players` steamIDs.
+- **Supabase Database Schema**:
+  - **Performance Tables**: `general_stats` (ADR, KAST, assists, deaths, rounds, trades), `kill_stats` (kills, headshots, first kills/deaths, 2k/3k/4k/5k), `utility_stats` (utility thrown, util damage) - all keyed by `event_id` and `steam_id`
+  - **Match Tables**: `events` (event_id, event_name), `matches` (file_id PK, event_id FK, map_name, match_date, winner/defeated team_id, scores), `rounds` (file_id FK, event_id FK, round_num, team names, equipment values, buy types) - rounds JOIN matches via file_id to get map_name
+  - **Player/Team Tables**: `players` (steam_id, user_name), `teams` (id, team_name)
+  - **Aggregation Logic**: Cross-event data aggregation happens in `supabaseDataLoader.ts` - queries all three stats tables per event, then sums metrics across events per player using Map structures
 - **Cache-First Architecture**: Three-tier high-performance caching infrastructure eliminates loading bottlenecks while maintaining dynamic PIV/TIR updates:
   - **Data Cache** (`server/dataCache.ts`): Raw Supabase data (player stats, clutch data, rounds) with 1-hour TTL. Cache keys: `${eventFilter}_${timeRange}` with roster version and optional roster constraint hash for team-scoped requests, ensuring proper cache isolation. **Roster version memoization** (2s TTL) prevents redundant managed_players queries within request windows.
   - **Weightings Cache** (`server/weightingsCache.ts`): PIV/TIR weights loaded at startup, version-tracked with MD5 hashes. ESM-safe cache reloading via timestamped dynamic imports. Automatic invalidation on weight updates.

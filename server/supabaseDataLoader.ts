@@ -608,10 +608,15 @@ export class SupabaseDataLoader {
         console.log(`🎯 Loading rounds from ${filteredEventIds.length} events: ${events.map(e => e.event_name).join(', ')}`);
       }
 
-      // Fetch round data for filtered events
+      // Fetch round data with JOIN to matches table to get map names
       const { data: roundsData, error: roundsError } = await supabase
         .from('rounds')
-        .select('*')
+        .select(`
+          *,
+          matches!inner (
+            map_name
+          )
+        `)
         .in('event_id', filteredEventIds)
         .order('round_num');
 
@@ -628,7 +633,7 @@ export class SupabaseDataLoader {
         ctBuyType: round.ct_buy_type || '',
         tBuyType: round.t_buy_type || '',
         demoFileName: round.demo_file_name || '',
-        map: '',  // Extract from demo filename if needed
+        map: round.matches?.map_name || '',
         winner: round.winner,
         reason: 'ct_killed',  // Default values for required fields
         bombPlant: false,
