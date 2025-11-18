@@ -1,9 +1,8 @@
 import { useDataFilter } from '@/contexts/DataFilterContext';
 import { useEvents } from '@/hooks/useEvents';
-import { useQuery } from '@tanstack/react-query';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card } from '@/components/ui/card';
-import { Calendar, Map, Trophy, RotateCcw } from 'lucide-react';
+import { Calendar, Trophy, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const TIME_RANGES = [
@@ -59,22 +58,14 @@ function formatEventName(eventName: string, dateRange: { startDate: string; endD
 }
 
 export function UniversalDataFilter() {
-  const { filters, setEventFilter, setTimeRange, setMapFilter, resetFilters } = useDataFilter();
+  const { filters, setEventFilter, setTimeRange, resetFilters } = useDataFilter();
   
   // Fetch available events
   const { data: events = [], isLoading: isLoadingEvents } = useEvents();
-  
-  // Fetch available maps
-  const { data: mapsData, isLoading: isLoadingMaps } = useQuery<{ maps: string[] }>({
-    queryKey: ['/api/available-maps']
-  });
-
-  const maps = mapsData?.maps || [];
 
   const isAnyFilterActive = 
     filters.eventFilter !== 'All Events' || 
-    filters.timeRange !== 'All Time' || 
-    filters.mapFilter !== 'All Maps';
+    filters.timeRange !== 'All Time';
 
   return (
     <Card className="bg-gray-800/50 border-gray-700 p-4">
@@ -84,7 +75,7 @@ export function UniversalDataFilter() {
           Filters:
         </div>
         
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
           {/* Event Filter */}
           <div className="flex flex-col gap-1">
             <label className="text-xs text-gray-500 flex items-center gap-1">
@@ -138,34 +129,6 @@ export function UniversalDataFilter() {
               </SelectContent>
             </Select>
           </div>
-
-          {/* Map Filter */}
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500 flex items-center gap-1">
-              <Map className="h-3 w-3" />
-              Map
-            </label>
-            <Select
-              value={filters.mapFilter}
-              onValueChange={setMapFilter}
-              disabled={isLoadingMaps}
-            >
-              <SelectTrigger 
-                className="bg-gray-900 border-gray-700 h-9"
-                data-testid="filter-map"
-              >
-                <SelectValue placeholder="Select map..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All Maps">All Maps</SelectItem>
-                {maps.map((map) => (
-                  <SelectItem key={map} value={map}>
-                    {map.charAt(0).toUpperCase() + map.slice(1)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
         </div>
 
         {/* Reset Button */}
@@ -198,11 +161,6 @@ export function UniversalDataFilter() {
           {filters.timeRange !== 'All Time' && (
             <span className="bg-green-500/20 text-green-400 px-2 py-1 rounded">
               {filters.timeRange}
-            </span>
-          )}
-          {filters.mapFilter !== 'All Maps' && (
-            <span className="bg-purple-500/20 text-purple-400 px-2 py-1 rounded">
-              {filters.mapFilter.charAt(0).toUpperCase() + filters.mapFilter.slice(1)}
             </span>
           )}
         </div>
