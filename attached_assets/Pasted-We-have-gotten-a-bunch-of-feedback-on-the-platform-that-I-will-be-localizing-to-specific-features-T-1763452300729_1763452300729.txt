@@ -1,0 +1,125 @@
+We have gotten a bunch of feedback on the platform that I will be localizing to specific features.
+The first is augmenting the TEAMS (/teams) feature.
+Within individual teams:
+Holistically, we need the ability to take in a team, see what their pro's and con's are. What maps they like and dislike. Who they lose to / beat consistently. We can steal from a lot of the work we have done in the rest of the platform. For example: Team deficiency analysis, Side Win Rate widget, Roster ROI Tracker widget, Performance Consistency widget, Map pools from Match Predictor.
+We need to add raw data (like we have for individual players, attached) and the ability to filter by map and the ability to filter historically. This ability to filter historically (ie. last month, last 3 months, all time) will be implemented in other features too, so design accordingly.
+Round-Based Performance Metrics are throwing a lot of 0%'s and clearly data is not flowing correctly here.
+Read replit.md and do a product wide review. A lot of what we have can be re-used and be placed in a tight UI on individual team pages. I'm not looking to remove ANYTHING. Just make the individual team pages robust.
+Do the review, add ideas and then we'll move on to formulating a plan.
+
+
+Answer:
+
+Product-Wide Review: Individual Team Pages Enhancement
+Based on my comprehensive review of the codebase and replit.md, here's what I found:
+Current State of Individual Team Pages (/teams/:name)
+The team detail pages currently show:
+✅ Team header with TIR
+✅ Player roster table (sortable by PIV)
+✅ TIR breakdown & components
+✅ Basic tactical insights
+✅ Team PIV bar chart
+✅ Round-based performance metrics (though showing 0%s - ISSUE IDENTIFIED)
+Existing Platform Features Ready for Reuse
+I found a wealth of existing components that can be directly integrated:
+Team Deficiency Analysis (DeficiencyPanel.tsx) - Shows critical weaknesses, gaps, severity ratings
+Side Win Rate Widget - T-side vs CT-side performance breakdown
+Roster ROI Tracker - Player value contribution and efficiency
+Performance Consistency Widget - Team/player variance analysis
+Competitive Positioning - Multi-dimensional team comparison
+Momentum Tracker - Performance trends over time
+Map Pool Analyzer - Map preferences, win rates, insta-bans, favorite maps
+Head-to-Head Analyzer (exists in Match Predictor backend)
+Critical Gaps Identified
+No Raw Statistics Display - Unlike player pages which have comprehensive raw stats (see attached image), team pages lack:
+Core statistics (kills, deaths, assists, K/D)
+Multi-kill performance (2K, 3K, 4K, 5K rounds)
+Utility usage metrics
+Trade performance
+Opening duel stats
+No Filtering Capabilities:
+❌ No map filter (can't view team performance on specific maps)
+❌ No historical filter (can't view last month, 3 months, all time)
+This is a platform-wide need mentioned for other features too
+No Matchup Intelligence:
+❌ Who they consistently beat
+❌ Who they consistently lose to
+Head-to-head data exists in backend but not displayed
+Round Metrics Bug:
+Round-Based Performance Metrics showing 0% values
+Data flow issue from server/roundAnalytics.ts to frontend
+Proposed Enhancement Ideas
+1. Tabbed Interface for Data Organization
+Similar to player pages, implement tabs:
+Overview - Current view + deficiency analysis + map preferences
+T-Side Analysis - T-side specific stats, bombsite preferences, post-plant win rates
+CT-Side Analysis - CT-side stats, retake success, hold rates
+Raw Statistics - Comprehensive stats grid (like the attached player image)
+Matchups - Head-to-head records, favorable/unfavorable opponents
+Map Pool - Detailed map-by-map breakdown
+2. Universal Filter Bar (Platform-Wide)
+At the top of team pages:
+[Event Filter: All Events ▼] [Time Period: All Time ▼] [Map: All Maps ▼]
+This filter system should be:
+Designed as a reusable component
+Used across: Teams, Players, Match Predictor, Scout
+Persistent in localStorage for user convenience
+3. Enhanced Widget Grid
+Integrate existing widgets into team pages:
+Row 1: [Deficiency Heatmap] [Map Pool Analysis]
+Row 2: [Side Win Rate] [Roster ROI]
+Row 3: [Performance Consistency] [Momentum Tracker]
+Row 4: [Competitive Positioning] [Head-to-Head Records]
+4. Map Intelligence Section
+Visual map pool with color-coded win rates
+Insta-ban candidates (maps with <40% win rate)
+Comfort picks (maps with >60% win rate)
+Side preferences per map (CT/T favored)
+5. Matchup Intelligence Dashboard
+Top 5 teams they consistently beat (with win rate %)
+Top 5 teams they struggle against (with loss rate %)
+Recent form against each opponent
+Map-specific matchup data
+6. Fix Round Metrics Data Flow
+Investigate why round metrics are showing 0%:
+Trace data from Supabase → roundAnalytics.ts → API → frontend
+Ensure team name matching is working correctly
+Verify data is being loaded and processed on server startup
+Design Philosophy
+No Removal - Keep everything that exists, just enhance it
+Tight UI - Use expandable widgets, tabs, and accordions to pack information densely without overwhelming
+Consistent Patterns - Match the player pages' structure and feel
+Data Reuse - Leverage existing backend infrastructure (no new data sources needed)
+Technical Approach
+All the backend infrastructure already exists:
+✅ Map pool analysis (mapPoolAnalyzer.ts)
+✅ Head-to-head analysis (headToHeadAnalyzer.ts)
+✅ Round metrics calculation (roundAnalytics.ts)
+✅ Deficiency analysis (Scout feature)
+✅ All dashboard widgets
+Main work needed:
+Fix round metrics bug (data flow investigation)
+Create universal filter component
+Build raw stats display component (team aggregated stats)
+Integrate existing widgets into team detail page
+Add matchup intelligence section
+Implement tabbed interface
+Would you like me to proceed with formulating a detailed implementation plan for these enhancements?
+
+
+Mine:
+
+This is good. You've got the idea.
+Notes on your critical gaps:
+"No Raw Statistics Display " - Sorry, yes, you're right. What I meant was we'll need to integrate key insights from individual player data that make up the roster of the team. We have this already in Scout and Match Predictor. For example: a list of key metrics that are vital to a team: Trade%, Opening duel%, clutch%'s, Pistol win%, utility rating.
+"No Filtering Capabilities" - we have recently added this to our supabase DB. In the matches table, we can pull all this information and create this feature on the frontend.
+"No Matchup Intelligence:" Same as above, we now do have this capability in the Matches table of the Supabase.
+Proposed Enhancement Ideas
+Yes, with the above in mind
+Yes, love it, this will have to be implemented extremely delicately, so we should do this last? Or first?
+Yes, Clean UI implementation, no need to reinvent.
+yes
+yes
+Yes
+proceed with formulating a detailed implementation plan for these enhancements
+
