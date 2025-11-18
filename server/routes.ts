@@ -530,6 +530,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         dateRange: eventDateRanges.get(event.event_id) || null
       }));
       
+      // Sort events chronologically by start date (earliest first)
+      eventsWithDates.sort((a, b) => {
+        if (!a.dateRange || !b.dateRange) return 0;
+        return new Date(a.dateRange.startDate).getTime() - new Date(b.dateRange.startDate).getTime();
+      });
+      
       // Update cache with fresh data
       eventsCache = { data: eventsWithDates, timestamp: now };
       console.log(`✅ Fetched ${eventsWithDates.length} events from Supabase (cached for ${EVENTS_CACHE_TTL / 1000}s):`, eventsWithDates.map(e => e.event_name).join(', '));
