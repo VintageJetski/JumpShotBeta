@@ -393,11 +393,11 @@ function TeamDetailPageContent() {
           </Card>
         </div>
         
-        {/* Round-Based Metrics */}
+        {/* Economy Metrics */}
         <div className="mt-8">
           <h3 className="text-lg font-medium mb-4 flex items-center">
             <BarChart className="h-5 w-5 mr-2 text-blue-400" />
-            Round-Based Performance Metrics
+            Economy Performance Metrics
           </h3>
           <RoundMetricsCard metrics={roundMetrics} isLoading={isLoadingRoundMetrics} />
         </div>

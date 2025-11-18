@@ -95,9 +95,50 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **ML Beta Feature**: Accessible at `/match-predictor/beta` (currently non-functional).
 
 ## Team Page Augmentation Work
-- **Completed Work**: Fix for Round Metrics Bug via team name normalization.
+- **Completed Work**: 
+  - Team name normalization fix for round metrics via `normalizeTeamName()` function
+  - Round data pagination fix (1,000 → 21,104 rounds loaded)
+  - Team detail pages now show only Economy metrics (Full Buy/Force Buy/Eco Win Rates)
 - **Pending Work**: Holistic Team Analysis, Universal Data Filtering, Raw Team Statistics Display, Dashboard Widget Integration, Map Pool Intelligence.
-- **Round Metrics Normalization Fix**: Implemented team name normalization in `roundAnalytics.ts` and `server/routes.ts` to address inconsistent team naming in Supabase, ensuring accurate aggregate statistics and preserving display names for UI.
+
+## Round Data System (November 2025)
+
+### Current State
+- **Working**: Economy metrics (Full Buy Win Rate, Force Buy Win Rate, Eco Win Rate)
+  - Based on `ct_buy_type` and `t_buy_type` fields in Supabase rounds table
+  - Displays on individual team pages (`/teams/:teamId`)
+- **Broken**: Strategic, Momentum, and Maps metrics removed from UI
+  - Missing database fields: `bombPlant`, `bombSite`, `firstAdvantage`, `ctLosingStreak`, `tLosingStreak`
+  - These fields currently hardcoded as synthetic defaults in `supabaseDataLoader.ts` (lines 656-664)
+
+### Critical Data Integrity Issue (RESOLVED November 2025)
+- **Problem**: Round data loader limited to 1,000 rounds (out of 21,104 total) from platform launch until November 2025
+- **Impact**: Every PIV calculation used incomplete data
+  - ICF "Round Type Weight" component affected
+  - All TIR calculations (which aggregate PIV) affected
+  - All cached/exported PIV/TIR values from Supabase era are incorrect
+- **Fix**: Implemented batch pagination in `supabaseDataLoader.ts` to load all 21,104 rounds in batches of 1,000
+- **Remaining Work**:
+  - Quantify actual PIV impact (difference between 1,000 vs 21,104 rounds)
+  - Clear calculation cache to force recomputation
+  - Performance optimization (loading 21,104 rounds causes slow response times)
+
+### Next Steps (Phases 2-4)
+**Phase 2: Data Integrity Audit**
+- Measure PIV impact with sample players (1,000 rounds vs 21,104 rounds comparison)
+- Force cache clear and recompute all PIV/TIR values
+- Document missing database fields needed for Strategic/Momentum/Maps metrics
+
+**Phase 3: Performance Optimization**
+- Implement round data pagination for frontend (chunk loading instead of all 21,104)
+- Add database indexes on Supabase `rounds` table (`event_id`, `round_num`)
+- Progressive loading: Economy metrics first, defer Strategic/Momentum if implemented
+
+**Phase 4: Data Source Resolution**
+- **Option A**: Calculate derivable fields from existing data (`ctLosingStreak`/`tLosingStreak` from round winners)
+- **Option B**: Extend Supabase schema to capture bomb events and first kills
+- **Option C**: Integrate additional data source for tactical events
+- **Decision Required**: Choose approach and implement
 
 # External Dependencies
 
