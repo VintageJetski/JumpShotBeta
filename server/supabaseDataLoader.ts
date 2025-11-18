@@ -608,19 +608,37 @@ export class SupabaseDataLoader {
         console.log(`🎯 Loading rounds from ${filteredEventIds.length} events: ${events.map(e => e.event_name).join(', ')}`);
       }
 
-      // Fetch round data with JOIN to matches table to get map names
-      const { data: roundsData, error: roundsError } = await supabase
-        .from('rounds')
-        .select(`
-          *,
-          matches!inner (
-            map_name
-          )
-        `)
-        .in('event_id', filteredEventIds)
-        .order('round_num');
+      // Fetch round data with pagination (21,104 total rounds)
+      console.log(`📊 Fetching round data in batches of 1000...`);
+      let allRounds: any[] = [];
+      let batch = 0;
+      const BATCH_SIZE = 1000;
+      
+      while (true) {
+        const { data: roundsBatch, error: roundsError } = await supabase
+          .from('rounds')
+          .select(`
+            *,
+            matches!inner (
+              map_name
+            )
+          `)
+          .in('event_id', filteredEventIds)
+          .order('round_num')
+          .range(batch * BATCH_SIZE, (batch + 1) * BATCH_SIZE - 1);
 
-      if (roundsError) throw roundsError;
+        if (roundsError) throw roundsError;
+        if (!roundsBatch || roundsBatch.length === 0) break;
+        
+        allRounds = allRounds.concat(roundsBatch);
+        console.log(`  📦 Batch ${batch + 1}: Loaded ${roundsBatch.length} records (rows ${batch * BATCH_SIZE}-${batch * BATCH_SIZE + roundsBatch.length - 1})`);
+        
+        if (roundsBatch.length < BATCH_SIZE) break; // Last batch
+        batch++;
+      }
+      
+      console.log(`✅ Pagination complete: Loaded ${allRounds.length} total round records across ${batch + 1} batch(es)`);
+      const roundsData = allRounds;
 
       // Convert to camelCase for internal consistency (following platform naming standard)
       const mappedRounds = roundsData.map(round => ({
