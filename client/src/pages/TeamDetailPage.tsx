@@ -70,8 +70,8 @@ function TeamDetailPageContent() {
 
   // Get team roles distribution for current PIV system
   const roleCount = (team.players || []).reduce((acc, player) => {
-    if (player.role) {
-      acc[player.role] = (acc[player.role] || 0) + 1;
+    if (player.tRole) {
+      acc[player.tRole] = (acc[player.tRole] || 0) + 1;
     }
     return acc;
   }, {} as Record<string, number>);
@@ -291,7 +291,7 @@ function TeamDetailPageContent() {
                       const weakestLink = team.players.reduce((min, p) => p.piv < min.piv ? p : min);
                       const pivSpread = topPerformer.piv - weakestLink.piv;
                       const hasIGL = team.players.some(p => p.isIGL);
-                      const hasAWP = team.players.some(p => p.role === PlayerRole.AWP);
+                      const hasAWP = team.players.some(p => p.tRole === PlayerRole.AWP || p.ctRole === PlayerRole.AWP);
                       // ✅ FIXED: Use teamPlayers data from /api/players for side PIV calculations
                       const playersWithTSidePIV = teamPlayers.filter(p => p.tSidePIV !== undefined && p.tSidePIV !== null);
                       const playersWithCTSidePIV = teamPlayers.filter(p => p.ctSidePIV !== undefined && p.ctSidePIV !== null);
