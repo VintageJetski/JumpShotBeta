@@ -92,6 +92,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Best-of Series Prediction**: Calculates BO3/BO5 scenarios and probabilities.
 - **Map Pool Analysis**: Utilizes match data for team map preferences and win rates.
 - **Deficiency Integration**: Leverages Scout's deficiency analyzer.
+- **Odds View** (November 2025): Three-tab interface (Confidence, Prediction, Odds) displays predictions in decimal odds format for betting industry validation. Conversion formula: `decimal_odds = 100 / probability_percentage`. Both single match and series predictions supported.
 - **ML Beta Feature**: Accessible at `/match-predictor/beta` (currently non-functional).
 
 ## Team Page Augmentation Work
