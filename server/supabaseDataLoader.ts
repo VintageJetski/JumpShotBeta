@@ -608,36 +608,80 @@ export class SupabaseDataLoader {
         console.log(`🎯 Loading rounds from ${filteredEventIds.length} events: ${events.map(e => e.event_name).join(', ')}`);
       }
 
-      // Fetch round data with pagination (21,104 total rounds)
-      console.log(`📊 Fetching round data in batches of 1000...`);
-      let allRounds: any[] = [];
-      let batch = 0;
+      // Fetch round data with parallel batch loading (21,104 total rounds)
+      const startTime = Date.now();
       const BATCH_SIZE = 1000;
+      const CONCURRENT_BATCHES = 5; // Load 5 batches in parallel
       
-      while (true) {
-        const { data: roundsBatch, error: roundsError } = await supabase
-          .from('rounds')
-          .select(`
-            *,
-            matches!inner (
-              map_name
-            )
-          `)
-          .in('event_id', filteredEventIds)
-          .order('round_num')
-          .range(batch * BATCH_SIZE, (batch + 1) * BATCH_SIZE - 1);
-
-        if (roundsError) throw roundsError;
-        if (!roundsBatch || roundsBatch.length === 0) break;
+      console.log(`📊 Fetching round data with parallel batch loading (${CONCURRENT_BATCHES} concurrent batches)...`);
+      
+      // First, get total count to know how many batches we need
+      const { count, error: countError } = await supabase
+        .from('rounds')
+        .select('*', { count: 'exact', head: true })
+        .in('event_id', filteredEventIds);
+      
+      if (countError) throw countError;
+      
+      const totalRecords = count || 0;
+      const totalBatches = Math.ceil(totalRecords / BATCH_SIZE);
+      console.log(`📊 Total records to load: ${totalRecords} (${totalBatches} batches)`);
+      
+      let allRounds: any[] = new Array(totalRecords); // Pre-allocate array
+      let loadedCount = 0;
+      
+      // Load batches in parallel groups
+      for (let batchGroup = 0; batchGroup < totalBatches; batchGroup += CONCURRENT_BATCHES) {
+        const batchPromises = [];
         
-        allRounds = allRounds.concat(roundsBatch);
-        console.log(`  📦 Batch ${batch + 1}: Loaded ${roundsBatch.length} records (rows ${batch * BATCH_SIZE}-${batch * BATCH_SIZE + roundsBatch.length - 1})`);
+        for (let i = 0; i < CONCURRENT_BATCHES && (batchGroup + i) < totalBatches; i++) {
+          const batchIndex = batchGroup + i;
+          const start = batchIndex * BATCH_SIZE;
+          const end = start + BATCH_SIZE - 1;
+          
+          batchPromises.push(
+            supabase
+              .from('rounds')
+              .select(`
+                *,
+                matches!inner (
+                  map_name
+                )
+              `)
+              .in('event_id', filteredEventIds)
+              .order('round_num')
+              .range(start, end)
+              .then(result => ({ batchIndex, start, ...result }))
+          );
+        }
         
-        if (roundsBatch.length < BATCH_SIZE) break; // Last batch
-        batch++;
+        // Wait for all batches in this group to complete
+        const results = await Promise.all(batchPromises);
+        
+        // Process results
+        for (const { batchIndex, start, data, error } of results) {
+          if (error) throw error;
+          if (data && data.length > 0) {
+            // Insert data at correct position in pre-allocated array
+            for (let j = 0; j < data.length; j++) {
+              allRounds[start + j] = data[j];
+            }
+            loadedCount += data.length;
+          }
+        }
+        
+        // Progress logging (only every 5 batches to reduce noise)
+        if ((batchGroup / CONCURRENT_BATCHES) % 5 === 0 || batchGroup + CONCURRENT_BATCHES >= totalBatches) {
+          const progress = Math.round((loadedCount / totalRecords) * 100);
+          console.log(`  📦 Progress: ${loadedCount}/${totalRecords} records (${progress}%)`);
+        }
       }
       
-      console.log(`✅ Pagination complete: Loaded ${allRounds.length} total round records across ${batch + 1} batch(es)`);
+      // Remove any null entries (from pre-allocation)
+      allRounds = allRounds.filter(r => r != null);
+      
+      const elapsedMs = Date.now() - startTime;
+      console.log(`✅ Parallel loading complete: ${allRounds.length} rounds in ${elapsedMs}ms (~${Math.round(elapsedMs / totalBatches)}ms per batch avg)`);
       const roundsData = allRounds;
 
       // Convert to camelCase for internal consistency (following platform naming standard)

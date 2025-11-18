@@ -457,6 +457,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Clear all caches (calculation and data)
+  app.post('/api/cache/clear', async (req: Request, res: Response) => {
+    try {
+      const { dataCache } = await import('./dataCache.js');
+      const { calculationCache } = await import('./calculationCache.js');
+      
+      // Clear all caches
+      dataCache.clearAll();
+      calculationCache.clearAll();
+      
+      console.log('🗑️  All caches cleared via API');
+      
+      res.json({ 
+        success: true, 
+        message: 'All caches cleared successfully',
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('❌ Cache clear endpoint error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
   // Get all available events from Supabase with in-memory caching
   app.get('/api/events', async (req: Request, res: Response) => {
     try {
