@@ -52,6 +52,39 @@ export function normalizeTeamName(teamName: string): string {
 }
 
 /**
+ * Get preferred display name for normalized team name
+ */
+export function getDisplayName(normalizedName: string): string {
+  const displayNames: Record<string, string> = {
+    'natus vincere': 'Natus Vincere',
+    'virtus.pro': 'Virtus.pro',
+    'faze': 'FaZe',
+    'g2': 'G2',
+    'mouz': 'MOUZ',
+    'spirit': 'Team Spirit',
+    'liquid': 'Team Liquid',
+    'ence': 'ENCE',
+    'heroic': 'Heroic',
+    'astralis': 'Astralis',
+    'vitality': 'Vitality',
+    'fnatic': 'Fnatic',
+    'big': 'BIG',
+    'ninjas in pyjamas': 'Ninjas in Pyjamas',
+    'eternal fire': 'Eternal Fire',
+    'falcons': 'Falcons',
+    '3dmax': '3DMAX',
+    'complexity': 'Complexity',
+    'the mongolz': 'The MongolZ',
+    'gamerlegion': 'GamerLegion',
+    'apeks': 'Apeks',
+    'aurora': 'Aurora',
+    'furia': 'FURIA',
+  };
+  
+  return displayNames[normalizedName] || normalizedName;
+}
+
+/**
  * Load round data from Supabase database
  */
 export async function loadRoundData(): Promise<RoundData[]> {
@@ -480,21 +513,31 @@ export async function processRoundData(): Promise<Map<string, TeamRoundMetrics>>
     const rounds = await loadRoundData();
     const teamRoundMetrics = new Map<string, TeamRoundMetrics>();
     
-    // Get unique team names with normalization
-    const teamNames = new Set<string>();
+    // Track normalized names and their display names (first occurrence)
+    const normalizedToDisplay = new Map<string, string>();
     rounds.forEach(round => {
-      teamNames.add(normalizeTeamName(round.ctTeam));
-      teamNames.add(normalizeTeamName(round.tTeam));
+      const ctNormalized = normalizeTeamName(round.ctTeam);
+      const tNormalized = normalizeTeamName(round.tTeam);
+      
+      // Preserve original display name (first occurrence)
+      if (!normalizedToDisplay.has(ctNormalized)) {
+        normalizedToDisplay.set(ctNormalized, round.ctTeam);
+      }
+      if (!normalizedToDisplay.has(tNormalized)) {
+        normalizedToDisplay.set(tNormalized, round.tTeam);
+      }
     });
     
     // Calculate metrics for each normalized team
-    teamNames.forEach(normalizedTeamName => {
+    normalizedToDisplay.forEach((firstSeenName, normalizedTeamName) => {
       const teamRounds = rounds.filter(round => 
         normalizeTeamName(round.ctTeam) === normalizedTeamName || 
         normalizeTeamName(round.tTeam) === normalizedTeamName
       );
       
-      const metrics = calculateTeamRoundMetrics(teamRounds, normalizedTeamName);
+      // Use preferred display name for consistent branding
+      const displayName = getDisplayName(normalizedTeamName);
+      const metrics = calculateTeamRoundMetrics(teamRounds, displayName);
       teamRoundMetrics.set(normalizedTeamName, metrics);
     });
     
