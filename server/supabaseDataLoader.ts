@@ -136,6 +136,8 @@ export class SupabaseDataLoader {
         throw new Error('No tournament events found in database');
       }
 
+      // Extract event IDs from the events query result
+      const eventIds = events.map(e => e.event_id);
       let filteredEventIds = eventIds;
       
       // Apply time range filtering at event level
@@ -576,6 +578,8 @@ export class SupabaseDataLoader {
         throw new Error('No tournament events found in database');
       }
 
+      // Extract event IDs from the events query result
+      const eventIds = events.map(e => e.event_id);
       let filteredEventIds = eventIds;
       
       // Apply time range filtering at event level
@@ -694,6 +698,8 @@ export class SupabaseDataLoader {
         throw new Error('No tournament events found in database');
       }
 
+      // Extract event IDs from the events query result
+      const eventIds = events.map(e => e.event_id);
       let filteredEventIds = eventIds;
       
       // Apply time range filtering at event level

@@ -17,7 +17,6 @@ interface UsePIVDataOptions<T> {
   queryKeySuffix?: string;
   eventFilter?: string;
   timeRange?: string;
-  mapFilter?: string;
   enabled?: boolean;
 }
 
@@ -49,11 +48,10 @@ export function usePIVData<T>({
   queryKeySuffix = 'with-weights',
   eventFilter = 'All Events',
   timeRange = 'All Time',
-  mapFilter = 'All Maps',
   enabled = true
 }: UsePIVDataOptions<T>): UseQueryResult<T> {
   return useQuery<T>({
-    queryKey: [endpoint, queryKeySuffix, eventFilter, timeRange, mapFilter],
+    queryKey: [endpoint, queryKeySuffix, eventFilter, timeRange],
     queryFn: async () => {
       console.log(`🎯 [usePIVData] Fetching PIV weightings for ${endpoint}...`);
       
@@ -71,12 +69,11 @@ export function usePIVData<T>({
         components: pivWeightings.componentWeights,
         weights: pivWeightings.formulaWeights,
         eventFilter,
-        timeRange,
-        mapFilter
+        timeRange
       };
       
       console.log(`🚀 [usePIVData] Fetching data from ${endpoint} via POST with weights...`);
-      console.log(`📋 [usePIVData] Filters: Event=${eventFilter}, Time=${timeRange}, Map=${mapFilter}`);
+      console.log(`📋 [usePIVData] Filters: Event=${eventFilter}, Time=${timeRange}`);
       
       const dataResponse = await fetch(endpoint, {
         method: 'POST',
