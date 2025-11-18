@@ -1671,9 +1671,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
+      // Import normalizeTeamName to handle "Spirit" vs "Team Spirit" variations
+      const { normalizeTeamName } = await import('./roundAnalytics.js');
+      const normalizedTeamName = normalizeTeamName(teamName);
+      console.log(`Normalized team name: "${teamName}" → "${normalizedTeamName}"`);
+      
       // Get processed round metrics from loaded round data
       const processedRoundMetrics = await storage.getProcessedRoundMetrics();
-      const metrics = processedRoundMetrics.get(teamName);
+      const metrics = processedRoundMetrics.get(normalizedTeamName);
       
       if (metrics) {
         console.log(`Found processed round metrics for ${teamName}:`, {

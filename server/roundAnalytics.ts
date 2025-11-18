@@ -1,6 +1,57 @@
 import { PlayerRawStats, PlayerRole, PlayerWithPIV, RoundData, TeamRoundMetrics, TeamWithTIR } from '@shared/schema';
 
 /**
+ * Normalizes team names for fuzzy matching
+ */
+export function normalizeTeamName(teamName: string): string {
+  const normalized = teamName.toLowerCase().trim();
+  
+  const aliases: Record<string, string> = {
+    'navi': 'natus vincere',
+    'natus vincere': 'natus vincere',
+    'na\'vi': 'natus vincere',
+    'vp': 'virtus.pro',
+    'virtus pro': 'virtus.pro',
+    'virtus.pro': 'virtus.pro',
+    'faze': 'faze',
+    'faze clan': 'faze',
+    'g2': 'g2',
+    'g2 esports': 'g2',
+    'mouz': 'mouz',
+    'mousesports': 'mouz',
+    'spirit': 'spirit',
+    'team spirit': 'spirit',
+    'liquid': 'liquid',
+    'team liquid': 'liquid',
+    'ence': 'ence',
+    'heroic': 'heroic',
+    'astralis': 'astralis',
+    'vitality': 'vitality',
+    'team vitality': 'vitality',
+    'fnatic': 'fnatic',
+    'big': 'big',
+    'nip': 'ninjas in pyjamas',
+    'ninjas in pyjamas': 'ninjas in pyjamas',
+    'eternal fire': 'eternal fire',
+    'eterfire': 'eternal fire',
+    'falcons': 'falcons',
+    '3dmax': '3dmax',
+    'complexity': 'complexity',
+    'col': 'complexity',
+    'the mongolz': 'the mongolz',
+    'mongolz': 'the mongolz',
+    'gamerlegion': 'gamerlegion',
+    'gl': 'gamerlegion',
+    'apeks': 'apeks',
+    'aurora': 'aurora',
+    'furia': 'furia',
+    'natus-vincere': 'natus vincere',
+  };
+  
+  return aliases[normalized] || normalized;
+}
+
+/**
  * Load round data from Supabase database
  */
 export async function loadRoundData(): Promise<RoundData[]> {
@@ -51,10 +102,12 @@ function calculateOverallSidePerformance(rounds: RoundData[], teamName: string):
   let ctWins = 0;
   let tWins = 0;
 
+  const normalizedTeamName = normalizeTeamName(teamName);
+
   rounds.forEach(round => {
-    const isCT = round.ctTeam === teamName;
-    const isT = round.tTeam === teamName;
-    const isWinner = round.winnerTeam === teamName;
+    const isCT = normalizeTeamName(round.ctTeam) === normalizedTeamName;
+    const isT = normalizeTeamName(round.tTeam) === normalizedTeamName;
+    const isWinner = normalizeTeamName(round.winnerTeam) === normalizedTeamName;
 
     if (isCT) {
       ctRounds++;
@@ -95,10 +148,12 @@ function calculateEconomyMetrics(rounds: RoundData[], teamName: string): {
   
   let lossRounds = 0, recoveryRounds = 0;
   
+  const normalizedTeamName = normalizeTeamName(teamName);
+  
   rounds.forEach(round => {
-    const isCT = round.ctTeam === teamName;
-    const isT = round.tTeam === teamName;
-    const isWinner = round.winnerTeam === teamName;
+    const isCT = normalizeTeamName(round.ctTeam) === normalizedTeamName;
+    const isT = normalizeTeamName(round.tTeam) === normalizedTeamName;
+    const isWinner = normalizeTeamName(round.winnerTeam) === normalizedTeamName;
     
     if (isCT) {
       ctRounds++;
@@ -192,10 +247,12 @@ function calculateStrategicMetrics(rounds: RoundData[], teamName: string): {
   let bombPlantedAgainst = 0;
   let retakeSuccess = 0;
   
+  const normalizedTeamName = normalizeTeamName(teamName);
+  
   rounds.forEach(round => {
-    const isCT = round.ctTeam === teamName;
-    const isT = round.tTeam === teamName;
-    const isWinner = round.winnerTeam === teamName;
+    const isCT = normalizeTeamName(round.ctTeam) === normalizedTeamName;
+    const isT = normalizeTeamName(round.tTeam) === normalizedTeamName;
+    const isWinner = normalizeTeamName(round.winnerTeam) === normalizedTeamName;
     
     // T-side statistics
     if (isT) {
@@ -253,13 +310,15 @@ function calculateMomentumMetrics(rounds: RoundData[], teamName: string): {
   let advantageRounds = 0;
   let advantageWins = 0;
   
+  const normalizedTeamName = normalizeTeamName(teamName);
+  
   // Sort rounds by number to ensure chronological order
   const sortedRounds = [...rounds].sort((a, b) => a.roundNum - b.roundNum);
   
   sortedRounds.forEach((round, index) => {
-    const isCT = round.ctTeam === teamName;
-    const isT = round.tTeam === teamName;
-    const isWinner = round.winnerTeam === teamName;
+    const isCT = normalizeTeamName(round.ctTeam) === normalizedTeamName;
+    const isT = normalizeTeamName(round.tTeam) === normalizedTeamName;
+    const isWinner = normalizeTeamName(round.winnerTeam) === normalizedTeamName;
     
     // Pistol rounds (1, potentially 16 in old format or 13 in new format)
     if (round.roundNum === 1 || round.roundNum === 13) {
@@ -269,7 +328,7 @@ function calculateMomentumMetrics(rounds: RoundData[], teamName: string): {
     
     // Follow-up rounds after pistol
     if ((round.roundNum === 2 || round.roundNum === 3 || round.roundNum === 14 || round.roundNum === 15) && 
-        index > 0 && sortedRounds[index-1].winnerTeam === teamName) {
+        index > 0 && normalizeTeamName(sortedRounds[index-1].winnerTeam) === normalizedTeamName) {
       followUpRounds++;
       if (isWinner) followUpWins++;
     }
@@ -326,10 +385,12 @@ function calculateMapPerformance(rounds: RoundData[], teamName: string): {
     }
   } = {};
   
+  const normalizedTeamName = normalizeTeamName(teamName);
+  
   rounds.forEach(round => {
-    const isCT = round.ctTeam === teamName;
-    const isT = round.tTeam === teamName;
-    const isWinner = round.winnerTeam === teamName;
+    const isCT = normalizeTeamName(round.ctTeam) === normalizedTeamName;
+    const isT = normalizeTeamName(round.tTeam) === normalizedTeamName;
+    const isWinner = normalizeTeamName(round.winnerTeam) === normalizedTeamName;
     const map = round.map;
     
     if (!mapStats[map]) {
@@ -419,21 +480,22 @@ export async function processRoundData(): Promise<Map<string, TeamRoundMetrics>>
     const rounds = await loadRoundData();
     const teamRoundMetrics = new Map<string, TeamRoundMetrics>();
     
-    // Get unique team names
+    // Get unique team names with normalization
     const teamNames = new Set<string>();
     rounds.forEach(round => {
-      teamNames.add(round.ctTeam);
-      teamNames.add(round.tTeam);
+      teamNames.add(normalizeTeamName(round.ctTeam));
+      teamNames.add(normalizeTeamName(round.tTeam));
     });
     
-    // Calculate metrics for each team
-    teamNames.forEach(teamName => {
+    // Calculate metrics for each normalized team
+    teamNames.forEach(normalizedTeamName => {
       const teamRounds = rounds.filter(round => 
-        round.ctTeam === teamName || round.tTeam === teamName
+        normalizeTeamName(round.ctTeam) === normalizedTeamName || 
+        normalizeTeamName(round.tTeam) === normalizedTeamName
       );
       
-      const metrics = calculateTeamRoundMetrics(teamRounds, teamName);
-      teamRoundMetrics.set(teamName, metrics);
+      const metrics = calculateTeamRoundMetrics(teamRounds, normalizedTeamName);
+      teamRoundMetrics.set(normalizedTeamName, metrics);
     });
     
     return teamRoundMetrics;
