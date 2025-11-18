@@ -59,6 +59,12 @@ import { cn } from "@/lib/utils";
 import { usePIVPlayers } from "@/hooks/usePIVPlayers";
 import { usePIVData } from "@/hooks/usePIVData";
 
+// Utility function to convert probability percentage to decimal odds
+function convertProbabilityToDecimalOdds(probability: number): number {
+  if (probability <= 0 || probability > 100) return 1.01;
+  return Number((100 / probability).toFixed(2));
+}
+
 // Helper component for toggle options
 function ToggleOption({ 
   label, 
@@ -697,7 +703,7 @@ export default function MatchPredictorPage() {
       {/* 3. Confidence Rating & Prediction Section */}
       {team1 && team2 && (
         <Tabs defaultValue="confidence" className="w-full" value={analysisTab} onValueChange={setAnalysisTab}>
-          <TabsList className="grid grid-cols-2 mb-4">
+          <TabsList className="grid grid-cols-3 mb-4">
             <TabsTrigger value="confidence" className="flex items-center gap-1" data-testid="tab-confidence">
               <Gauge className="h-4 w-4" />
               <span>Confidence Rating</span>
@@ -705,6 +711,10 @@ export default function MatchPredictorPage() {
             <TabsTrigger value="prediction" className="flex items-center gap-1" data-testid="tab-prediction">
               <Percent className="h-4 w-4" />
               <span>Prediction</span>
+            </TabsTrigger>
+            <TabsTrigger value="odds" className="flex items-center gap-1" data-testid="tab-odds">
+              <Target className="h-4 w-4" />
+              <span>Odds</span>
             </TabsTrigger>
           </TabsList>
           
@@ -1027,6 +1037,317 @@ export default function MatchPredictorPage() {
                 ) : (
                   <div className="text-center py-8 text-gray-400">
                     Select two teams to see prediction
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="odds" className="space-y-4 mt-0">
+            <Card className="border-blue-900/30 glassmorphism">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg font-bold flex items-center gap-2">
+                  <Target className="h-5 w-5 text-blue-400" />
+                  {seriesPredictionMutation.data ? 'Series Odds' : 'Match Odds'}
+                </CardTitle>
+                <CardDescription>
+                  {seriesPredictionMutation.data 
+                    ? `Decimal odds for ${seriesPredictionMutation.data.seriesFormat} across ${seriesPredictionMutation.data.maps.length} map(s)` 
+                    : 'Betting odds in decimal format (e.g., 1.67 = 60% probability)'
+                  }
+                </CardDescription>
+              </CardHeader>
+              
+              <CardContent>
+                {(predictionMutation.isPending || seriesPredictionMutation.isPending) ? (
+                  <div className="flex items-center justify-center py-12">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                  </div>
+                ) : seriesPredictionMutation.data ? (
+                  <div className="space-y-8">
+                    {/* Series Outcome Section */}
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-medium flex items-center gap-2">
+                        <Trophy className="h-4 w-4 text-yellow-400" />
+                        Series Outcome
+                      </h3>
+                      
+                      {/* Most Likely Outcome */}
+                      <div className="p-4 bg-gradient-to-br from-blue-900/30 to-purple-900/30 rounded-lg border border-blue-500/30">
+                        <div className="text-xs text-gray-400 mb-2">Most Likely Outcome</div>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <Award className="h-8 w-8 text-yellow-400" />
+                            <div>
+                              <div className="text-lg font-bold">{seriesPredictionMutation.data.mostLikelyOutcome.teamName}</div>
+                              <div className="text-sm text-gray-400">wins {seriesPredictionMutation.data.mostLikelyOutcome.outcome}</div>
+                            </div>
+                          </div>
+                          <div className="text-3xl font-bold text-blue-400" data-testid="odds-most-likely-value">
+                            {convertProbabilityToDecimalOdds(seriesPredictionMutation.data.mostLikelyOutcome.probability)}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* All Scenarios */}
+                      <div className="space-y-2">
+                        <div className="text-xs font-medium text-gray-400 mb-2">All Scenarios (Decimal Odds)</div>
+                        {seriesPredictionMutation.data.scenarios.map((scenario, i) => {
+                          const isTeam1 = scenario.teamName === seriesPredictionMutation.data.team1Name;
+                          return (
+                            <div key={i} className="flex items-center gap-2">
+                              <div className={`flex-1 p-2 rounded-lg ${isTeam1 ? 'bg-blue-900/20' : 'bg-purple-900/20'}`}>
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <div className={`h-6 w-6 rounded-full flex items-center justify-center text-xs ${isTeam1 ? 'bg-blue-900/40' : 'bg-purple-900/40'}`}>
+                                      {scenario.teamName.substring(0, 2)}
+                                    </div>
+                                    <span className="text-sm font-medium">{scenario.teamName} wins {scenario.outcome}</span>
+                                  </div>
+                                  <span className={`text-sm font-bold ${isTeam1 ? 'text-blue-400' : 'text-purple-400'}`} data-testid={`odds-scenario-${i}`}>
+                                    {convertProbabilityToDecimalOdds(scenario.probability)}
+                                  </span>
+                                </div>
+                              </div>
+                              <Progress value={scenario.probability} className="w-20 h-2" />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Per-Map Breakdown */}
+                    <div className="space-y-3">
+                      <h3 className="text-sm font-medium flex items-center gap-2">
+                        <Map className="h-4 w-4 text-blue-400" />
+                        Per-Map Odds
+                      </h3>
+                      {seriesPredictionMutation.data.mapPredictions.map((mapPred, idx) => (
+                        <Card key={idx} className="border-gray-700 bg-gray-900/40">
+                          <CardHeader className="pb-2">
+                            <div className="flex items-center justify-between">
+                              <CardTitle className="text-base capitalize">{mapPred.mapName.replace('de_', '')}</CardTitle>
+                              <Badge variant="outline" className={`${
+                                mapPred.confidence === 'high' ? 'bg-green-900/40 text-green-300 border-green-500/50' :
+                                mapPred.confidence === 'medium' ? 'bg-yellow-900/40 text-yellow-300 border-yellow-500/50' :
+                                'bg-gray-800 text-gray-400 border-gray-600'
+                              }`}>
+                                {mapPred.confidence} confidence
+                              </Badge>
+                            </div>
+                          </CardHeader>
+                          <CardContent className="space-y-4">
+                            {/* Win Odds */}
+                            <div className="grid grid-cols-5 gap-2 items-center">
+                              <div className="col-span-2 text-center">
+                                <div className="font-medium text-sm">{team1.name}</div>
+                                <div className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent" data-testid={`odds-map-${idx}-team1`}>
+                                  {convertProbabilityToDecimalOdds(mapPred.team1Probability)}
+                                </div>
+                              </div>
+                              <div className="flex flex-col items-center justify-center">
+                                <div className="text-lg font-bold">VS</div>
+                              </div>
+                              <div className="col-span-2 text-center">
+                                <div className="font-medium text-sm">{team2.name}</div>
+                                <div className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent" data-testid={`odds-map-${idx}-team2`}>
+                                  {convertProbabilityToDecimalOdds(mapPred.team2Probability)}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Insights */}
+                            {mapPred.insights && mapPred.insights.length > 0 && (
+                              <div className="bg-blue-900/20 border border-blue-500/30 rounded-lg p-3">
+                                <h4 className="text-xs font-medium mb-2 flex items-center gap-2">
+                                  <TrendingUp className="h-3 w-3 text-blue-400" />
+                                  Key Insights
+                                </h4>
+                                <ul className="space-y-1">
+                                  {mapPred.insights.map((insight, i) => (
+                                    <li key={i} className="text-xs text-gray-300 flex items-start gap-2">
+                                      <span className="text-blue-400 mt-0.5">•</span>
+                                      <span>{insight}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+
+                            {/* Factor Breakdown */}
+                            <div>
+                              <h4 className="text-xs font-medium mb-2">Factor Breakdown</h4>
+                              <div className="space-y-2">
+                                {mapPred.factors && Object.entries(mapPred.factors).map(([key, value]) => {
+                                  const factorName = key === 'mapSpecific' ? 'Map Analysis' :
+                                                   key === 'headToHead' ? 'Head-to-Head' :
+                                                   key === 'basePrediction' ? 'Base Prediction' :
+                                                   key.charAt(0).toUpperCase() + key.slice(1);
+                                  const team1Score = value.team1Score;
+                                  const team2Score = value.team2Score;
+                                  const weight = value.weight;
+                                  
+                                  const team1Contribution = team1Score * weight * 0.48 * 100;
+                                  const team2Contribution = team2Score * weight * 0.48 * 100;
+                                  
+                                  const total = Math.abs(team1Score) + Math.abs(team2Score);
+                                  const team1Pct = total > 0 ? (Math.abs(team1Score) / total) * 100 : 50;
+                                  
+                                  return (
+                                    <div key={key} className="space-y-1">
+                                      <div className="flex justify-between text-xs">
+                                        <span className="font-medium">{factorName} ({(weight * 100).toFixed(0)}% weight)</span>
+                                        <div className="flex items-center gap-2">
+                                          <span className={team1Contribution > 0 ? 'text-blue-400 font-medium' : 'text-blue-300'}>
+                                            {team1Contribution > 0 ? '+' : ''}{team1Contribution.toFixed(1)}%
+                                          </span>
+                                          <span className="text-gray-500 text-xs">vs</span>
+                                          <span className={team2Contribution > 0 ? 'text-purple-400 font-medium' : 'text-purple-300'}>
+                                            {team2Contribution > 0 ? '+' : ''}{team2Contribution.toFixed(1)}%
+                                          </span>
+                                        </div>
+                                      </div>
+                                      <div className="h-1 w-full bg-gray-800 rounded-full overflow-hidden">
+                                        <div 
+                                          className="h-full bg-gradient-to-r from-blue-500 to-blue-400" 
+                                          style={{ width: `${team1Pct}%` }}
+                                        ></div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+
+                    {/* Series-Level Insights */}
+                    {seriesPredictionMutation.data.insights && seriesPredictionMutation.data.insights.length > 0 && (
+                      <div className="bg-blue-900/20 border border-blue-500/30 rounded-lg p-4">
+                        <h3 className="text-sm font-medium mb-2 flex items-center gap-2">
+                          <TrendingUp className="h-4 w-4 text-blue-400" />
+                          Series Insights
+                        </h3>
+                        <ul className="space-y-1">
+                          {seriesPredictionMutation.data.insights.map((insight, i) => (
+                            <li key={i} className="text-sm text-gray-300 flex items-start gap-2">
+                              <span className="text-blue-400 mt-0.5">•</span>
+                              <span>{insight}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                ) : predictionMutation.data ? (
+                  <div className="space-y-8">
+                    {/* Odds Display */}
+                    <div className="grid grid-cols-5 gap-2 items-center" data-testid="odds-results">
+                      {/* Team 1 */}
+                      <div className="col-span-2 text-center">
+                        <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center text-lg font-bold mx-auto">
+                          {team1.name.substring(0, 2)}
+                        </div>
+                        <div className="mt-2 font-medium" data-testid="odds-team1-name">{team1.name}</div>
+                        <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent" data-testid="odds-team1-value">
+                          {convertProbabilityToDecimalOdds(predictionMutation.data.team1WinProbability)}
+                        </div>
+                      </div>
+                      
+                      {/* VS */}
+                      <div className="flex flex-col items-center justify-center">
+                        <div className="text-xl font-bold">VS</div>
+                        <div className="h-0.5 w-16 bg-gray-700 my-2"></div>
+                        <div className="text-xs text-gray-400">{selectedMap || "All Maps"}</div>
+                        <div className={`text-xs mt-1 px-2 py-0.5 rounded-full ${
+                          predictionMutation.data.confidence === 'high' ? 'bg-green-900/40 text-green-300' :
+                          predictionMutation.data.confidence === 'medium' ? 'bg-yellow-900/40 text-yellow-300' :
+                          'bg-gray-800 text-gray-400'
+                        }`} data-testid="odds-confidence">
+                          {predictionMutation.data.confidence}
+                        </div>
+                      </div>
+                      
+                      {/* Team 2 */}
+                      <div className="col-span-2 text-center">
+                        <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center text-lg font-bold mx-auto">
+                          {team2.name.substring(0, 2)}
+                        </div>
+                        <div className="mt-2 font-medium" data-testid="odds-team2-name">{team2.name}</div>
+                        <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent" data-testid="odds-team2-value">
+                          {convertProbabilityToDecimalOdds(predictionMutation.data.team2WinProbability)}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Insights */}
+                    {predictionMutation.data.insights && predictionMutation.data.insights.length > 0 && (
+                      <div className="bg-blue-900/20 border border-blue-500/30 rounded-lg p-4">
+                        <h3 className="text-sm font-medium mb-2 flex items-center gap-2">
+                          <TrendingUp className="h-4 w-4 text-blue-400" />
+                          Key Insights
+                        </h3>
+                        <ul className="space-y-1">
+                          {predictionMutation.data.insights.map((insight, i) => (
+                            <li key={i} className="text-sm text-gray-300 flex items-start gap-2">
+                              <span className="text-blue-400 mt-0.5">•</span>
+                              <span>{insight}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    
+                    {/* Prediction Factors */}
+                    <div data-testid="odds-factors-breakdown">
+                      <h3 className="text-sm font-medium mb-3">Prediction Factor Breakdown</h3>
+                      <div className="space-y-3">
+                        {predictionMutation.data.factors && Object.entries(predictionMutation.data.factors).map(([key, value]) => {
+                          const factorName = key === 'mapSpecific' ? 'Map Analysis' :
+                                           key === 'headToHead' ? 'Head-to-Head' :
+                                           key === 'basePrediction' ? 'BasePrediction' :
+                                           key.charAt(0).toUpperCase() + key.slice(1);
+                          const team1Score = value.team1Score;
+                          const team2Score = value.team2Score;
+                          const weight = value.weight;
+                          
+                          const team1Contribution = team1Score * weight * 0.48 * 100;
+                          const team2Contribution = team2Score * weight * 0.48 * 100;
+                          
+                          const total = Math.abs(team1Score) + Math.abs(team2Score);
+                          const team1Pct = total > 0 ? (Math.abs(team1Score) / total) * 100 : 50;
+                          
+                          return (
+                            <div key={key} className="space-y-1" data-testid={`odds-factor-${key}`}>
+                              <div className="flex justify-between text-xs">
+                                <span className="font-medium" data-testid={`odds-factor-${key}-name`}>{factorName} ({(weight * 100).toFixed(0)}% weight)</span>
+                                <div className="flex items-center gap-2">
+                                  <span className={team1Contribution > 0 ? 'text-blue-400 font-medium' : 'text-blue-300'} data-testid={`odds-factor-${key}-team1-contribution`}>
+                                    {team1Contribution > 0 ? '+' : ''}{team1Contribution.toFixed(1)}%
+                                  </span>
+                                  <span className="text-gray-500">vs</span>
+                                  <span className={team2Contribution > 0 ? 'text-purple-400 font-medium' : 'text-purple-300'} data-testid={`odds-factor-${key}-team2-contribution`}>
+                                    {team2Contribution > 0 ? '+' : ''}{team2Contribution.toFixed(1)}%
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="h-1.5 w-full bg-gray-800 rounded-full overflow-hidden">
+                                <div 
+                                  className="h-full bg-gradient-to-r from-blue-500 to-blue-400" 
+                                  style={{ width: `${team1Pct}%` }}
+                                ></div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-gray-400">
+                    Select two teams to see odds
                   </div>
                 )}
               </CardContent>
