@@ -356,27 +356,81 @@ export async function buildTrainingDataset(options: {
     console.log(`   First error: ${featureExtractionErrors[0].error}`);
   }
   
-  // STEP 6: Generate dataset metadata
-  console.log('\n📈 Step 5: Generating dataset metadata...');
+  // STEP 6: Filter out examples with invalid/missing features
+  console.log('\n🔍 Step 6: Data Quality Filtering...');
+  const beforeFilterCount = examples.length;
   
-  const dates = examples.map(ex => ex.metadata.matchDate).sort();
+  const validExamples = examples.filter(example => {
+    // Check all numeric feature values for NaN/undefined/Infinite
+    const numericValues = Object.entries(example.features)
+      .filter(([key]) => !['team1_name', 'team2_name', 'map_name', 'feature_extraction_date', 'missing_features_count'].includes(key))
+      .map(([_, value]) => value);
+    
+    // Check if any feature is invalid
+    const hasInvalidFeature = numericValues.some(val => 
+      val === undefined || val === null || isNaN(val as number) || !isFinite(val as number)
+    );
+    
+    if (hasInvalidFeature) {
+      // Count how many features are missing/invalid
+      const invalidCount = numericValues.filter(val => 
+        val === undefined || val === null || isNaN(val as number) || !isFinite(val as number)
+      ).length;
+      
+      console.log(`   ❌ Dropping match ${example.metadata.matchId}: ${invalidCount} invalid features`);
+      return false;
+    }
+    
+    return true;
+  });
+  
+  const droppedCount = beforeFilterCount - validExamples.length;
+  const droppedRate = (droppedCount / beforeFilterCount * 100).toFixed(1);
+  
+  console.log(`   ✅ Data quality check complete:`);
+  console.log(`      Valid examples: ${validExamples.length}`);
+  console.log(`      Dropped examples: ${droppedCount} (${droppedRate}%)`);
+  
+  if (validExamples.length === 0) {
+    throw new Error('All examples were filtered out due to invalid features. Check feature extraction logic.');
+  }
+  
+  if (droppedCount > beforeFilterCount * 0.5) {
+    console.warn(`   ⚠️  WARNING: Over 50% of examples were dropped due to data quality issues.`);
+    console.warn(`      This indicates systematic problems with feature extraction or missing data.`);
+  }
+  
+  // Use validExamples for the rest of the pipeline
+  const examples_clean = validExamples;
+  
+  // STEP 7: Generate dataset metadata
+  console.log('\n📈 Step 7: Generating dataset metadata...');
+  
+  const dates = examples_clean.map(ex => ex.metadata.matchDate).sort();
   const mapCounts: Record<string, number> = {};
   const teamSet = new Set<string>();
   
-  examples.forEach(ex => {
+  examples_clean.forEach(ex => {
     const map = ex.metadata.mapName;
     mapCounts[map] = (mapCounts[map] || 0) + 1;
     teamSet.add(ex.metadata.team1Name);
     teamSet.add(ex.metadata.team2Name);
   });
   
-  const featureNames = Object.keys(examples[0].features);
+  // Use only CORE_FEATURES for metadata (aligned with training pipeline)
+  // The full feature object is still stored in examples, but we document which features are actually used
+  const CORE_FEATURES = [
+    'team1_tir', 'team2_tir', 'team1_avg_piv', 'team2_avg_piv',
+    'team1_map_win_rate', 'team2_map_win_rate',
+    'team1_win_rate_last10', 'team2_win_rate_last10',
+    'delta_tir', 'delta_avg_piv', 'delta_map_win_rate', 'delta_win_rate_last10'
+  ];
   
   const dataset: TrainingDataset = {
-    examples,
-    featureNames,
+    examples: examples_clean,
+    featureNames: CORE_FEATURES,  // Only core features used in training
     metadata: {
-      totalMatches: examples.length / 2, // Divide by 2 since we create pairs
+      totalMatches: examples_clean.length / 2, // Divide by 2 since we create pairs
       dateRange: {
         earliest: dates[0],
         latest: dates[dates.length - 1]

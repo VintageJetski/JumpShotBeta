@@ -54,22 +54,56 @@ export const METADATA_FIELDS = [
 ];
 
 /**
- * Extract numeric features from a feature vector, excluding metadata fields
+ * CORE FEATURES: Simplified feature set for better generalization with limited data
+ * Using only 12 high-signal features instead of 70+ to prevent overfitting
+ * 
+ * Rationale: With limited training data, fewer high-quality features perform better
+ * than many complex/noisy features that cause overfitting.
+ */
+export const CORE_FEATURES = [
+  // Team Baseline (4 features)
+  'team1_tir',
+  'team2_tir',
+  'team1_avg_piv',
+  'team2_avg_piv',
+  
+  // Map Performance (2 features)
+  'team1_map_win_rate',
+  'team2_map_win_rate',
+  
+  // Recent Form (2 features)
+  'team1_win_rate_last10',
+  'team2_win_rate_last10',
+  
+  // Delta Features - Relative differences (4 features)
+  'delta_tir',
+  'delta_avg_piv',
+  'delta_map_win_rate',
+  'delta_win_rate_last10'
+];
+
+/**
+ * Extract numeric features from a feature vector, using only CORE_FEATURES
  * MUST be used consistently in both training and inference to ensure feature shape matches
+ * 
+ * SIMPLIFIED: Now extracts only 12 core features instead of 70+ for better generalization
  */
 export function extractNumericFeatures(features: Record<string, any>): number[] {
-  const numericFeatures = Object.entries(features)
-    .filter(([key]) => !METADATA_FIELDS.includes(key))
-    .map(([_, value]) => value as number);
-  
-  // Validate all features are numeric
-  const hasInvalidFeature = numericFeatures.some(val => typeof val !== 'number' || !isFinite(val));
-  if (hasInvalidFeature) {
-    const invalidKeys = Object.entries(features)
-      .filter(([key, val]) => !METADATA_FIELDS.includes(key) && (typeof val !== 'number' || !isFinite(val)))
-      .map(([key]) => key);
-    throw new Error(`Invalid non-numeric features found: ${invalidKeys.join(', ')}`);
-  }
+  // Extract only core features in a consistent order
+  const numericFeatures = CORE_FEATURES.map(featureName => {
+    const value = features[featureName];
+    
+    // Check if feature exists and is valid
+    if (value === undefined || value === null) {
+      throw new Error(`Missing core feature: ${featureName}`);
+    }
+    
+    if (typeof value !== 'number' || !isFinite(value)) {
+      throw new Error(`Invalid value for core feature ${featureName}: ${value}`);
+    }
+    
+    return value;
+  });
   
   return numericFeatures;
 }
@@ -365,12 +399,58 @@ export async function trainModel(
   // Split dataset
   const { trainX, trainY, valX, valY } = splitDataset(examples);
   
-  // Extract feature count from first example (excluding metadata)
+  // ===== DIAGNOSTIC LOGGING: DATA QUALITY CHECKS =====
+  console.log('\n📊 DATA QUALITY DIAGNOSTICS:');
+  
+  // Check class distribution
+  const totalExamples = trainY.length + valY.length;
+  const class1Count = [...trainY, ...valY].filter(y => y === 1).length;
+  const class0Count = totalExamples - class1Count;
+  const classBalance = class1Count / totalExamples;
+  
+  console.log(`   Class Distribution:`);
+  console.log(`     Class 0 (losses): ${class0Count} (${((class0Count/totalExamples)*100).toFixed(1)}%)`);
+  console.log(`     Class 1 (wins):   ${class1Count} (${((class1Count/totalExamples)*100).toFixed(1)}%)`);
+  console.log(`     Balance ratio: ${classBalance.toFixed(3)}`);
+  
+  if (class0Count === 0 || class1Count === 0) {
+    throw new Error(`❌ FATAL: Dataset has only one class! Class 0: ${class0Count}, Class 1: ${class1Count}. Cannot train model.`);
+  }
+  
+  if (classBalance < 0.3 || classBalance > 0.7) {
+    console.warn(`   ⚠️  WARNING: Class imbalance detected (${(classBalance*100).toFixed(1)}% wins). Consider balancing techniques.`);
+  }
+  
+  // Check for NaN/Infinite values in features
+  const allFeatures = [...trainX, ...valX];
+  let nanCount = 0;
+  let infCount = 0;
+  
+  allFeatures.forEach((features, exampleIdx) => {
+    features.forEach((val, featIdx) => {
+      if (isNaN(val)) nanCount++;
+      if (!isFinite(val)) infCount++;
+    });
+  });
+  
+  console.log(`   Feature Quality:`);
+  console.log(`     Total feature values: ${allFeatures.length * (allFeatures[0]?.length || 0)}`);
+  console.log(`     NaN values: ${nanCount}`);
+  console.log(`     Infinite values: ${infCount}`);
+  
+  if (nanCount > 0 || infCount > 0) {
+    throw new Error(`❌ FATAL: Dataset contains ${nanCount} NaN and ${infCount} Infinite values. Fix feature extraction.`);
+  }
+  
+  // Extract feature count from first example (using core features only)
   const featureCount = extractNumericFeatures(examples[0].features).length;
-  console.log(`   Feature count: ${featureCount} (numeric features only)`);
+  console.log(`\n   🎯 Using SIMPLIFIED feature set for better generalization:`);
+  console.log(`      Total features: ${featureCount} (reduced from 70+ to prevent overfitting)`);
+  console.log(`      Core features: ${CORE_FEATURES.join(', ')}`);
+  console.log('=' + '='.repeat(60));
   
   // Calculate normalization parameters from training data ONLY (prevent data leakage)
-  console.log('   📏 Calculating feature normalization parameters...');
+  console.log('\n   📏 Calculating feature normalization parameters...');
   const normalization = calculateNormalization(trainX);
   
   // Apply normalization to all datasets
@@ -413,10 +493,9 @@ export async function trainModel(
   console.log(`   ✅ Log Loss: ${performance.logLoss.toFixed(4)}`);
   console.log(`   ✅ ROC-AUC: ${performance.rocAuc.toFixed(4)}`);
   
-  // Feature importance analysis
+  // Feature importance analysis (using core features only)
   console.log('\n📊 FEATURE IMPORTANCE ANALYSIS');
-  const featureNames = Object.keys(examples[0].features).filter(key => !METADATA_FIELDS.includes(key));
-  analyzeFeatureImportance(model, featureNames);
+  analyzeFeatureImportance(model, CORE_FEATURES);
   
   const trainedAt = new Date().toISOString();
   
