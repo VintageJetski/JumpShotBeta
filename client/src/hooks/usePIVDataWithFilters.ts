@@ -21,7 +21,7 @@ interface UsePIVDataWithFiltersOptions<T> {
  *   endpoint: '/api/enhanced/teams',
  *   queryKeySuffix: 'with-filters'
  * });
- * // Data will be automatically filtered by eventFilter, timeRange, and mapFilter from context
+ * // Data will be automatically filtered by eventFilter and timeRange from context
  */
 export function usePIVDataWithFilters<T>({
   endpoint,
@@ -35,7 +35,6 @@ export function usePIVDataWithFilters<T>({
     queryKeySuffix,
     eventFilter: filters.eventFilter,
     timeRange: filters.timeRange,
-    mapFilter: filters.mapFilter,
     enabled
   });
 }
