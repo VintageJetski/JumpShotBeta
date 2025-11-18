@@ -52,15 +52,3 @@ export function timeRangeToDateRange(timeRange?: string): DateRange {
   };
 }
 
-/**
- * Normalize map name for database queries
- * @param mapFilter - Map name from filter (e.g., "Mirage", "All Maps")
- * @returns Lowercase map name or null for "All Maps"
- */
-export function normalizeMapFilter(mapFilter?: string): string | null {
-  if (!mapFilter || mapFilter === 'All Maps') {
-    return null;
-  }
-  
-  return mapFilter.toLowerCase();
-}

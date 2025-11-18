@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { PlayerRawStats } from '@shared/schema';
 import { safeSteamId, safeSteamIdArray } from './steamIdUtils.js';
 import { dataCache } from './dataCache.js';
-import { timeRangeToDateRange, normalizeMapFilter } from './filterUtils.js';
+import { timeRangeToDateRange } from './filterUtils.js';
 
 interface RosterPlayer {
   name: string;
@@ -81,9 +81,8 @@ export class SupabaseDataLoader {
    * @param eventFilter - Filter by specific event or 'All Events'
    * @param rosterPlayers - Array of roster players to constrain results to (roster filtering)
    * @param timeRange - Filter by time period (e.g., 'Last Month', 'Last 3 Months', 'All Time')
-   * @param mapFilter - Filter by specific map or 'All Maps'
    */
-  async loadPlayerStats(eventFilter?: string, rosterPlayers?: RosterPlayer[], timeRange?: string, mapFilter?: string): Promise<PlayerRawStats[]> {
+  async loadPlayerStats(eventFilter?: string, rosterPlayers?: RosterPlayer[], timeRange?: string): Promise<PlayerRawStats[]> {
     const eventFilterKey = eventFilter || 'All Events';
     const timeRangeKey = timeRange || 'All Time';
     
@@ -540,7 +539,7 @@ export class SupabaseDataLoader {
   /**
    * Load round data from Supabase with event filtering
    */
-  async loadRoundData(eventFilter?: string, timeRange?: string, mapFilter?: string): Promise<any[]> {
+  async loadRoundData(eventFilter?: string, timeRange?: string): Promise<any[]> {
     const eventFilterKey = eventFilter || 'All Events';
     const timeRangeKey = timeRange || 'All Time';
     
@@ -660,7 +659,7 @@ export class SupabaseDataLoader {
    * @param eventFilter - Filter by specific event or 'All Events'
    * @param rosterSteamIds - Array of steamIds to constrain results to (roster filtering)
    */
-  async loadClutchData(eventFilter?: string, rosterSteamIds?: string[], timeRange?: string, mapFilter?: string): Promise<any[]> {
+  async loadClutchData(eventFilter?: string, rosterSteamIds?: string[], timeRange?: string): Promise<any[]> {
     const eventFilterKey = eventFilter || 'All Events';
     const timeRangeKey = timeRange || 'All Time';
     

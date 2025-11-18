@@ -938,7 +938,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/players', async (req: Request, res: Response) => {
     try {
       console.log('🎯 Players POST API called - using LIVE PIV calculations...');
-      const { components, weights, role, eventFilter, timeRange, mapFilter } = req.body || {};
+      const { components, weights, role, eventFilter, timeRange } = req.body || {};
       
       console.log('🔍 EXTRACTED VALUES:');
       console.log('   components:', components ? `${Object.keys(components).length} keys` : 'null/undefined');
@@ -946,7 +946,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('   role:', role);
       console.log('   eventFilter:', eventFilter || 'All Events');
       console.log('   timeRange:', timeRange || 'All Time');
-      console.log('   mapFilter:', mapFilter || 'All Maps');
       
       if (weights) {
         console.log('🔍 WEIGHTS OBJECT STRUCTURE:', JSON.stringify(weights, null, 2));
@@ -1017,27 +1016,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`⏱️  Roster data loaded: ${rosterData.length} active players (${Date.now() - requestStartTime}ms)`);
       
-      // Load player data from Supabase (respects event, time, and map filtering) with roster data
+      // Load player data from Supabase (respects event and time filtering) with roster data
       const playerDataStartTime = Date.now();
       const supabasePlayerData = await Promise.race([
-        supabaseDataLoader.loadPlayerStats(eventFilter, rosterData, timeRange, mapFilter), // Pass filters
+        supabaseDataLoader.loadPlayerStats(eventFilter, rosterData, timeRange), // Pass filters
         new Promise((_, reject) => 
           setTimeout(() => reject(new Error('Supabase player data loading timeout after 30s')), 30000)
         )
       ]) as any[];
       console.log(`⏱️  Player stats loaded from Supabase: ${supabasePlayerData.length} players (${Date.now() - playerDataStartTime}ms)`);
       
-      // Load clutch and round data from Supabase with event, time, and map filtering
+      // Load clutch and round data from Supabase with event and time filtering
       const contextDataStartTime = Date.now();
       const [supabaseClutchData, supabaseRoundData] = await Promise.all([
         Promise.race([
-          supabaseDataLoader.loadClutchData(eventFilter, undefined, timeRange, mapFilter) as Promise<any[]>,
+          supabaseDataLoader.loadClutchData(eventFilter, undefined, timeRange) as Promise<any[]>,
           new Promise((_, reject) => 
             setTimeout(() => reject(new Error('Supabase clutch data loading timeout after 20s')), 20000)
           )
         ]) as Promise<any[]>,
         Promise.race([
-          supabaseDataLoader.loadRoundData(eventFilter, timeRange, mapFilter) as Promise<any[]>,
+          supabaseDataLoader.loadRoundData(eventFilter, timeRange) as Promise<any[]>,
           new Promise((_, reject) => 
             setTimeout(() => reject(new Error('Supabase round data loading timeout after 20s')), 20000)
           )
@@ -2073,14 +2072,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const eventFilter = req.body.eventFilter as string | undefined;
       const timeRange = req.body.timeRange as string | undefined;
-      const mapFilter = req.body.mapFilter as string | undefined;
       
-      console.log(`📋 Filters received - Event: ${eventFilter || 'All Events'}, Time: ${timeRange || 'All Time'}, Map: ${mapFilter || 'All Maps'}`);
+      console.log(`📋 Filters received - Event: ${eventFilter || 'All Events'}, Time: ${timeRange || 'All Time'}`);
       
       const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
-        supabaseDataLoader.loadPlayerStats(eventFilter, rosterData, timeRange, mapFilter),
-        supabaseDataLoader.loadClutchData(eventFilter, undefined, timeRange, mapFilter),
-        supabaseDataLoader.loadRoundData(eventFilter, timeRange, mapFilter)
+        supabaseDataLoader.loadPlayerStats(eventFilter, rosterData, timeRange),
+        supabaseDataLoader.loadClutchData(eventFilter, undefined, timeRange),
+        supabaseDataLoader.loadRoundData(eventFilter, timeRange)
       ]);
       
       // Adapt data for PIV calculator
