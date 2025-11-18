@@ -3,14 +3,12 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 export interface DataFilters {
   eventFilter: string;
   timeRange: string;
-  mapFilter: string;
 }
 
 interface DataFilterContextType {
   filters: DataFilters;
   setEventFilter: (event: string) => void;
   setTimeRange: (range: string) => void;
-  setMapFilter: (map: string) => void;
   resetFilters: () => void;
 }
 
@@ -18,8 +16,7 @@ const DataFilterContext = createContext<DataFilterContextType | undefined>(undef
 
 const DEFAULT_FILTERS: DataFilters = {
   eventFilter: 'All Events',
-  timeRange: 'All Time',
-  mapFilter: 'All Maps'
+  timeRange: 'All Time'
 };
 
 interface DataFilterProviderProps {
@@ -55,10 +52,6 @@ export function DataFilterProvider({ children, storageKey = 'cs2-analytics-data-
     setFilters(prev => ({ ...prev, timeRange: range }));
   };
 
-  const setMapFilter = (map: string) => {
-    setFilters(prev => ({ ...prev, mapFilter: map }));
-  };
-
   const resetFilters = () => {
     setFilters(DEFAULT_FILTERS);
   };
@@ -69,7 +62,6 @@ export function DataFilterProvider({ children, storageKey = 'cs2-analytics-data-
         filters,
         setEventFilter,
         setTimeRange,
-        setMapFilter,
         resetFilters
       }}
     >

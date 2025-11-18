@@ -138,44 +138,35 @@ export class SupabaseDataLoader {
         throw new Error('No tournament events found in database');
       }
 
-      const eventIds = events.map(e => e.event_id);
-      console.log(`🎯 Loading data from ALL events: ${events.map(e => e.event_name).join(', ')} (${events.length} events total)`);
-
-      // Apply time range and map filters
-      const dateRange = timeRangeToDateRange(timeRange);
-      const mapName = normalizeMapFilter(mapFilter);
+      let filteredEventIds = eventIds;
       
-      // If map or time filters are active, we need to filter via matches table first
-      let filteredFileIds: string[] | null = null;
-      if (dateRange.startDate || mapName) {
-        console.log(`🔍 Applying additional filters via matches table...`);
-        let matchesQuery = supabase
+      // Apply time range filtering at event level
+      const dateRange = timeRangeToDateRange(timeRange);
+      if (dateRange.startDate) {
+        console.log(`🔍 Applying time filter via events/matches tables...`);
+        
+        // Find events that have matches within the time range
+        const { data: matchesData, error: matchesError } = await supabase
           .from('matches')
-          .select('file_id')
-          .in('event_id', eventIds);
+          .select('event_id')
+          .in('event_id', eventIds)
+          .gte('match_date', dateRange.startDate)
+          .lte('match_date', dateRange.endDate);
         
-        if (dateRange.startDate) {
-          matchesQuery = matchesQuery.gte('match_date', dateRange.startDate);
-          console.log(`   📅 Time filter: After ${new Date(dateRange.startDate).toLocaleDateString()}`);
-        }
-        if (dateRange.endDate) {
-          matchesQuery = matchesQuery.lte('match_date', dateRange.endDate);
-        }
-        if (mapName) {
-          matchesQuery = matchesQuery.eq('map_name', mapName);
-          console.log(`   🗺️  Map filter: ${mapName}`);
-        }
-        
-        const { data: matchesData, error: matchesError } = await matchesQuery;
         if (matchesError) throw matchesError;
         
         if (matchesData && matchesData.length > 0) {
-          filteredFileIds = matchesData.map(m => m.file_id);
-          console.log(`   ✅ Found ${filteredFileIds.length} matches matching filters`);
+          // Get unique event IDs that have matches in the time range
+          const eventsWithMatches = Array.from(new Set(matchesData.map(m => m.event_id)));
+          filteredEventIds = eventIds.filter(id => eventsWithMatches.includes(id));
+          console.log(`   📅 Time filter: After ${new Date(dateRange.startDate).toLocaleDateString()}`);
+          console.log(`   ✅ Found ${filteredEventIds.length} events with matches in time range`);
         } else {
-          console.log(`   ⚠️  No matches found matching filters - returning empty results`);
+          console.log(`   ⚠️  No matches found in time range - returning empty results`);
           return [];
         }
+      } else {
+        console.log(`🎯 Loading data from ${filteredEventIds.length} events: ${events.map(e => e.event_name).join(', ')}`);
       }
 
       // STEP 1: Validate steamIds using players table as authoritative bridge
@@ -268,7 +259,7 @@ export class SupabaseDataLoader {
       const { data: playerMatchData, error: playerMatchError } = await supabase
         .from('player_match_summary')
         .select('steam_id::text, team_id')
-        .in('event_id', eventIds)
+        .in('event_id', filteredEventIds)
         .in('steam_id::text', steamIds); // String casting to prevent precision loss
 
       if (playerMatchError) throw playerMatchError;
@@ -287,50 +278,29 @@ export class SupabaseDataLoader {
       
       // Keep steamIds as strings to avoid BigInt precision loss
       const steamIdsAsStrings = steamIds;  
-      let generalStatsQuery = supabase
+      const { data: generalStats, error: generalError } = await supabase
         .from('general_stats')
-        .select('event_id, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side, assists, deaths, trade_kills, trade_deaths, total_rounds_won, t_rounds_won, ct_rounds_won, steam_id::text') // Cast steam_id to text in SELECT to prevent precision loss
-        .in('event_id', eventIds)
-        .in('steam_id::text', steamIdsAsStrings); // String casting to prevent precision loss
-      
-      // Apply map filter if active
-      if (filteredFileIds) {
-        generalStatsQuery = generalStatsQuery.in('file_id', filteredFileIds);
-      }
-      
-      const { data: generalStats, error: generalError } = await generalStatsQuery;
+        .select('event_id, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side, assists, deaths, trade_kills, trade_deaths, total_rounds_won, t_rounds_won, ct_rounds_won, steam_id::text')
+        .in('event_id', filteredEventIds)
+        .in('steam_id::text', steamIdsAsStrings);
 
       if (generalError) throw generalError;
       
       console.log(`📊 Query returned ${generalStats.length} general_stats records`);
 
-      let killStatsQuery = supabase
+      const { data: killStats, error: killError} = await supabase
         .from('kill_stats')
-        .select('event_id, kills, headshots, wallbang_kills, no_scope, through_smoke, blind_kills, victim_blind_kills, awp_kills, pistol_kills, first_kills, ct_first_kills, t_first_kills, first_deaths, ct_first_deaths, t_first_deaths, "2k", "3k", "4k", "5k", steam_id::text') // Cast steam_id to text in SELECT to prevent precision loss
-        .in('event_id', eventIds)
-        .in('steam_id::text', steamIdsAsStrings); // String casting to prevent precision loss
-      
-      // Apply map filter if active
-      if (filteredFileIds) {
-        killStatsQuery = killStatsQuery.in('file_id', filteredFileIds);
-      }
-      
-      const { data: killStats, error: killError} = await killStatsQuery;
+        .select('event_id, kills, headshots, wallbang_kills, no_scope, through_smoke, blind_kills, victim_blind_kills, awp_kills, pistol_kills, first_kills, ct_first_kills, t_first_kills, first_deaths, ct_first_deaths, t_first_deaths, "2k", "3k", "4k", "5k", steam_id::text')
+        .in('event_id', filteredEventIds)
+        .in('steam_id::text', steamIdsAsStrings);
 
       if (killError) throw killError;
 
-      let utilityStatsQuery = supabase
+      const { data: utilityStats, error: utilityError } = await supabase
         .from('utility_stats')
-        .select('event_id, assisted_flashes, flashes_thrown, t_flashes_thrown, ct_flashes_thrown, t_total_util_dmg, ct_total_util_dmg, he_thrown, infernos_thrown, smokes_thrown, total_util_thrown, steam_id::text') // Cast steam_id to text in SELECT to prevent precision loss
-        .in('event_id', eventIds)
-        .in('steam_id::text', steamIdsAsStrings); // String casting to prevent precision loss
-      
-      // Apply map filter if active
-      if (filteredFileIds) {
-        utilityStatsQuery = utilityStatsQuery.in('file_id', filteredFileIds);
-      }
-      
-      const { data: utilityStats, error: utilityError } = await utilityStatsQuery;
+        .select('event_id, assisted_flashes, flashes_thrown, t_flashes_thrown, ct_flashes_thrown, t_total_util_dmg, ct_total_util_dmg, he_thrown, infernos_thrown, smokes_thrown, total_util_thrown, steam_id::text')
+        .in('event_id', filteredEventIds)
+        .in('steam_id::text', steamIdsAsStrings);
 
       if (utilityError) throw utilityError;
 
@@ -609,59 +579,41 @@ export class SupabaseDataLoader {
         throw new Error('No tournament events found in database');
       }
 
-      const eventIds = events.map(e => e.event_id);
-      console.log(`🎯 Loading rounds from events: ${events.map(e => e.event_name).join(', ')} (${events.length} events total)`);
-
-      // Apply time range and map filters
-      const dateRange = timeRangeToDateRange(timeRange);
-      const mapName = normalizeMapFilter(mapFilter);
+      let filteredEventIds = eventIds;
       
-      // If map or time filters are active, we need to filter via matches table first
-      let filteredFileIds: string[] | null = null;
-      if (dateRange.startDate || mapName) {
-        console.log(`🔍 Applying additional filters via matches table for rounds...`);
-        let matchesQuery = supabase
+      // Apply time range filtering at event level
+      const dateRange = timeRangeToDateRange(timeRange);
+      if (dateRange.startDate) {
+        console.log(`🔍 Applying time filter via events/matches tables for rounds...`);
+        
+        const { data: matchesData, error: matchesError } = await supabase
           .from('matches')
-          .select('file_id')
-          .in('event_id', eventIds);
+          .select('event_id')
+          .in('event_id', eventIds)
+          .gte('match_date', dateRange.startDate)
+          .lte('match_date', dateRange.endDate);
         
-        if (dateRange.startDate) {
-          matchesQuery = matchesQuery.gte('match_date', dateRange.startDate);
-          console.log(`   📅 Time filter: After ${new Date(dateRange.startDate).toLocaleDateString()}`);
-        }
-        if (dateRange.endDate) {
-          matchesQuery = matchesQuery.lte('match_date', dateRange.endDate);
-        }
-        if (mapName) {
-          matchesQuery = matchesQuery.eq('map_name', mapName);
-          console.log(`   🗺️  Map filter: ${mapName}`);
-        }
-        
-        const { data: matchesData, error: matchesError } = await matchesQuery;
         if (matchesError) throw matchesError;
         
         if (matchesData && matchesData.length > 0) {
-          filteredFileIds = matchesData.map(m => m.file_id);
-          console.log(`   ✅ Found ${filteredFileIds.length} matches matching filters`);
+          const eventsWithMatches = Array.from(new Set(matchesData.map(m => m.event_id)));
+          filteredEventIds = eventIds.filter(id => eventsWithMatches.includes(id));
+          console.log(`   📅 Time filter: After ${new Date(dateRange.startDate).toLocaleDateString()}`);
+          console.log(`   ✅ Found ${filteredEventIds.length} events with matches in time range`);
         } else {
-          console.log(`   ⚠️  No matches found matching filters - returning empty results`);
+          console.log(`   ⚠️  No matches found in time range - returning empty results`);
           return [];
         }
+      } else {
+        console.log(`🎯 Loading rounds from ${filteredEventIds.length} events: ${events.map(e => e.event_name).join(', ')}`);
       }
 
-      // Fetch round data for all selected events 
-      let roundsQuery = supabase
+      // Fetch round data for filtered events
+      const { data: roundsData, error: roundsError } = await supabase
         .from('rounds')
         .select('*')
-        .in('event_id', eventIds)
+        .in('event_id', filteredEventIds)
         .order('round_num');
-      
-      // Apply map filter if active
-      if (filteredFileIds) {
-        roundsQuery = roundsQuery.in('file_id', filteredFileIds);
-      }
-      
-      const { data: roundsData, error: roundsError } = await roundsQuery;
 
       if (roundsError) throw roundsError;
 
@@ -746,44 +698,33 @@ export class SupabaseDataLoader {
         throw new Error('No tournament events found in database');
       }
 
-      const eventIds = events.map(e => e.event_id);
-      console.log(`🎯 Loading clutches from events: ${events.map(e => e.event_name).join(', ')} (${events.length} events total)`);
-
-      // Apply time range and map filters
-      const dateRange = timeRangeToDateRange(timeRange);
-      const mapName = normalizeMapFilter(mapFilter);
+      let filteredEventIds = eventIds;
       
-      // If map or time filters are active, we need to filter via matches table first
-      let filteredFileIds: string[] | null = null;
-      if (dateRange.startDate || mapName) {
-        console.log(`🔍 Applying additional filters via matches table for clutches...`);
-        let matchesQuery = supabase
+      // Apply time range filtering at event level
+      const dateRange = timeRangeToDateRange(timeRange);
+      if (dateRange.startDate) {
+        console.log(`🔍 Applying time filter via events/matches tables for clutches...`);
+        
+        const { data: matchesData, error: matchesError } = await supabase
           .from('matches')
-          .select('file_id')
-          .in('event_id', eventIds);
+          .select('event_id')
+          .in('event_id', eventIds)
+          .gte('match_date', dateRange.startDate)
+          .lte('match_date', dateRange.endDate);
         
-        if (dateRange.startDate) {
-          matchesQuery = matchesQuery.gte('match_date', dateRange.startDate);
-          console.log(`   📅 Time filter: After ${new Date(dateRange.startDate).toLocaleDateString()}`);
-        }
-        if (dateRange.endDate) {
-          matchesQuery = matchesQuery.lte('match_date', dateRange.endDate);
-        }
-        if (mapName) {
-          matchesQuery = matchesQuery.eq('map_name', mapName);
-          console.log(`   🗺️  Map filter: ${mapName}`);
-        }
-        
-        const { data: matchesData, error: matchesError } = await matchesQuery;
         if (matchesError) throw matchesError;
         
         if (matchesData && matchesData.length > 0) {
-          filteredFileIds = matchesData.map(m => m.file_id);
-          console.log(`   ✅ Found ${filteredFileIds.length} matches matching filters`);
+          const eventsWithMatches = Array.from(new Set(matchesData.map(m => m.event_id)));
+          filteredEventIds = eventIds.filter(id => eventsWithMatches.includes(id));
+          console.log(`   📅 Time filter: After ${new Date(dateRange.startDate).toLocaleDateString()}`);
+          console.log(`   ✅ Found ${filteredEventIds.length} events with matches in time range`);
         } else {
-          console.log(`   ⚠️  No matches found matching filters - returning empty results`);
+          console.log(`   ⚠️  No matches found in time range - returning empty results`);
           return [];
         }
+      } else {
+        console.log(`🎯 Loading clutches from ${filteredEventIds.length} events: ${events.map(e => e.event_name).join(', ')}`);
       }
 
       // Prepare roster filter
@@ -810,18 +751,13 @@ export class SupabaseDataLoader {
         let batchQuery = supabase
           .from('clutches_data')
           .select('*, clutcher_steamid::text, opponent_steamid::text')
-          .in('event_id', eventIds)
+          .in('event_id', filteredEventIds)
           .order('id', { ascending: true })  // Ensure deterministic pagination
           .range(start, start + BATCH_SIZE - 1);
         
         // Apply roster filtering if provided
         if (validSteamIds.length > 0) {
           batchQuery = batchQuery.in('clutcher_steamid::text', validSteamIds);
-        }
-        
-        // Apply map filter if active
-        if (filteredFileIds) {
-          batchQuery = batchQuery.in('file_id', filteredFileIds);
         }
         
         const { data, error } = await batchQuery;
