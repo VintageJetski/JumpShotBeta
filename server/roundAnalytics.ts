@@ -183,20 +183,6 @@ function calculateEconomyMetrics(rounds: RoundData[], teamName: string): {
   
   const normalizedTeamName = normalizeTeamName(teamName);
   
-  // Debug: Sample ALL rounds to see buy types
-  const allBuyTypes = new Set<string>();
-  rounds.forEach(round => {
-    if (round.ctBuyType) allBuyTypes.add(round.ctBuyType);
-    if (round.tBuyType) allBuyTypes.add(round.tBuyType);
-  });
-  console.log(`🔍 BUY TYPES FOR ${teamName}: ${Array.from(allBuyTypes).join(', ')} (${rounds.length} total rounds)`);
-  
-  // Show sample rounds with their buy types
-  const samples = rounds.slice(0, 5);
-  samples.forEach((r, i) => {
-    console.log(`  Sample Round ${i+1}: CT=${r.ctBuyType}, T=${r.tBuyType}, CT Team=${r.ctTeam}, T Team=${r.tTeam}`);
-  });
-  
   rounds.forEach(round => {
     const isCT = normalizeTeamName(round.ctTeam) === normalizedTeamName;
     const isT = normalizeTeamName(round.tTeam) === normalizedTeamName;
