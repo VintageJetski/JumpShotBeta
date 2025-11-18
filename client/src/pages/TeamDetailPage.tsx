@@ -9,6 +9,8 @@ import TeamPIVBarChart from "@/components/charts/TeamPIVBarChart";
 import { ArrowLeft, Rocket, Users, ShieldCheck, Star, Activity, Zap, BarChart } from "lucide-react";
 import { DataTable } from "@/components/ui/data-table";
 import RoundMetricsCard from "@/components/team-detail/RoundMetricsCard";
+import TeamRosterROI from "@/components/team-detail/TeamRosterROI";
+import TeamSideWinRate from "@/components/team-detail/TeamSideWinRate";
 import { usePIVDataWithFilters } from "@/hooks/usePIVDataWithFilters";
 import { DataFilterProvider } from "@/contexts/DataFilterContext";
 import { UniversalDataFilter } from "@/components/filters/UniversalDataFilter";
@@ -400,6 +402,12 @@ function TeamDetailPageContent() {
             Economy Performance Metrics
           </h3>
           <RoundMetricsCard metrics={roundMetrics} isLoading={isLoadingRoundMetrics} />
+        </div>
+        
+        {/* Roster ROI and Side Win Rate */}
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <TeamRosterROI teamName={decodedName} />
+          <TeamSideWinRate teamName={decodedName} />
         </div>
       </Card>
     </div>
