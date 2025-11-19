@@ -22,6 +22,142 @@ import { LivePIVCalculator } from './livePIVCalculator.js';
 import { transformToTIRTeamData, calculateLiveTeamTIR } from './liveTIRCalculator.js';
 import { SupabaseDataAdapter } from './supabaseDataAdapter.js';
 
+/**
+ * PHASE 1: FALLBACK PIV/TIR CALCULATIONS
+ * 
+ * When players/teams are NOT in managed_players roster, use basic Supabase stats
+ * to create fallback PIV/TIR values. This unlocks all 609 matches for ML training.
+ * 
+ * Fallback formula (simplified):
+ * - PIV ≈ (ADR/100) * 1.2 + (KAST) * 0.8
+ * - TIR ≈ Average team PIV
+ * 
+ * This is intentionally simple - sophisticated PIV/TIR comes from roster data when available.
+ */
+
+// Cache for fallback players to avoid duplicate Supabase queries
+const fallbackPlayerCache = new Map<string, Partial<PlayerWithPIV>[]>();
+
+/**
+ * Calculate fallback PIV from basic Supabase stats (ADR, KAST)
+ * Used when player is NOT in managed_players roster
+ */
+function calculateFallbackPIV(adrT: number, adrCT: number, kastT: number, kastCT: number): number {
+  // Average across T and CT sides
+  const avgADR = (adrT + adrCT) / 2;
+  const avgKAST = (kastT + kastCT) / 2;
+  
+  // Simple linear combination (similar to HLTV rating logic)
+  // ADR contributes ~60%, KAST contributes ~40%
+  const fallbackPIV = (avgADR / 100) * 1.2 + (avgKAST / 100) * 0.8;
+  
+  return Math.max(0, fallbackPIV); // Ensure non-negative
+}
+
+/**
+ * Calculate fallback TIR for teams without managed roster
+ * Uses simplified formula: TIR ≈ average team PIV × scaling factor
+ * Bypasses transformToTIRTeamData/calculateLiveTeamTIR which require nested fields
+ */
+function calculateFallbackTIR(players: Partial<PlayerWithPIV>[]): number {
+  if (players.length === 0) return 0;
+  
+  // Calculate average team PIV
+  const avgPIV = players.reduce((sum, p) => sum + (p.piv || 0), 0) / players.length;
+  
+  // Scale to TIR range (~0-10)
+  // Typical PIV range is 0.5-2.5, TIR range is 0-10
+  // Scaling factor: ~3.5 brings avgPIV of 1.5 to TIR of ~5.25
+  const fallbackTIR = avgPIV * 3.5;
+  
+  return Math.max(0, Math.min(10, fallbackTIR)); // Clamp to 0-10 range
+}
+
+/**
+ * Load fallback player data for teams without managed players
+ * Queries Supabase general_stats directly (no roster filtering)
+ * Returns PlayerWithPIV-compatible objects with sensible defaults
+ * CACHED: Memoizes results by team+event to prevent duplicate queries
+ */
+async function loadFallbackPlayersForMatch(
+  supabase: any,
+  teamId: number,
+  teamName: string,
+  eventId: number
+): Promise<Partial<PlayerWithPIV>[]> {
+  // Check cache first
+  const cacheKey = `${teamId}_${eventId}`;
+  if (fallbackPlayerCache.has(cacheKey)) {
+    return fallbackPlayerCache.get(cacheKey)!;
+  }
+  
+  // STEP 1: Get players for this specific team first (filter by team_id)
+  const { data: playersData, error: playersError } = await supabase
+    .from('players')
+    .select('steam_id::text, user_name, team_id')
+    .eq('team_id', teamId); // CRITICAL: Filter by team_id to get only this team's players
+  
+  if (playersError || !playersData || playersData.length === 0) {
+    console.warn(`   ⚠️  Failed to load players for ${teamName}: ${playersError?.message || 'No players found'}`);
+    return [];
+  }
+  
+  // STEP 2: Get stats for this team's players only
+  const steamIds = playersData.map((p: any) => p.steam_id);
+  const { data: playerStats, error: statsError } = await supabase
+    .from('general_stats')
+    .select('steam_id::text, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side, assists, deaths')
+    .eq('event_id', eventId)
+    .in('steam_id', steamIds); // Filter by this team's steam_ids only
+  
+  if (statsError || !playerStats || playerStats.length === 0) {
+    console.warn(`   ⚠️  No stats found for ${teamName} in event ${eventId}`);
+    return [];
+  }
+  
+  // Build fallback player objects compatible with PlayerWithPIV interface
+  const fallbackPlayers: Partial<PlayerWithPIV>[] = playersData.map((player: any) => {
+    const stats = playerStats.find((s: any) => s.steam_id === player.steam_id);
+    const adrT = stats?.adr_t_side || 0;
+    const adrCT = stats?.adr_ct_side || 0;
+    const kastT = stats?.kast_t_side || 0;
+    const kastCT = stats?.kast_ct_side || 0;
+    const deaths = stats?.deaths || 1; // Avoid division by zero
+    const assists = stats?.assists || 0;
+    
+    const fallbackPIV = calculateFallbackPIV(adrT, adrCT, kastT, kastCT);
+    
+    // Return PlayerWithPIV-compatible object with minimum required fields
+    return {
+      id: player.steam_id,
+      name: player.user_name || 'Unknown Player',
+      team: teamName,
+      teamName: teamName,
+      tRole: 'Unknown' as any, // No role data for unmanaged players
+      ctRole: 'Unknown' as any,
+      isIGL: false,
+      isMainAwper: false,
+      piv: fallbackPIV,
+      authenticPIV: fallbackPIV,
+      finalPIV: fallbackPIV,
+      tSidePIV: calculateFallbackPIV(adrT, adrT, kastT, kastT), // T-side only
+      ctSidePIV: calculateFallbackPIV(adrCT, adrCT, kastCT, kastCT), // CT-side only
+      kd: 1.0, // Default K/D ratio (would need kill_stats table for accurate value)
+      clutchWins: 0,
+      clutchAttempts: 0,
+      primaryMetric: {
+        name: 'ADR',
+        value: (adrT + adrCT) / 2
+      }
+    } as PlayerWithPIV;
+  });
+  
+  // Cache for future use
+  fallbackPlayerCache.set(cacheKey, fallbackPlayers);
+  
+  return fallbackPlayers;
+}
+
 export interface TrainingExample {
   features: FeatureVector;
   label: number;  // 1 if team1 won, 0 if team2 won
@@ -154,39 +290,21 @@ export async function buildTrainingDataset(options: {
   
   console.log(`✅ Resolved ${teamIdToName.size} team names from ${uniqueTeamIds.length} unique team IDs`);
   
-  // STEP 3: Get managed teams from database (for roster filtering)
-  console.log('\n👥 Step 3: Loading managed teams...');
-  const managedTeamsData = await db.select().from(managedTeams);
-  const managedTeamNames = new Set(managedTeamsData.map((t: any) => t.name));
+  // STEP 3: Roster-agnostic dataset - use ALL matches (Phase 1 ML Strategy)
+  console.log('\n🌐 Step 3: Using roster-agnostic dataset (Phase 1: Raw Data ML Baseline)...');
+  console.log(`   Phase 1 Goal: Unlock all ${matches.length} matches for ML training`);
+  console.log(`   PIV/TIR Strategy: Use when available, fallback to basic stats otherwise`);
   
-  console.log(`✅ Found ${managedTeamNames.size} managed teams in local database`);
-  console.log(`   Managed teams: ${Array.from(managedTeamNames).slice(0, 5).join(', ')}${managedTeamNames.size > 5 ? '...' : ''}`);
+  // No filtering - use all matches
+  const filteredMatches = matches;
   
-  // STEP 4: Filter matches to only include managed teams
-  console.log('\n🔍 Step 4: Filtering matches by managed teams...');
-  const filteredMatches = matches.filter(match => {
-    const winnerName = teamIdToName.get(match.winner_team_id);
-    const defeatedName = teamIdToName.get(match.defeated_team_id);
-    
-    return winnerName && defeatedName && 
-           managedTeamNames.has(winnerName) && 
-           managedTeamNames.has(defeatedName);
-  });
-  
-  // Log filtering statistics
-  const filterRate = (filteredMatches.length / matches.length * 100).toFixed(1);
-  console.log(`✅ Filtered to ${filteredMatches.length} matches between managed teams (${filterRate}% of total)`);
-  console.log(`   Excluded ${matches.length - filteredMatches.length} matches involving non-managed teams`);
-  
-  if (filteredMatches.length === 0) {
-    throw new Error('No matches found between managed teams. Consider adding more teams to the managed teams list.');
-  }
+  console.log(`✅ Dataset ready: ${filteredMatches.length} total matches available for training`);
+  console.log(`   Expected training examples: ~${filteredMatches.length * 2} (each match creates 2 symmetric examples)`);
   
   if (filteredMatches.length < 100) {
     console.warn(`⚠️  WARNING: Only ${filteredMatches.length} matches found.`);
-    console.warn(`   This will result in ~${filteredMatches.length * 2} training examples (each match creates 2).`);
-    console.warn(`   Recommend at least 500 matches for reliable ML predictions.`);
-    console.warn(`   Consider: expanding the managed teams list or adjusting date filters.`);
+    console.warn(`   Recommend at least 500+ matches for reliable ML predictions.`);
+    console.warn(`   Consider: adjusting date filters to include more historical data.`);
   }
   
   // STEP 5: Calculate authentic PIV for all managed players (using existing pipeline)
@@ -231,40 +349,86 @@ export async function buildTrainingDataset(options: {
       const winnerName = teamIdToName.get(match.winner_team_id)!;
       const defeatedName = teamIdToName.get(match.defeated_team_id)!;
       
-      // Get players with authentic PIV from calculated data
-      const team1Players = playersByTeam.get(winnerName) || [];
-      const team2Players = playersByTeam.get(defeatedName) || [];
+      // Get players with authentic PIV from calculated data (if in managed_players)
+      let team1Players = playersByTeam.get(winnerName) || [];
+      let team2Players = playersByTeam.get(defeatedName) || [];
       
-      if (team1Players.length === 0 || team2Players.length === 0) {
-        featureExtractionErrors.push({
-          matchId: match.file_id,
-          error: `Missing players: ${winnerName} has ${team1Players.length}, ${defeatedName} has ${team2Players.length}`
-        });
-        continue;
+      // Track whether teams are using fallback data (for TIR calculation path)
+      let team1UsesFallback = false;
+      let team2UsesFallback = false;
+      
+      // PHASE 1: If no managed players, use fallback calculations from Supabase
+      if (team1Players.length === 0) {
+        console.log(`   🔄 Loading fallback players for ${winnerName} (not in managed roster)`);
+        const fallbackPlayers = await loadFallbackPlayersForMatch(supabase, match.winner_team_id, winnerName, match.event_id);
+        team1Players = fallbackPlayers as any[];
+        team1UsesFallback = true;
+        if (team1Players.length === 0) {
+          featureExtractionErrors.push({
+            matchId: match.file_id,
+            error: `No Supabase data for ${winnerName} in event ${match.event_id}`
+          });
+          continue;
+        }
       }
       
-      // Filter round data to only include rounds where each team played
-      const team1Rounds = roundDataForTIR.filter((r: any) => 
-        r.ctTeam === winnerName || r.tTeam === winnerName
-      );
-      const team2Rounds = roundDataForTIR.filter((r: any) => 
-        r.ctTeam === defeatedName || r.tTeam === defeatedName
-      );
+      if (team2Players.length === 0) {
+        console.log(`   🔄 Loading fallback players for ${defeatedName} (not in managed roster)`);
+        const fallbackPlayers = await loadFallbackPlayersForMatch(supabase, match.defeated_team_id, defeatedName, match.event_id);
+        team2Players = fallbackPlayers as any[];
+        team2UsesFallback = true;
+        if (team2Players.length === 0) {
+          featureExtractionErrors.push({
+            matchId: match.file_id,
+            error: `No Supabase data for ${defeatedName} in event ${match.event_id}`
+          });
+          continue;
+        }
+      }
       
-      // Transform to TIRTeamData format and calculate authentic TIR (using team-specific round data)
-      const team1TIRData = transformToTIRTeamData(winnerName, team1Players, team1Rounds);
-      const team2TIRData = transformToTIRTeamData(defeatedName, team2Players, team2Rounds);
+      // Calculate TIR: Use sophisticated calculation for managed teams, simple fallback for unmanaged
+      let team1TIR: number;
+      let team2TIR: number;
+      let team1Synergy: number;
+      let team2Synergy: number;
       
-      const team1TIRResult = calculateLiveTeamTIR(team1TIRData, team1Rounds);
-      const team2TIRResult = calculateLiveTeamTIR(team2TIRData, team2Rounds);
+      if (team1UsesFallback) {
+        // Fallback TIR: Simple average of team PIV
+        team1TIR = calculateFallbackTIR(team1Players as Partial<PlayerWithPIV>[]);
+        team1Synergy = 0.5; // Default synergy for fallback teams
+      } else {
+        // Sophisticated TIR: Full calculation with round data
+        const team1Rounds = roundDataForTIR.filter((r: any) => 
+          r.ctTeam === winnerName || r.tTeam === winnerName
+        );
+        const team1TIRData = transformToTIRTeamData(winnerName, team1Players, team1Rounds);
+        const team1TIRResult = calculateLiveTeamTIR(team1TIRData, team1Rounds);
+        team1TIR = team1TIRResult.finalTIRScaled;
+        team1Synergy = team1TIRResult.tradeNetworkEfficiency;
+      }
       
-      // Build TeamWithTIR with authentic metrics
+      if (team2UsesFallback) {
+        // Fallback TIR: Simple average of team PIV
+        team2TIR = calculateFallbackTIR(team2Players as Partial<PlayerWithPIV>[]);
+        team2Synergy = 0.5; // Default synergy for fallback teams
+      } else {
+        // Sophisticated TIR: Full calculation with round data
+        const team2Rounds = roundDataForTIR.filter((r: any) => 
+          r.ctTeam === defeatedName || r.tTeam === defeatedName
+        );
+        const team2TIRData = transformToTIRTeamData(defeatedName, team2Players, team2Rounds);
+        const team2TIRResult = calculateLiveTeamTIR(team2TIRData, team2Rounds);
+        team2TIR = team2TIRResult.finalTIRScaled;
+        team2Synergy = team2TIRResult.tradeNetworkEfficiency;
+      }
+      
+      // Build TeamWithTIR with calculated metrics (authentic or fallback)
       const team1: TeamWithTIR = {
         id: String(match.winner_team_id),
         name: winnerName,
-        tir: team1TIRResult.finalTIRScaled,
+        tir: team1TIR,
         sumPIV: team1Players.reduce((sum: number, p: any) => sum + (p.piv || 0), 0),
-        synergy: team1TIRResult.tradeNetworkEfficiency,
+        synergy: team1Synergy,
         avgPIV: team1Players.reduce((sum: number, p: any) => sum + (p.piv || 0), 0) / team1Players.length,
         topPlayer: team1Players.reduce((best: any, p: any) => (p.piv || 0) > (best.piv || 0) ? p : best, team1Players[0]) as PlayerWithPIV,
         players: team1Players as PlayerWithPIV[]
@@ -273,9 +437,9 @@ export async function buildTrainingDataset(options: {
       const team2: TeamWithTIR = {
         id: String(match.defeated_team_id),
         name: defeatedName,
-        tir: team2TIRResult.finalTIRScaled,
+        tir: team2TIR,
         sumPIV: team2Players.reduce((sum: number, p: any) => sum + (p.piv || 0), 0),
-        synergy: team2TIRResult.tradeNetworkEfficiency,
+        synergy: team2Synergy,
         avgPIV: team2Players.reduce((sum: number, p: any) => sum + (p.piv || 0), 0) / team2Players.length,
         topPlayer: team2Players.reduce((best: any, p: any) => (p.piv || 0) > (best.piv || 0) ? p : best, team2Players[0]) as PlayerWithPIV,
         players: team2Players as PlayerWithPIV[]
