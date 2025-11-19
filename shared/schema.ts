@@ -392,6 +392,26 @@ export const teams = pgTable("teams", {
   topPlayerPIV: real("top_player_piv"),
 });
 
+// ML Training Jobs table - for persistence across server restarts
+export const mlTrainingJobs = pgTable("ml_training_jobs", {
+  id: serial("id").primaryKey(),
+  jobId: text("job_id").notNull().unique(),
+  status: text("status").notNull(), // 'running', 'completed', 'failed', 'cancelled'
+  progress: integer("progress").notNull().default(0),
+  currentStep: text("current_step"),
+  processedMatches: integer("processed_matches").notNull().default(0),
+  totalMatches: integer("total_matches").notNull(),
+  currentMatchIndex: integer("current_match_index").notNull().default(0),
+  trainingExamples: text("training_examples"), // JSON serialized partial dataset
+  eventFilter: text("event_filter").notNull(),
+  forceRetrain: boolean("force_retrain").notNull().default(false),
+  result: text("result"), // JSON serialized final result
+  error: text("error"),
+  startedAt: timestamp("started_at").defaultNow().notNull(),
+  completedAt: timestamp("completed_at"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Insert schemas
 export const insertPlayerStatsSchema = createInsertSchema(playerStats);
 export type InsertPlayerStats = z.infer<typeof insertPlayerStatsSchema>;
@@ -409,5 +429,9 @@ export type InsertManagedTeam = z.infer<typeof insertManagedTeamSchema>;
 export type InsertManagedPlayer = z.infer<typeof insertManagedPlayerSchema>;
 export type ManagedTeam = typeof managedTeams.$inferSelect;
 export type ManagedPlayer = typeof managedPlayers.$inferSelect;
+
+export const insertMLTrainingJobSchema = createInsertSchema(mlTrainingJobs);
+export type InsertMLTrainingJob = z.infer<typeof insertMLTrainingJobSchema>;
+export type MLTrainingJob = typeof mlTrainingJobs.$inferSelect;
 
 

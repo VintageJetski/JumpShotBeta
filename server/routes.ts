@@ -13,7 +13,7 @@ import { initializeRoundData } from "./roundDataLoader";
 import { checkDatabaseHealth } from "./databaseMigrator";
 import path from "path";
 import fs from "fs";
-import { managedPlayers, managedTeams } from '@shared/schema';
+import { managedPlayers, managedTeams, mlTrainingJobs } from '@shared/schema';
 import { eq, sql } from 'drizzle-orm';
 import { db } from './db';
 // TIR Weighting System imports
@@ -3507,6 +3507,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`   Event Filter: ${eventFilter || 'All Events'}`);
       console.log(`   Date Range: ${minDate || 'any'} to ${maxDate || 'any'}`);
       
+      // Create database record for persistence across restarts
+      await db.insert(mlTrainingJobs).values({
+        jobId,
+        status: 'running',
+        progress: 0,
+        currentStep: 'Initializing...',
+        processedMatches: 0,
+        totalMatches: 0,
+        currentMatchIndex: 0,
+        eventFilter: eventFilter || 'All Events',
+        forceRetrain: req.body.forceRetrain || false,
+      });
+      console.log(`💾 Job ${jobId} persisted to database`);
+      
       // Return immediately with job ID
       res.json({
         success: true,
@@ -3557,7 +3571,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log(`✅ [${jobId}] ML Training complete!`);
           
           // Mark job as completed with results
-          trainingStatusStore.completeJob(jobId, {
+          const result = {
             accuracy: trainedModel.performance.accuracy,
             brierScore: trainedModel.performance.brierScore,
             logLoss: trainedModel.performance.logLoss,
@@ -3567,19 +3581,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
             featureCount: trainedModel.featureCount,
             trainedAt: trainedModel.trainedAt,
             eventFilter: trainedModel.eventFilter
-          });
+          };
           
-          console.log(`   [${jobId}] Job marked as completed`);
+          trainingStatusStore.completeJob(jobId, result);
+          
+          // Update database record
+          await db.update(mlTrainingJobs)
+            .set({
+              status: 'completed',
+              progress: 100,
+              currentStep: 'Training completed successfully',
+              result: JSON.stringify(result),
+              completedAt: new Date(),
+              updatedAt: new Date(),
+            })
+            .where(eq(mlTrainingJobs.jobId, jobId));
+          
+          console.log(`   [${jobId}] Job marked as completed in database`);
           
           // Clean up old jobs
           trainingStatusStore.cleanup();
         } catch (error) {
           console.error(`❌ [${jobId}] ML Training error:`, error);
           console.error(`   [${jobId}] Error stack:`, error instanceof Error ? error.stack : 'No stack trace');
-          trainingStatusStore.failJob(
-            jobId,
-            error instanceof Error ? error.message : 'Unknown error'
-          );
+          
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          trainingStatusStore.failJob(jobId, errorMessage);
+          
+          // Update database record with error
+          await db.update(mlTrainingJobs)
+            .set({
+              status: 'failed',
+              error: errorMessage,
+              completedAt: new Date(),
+              updatedAt: new Date(),
+            })
+            .where(eq(mlTrainingJobs.jobId, jobId));
+          
+          console.log(`   [${jobId}] Job marked as failed in database`);
         }
       });
     } catch (error) {

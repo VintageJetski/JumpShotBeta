@@ -685,69 +685,6 @@ function calculateROCAUC(probabilities: number[], labels: number[]): number {
 }
 
 /**
- * Save trained model to disk WITH normalization parameters
- */
-export async function saveModel(trainedModel: TrainedModel): Promise<void> {
-  console.log('💾 Saving model to disk...');
-  
-  // Ensure model directory exists
-  await fs.mkdir(MODEL_DIR, { recursive: true });
-  
-  // Serialize model using built-in toJSON method
-  const modelData = trainedModel.model.toJSON();
-  
-  const serialized = {
-    model: modelData,
-    featureCount: trainedModel.featureCount,
-    normalization: trainedModel.normalization,
-    trainedAt: trainedModel.trainedAt,
-    eventFilter: trainedModel.eventFilter,
-    performance: trainedModel.performance
-  };
-  
-  // Write to file
-  await fs.writeFile(MODEL_PATH, JSON.stringify(serialized, null, 2));
-  console.log(`   ✅ Model saved to ${MODEL_PATH}`);
-  console.log(`   ✅ Normalization params saved (${trainedModel.normalization.featureCount} features)`);
-}
-
-/**
- * Load trained model from disk WITH normalization parameters
- */
-export async function loadModel(): Promise<TrainedModel | null> {
-  try {
-    const data = await fs.readFile(MODEL_PATH, 'utf-8');
-    const parsed = JSON.parse(data);
-    
-    // Load model using built-in load method
-    const model = LogisticRegression.load(parsed.model);
-    
-    // Check if normalization params exist (backward compatibility)
-    if (!parsed.normalization) {
-      console.warn('⚠️ Loaded model without normalization params - predictions may be unstable');
-      console.warn('   Please retrain the model to generate normalization parameters');
-    }
-    
-    console.log(`✅ Loaded model trained on ${parsed.trainedAt}`);
-    if (parsed.normalization) {
-      console.log(`✅ Loaded normalization params (${parsed.normalization.featureCount} features)`);
-    }
-    
-    return {
-      model,
-      featureCount: parsed.featureCount,
-      normalization: parsed.normalization,
-      trainedAt: parsed.trainedAt,
-      eventFilter: parsed.eventFilter,
-      performance: parsed.performance
-    };
-  } catch (error) {
-    console.log('⚠️ No saved model found');
-    return null;
-  }
-}
-
-/**
  * Predict match outcome using trained model
  * CRITICAL: Applies normalization using saved parameters before prediction
  */
