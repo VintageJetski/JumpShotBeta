@@ -91,19 +91,32 @@ async function loadFallbackPlayersForMatch(
     return fallbackPlayerCache.get(cacheKey)!;
   }
   
-  // STEP 1: Get players for this specific team first (filter by team_id)
-  const { data: playersData, error: playersError } = await supabase
-    .from('players')
-    .select('steam_id::text, user_name, team_id')
-    .eq('team_id', teamId); // CRITICAL: Filter by team_id to get only this team's players
+  // STEP 1: Get roster for this specific team/event from player_match_summary
+  // CRITICAL: Use player_match_summary (match-level roster), NOT players table (team_id is NULL)
+  const { data: rosterData, error: rosterError } = await supabase
+    .from('player_match_summary')
+    .select('steam_id::text, team_id')
+    .eq('team_id', teamId)
+    .eq('event_id', eventId); // Filter by both team AND event for match-specific roster
   
-  if (playersError || !playersData || playersData.length === 0) {
-    console.warn(`   ⚠️  Failed to load players for ${teamName}: ${playersError?.message || 'No players found'}`);
+  if (rosterError || !rosterData || rosterData.length === 0) {
+    console.warn(`   ⚠️  Failed to load roster for ${teamName} in event ${eventId}: ${rosterError?.message || 'No roster found'}`);
     return [];
   }
   
-  // STEP 2: Get stats for this team's players only
-  const steamIds = playersData.map((p: any) => p.steam_id);
+  // STEP 1.5: Get player names from players table (for display)
+  const steamIds = rosterData.map((r: any) => r.steam_id);
+  const { data: playersData, error: playersError } = await supabase
+    .from('players')
+    .select('steam_id::text, user_name')
+    .in('steam_id', steamIds);
+  
+  if (playersError) {
+    console.warn(`   ⚠️  Failed to load player names for ${teamName}: ${playersError.message}`);
+    // Continue anyway - we have steam_ids, names are optional
+  }
+  
+  // STEP 2: Get stats for this team's players only (reuse steamIds from above)
   const { data: playerStats, error: statsError } = await supabase
     .from('general_stats')
     .select('steam_id::text, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side, assists, deaths')
@@ -116,8 +129,15 @@ async function loadFallbackPlayersForMatch(
   }
   
   // Build fallback player objects compatible with PlayerWithPIV interface
-  const fallbackPlayers: Partial<PlayerWithPIV>[] = playersData.map((player: any) => {
-    const stats = playerStats.find((s: any) => s.steam_id === player.steam_id);
+  // Use rosterData as source (guaranteed to exist), lookup names from playersData
+  const playerNameLookup = new Map<string, string>();
+  playersData?.forEach((p: any) => playerNameLookup.set(p.steam_id, p.user_name));
+  
+  const fallbackPlayers: Partial<PlayerWithPIV>[] = rosterData.map((rosterEntry: any) => {
+    const steamId = rosterEntry.steam_id;
+    const playerName = playerNameLookup.get(steamId) || `Player ${steamId.slice(-4)}`; // Fallback to ID suffix
+    const stats = playerStats.find((s: any) => s.steam_id === steamId);
+    
     const adrT = stats?.adr_t_side || 0;
     const adrCT = stats?.adr_ct_side || 0;
     const kastT = stats?.kast_t_side || 0;
@@ -129,8 +149,8 @@ async function loadFallbackPlayersForMatch(
     
     // Return PlayerWithPIV-compatible object with minimum required fields
     return {
-      id: player.steam_id,
-      name: player.user_name || 'Unknown Player',
+      id: steamId,
+      name: playerName,
       team: teamName,
       teamName: teamName,
       tRole: 'Unknown' as any, // No role data for unmanaged players
