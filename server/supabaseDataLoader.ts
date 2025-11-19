@@ -711,7 +711,7 @@ export class SupabaseDataLoader {
       console.log(`✅ Loaded ${mappedRounds.length} rounds from Supabase with proper mapping`);
       
       // Cache the results for future requests (pass roster version to avoid recomputation)
-      await dataCache.setRoundData(eventFilterKey, mappedRounds, rosterVersion);
+      await dataCache.setRoundData(cacheKey, mappedRounds, rosterVersion);
       
       return mappedRounds;
 
