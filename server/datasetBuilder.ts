@@ -315,8 +315,10 @@ export async function buildTrainingDataset(options: {
   console.log(`   Phase 1 Goal: Unlock all ${matches.length} matches for ML training`);
   console.log(`   PIV/TIR Strategy: Use when available, fallback to basic stats otherwise`);
   
-  // No filtering - use all matches
-  const filteredMatches = matches;
+  // VALIDATION TESTING: Limit to 100 matches to validate end-to-end pipeline
+  const MATCH_LIMIT = 100;
+  const filteredMatches = matches.slice(0, MATCH_LIMIT);
+  console.log(`🧪 VALIDATION MODE: Processing first ${filteredMatches.length} matches (limit: ${MATCH_LIMIT})`);
   
   console.log(`✅ Dataset ready: ${filteredMatches.length} total matches available for training`);
   console.log(`   Expected training examples: ~${filteredMatches.length * 2} (each match creates 2 symmetric examples)`);
