@@ -82,6 +82,38 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
     - **Phase 3 (Long-Term)**: Competitive Moat via Hybrid Features. Combines raw features with automated PIV/TIR and unique platform features (PIV deltas, role synergy scores, OSM contributions) to achieve superior prediction accuracy.
 - **ML System Architecture**: Involves a 6-step training pipeline: Dataset Builder, Feature Extraction, Data Quality Filtering, Model Training (logistic regression with hyperparameter tuning), Validation, and Model Caching. Includes diagnostic logging for data issues.
 
+### Recent Progress & Known Issues (Nov 2024)
+
+**Completed Work:**
+- ✅ **Model Save Error Fixed**: Removed legacy `saveModel()` function that was shadowing the imported cache function, resolving "Cannot read properties of undefined" errors
+- ✅ **Database Persistence Implemented**: Created PostgreSQL `ml_training_jobs` table with full job lifecycle tracking (job_id, status, progress, timestamps, results)
+- ✅ **100-Match Validation Successful**: End-to-end training completed in 12 minutes with 71.4% accuracy (78.97% cross-validation), 138 training samples, proving the pipeline works
+- ✅ **Dataset Expansion Validated**: Confirmed ~1000 matches available in Supabase (larger than expected ~609)
+
+**Critical Performance Bottleneck Identified:**
+- **Issue**: Training is extremely slow (~6-8+ hours estimated for 1000 matches)
+- **Root Cause**: Every unmanaged team (FaZe, MOUZ, Natus Vincere, Team Spirit, etc.) requires ~20 seconds of full 4-stage PIV calculations per match
+- **Impact**: With mostly unmanaged teams in dataset, each match takes ~40+ seconds just for player calculations
+- **Math**: 1000 matches × 40s = 11+ hours baseline
+
+**Architectural Limitation - Job Persistence:**
+- **Issue**: Background Node.js training jobs (`setImmediate` async) don't survive server restarts
+- **Current State**: Database persistence records job history but doesn't enable checkpoint-based resumption
+- **Impact**: Long-running training jobs (1+ hour) get killed by server restarts, losing all progress
+- **Mitigation**: Reduce dataset to 100-200 matches (~15-40 min runtime) for reliability
+
+**Performance Optimization Strategy (In Progress):**
+1. ✅ Fix data cache to store round data after loading
+2. 🔄 Preload round data once at dataset builder level (eliminates repeated 21K round loads)
+3. ⏳ Bulk-load all fallback players upfront (eliminates per-match PIV queries)
+4. ⏳ Add memoization for map history and H2H queries
+5. **Target**: Reduce 1000-match training from 6-8 hours to 10-15 minutes
+
+**Recommended Approach:**
+- **Short-term**: Train on 200 matches (~400 training examples, 30-40 min runtime)
+- **Long-term**: Complete performance optimizations to enable full dataset training
+- **Production**: Implement proper job queue system for checkpoint-based resumable training
+
 ## Team Page Augmentation
 - **Current Status**: Team name normalization and round data pagination fixes implemented. Team detail pages display economy metrics.
 - **Pending**: Holistic Team Analysis, Universal Data Filtering, Raw Team Statistics Display, Dashboard Widget Integration, Map Pool Intelligence.
