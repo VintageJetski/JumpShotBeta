@@ -3329,28 +3329,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { simulatePickBan } = await import('./pickBanSimulator');
       const pickBanResult = simulatePickBan(team1, team2, team1MapPool, team2MapPool, 3);
       
+      // Filter out removed maps from competitive pool (Vertigo and Anubis)
+      const removedMaps = ['vertigo', 'anubis', 'de_vertigo', 'de_anubis'];
+      const isActiveMap = (mapName: string) => !removedMaps.some(removed => mapName.toLowerCase().includes(removed));
+      const isActiveMapObj = (mapObj: { mapName: string } | null | undefined) => 
+        mapObj && isActiveMap(mapObj.mapName);
+      
+      const filteredSelectedMaps = pickBanResult.selectedMaps.filter(m => isActiveMap(m.mapName));
+      const filteredBannedMaps = pickBanResult.bannedMaps.filter(isActiveMap);
+      
+      // Determine team picks and decider with proper fallback logic
+      // If original pick was a removed map, select from remaining active maps
+      let team1Pick = isActiveMapObj(pickBanResult.team1FavoredMap) 
+        ? pickBanResult.team1FavoredMap 
+        : filteredSelectedMaps[0] || null;
+      
+      // Team2 pick should be different from team1 pick
+      let team2Pick = isActiveMapObj(pickBanResult.team2FavoredMap) 
+        ? pickBanResult.team2FavoredMap 
+        : filteredSelectedMaps.find(m => m.mapName !== team1Pick?.mapName) || null;
+      
+      // Decider should be different from both picks
+      const usedMaps = [team1Pick?.mapName, team2Pick?.mapName].filter(Boolean);
+      let decider = isActiveMapObj(pickBanResult.neutralMap)
+        ? pickBanResult.neutralMap
+        : filteredSelectedMaps.find(m => !usedMaps.includes(m.mapName)) || null;
+      
       // Build response with strategic analysis
       const response = {
         team1Name: team1,
         team2Name: team2,
         team1MapPool: {
-          favoriteMaps: team1MapPool.favoriteMaps,
-          weakMaps: team1MapPool.weakMaps,
-          instaBans: team1MapPool.instaBans,
-          mapStats: team1MapPool.mapPool
+          favoriteMaps: team1MapPool.favoriteMaps.filter(isActiveMap),
+          weakMaps: team1MapPool.weakMaps.filter(isActiveMap),
+          instaBans: team1MapPool.instaBans.filter(isActiveMap),
+          mapStats: team1MapPool.mapPool.filter(m => isActiveMap(m.mapName))
         },
         team2MapPool: {
-          favoriteMaps: team2MapPool.favoriteMaps,
-          weakMaps: team2MapPool.weakMaps,
-          instaBans: team2MapPool.instaBans,
-          mapStats: team2MapPool.mapPool
+          favoriteMaps: team2MapPool.favoriteMaps.filter(isActiveMap),
+          weakMaps: team2MapPool.weakMaps.filter(isActiveMap),
+          instaBans: team2MapPool.instaBans.filter(isActiveMap),
+          mapStats: team2MapPool.mapPool.filter(m => isActiveMap(m.mapName))
         },
-        likelyMaps: pickBanResult.selectedMaps,
-        team1LikelyPick: pickBanResult.team1FavoredMap,
-        team2LikelyPick: pickBanResult.team2FavoredMap,
-        likelyDecider: pickBanResult.neutralMap,
-        likelyBans: pickBanResult.bannedMaps.slice(0, 4), // Top 4 most likely bans
-        h2hMapBreakdown: h2hData.mapBreakdown
+        likelyMaps: filteredSelectedMaps,
+        team1LikelyPick: team1Pick,
+        team2LikelyPick: team2Pick,
+        likelyDecider: decider,
+        likelyBans: filteredBannedMaps.slice(0, 4), // Top 4 most likely bans from active pool
+        h2hMapBreakdown: h2hData.mapBreakdown.filter(m => isActiveMap(m.mapName))
       };
       
       console.log(`✅ Likely maps analysis complete: ${pickBanResult.selectedMaps.map(m => m.mapName).join(', ')}`);
