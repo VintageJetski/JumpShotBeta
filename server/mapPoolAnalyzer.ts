@@ -28,7 +28,7 @@ export interface MapPoolAnalysis {
   totalMatches: number;
 }
 
-export const CS2_MAPS = ['ancient', 'anubis', 'inferno', 'mirage', 'nuke', 'overpass', 'vertigo', 'dust2'];
+export const CS2_MAPS = ['ancient', 'dust2', 'inferno', 'mirage', 'nuke', 'overpass', 'train'];
 
 /**
  * Normalize team name for matching

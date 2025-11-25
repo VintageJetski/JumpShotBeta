@@ -264,8 +264,8 @@ export default function MatchPredictorPage() {
     queryKey: ['/api/available-maps'],
   });
   
-  // Fallback to static list while loading to prevent empty dropdown
-  const availableMaps = availableMapsData?.maps || ['ancient', 'anubis', 'dust2', 'inferno', 'mirage', 'nuke', 'overpass', 'vertigo'];
+  // Fallback to static list while loading to prevent empty dropdown (current active pool: no Vertigo/Anubis)
+  const availableMaps = availableMapsData?.maps || ['ancient', 'dust2', 'inferno', 'mirage', 'nuke', 'overpass', 'train'];
   
   // Fetch likely maps when both teams are selected
   const { data: likelyMapsData, isLoading: isLoadingLikelyMaps } = useQuery<LikelyMapsData>({
