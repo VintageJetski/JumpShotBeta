@@ -204,6 +204,35 @@ interface SeriesPredictionResult {
   team2MapPerformance?: MapPerformance;
 }
 
+// Interface for likely maps prediction (veto analysis)
+interface LikelyMapSelection {
+  mapName: string;
+  favoredTeam: string;
+  team1WinRate: number;
+  team2WinRate: number;
+  team1GamesPlayed: number;
+  team2GamesPlayed: number;
+  confidence: 'high' | 'medium' | 'low';
+  reason: string;
+}
+
+interface LikelyMapsData {
+  team1Name: string;
+  team2Name: string;
+  likelyMaps: LikelyMapSelection[];
+  team1LikelyPick: LikelyMapSelection;
+  team2LikelyPick: LikelyMapSelection;
+  likelyDecider: LikelyMapSelection;
+  likelyBans: string[];
+  h2hMapBreakdown: Array<{
+    mapName: string;
+    team1Wins: number;
+    team2Wins: number;
+    totalGames: number;
+    team1WinRate: number;
+  }>;
+}
+
 export default function MatchPredictorPage() {
   const [team1Id, setTeam1Id] = useState<string>("");
   const [team2Id, setTeam2Id] = useState<string>("");
@@ -237,6 +266,17 @@ export default function MatchPredictorPage() {
   
   // Fallback to static list while loading to prevent empty dropdown
   const availableMaps = availableMapsData?.maps || ['ancient', 'anubis', 'dust2', 'inferno', 'mirage', 'nuke', 'overpass', 'vertigo'];
+  
+  // Fetch likely maps when both teams are selected
+  const { data: likelyMapsData, isLoading: isLoadingLikelyMaps } = useQuery<LikelyMapsData>({
+    queryKey: ['/api/match-predictor/likely-maps', team1Id, team2Id],
+    queryFn: async () => {
+      const response = await fetch(`/api/match-predictor/likely-maps?team1=${encodeURIComponent(team1Id)}&team2=${encodeURIComponent(team2Id)}`);
+      if (!response.ok) throw new Error('Failed to fetch likely maps');
+      return response.json();
+    },
+    enabled: !!team1Id && !!team2Id,
+  });
   
   // Prediction API mutation
   const predictionMutation = useMutation<PredictionResult, Error, { team1Name: string; team2Name: string; mapName?: string }>({
@@ -1365,6 +1405,90 @@ export default function MatchPredictorPage() {
             </Card>
           </TabsContent>
         </Tabs>
+      )}
+      
+      {/* Likely Maps Prediction (Veto Analysis) */}
+      {team1 && team2 && likelyMapsData && (
+        <Card className="border-cyan-900/30">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Eye className="h-4 w-4 text-cyan-400" />
+              Likely Maps
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Strategic veto prediction based on map pools and head-to-head history
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoadingLikelyMaps ? (
+              <div className="flex items-center justify-center py-4">
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-cyan-500"></div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Likely Picks Row */}
+                <div className="grid grid-cols-3 gap-3">
+                  {/* Team 1 Pick */}
+                  <div className="p-3 bg-blue-900/20 rounded-lg border border-blue-500/30">
+                    <div className="text-xs text-gray-400 mb-1">{team1.name}'s Pick</div>
+                    <div className="font-medium capitalize text-blue-400">
+                      {likelyMapsData.team1LikelyPick?.mapName?.replace('de_', '') || 'Unknown'}
+                    </div>
+                    <div className="text-xs text-gray-500 mt-1">
+                      {likelyMapsData.team1LikelyPick?.team1WinRate?.toFixed(1) || 0}% WR ({likelyMapsData.team1LikelyPick?.team1GamesPlayed || 0} games)
+                    </div>
+                  </div>
+                  
+                  {/* Decider */}
+                  <div className="p-3 bg-gray-800/50 rounded-lg border border-gray-600/30">
+                    <div className="text-xs text-gray-400 mb-1">Decider</div>
+                    <div className="font-medium capitalize text-gray-300">
+                      {likelyMapsData.likelyDecider?.mapName?.replace('de_', '') || 'Unknown'}
+                    </div>
+                    <div className="text-xs text-gray-500 mt-1">
+                      {Math.abs((likelyMapsData.likelyDecider?.team1WinRate || 50) - (likelyMapsData.likelyDecider?.team2WinRate || 50)).toFixed(1)}% WR gap
+                    </div>
+                  </div>
+                  
+                  {/* Team 2 Pick */}
+                  <div className="p-3 bg-purple-900/20 rounded-lg border border-purple-500/30">
+                    <div className="text-xs text-gray-400 mb-1">{team2.name}'s Pick</div>
+                    <div className="font-medium capitalize text-purple-400">
+                      {likelyMapsData.team2LikelyPick?.mapName?.replace('de_', '') || 'Unknown'}
+                    </div>
+                    <div className="text-xs text-gray-500 mt-1">
+                      {likelyMapsData.team2LikelyPick?.team2WinRate?.toFixed(1) || 0}% WR ({likelyMapsData.team2LikelyPick?.team2GamesPlayed || 0} games)
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Likely Bans */}
+                {likelyMapsData.likelyBans && likelyMapsData.likelyBans.length > 0 && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs text-red-400">Likely Bans:</span>
+                    {likelyMapsData.likelyBans.slice(0, 4).map((map, i) => (
+                      <Badge 
+                        key={i} 
+                        variant="outline" 
+                        className="text-xs bg-red-900/20 border-red-500/30 text-red-300 capitalize"
+                        data-testid={`likely-ban-${i}`}
+                      >
+                        {map.replace('de_', '')}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+                
+                {/* H2H Map Insight (if available) */}
+                {likelyMapsData.h2hMapBreakdown && likelyMapsData.h2hMapBreakdown.length > 0 && (
+                  <div className="text-xs text-gray-500 pt-2 border-t border-gray-700/50">
+                    <span className="text-gray-400">H2H context:</span> {likelyMapsData.h2hMapBreakdown.length} maps with direct matchup history
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
       
       {/* 4. Series Prediction Configuration */}

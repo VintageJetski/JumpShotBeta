@@ -3303,6 +3303,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Match Predictor: Likely Maps Prediction (Veto Analysis)
+  app.get('/api/match-predictor/likely-maps', async (req: Request, res: Response) => {
+    try {
+      const { team1, team2 } = req.query;
+      
+      if (!team1 || !team2 || typeof team1 !== 'string' || typeof team2 !== 'string') {
+        return res.status(400).json({ 
+          error: 'Both team1 and team2 query parameters required' 
+        });
+      }
+
+      console.log(`🗺️ Likely maps analysis requested: ${team1} vs ${team2}`);
+      
+      // Load map pools for both teams
+      const [team1MapPool, team2MapPool] = await Promise.all([
+        analyzeMapPool(team1),
+        analyzeMapPool(team2)
+      ]);
+      
+      // Load head-to-head for map-specific H2H data
+      const h2hData = await analyzeHeadToHead(team1, team2);
+      
+      // Use pick/ban simulator for BO3 to get likely maps
+      const { simulatePickBan } = await import('./pickBanSimulator');
+      const pickBanResult = simulatePickBan(team1, team2, team1MapPool, team2MapPool, 3);
+      
+      // Build response with strategic analysis
+      const response = {
+        team1Name: team1,
+        team2Name: team2,
+        team1MapPool: {
+          favoriteMaps: team1MapPool.favoriteMaps,
+          weakMaps: team1MapPool.weakMaps,
+          instaBans: team1MapPool.instaBans,
+          mapStats: team1MapPool.mapPool
+        },
+        team2MapPool: {
+          favoriteMaps: team2MapPool.favoriteMaps,
+          weakMaps: team2MapPool.weakMaps,
+          instaBans: team2MapPool.instaBans,
+          mapStats: team2MapPool.mapPool
+        },
+        likelyMaps: pickBanResult.selectedMaps,
+        team1LikelyPick: pickBanResult.team1FavoredMap,
+        team2LikelyPick: pickBanResult.team2FavoredMap,
+        likelyDecider: pickBanResult.neutralMap,
+        likelyBans: pickBanResult.bannedMaps.slice(0, 4), // Top 4 most likely bans
+        h2hMapBreakdown: h2hData.mapBreakdown
+      };
+      
+      console.log(`✅ Likely maps analysis complete: ${pickBanResult.selectedMaps.map(m => m.mapName).join(', ')}`);
+      res.json(response);
+    } catch (error) {
+      console.error('Error analyzing likely maps:', error);
+      res.status(500).json({ 
+        error: 'Failed to analyze likely maps', 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      });
+    }
+  });
+
   // Match Predictor: Match History for a Team
   app.get('/api/match-predictor/history/:teamName', async (req: Request, res: Response) => {
     try {
