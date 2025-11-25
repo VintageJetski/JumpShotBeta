@@ -3355,6 +3355,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? pickBanResult.neutralMap
         : filteredSelectedMaps.find(m => !usedMaps.includes(m.mapName)) || null;
       
+      // Enhanced fallback: if decider is still null, search ALL active maps from both pools
+      // and find the most neutral one (smallest win rate gap)
+      if (!decider) {
+        const allActiveMaps: Array<{ mapName: string; team1WinRate: number; team2WinRate: number; team1GamesPlayed: number; team2GamesPlayed: number }> = [];
+        
+        // Collect all maps from both team pools that are active and not used
+        Object.entries(team1MapPool.mapPool).forEach(([mapName, stats]) => {
+          if (isActiveMap(mapName) && !usedMaps.includes(mapName)) {
+            const team2Stats = team2MapPool.mapPool[mapName];
+            allActiveMaps.push({
+              mapName,
+              team1WinRate: (stats as any).winRate || 50,
+              team2WinRate: team2Stats ? (team2Stats as any).winRate || 50 : 50,
+              team1GamesPlayed: (stats as any).gamesPlayed || 0,
+              team2GamesPlayed: team2Stats ? (team2Stats as any).gamesPlayed || 0 : 0
+            });
+          }
+        });
+        
+        // Also check team2's pool for maps team1 might not have
+        Object.entries(team2MapPool.mapPool).forEach(([mapName, stats]) => {
+          if (isActiveMap(mapName) && !usedMaps.includes(mapName) && !allActiveMaps.some(m => m.mapName === mapName)) {
+            const team1Stats = team1MapPool.mapPool[mapName];
+            allActiveMaps.push({
+              mapName,
+              team1WinRate: team1Stats ? (team1Stats as any).winRate || 50 : 50,
+              team2WinRate: (stats as any).winRate || 50,
+              team1GamesPlayed: team1Stats ? (team1Stats as any).gamesPlayed || 0 : 0,
+              team2GamesPlayed: (stats as any).gamesPlayed || 0
+            });
+          }
+        });
+        
+        // Sort by smallest win rate gap (most neutral)
+        allActiveMaps.sort((a, b) => {
+          const gapA = Math.abs(a.team1WinRate - a.team2WinRate);
+          const gapB = Math.abs(b.team1WinRate - b.team2WinRate);
+          return gapA - gapB;
+        });
+        
+        if (allActiveMaps.length > 0) {
+          const mostNeutral = allActiveMaps[0];
+          decider = {
+            mapName: mostNeutral.mapName,
+            favoredTeam: mostNeutral.team1WinRate > mostNeutral.team2WinRate ? team1 : team2,
+            team1WinRate: mostNeutral.team1WinRate,
+            team2WinRate: mostNeutral.team2WinRate,
+            team1GamesPlayed: mostNeutral.team1GamesPlayed,
+            team2GamesPlayed: mostNeutral.team2GamesPlayed,
+            confidence: 'medium' as const,
+            reason: 'Fallback: most neutral active map based on win rate differential'
+          };
+        }
+      }
+      
       // Build response with strategic analysis
       const response = {
         team1Name: team1,
