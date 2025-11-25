@@ -3362,14 +3362,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         team1MapPool: {
           favoriteMaps: team1MapPool.favoriteMaps.filter(isActiveMap),
           weakMaps: team1MapPool.weakMaps.filter(isActiveMap),
-          instaBans: team1MapPool.instaBans.filter(isActiveMap),
-          mapStats: team1MapPool.mapPool.filter(m => isActiveMap(m.mapName))
+          instaBans: team1MapPool.instaBans.filter(isActiveMap)
         },
         team2MapPool: {
           favoriteMaps: team2MapPool.favoriteMaps.filter(isActiveMap),
           weakMaps: team2MapPool.weakMaps.filter(isActiveMap),
-          instaBans: team2MapPool.instaBans.filter(isActiveMap),
-          mapStats: team2MapPool.mapPool.filter(m => isActiveMap(m.mapName))
+          instaBans: team2MapPool.instaBans.filter(isActiveMap)
         },
         likelyMaps: filteredSelectedMaps,
         team1LikelyPick: team1Pick,
