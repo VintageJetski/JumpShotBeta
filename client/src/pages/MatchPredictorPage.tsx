@@ -988,7 +988,10 @@ export default function MatchPredictorPage() {
                         </div>
                         <div className="mt-2 font-medium" data-testid="prediction-team1-name">{team1.name}</div>
                         <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent" data-testid="prediction-team1-probability">
-                          {predictionMutation.data.team1WinProbability.toFixed(1)}%
+                          {convertProbabilityToDecimalOdds(predictionMutation.data.team1WinProbability)}
+                        </div>
+                        <div className="text-sm text-gray-400">
+                          ({predictionMutation.data.team1WinProbability.toFixed(1)}%)
                         </div>
                       </div>
                       
@@ -1013,7 +1016,10 @@ export default function MatchPredictorPage() {
                         </div>
                         <div className="mt-2 font-medium" data-testid="prediction-team2-name">{team2.name}</div>
                         <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent" data-testid="prediction-team2-probability">
-                          {predictionMutation.data.team2WinProbability.toFixed(1)}%
+                          {convertProbabilityToDecimalOdds(predictionMutation.data.team2WinProbability)}
+                        </div>
+                        <div className="text-sm text-gray-400">
+                          ({predictionMutation.data.team2WinProbability.toFixed(1)}%)
                         </div>
                       </div>
                     </div>
@@ -1632,8 +1638,13 @@ export default function MatchPredictorPage() {
                         <div className="text-sm text-gray-400">wins {seriesPredictionMutation.data.mostLikelyOutcome.outcome}</div>
                       </div>
                     </div>
-                    <div className="text-3xl font-bold text-blue-400">
-                      {seriesPredictionMutation.data.mostLikelyOutcome.probability.toFixed(1)}%
+                    <div className="text-right">
+                      <div className="text-3xl font-bold text-blue-400">
+                        {convertProbabilityToDecimalOdds(seriesPredictionMutation.data.mostLikelyOutcome.probability)}
+                      </div>
+                      <div className="text-sm text-gray-400">
+                        ({seriesPredictionMutation.data.mostLikelyOutcome.probability.toFixed(1)}%)
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1654,7 +1665,7 @@ export default function MatchPredictorPage() {
                               <span className="text-sm font-medium">{scenario.teamName}</span>
                               <Badge variant="outline" className="text-xs">{scenario.outcome}</Badge>
                             </div>
-                            <span className="text-sm font-bold">{scenario.probability.toFixed(1)}%</span>
+                            <span className="text-sm font-bold">{convertProbabilityToDecimalOdds(scenario.probability)} ({scenario.probability.toFixed(1)}%)</span>
                           </div>
                         </div>
                       </div>
@@ -1674,7 +1685,7 @@ export default function MatchPredictorPage() {
                         <div className="flex-1">
                           <div className="flex items-center justify-between text-xs mb-1">
                             <span>{seriesPredictionMutation.data.team1Name}</span>
-                            <span className="font-bold">{mapPred.team1Probability.toFixed(1)}%</span>
+                            <span className="font-bold">{convertProbabilityToDecimalOdds(mapPred.team1Probability)} ({mapPred.team1Probability.toFixed(1)}%)</span>
                           </div>
                           <Progress value={mapPred.team1Probability} className="h-1.5" />
                         </div>
