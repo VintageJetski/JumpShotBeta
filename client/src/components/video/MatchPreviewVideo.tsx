@@ -3,12 +3,25 @@ import { AbsoluteFill, useCurrentFrame, useVideoConfig, interpolate, spring, Seq
 interface TeamData {
   name: string;
   tir: number;
+  logo?: string;
   players: Array<{
     name: string;
     piv: number;
     role?: string;
   }>;
   avgPIV?: number;
+}
+
+interface HeadToHeadData {
+  totalMatches: number;
+  team1Wins: number;
+  team2Wins: number;
+}
+
+interface VetoPrediction {
+  team1Pick: { mapName: string } | null;
+  team2Pick: { mapName: string } | null;
+  decider: { mapName: string } | null;
 }
 
 interface MatchPreviewVideoProps {
@@ -21,6 +34,9 @@ interface MatchPreviewVideoProps {
     team2: number;
   };
   style?: 'dark' | 'vibrant' | 'minimal';
+  headToHead?: HeadToHeadData;
+  vetoPrediction?: VetoPrediction;
+  insights?: string[];
 }
 
 const getStyleConfig = (style: 'dark' | 'vibrant' | 'minimal' = 'dark') => {
@@ -32,6 +48,7 @@ const getStyleConfig = (style: 'dark' | 'vibrant' | 'minimal' = 'dark') => {
         orb1Color: 'rgba(244,114,182,0.2)',
         orb2Color: 'rgba(234,88,12,0.2)',
         vsBg: 'linear-gradient(135deg, #f59e0b 0%, #ec4899 100%)',
+        cardBg: 'rgba(255,255,255,0.15)',
       };
     case 'minimal':
       return {
@@ -40,14 +57,16 @@ const getStyleConfig = (style: 'dark' | 'vibrant' | 'minimal' = 'dark') => {
         orb1Color: 'rgba(161,161,170,0.1)',
         orb2Color: 'rgba(113,113,122,0.1)',
         vsBg: 'linear-gradient(135deg, #52525b 0%, #71717a 100%)',
+        cardBg: 'rgba(255,255,255,0.08)',
       };
-    default: // dark
+    default:
       return {
         bgGradient: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)',
         accentGradient: 'linear-gradient(135deg, #3b82f6 0%, #9333ea 100%)',
         orb1Color: 'rgba(59,130,246,0.15)',
         orb2Color: 'rgba(147,51,234,0.15)',
         vsBg: 'linear-gradient(135deg, #3b82f6 0%, #9333ea 100%)',
+        cardBg: 'rgba(255,255,255,0.1)',
       };
   }
 };
@@ -90,12 +109,13 @@ const TeamIntro: React.FC<{
 
   const safeTir = safeNumber(team?.tir);
   const safeWinProb = safeNumber(winProb, 50);
+  const displayLogo = logo || team?.logo;
 
   return (
     <div
       style={{
         position: 'absolute',
-        [position]: '60px',
+        [position]: '80px',
         top: '50%',
         transform: `translateY(-50%) translateX(${slideIn}px) scale(${scaleUp})`,
         opacity: fadeIn,
@@ -105,23 +125,39 @@ const TeamIntro: React.FC<{
         gap: '20px',
       }}
     >
-      {logo && (
+      {displayLogo ? (
         <img
-          src={logo}
+          src={displayLogo}
           alt={team?.name || 'Team'}
           style={{
-            width: '180px',
-            height: '180px',
+            width: '160px',
+            height: '160px',
             objectFit: 'contain',
             filter: 'drop-shadow(0 10px 40px rgba(0,0,0,0.5))',
           }}
         />
+      ) : (
+        <div style={{
+          width: '160px',
+          height: '160px',
+          borderRadius: '50%',
+          background: position === 'left' ? 'linear-gradient(135deg, #3b82f6, #1d4ed8)' : 'linear-gradient(135deg, #ef4444, #b91c1c)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '72px',
+          fontWeight: 'bold',
+          color: '#ffffff',
+          boxShadow: '0 10px 40px rgba(0,0,0,0.3)',
+        }}>
+          {(team?.name || 'T').charAt(0)}
+        </div>
       )}
       <div style={{
         textAlign: position === 'left' ? 'left' : 'right',
       }}>
         <h2 style={{
-          fontSize: '48px',
+          fontSize: '44px',
           fontWeight: 'bold',
           color: '#ffffff',
           margin: 0,
@@ -131,36 +167,31 @@ const TeamIntro: React.FC<{
           {team?.name || 'Team'}
         </h2>
         <div style={{
-          fontSize: '24px',
+          fontSize: '22px',
           color: 'rgba(255,255,255,0.8)',
           marginTop: '8px',
           fontFamily: 'Inter, system-ui, sans-serif',
         }}>
-          TIR: {safeTir.toFixed(1)}
+          TIR: <span style={{ color: position === 'left' ? '#60a5fa' : '#f87171', fontWeight: 'bold' }}>{safeTir.toFixed(1)}</span>
         </div>
       </div>
       <div style={{
-        background: styleConfig.accentGradient.replace('linear-gradient', 'linear-gradient').replace('100%)', '30%)').replace('0%,', '0%,').replace('#', 'rgba(').replace(/([a-f0-9]{6})/gi, (match) => {
-          const r = parseInt(match.slice(0,2), 16);
-          const g = parseInt(match.slice(2,4), 16);
-          const b = parseInt(match.slice(4,6), 16);
-          return `${r},${g},${b},0.3)`;
-        }),
+        background: styleConfig.cardBg,
         borderRadius: '20px',
         padding: '20px 30px',
         backdropFilter: 'blur(10px)',
         border: '1px solid rgba(255,255,255,0.2)',
       }}>
         <div style={{
-          fontSize: '56px',
+          fontSize: '52px',
           fontWeight: 'bold',
-          color: '#ffffff',
+          color: position === 'left' ? '#60a5fa' : '#f87171',
           fontFamily: 'Inter, system-ui, sans-serif',
         }}>
           {safeWinProb.toFixed(0)}%
         </div>
         <div style={{
-          fontSize: '16px',
+          fontSize: '14px',
           color: 'rgba(255,255,255,0.7)',
           fontFamily: 'Inter, system-ui, sans-serif',
         }}>
@@ -183,10 +214,12 @@ const VSBadge: React.FC<{ styleConfig: ReturnType<typeof getStyleConfig> }> = ({
     to: 1,
   });
 
-  const rotate = interpolate(frame, [20, 50], [0, 360], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
+  const pulse = interpolate(
+    frame % 60,
+    [0, 30, 60],
+    [1, 1.05, 1],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
 
   return (
     <div
@@ -194,27 +227,25 @@ const VSBadge: React.FC<{ styleConfig: ReturnType<typeof getStyleConfig> }> = ({
         position: 'absolute',
         left: '50%',
         top: '50%',
-        transform: `translate(-50%, -50%) scale(${scale})`,
+        transform: `translate(-50%, -50%) scale(${scale * pulse})`,
         zIndex: 10,
       }}
     >
       <div style={{
-        width: '120px',
-        height: '120px',
+        width: '140px',
+        height: '140px',
         borderRadius: '50%',
         background: styleConfig.vsBg,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         boxShadow: '0 10px 50px rgba(59,130,246,0.5)',
-        transform: `rotate(${rotate}deg)`,
       }}>
         <span style={{
-          fontSize: '36px',
+          fontSize: '42px',
           fontWeight: 'bold',
           color: '#ffffff',
           fontFamily: 'Inter, system-ui, sans-serif',
-          transform: `rotate(-${rotate}deg)`,
         }}>
           VS
         </span>
@@ -226,11 +257,10 @@ const VSBadge: React.FC<{ styleConfig: ReturnType<typeof getStyleConfig> }> = ({
 const PlayerStats: React.FC<{
   team: TeamData;
   position: 'left' | 'right';
-}> = ({ team, position }) => {
+  startFrame: number;
+}> = ({ team, position, startFrame }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  
-  const startFrame = 40;
   
   const validPlayers = (team?.players || [])
     .filter(p => p && p.name)
@@ -244,13 +274,22 @@ const PlayerStats: React.FC<{
     <div
       style={{
         position: 'absolute',
-        [position]: '60px',
-        bottom: '80px',
+        [position]: '80px',
+        bottom: '100px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '8px',
+        gap: '10px',
       }}
     >
+      <div style={{
+        fontSize: '16px',
+        color: 'rgba(255,255,255,0.6)',
+        marginBottom: '8px',
+        textAlign: position,
+        fontFamily: 'Inter, system-ui, sans-serif',
+      }}>
+        Top Players by PIV
+      </div>
       {validPlayers.map((player, index) => {
         const slideIn = spring({
           frame: frame - startFrame - (index * 5),
@@ -279,32 +318,373 @@ const PlayerStats: React.FC<{
               alignItems: 'center',
               gap: '12px',
               background: 'rgba(255,255,255,0.1)',
-              padding: '12px 20px',
+              padding: '14px 20px',
               borderRadius: '12px',
               backdropFilter: 'blur(10px)',
               flexDirection: position === 'left' ? 'row' : 'row-reverse',
+              border: index === 0 ? '1px solid rgba(234,179,8,0.5)' : '1px solid rgba(255,255,255,0.1)',
             }}
           >
+            {index === 0 && (
+              <span style={{
+                fontSize: '14px',
+                color: '#eab308',
+                marginRight: position === 'left' ? '4px' : '0',
+                marginLeft: position === 'right' ? '4px' : '0',
+              }}>
+                ⭐
+              </span>
+            )}
             <span style={{
               fontSize: '18px',
               fontWeight: '600',
               color: '#ffffff',
               fontFamily: 'Inter, system-ui, sans-serif',
-              minWidth: '120px',
+              minWidth: '130px',
               textAlign: position === 'left' ? 'left' : 'right',
             }}>
               {player.name}
             </span>
             <div style={{
               background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              padding: '4px 12px',
+              padding: '6px 14px',
               borderRadius: '8px',
-              fontSize: '14px',
+              fontSize: '15px',
               fontWeight: 'bold',
               color: '#ffffff',
               fontFamily: 'Inter, system-ui, sans-serif',
             }}>
-              PIV {safePiv.toFixed(1)}
+              {safePiv.toFixed(1)}
+            </div>
+            {player.role && (
+              <span style={{
+                fontSize: '12px',
+                color: 'rgba(255,255,255,0.5)',
+                fontFamily: 'Inter, system-ui, sans-serif',
+              }}>
+                {player.role}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+const HeadToHeadSection: React.FC<{
+  h2h: HeadToHeadData;
+  team1Name: string;
+  team2Name: string;
+  styleConfig: ReturnType<typeof getStyleConfig>;
+}> = ({ h2h, team1Name, team2Name, styleConfig }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  
+  const fadeIn = interpolate(frame, [0, 20], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+
+  const scaleUp = spring({
+    frame,
+    fps,
+    config: { damping: 80, stiffness: 200 },
+    from: 0.9,
+    to: 1,
+  });
+
+  if (!h2h || h2h.totalMatches === 0) return null;
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: '50%',
+        top: '50%',
+        transform: `translate(-50%, -50%) scale(${scaleUp})`,
+        opacity: fadeIn,
+        zIndex: 5,
+      }}
+    >
+      <div style={{
+        background: styleConfig.cardBg,
+        borderRadius: '24px',
+        padding: '40px 60px',
+        backdropFilter: 'blur(20px)',
+        border: '1px solid rgba(255,255,255,0.2)',
+        textAlign: 'center',
+      }}>
+        <div style={{
+          fontSize: '18px',
+          color: 'rgba(255,255,255,0.6)',
+          marginBottom: '20px',
+          fontFamily: 'Inter, system-ui, sans-serif',
+          letterSpacing: '2px',
+          textTransform: 'uppercase',
+        }}>
+          Head-to-Head Record
+        </div>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '40px',
+        }}>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{
+              fontSize: '60px',
+              fontWeight: 'bold',
+              color: '#60a5fa',
+              fontFamily: 'Inter, system-ui, sans-serif',
+            }}>
+              {h2h.team1Wins}
+            </div>
+            <div style={{
+              fontSize: '16px',
+              color: 'rgba(255,255,255,0.7)',
+              fontFamily: 'Inter, system-ui, sans-serif',
+            }}>
+              {team1Name}
+            </div>
+          </div>
+          <div style={{
+            fontSize: '24px',
+            color: 'rgba(255,255,255,0.4)',
+            fontFamily: 'Inter, system-ui, sans-serif',
+          }}>
+            -
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{
+              fontSize: '60px',
+              fontWeight: 'bold',
+              color: '#f87171',
+              fontFamily: 'Inter, system-ui, sans-serif',
+            }}>
+              {h2h.team2Wins}
+            </div>
+            <div style={{
+              fontSize: '16px',
+              color: 'rgba(255,255,255,0.7)',
+              fontFamily: 'Inter, system-ui, sans-serif',
+            }}>
+              {team2Name}
+            </div>
+          </div>
+        </div>
+        <div style={{
+          fontSize: '14px',
+          color: 'rgba(255,255,255,0.5)',
+          marginTop: '20px',
+          fontFamily: 'Inter, system-ui, sans-serif',
+        }}>
+          {h2h.totalMatches} matches played
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const VetoPredictionSection: React.FC<{
+  veto: VetoPrediction;
+  team1Name: string;
+  team2Name: string;
+  styleConfig: ReturnType<typeof getStyleConfig>;
+}> = ({ veto, team1Name, team2Name, styleConfig }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  
+  const fadeIn = interpolate(frame, [0, 20], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+
+  const scaleUp = spring({
+    frame,
+    fps,
+    config: { damping: 80, stiffness: 200 },
+    from: 0.9,
+    to: 1,
+  });
+
+  if (!veto) return null;
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: '50%',
+        top: '50%',
+        transform: `translate(-50%, -50%) scale(${scaleUp})`,
+        opacity: fadeIn,
+        zIndex: 5,
+      }}
+    >
+      <div style={{
+        background: styleConfig.cardBg,
+        borderRadius: '24px',
+        padding: '40px 60px',
+        backdropFilter: 'blur(20px)',
+        border: '1px solid rgba(255,255,255,0.2)',
+        textAlign: 'center',
+      }}>
+        <div style={{
+          fontSize: '18px',
+          color: 'rgba(255,255,255,0.6)',
+          marginBottom: '30px',
+          fontFamily: 'Inter, system-ui, sans-serif',
+          letterSpacing: '2px',
+          textTransform: 'uppercase',
+        }}>
+          Predicted Map Pool
+        </div>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '30px',
+        }}>
+          {veto.team1Pick && (
+            <div style={{
+              background: 'rgba(59,130,246,0.2)',
+              borderRadius: '16px',
+              padding: '20px 30px',
+              border: '1px solid rgba(59,130,246,0.4)',
+            }}>
+              <div style={{
+                fontSize: '12px',
+                color: 'rgba(255,255,255,0.5)',
+                marginBottom: '8px',
+                fontFamily: 'Inter, system-ui, sans-serif',
+              }}>
+                {team1Name} Pick
+              </div>
+              <div style={{
+                fontSize: '24px',
+                fontWeight: 'bold',
+                color: '#60a5fa',
+                fontFamily: 'Inter, system-ui, sans-serif',
+                textTransform: 'capitalize',
+              }}>
+                {veto.team1Pick.mapName}
+              </div>
+            </div>
+          )}
+          {veto.decider && (
+            <div style={{
+              background: 'rgba(168,85,247,0.2)',
+              borderRadius: '16px',
+              padding: '20px 30px',
+              border: '1px solid rgba(168,85,247,0.4)',
+            }}>
+              <div style={{
+                fontSize: '12px',
+                color: 'rgba(255,255,255,0.5)',
+                marginBottom: '8px',
+                fontFamily: 'Inter, system-ui, sans-serif',
+              }}>
+                Decider
+              </div>
+              <div style={{
+                fontSize: '24px',
+                fontWeight: 'bold',
+                color: '#a855f7',
+                fontFamily: 'Inter, system-ui, sans-serif',
+                textTransform: 'capitalize',
+              }}>
+                {veto.decider.mapName}
+              </div>
+            </div>
+          )}
+          {veto.team2Pick && (
+            <div style={{
+              background: 'rgba(239,68,68,0.2)',
+              borderRadius: '16px',
+              padding: '20px 30px',
+              border: '1px solid rgba(239,68,68,0.4)',
+            }}>
+              <div style={{
+                fontSize: '12px',
+                color: 'rgba(255,255,255,0.5)',
+                marginBottom: '8px',
+                fontFamily: 'Inter, system-ui, sans-serif',
+              }}>
+                {team2Name} Pick
+              </div>
+              <div style={{
+                fontSize: '24px',
+                fontWeight: 'bold',
+                color: '#f87171',
+                fontFamily: 'Inter, system-ui, sans-serif',
+                textTransform: 'capitalize',
+              }}>
+                {veto.team2Pick.mapName}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const InsightSection: React.FC<{
+  insights: string[];
+  styleConfig: ReturnType<typeof getStyleConfig>;
+}> = ({ insights, styleConfig }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  
+  if (!insights || insights.length === 0) return null;
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: '50%',
+        bottom: '80px',
+        transform: 'translateX(-50%)',
+        zIndex: 5,
+      }}
+    >
+      {insights.slice(0, 2).map((insight, index) => {
+        const fadeIn = interpolate(
+          frame,
+          [index * 30, index * 30 + 20],
+          [0, 1],
+          { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+        );
+
+        const slideUp = spring({
+          frame: frame - (index * 30),
+          fps,
+          config: { damping: 80 },
+          from: 30,
+          to: 0,
+        });
+
+        return (
+          <div
+            key={index}
+            style={{
+              opacity: fadeIn,
+              transform: `translateY(${slideUp}px)`,
+              background: styleConfig.cardBg,
+              borderRadius: '16px',
+              padding: '16px 32px',
+              backdropFilter: 'blur(20px)',
+              border: '1px solid rgba(255,255,255,0.2)',
+              marginBottom: '12px',
+              textAlign: 'center',
+            }}
+          >
+            <div style={{
+              fontSize: '18px',
+              color: '#ffffff',
+              fontFamily: 'Inter, system-ui, sans-serif',
+            }}>
+              💡 {insight}
             </div>
           </div>
         );
@@ -333,7 +713,7 @@ const Background: React.FC<{ styleConfig: ReturnType<typeof getStyleConfig> }> =
           width: '150%',
           height: '200%',
           background: `radial-gradient(circle, ${styleConfig.orb1Color} 0%, transparent 50%)`,
-          transform: `rotate(${frame * 0.5}deg)`,
+          transform: `rotate(${frame * 0.3}deg)`,
         }}
       />
       <div
@@ -344,7 +724,7 @@ const Background: React.FC<{ styleConfig: ReturnType<typeof getStyleConfig> }> =
           width: '150%',
           height: '200%',
           background: `radial-gradient(circle, ${styleConfig.orb2Color} 0%, transparent 50%)`,
-          transform: `rotate(-${frame * 0.3}deg)`,
+          transform: `rotate(-${frame * 0.2}deg)`,
         }}
       />
     </AbsoluteFill>
@@ -380,12 +760,15 @@ const Header: React.FC = () => {
         Match Preview
       </div>
       <div style={{
-        fontSize: '14px',
-        color: 'rgba(255,255,255,0.4)',
-        marginTop: '8px',
+        fontSize: '28px',
+        fontWeight: 'bold',
+        background: 'linear-gradient(135deg, #60a5fa, #a855f7)',
+        WebkitBackgroundClip: 'text',
+        WebkitTextFillColor: 'transparent',
         fontFamily: 'Inter, system-ui, sans-serif',
+        marginTop: '4px',
       }}>
-        Powered by JumpShot Analytics
+        CS2 Analytics
       </div>
     </div>
   );
@@ -398,12 +781,16 @@ export const MatchPreviewVideo: React.FC<MatchPreviewVideoProps> = ({
   team2Logo,
   winProbability,
   style = 'dark',
+  headToHead,
+  vetoPrediction,
+  insights,
 }) => {
   const styleConfig = getStyleConfig(style);
   
   const safeTeam1: TeamData = {
     name: team1?.name || 'Team 1',
     tir: safeNumber(team1?.tir),
+    logo: team1Logo || team1?.logo,
     players: (team1?.players || []).filter(p => p && p.name).map(p => ({
       name: p.name,
       piv: safeNumber(p.piv),
@@ -414,6 +801,7 @@ export const MatchPreviewVideo: React.FC<MatchPreviewVideoProps> = ({
   const safeTeam2: TeamData = {
     name: team2?.name || 'Team 2',
     tir: safeNumber(team2?.tir),
+    logo: team2Logo || team2?.logo,
     players: (team2?.players || []).filter(p => p && p.name).map(p => ({
       name: p.name,
       piv: safeNumber(p.piv),
@@ -431,41 +819,74 @@ export const MatchPreviewVideo: React.FC<MatchPreviewVideoProps> = ({
       <Background styleConfig={styleConfig} />
       <Header />
       
-      <Sequence from={0}>
+      {/* Phase 1: Team Intros (frames 0-90) */}
+      <Sequence from={0} durationInFrames={90}>
         <TeamIntro 
           team={safeTeam1} 
-          logo={team1Logo} 
+          logo={team1Logo || safeTeam1.logo} 
           position="left" 
           winProb={safeWinProb.team1}
           styleConfig={styleConfig}
         />
       </Sequence>
       
-      <Sequence from={5}>
+      <Sequence from={10} durationInFrames={80}>
         <TeamIntro 
           team={safeTeam2} 
-          logo={team2Logo} 
+          logo={team2Logo || safeTeam2.logo} 
           position="right" 
           winProb={safeWinProb.team2}
           styleConfig={styleConfig}
         />
       </Sequence>
       
-      <Sequence from={15}>
+      <Sequence from={20} durationInFrames={70}>
         <VSBadge styleConfig={styleConfig} />
       </Sequence>
       
-      <Sequence from={30}>
-        <PlayerStats team={safeTeam1} position="left" />
-        <PlayerStats team={safeTeam2} position="right" />
+      {/* Phase 2: Player Stats (frames 90-180) */}
+      <Sequence from={90} durationInFrames={90}>
+        <PlayerStats team={safeTeam1} position="left" startFrame={0} />
+        <PlayerStats team={safeTeam2} position="right" startFrame={5} />
       </Sequence>
+      
+      {/* Phase 3: Head-to-Head (frames 180-220) */}
+      {headToHead && headToHead.totalMatches > 0 && (
+        <Sequence from={180} durationInFrames={40}>
+          <HeadToHeadSection 
+            h2h={headToHead} 
+            team1Name={safeTeam1.name} 
+            team2Name={safeTeam2.name}
+            styleConfig={styleConfig}
+          />
+        </Sequence>
+      )}
+      
+      {/* Phase 4: Veto Prediction (frames 220-260) */}
+      {vetoPrediction && (vetoPrediction.team1Pick || vetoPrediction.decider) && (
+        <Sequence from={220} durationInFrames={40}>
+          <VetoPredictionSection 
+            veto={vetoPrediction} 
+            team1Name={safeTeam1.name} 
+            team2Name={safeTeam2.name}
+            styleConfig={styleConfig}
+          />
+        </Sequence>
+      )}
+      
+      {/* Phase 5: Insights (frames 260-300) */}
+      {insights && insights.length > 0 && (
+        <Sequence from={260} durationInFrames={40}>
+          <InsightSection insights={insights} styleConfig={styleConfig} />
+        </Sequence>
+      )}
     </AbsoluteFill>
   );
 };
 
 export const matchPreviewComposition = {
   component: MatchPreviewVideo,
-  durationInFrames: 90,
+  durationInFrames: 300,
   fps: 30,
   width: 1920,
   height: 1080,

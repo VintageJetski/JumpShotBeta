@@ -4252,6 +4252,365 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(200).json({ status: 'healthy', timestamp: new Date().toISOString() });
   });
 
+  // ============================================================================
+  // MATCH PREVIEW API - Comprehensive data aggregation for social media previews
+  // ============================================================================
+  
+  app.get('/api/match-preview/:team1/:team2', async (req: Request, res: Response) => {
+    try {
+      const { team1: team1Param, team2: team2Param } = req.params;
+      const team1Name = decodeURIComponent(team1Param);
+      const team2Name = decodeURIComponent(team2Param);
+      
+      console.log(`\n🎬 MATCH PREVIEW: Generating preview for ${team1Name} vs ${team2Name}`);
+      
+      // Import all required analyzers
+      const { analyzeMapPool } = await import('./mapPoolAnalyzer.js');
+      const { analyzeHeadToHead } = await import('./headToHeadAnalyzer.js');
+      const { analyzeTeamDeficiencies } = await import('./deficiencyAnalyzer.js');
+      const { getTeamLogo, getPlayerImage } = await import('./hltvService.js');
+      
+      // Step 1: Load data from Supabase (same pattern as /api/players POST)
+      console.log('📊 Step 1: Loading data from Supabase...');
+      const { supabaseDataLoader } = await import('./supabaseDataLoader.js');
+      const { SupabaseDataAdapter } = await import('./supabaseDataAdapter.js');
+      const { LivePIVCalculator } = await import('./livePIVCalculator.js');
+      
+      // Get active roster data
+      const { db } = await import('./db.js');
+      const { managedPlayers } = await import('@shared/schema.js');
+      const { eq } = await import('drizzle-orm');
+      const activeRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+      
+      // Transform to RosterPlayer interface format
+      const rosterData = activeRosterData.map(player => ({
+        name: player.name,
+        steam_id: String(player.steamId),
+        team: player.team,
+        t_role: player.tRole,
+        ct_role: player.ctRole,
+        igl: player.igl
+      }));
+      
+      // Load player stats, clutch data, and round data from Supabase
+      const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+        supabaseDataLoader.loadPlayerStats('All Events', rosterData, 'All Time'),
+        supabaseDataLoader.loadClutchData('All Events', undefined, 'All Time'),
+        supabaseDataLoader.loadRoundData('All Events', 'All Time')
+      ]);
+      
+      // Convert Supabase data to PIV calculator format
+      const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
+      
+      // Create PIV calculator with loaded data
+      const matchPreviewCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+      await matchPreviewCalculator.loadRoleAssignments();
+      
+      // Load PIV component weights
+      const { completePivWeightings } = await import('../shared/pivWeightings.js');
+      const componentsToUse: Record<string, any> = {};
+      completePivWeightings.forEach(comp => {
+        componentsToUse[comp.id] = comp;
+      });
+      
+      // Calculate 4-stage PIV
+      const playersWithLivePIV = await matchPreviewCalculator.calculateFourStagePIV(undefined, componentsToUse);
+      console.log(`✅ Calculated PIV for ${playersWithLivePIV.length} players`);
+      const activeSteamIds = new Set(activeRosterData.map(p => p.steamId));
+      
+      // Filter players for each team
+      const team1Players = playersWithLivePIV.filter((p: any) => 
+        p && p.team === team1Name && activeSteamIds.has(p.id || p.steamId)
+      );
+      const team2Players = playersWithLivePIV.filter((p: any) => 
+        p && p.team === team2Name && activeSteamIds.has(p.id || p.steamId)
+      );
+      
+      console.log(`   Team 1 (${team1Name}): ${team1Players.length} players`);
+      console.log(`   Team 2 (${team2Name}): ${team2Players.length} players`);
+      
+      // Calculate team TIR using liveTIRCalculator
+      const buildTeamData = (players: any[], teamName: string) => {
+        if (players.length === 0) return null;
+        
+        const avgPIV = players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv || 0), 0) / players.length;
+        const starPlayer = players.reduce((best: any, p: any) => 
+          (p.finalPIV || p.piv || 0) > (best?.finalPIV || best?.piv || 0) ? p : best
+        , players[0]);
+        
+        // Sort players by PIV for top players display
+        const sortedPlayers = [...players].sort((a: any, b: any) => 
+          (b.finalPIV || b.piv || 0) - (a.finalPIV || a.piv || 0)
+        );
+        
+        // Calculate TIR using the TIR calculator
+        const tirTeamData = {
+          name: teamName,
+          players: players.map((p: any) => ({
+            id: p.id || p.steamId,
+            name: p.name,
+            finalPIV: p.finalPIV || p.piv || 0,
+            role: p.role || 'Support',
+            tradeKills: p.rawStats?.tradeKills || 0,
+            tradeDeaths: p.rawStats?.tradeDeaths || 0,
+            deaths: p.rawStats?.deaths || 0,
+            assistedFlashes: p.rawStats?.assistedFlashes || 0,
+            totalFlashes: p.rawStats?.flashesThrown || 0,
+          })),
+          pistolWins: 0,
+          pistolTotal: 0,
+          fullBuyWins: 0,
+          fullBuyTotal: 0,
+          totalRounds: 0
+        };
+        
+        const tirResult = calculateLiveTeamTIR(tirTeamData);
+        
+        return {
+          name: teamName,
+          tir: tirResult.finalTIRScaled,
+          avgPIV,
+          starPlayer: {
+            name: starPlayer?.name || 'Unknown',
+            piv: starPlayer?.finalPIV || starPlayer?.piv || 0,
+            role: starPlayer?.role || 'Support'
+          },
+          players: sortedPlayers.map((p: any) => ({
+            name: p.name,
+            piv: p.finalPIV || p.piv || 0,
+            role: p.role || 'Support'
+          })),
+          tirBreakdown: {
+            baseTIR: tirResult.baseTIR,
+            economicTIR: tirResult.economicTIR,
+            finalTIR: tirResult.finalTIR,
+            roleBalance: tirResult.roleBalance,
+            tradeEfficiency: tirResult.tradeNetworkEfficiency,
+            utilityCoordination: tirResult.utilityCoordination
+          }
+        };
+      };
+      
+      const team1Data = buildTeamData(team1Players, team1Name);
+      const team2Data = buildTeamData(team2Players, team2Name);
+      
+      if (!team1Data || !team2Data) {
+        return res.status(404).json({
+          error: 'One or both teams not found',
+          team1Found: !!team1Data,
+          team2Found: !!team2Data
+        });
+      }
+      
+      // Step 2: Get HLTV logos (parallel)
+      console.log('🖼️ Step 2: Fetching HLTV logos...');
+      const [team1Logo, team2Logo] = await Promise.all([
+        getTeamLogo(team1Name).catch(() => null),
+        getTeamLogo(team2Name).catch(() => null)
+      ]);
+      
+      // Get star player images
+      const [starPlayer1Image, starPlayer2Image] = await Promise.all([
+        getPlayerImage(team1Data.starPlayer.name).catch(() => null),
+        getPlayerImage(team2Data.starPlayer.name).catch(() => null)
+      ]);
+      
+      console.log(`   Team 1 logo: ${team1Logo ? 'Found' : 'Not found'}`);
+      console.log(`   Team 2 logo: ${team2Logo ? 'Found' : 'Not found'}`);
+      
+      // Step 3: Get map pool analysis (parallel)
+      console.log('🗺️ Step 3: Analyzing map pools...');
+      const [team1MapPool, team2MapPool] = await Promise.all([
+        analyzeMapPool(team1Name).catch(() => ({ mapPool: {}, favoriteMaps: [], weakMaps: [], instaBans: [], totalMatches: 0 })),
+        analyzeMapPool(team2Name).catch(() => ({ mapPool: {}, favoriteMaps: [], weakMaps: [], instaBans: [], totalMatches: 0 }))
+      ]);
+      
+      // Step 4: Get H2H history
+      console.log('🔄 Step 4: Analyzing head-to-head...');
+      const h2hData = await analyzeHeadToHead(team1Name, team2Name).catch(() => ({
+        team1Name,
+        team2Name,
+        totalMatches: 0,
+        team1Wins: 0,
+        team2Wins: 0,
+        team1WinRate: 50,
+        recentForm: [],
+        mapBreakdown: []
+      }));
+      
+      // Step 5: Get deficiency analysis (synchronous function)
+      console.log('📉 Step 5: Analyzing team deficiencies...');
+      let team1Deficiencies, team2Deficiencies;
+      try {
+        team1Deficiencies = analyzeTeamDeficiencies(team1Players);
+      } catch {
+        team1Deficiencies = { deficiencies: [], topThreeDeficiencies: [], strengths: [] };
+      }
+      try {
+        team2Deficiencies = analyzeTeamDeficiencies(team2Players);
+      } catch {
+        team2Deficiencies = { deficiencies: [], topThreeDeficiencies: [], strengths: [] };
+      }
+      
+      // Step 6: Calculate win probability using TIR comparison
+      console.log('📈 Step 6: Calculating win probability...');
+      const tirDiff = team1Data.tir - team2Data.tir;
+      const pivDiff = team1Data.avgPIV - team2Data.avgPIV;
+      
+      // Base probability from TIR (60% weight) and PIV (40% weight)
+      const tirAdvantage = Math.tanh(tirDiff / 20) * 0.3; // Max 30% swing from TIR
+      const pivAdvantage = Math.tanh(pivDiff / 10) * 0.2; // Max 20% swing from PIV
+      
+      // H2H adjustment (10% weight)
+      const h2hAdvantage = h2hData.totalMatches > 0 
+        ? ((h2hData.team1WinRate - 50) / 100) * 0.1
+        : 0;
+      
+      const team1WinProbability = Math.min(0.85, Math.max(0.15, 0.5 + tirAdvantage + pivAdvantage + h2hAdvantage));
+      const team2WinProbability = 1 - team1WinProbability;
+      
+      // Calculate confidence level
+      const dataPoints = [
+        team1Players.length > 0,
+        team2Players.length > 0,
+        team1MapPool.totalMatches > 5,
+        team2MapPool.totalMatches > 5,
+        h2hData.totalMatches > 0
+      ].filter(Boolean).length;
+      
+      const confidence = dataPoints >= 4 ? 'high' : dataPoints >= 2 ? 'medium' : 'low';
+      
+      // Step 7: Generate veto predictions
+      console.log('🎯 Step 7: Generating veto predictions...');
+      const { simulatePickBan } = await import('./pickBanSimulator.js');
+      const pickBanResult = simulatePickBan(team1Name, team2Name, team1MapPool, team2MapPool, 3);
+      
+      // Step 8: Generate key matchups and insights
+      const insights: string[] = [];
+      
+      if (tirDiff > 5) {
+        insights.push(`${team1Name} has a significant TIR advantage (+${tirDiff.toFixed(1)})`);
+      } else if (tirDiff < -5) {
+        insights.push(`${team2Name} has a significant TIR advantage (+${Math.abs(tirDiff).toFixed(1)})`);
+      } else {
+        insights.push('Teams are evenly matched on overall performance');
+      }
+      
+      if (h2hData.totalMatches > 0) {
+        if (h2hData.team1WinRate > 60) {
+          insights.push(`${team1Name} dominates head-to-head (${h2hData.team1WinRate.toFixed(0)}% win rate)`);
+        } else if (h2hData.team1WinRate < 40) {
+          insights.push(`${team2Name} dominates head-to-head (${(100 - h2hData.team1WinRate).toFixed(0)}% win rate)`);
+        }
+      }
+      
+      if (team1Data.starPlayer.piv > team2Data.starPlayer.piv * 1.2) {
+        insights.push(`${team1Data.starPlayer.name} is the star player to watch (${team1Data.starPlayer.piv.toFixed(1)} PIV)`);
+      } else if (team2Data.starPlayer.piv > team1Data.starPlayer.piv * 1.2) {
+        insights.push(`${team2Data.starPlayer.name} is the star player to watch (${team2Data.starPlayer.piv.toFixed(1)} PIV)`);
+      }
+      
+      console.log(`✅ MATCH PREVIEW COMPLETE: ${team1Name} (${(team1WinProbability * 100).toFixed(1)}%) vs ${team2Name} (${(team2WinProbability * 100).toFixed(1)}%)\n`);
+      
+      res.json({
+        team1: {
+          ...team1Data,
+          logo: team1Logo,
+          starPlayerImage: starPlayer1Image,
+          mapPool: {
+            favoriteMaps: team1MapPool.favoriteMaps?.slice(0, 3) || [],
+            weakMaps: team1MapPool.weakMaps?.slice(0, 3) || [],
+            instaBans: team1MapPool.instaBans?.slice(0, 2) || [],
+            totalMatches: team1MapPool.totalMatches || 0
+          },
+          deficiencies: team1Deficiencies.topThreeDeficiencies?.slice(0, 3) || [],
+          strengths: team1Deficiencies.strengths?.slice(0, 3) || []
+        },
+        team2: {
+          ...team2Data,
+          logo: team2Logo,
+          starPlayerImage: starPlayer2Image,
+          mapPool: {
+            favoriteMaps: team2MapPool.favoriteMaps?.slice(0, 3) || [],
+            weakMaps: team2MapPool.weakMaps?.slice(0, 3) || [],
+            instaBans: team2MapPool.instaBans?.slice(0, 2) || [],
+            totalMatches: team2MapPool.totalMatches || 0
+          },
+          deficiencies: team2Deficiencies.topThreeDeficiencies?.slice(0, 3) || [],
+          strengths: team2Deficiencies.strengths?.slice(0, 3) || []
+        },
+        prediction: {
+          team1WinProbability: Math.round(team1WinProbability * 100),
+          team2WinProbability: Math.round(team2WinProbability * 100),
+          confidence,
+          insights
+        },
+        headToHead: {
+          totalMatches: h2hData.totalMatches,
+          team1Wins: h2hData.team1Wins,
+          team2Wins: h2hData.team2Wins,
+          recentForm: h2hData.recentForm?.slice(0, 5) || []
+        },
+        vetoPrediction: {
+          team1Pick: pickBanResult.team1FavoredMap,
+          team2Pick: pickBanResult.team2FavoredMap,
+          decider: pickBanResult.neutralMap,
+          team1Bans: pickBanResult.bannedMaps?.slice(0, 2) || [],
+          team2Bans: pickBanResult.bannedMaps?.slice(2, 4) || []
+        },
+        generatedAt: new Date().toISOString()
+      });
+      
+    } catch (error) {
+      console.error('❌ Match preview error:', error);
+      res.status(500).json({
+        error: 'Failed to generate match preview',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+  
+  // Get list of available teams for match preview
+  app.get('/api/match-preview/teams', async (req: Request, res: Response) => {
+    try {
+      console.log('📋 Fetching teams for match preview...');
+      
+      // Use managed_teams directly - this is more reliable than PIV calculations
+      const { db } = await import('./db.js');
+      const { managedTeams, managedPlayers } = await import('@shared/schema.js');
+      const { eq, sql } = await import('drizzle-orm');
+      
+      // Get all teams with their player counts
+      const teamsWithCounts = await db.execute(sql`
+        SELECT 
+          mt.id,
+          mt.name,
+          mt.region,
+          COUNT(mp.id) as player_count
+        FROM managed_teams mt
+        LEFT JOIN managed_players mp ON mp.team = mt.name AND mp.is_active = true
+        GROUP BY mt.id, mt.name, mt.region
+        HAVING COUNT(mp.id) >= 3
+        ORDER BY mt.name
+      `);
+      
+      const teams = teamsWithCounts.rows.map((row: any) => ({
+        name: row.name,
+        playerCount: parseInt(row.player_count) || 0,
+        region: row.region || 'Unknown'
+      }));
+      
+      console.log(`✅ Found ${teams.length} teams for match preview`);
+      res.json(teams);
+      
+    } catch (error) {
+      console.error('❌ Error fetching teams for match preview:', error);
+      res.status(500).json({ error: 'Failed to fetch teams' });
+    }
+  });
+
   // HLTV Image API Routes
   app.get('/api/hltv/team-logo/:teamName', async (req: Request, res: Response) => {
     try {

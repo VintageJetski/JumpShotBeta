@@ -1,12 +1,10 @@
-import { useState, useRef, useEffect, lazy, Suspense } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TeamWithTIR, PlayerWithPIV, PlayerRole } from '@shared/schema';
 import { 
   Loader2, 
   Download, 
@@ -23,15 +21,18 @@ import {
   Shield,
   Crosshair,
   Map,
-  Percent,
+  Swords,
+  AlertTriangle,
+  CheckCircle,
   Video,
   Image as ImageIcon,
-  Play,
-  Pause
+  BarChart3,
+  History,
+  ArrowRight,
+  Star
 } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { useToast } from '@/hooks/use-toast';
-import { apiRequest } from '@/lib/queryClient';
 import { Player } from '@remotion/player';
 import { MatchPreviewVideo, matchPreviewComposition } from '@/components/video/MatchPreviewVideo';
 
@@ -39,9 +40,67 @@ type TemplateFormat = 'twitter' | 'square' | 'story';
 type TemplateStyle = 'dark' | 'vibrant' | 'minimal';
 type OutputType = 'image' | 'video';
 
-interface TeamImages {
-  logo: string | null;
-  players: Array<{ name: string; image: string | null }>;
+interface MatchPreviewData {
+  team1: {
+    name: string;
+    tir: number;
+    avgPIV: number;
+    logo: string | null;
+    starPlayerImage: string | null;
+    starPlayer: { name: string; piv: number; role: string };
+    players: Array<{ name: string; piv: number; role: string }>;
+    mapPool: {
+      favoriteMaps: string[];
+      weakMaps: string[];
+      instaBans: string[];
+      totalMatches: number;
+    };
+    deficiencies: Array<{ name: string; flag: string; severity: string }>;
+    strengths: Array<{ name: string; flag: string }>;
+  };
+  team2: {
+    name: string;
+    tir: number;
+    avgPIV: number;
+    logo: string | null;
+    starPlayerImage: string | null;
+    starPlayer: { name: string; piv: number; role: string };
+    players: Array<{ name: string; piv: number; role: string }>;
+    mapPool: {
+      favoriteMaps: string[];
+      weakMaps: string[];
+      instaBans: string[];
+      totalMatches: number;
+    };
+    deficiencies: Array<{ name: string; flag: string; severity: string }>;
+    strengths: Array<{ name: string; flag: string }>;
+  };
+  prediction: {
+    team1WinProbability: number;
+    team2WinProbability: number;
+    confidence: 'low' | 'medium' | 'high';
+    insights: string[];
+  };
+  headToHead: {
+    totalMatches: number;
+    team1Wins: number;
+    team2Wins: number;
+    recentForm: Array<{ winner: string; date: string }>;
+  };
+  vetoPrediction: {
+    team1Pick: { mapName: string } | null;
+    team2Pick: { mapName: string } | null;
+    decider: { mapName: string } | null;
+    team1Bans: string[];
+    team2Bans: string[];
+  };
+  generatedAt: string;
+}
+
+interface TeamOption {
+  name: string;
+  playerCount: number;
+  avgPIV: number;
 }
 
 export default function MatchPreviewPage() {
@@ -53,101 +112,32 @@ export default function MatchPreviewPage() {
   const [isGenerated, setIsGenerated] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
-  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
-  
-  const [team1Images, setTeam1Images] = useState<TeamImages | null>(null);
-  const [team2Images, setTeam2Images] = useState<TeamImages | null>(null);
-  const [isLoadingImages, setIsLoadingImages] = useState(false);
   
   const previewRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
-  const { data: teams, isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/teams'],
+  const { data: teams, isLoading: isLoadingTeams } = useQuery<TeamOption[]>({
+    queryKey: ['/api/match-preview/teams'],
   });
 
-  const team1 = teams?.find(t => t.name === team1Name);
-  const team2 = teams?.find(t => t.name === team2Name);
-  const isLoadingTeam1 = isLoadingTeams && !!team1Name;
-  const isLoadingTeam2 = isLoadingTeams && !!team2Name;
-
-  useEffect(() => {
-    const fetchTeamImages = async () => {
-      if (!team1Name || !team2Name) return;
-      
-      setIsLoadingImages(true);
-      try {
-        const [team1Result, team2Result] = await Promise.all([
-          fetch(`/api/hltv/team-logo/${encodeURIComponent(team1Name)}`).then(r => r.json()).catch(() => ({ logo: null })),
-          fetch(`/api/hltv/team-logo/${encodeURIComponent(team2Name)}`).then(r => r.json()).catch(() => ({ logo: null }))
-        ]);
-        
-        setTeam1Images({ logo: team1Result.logo || null, players: [] });
-        setTeam2Images({ logo: team2Result.logo || null, players: [] });
-      } catch (error) {
-        console.error('Error fetching team images:', error);
-      } finally {
-        setIsLoadingImages(false);
-      }
-    };
-    
-    fetchTeamImages();
-  }, [team1Name, team2Name]);
+  const { data: previewData, isLoading: isLoadingPreview, refetch: refetchPreview } = useQuery<MatchPreviewData>({
+    queryKey: ['/api/match-preview', team1Name, team2Name],
+    queryFn: async () => {
+      if (!team1Name || !team2Name) throw new Error('Teams not selected');
+      const response = await fetch(`/api/match-preview/${encodeURIComponent(team1Name)}/${encodeURIComponent(team2Name)}`);
+      if (!response.ok) throw new Error('Failed to fetch preview data');
+      return response.json();
+    },
+    enabled: !!team1Name && !!team2Name && isGenerated,
+    staleTime: 60000,
+  });
 
   const hasSelectedTeams = !!team1Name && !!team2Name;
-  const hasCompleteData = hasSelectedTeams && team1 && team2;
-  const isDataLoading = isLoadingTeam1 || isLoadingTeam2 || isLoadingImages;
+  const hasCompleteData = hasSelectedTeams && previewData;
+  const isDataLoading = isLoadingPreview;
 
-  const calculateFormulaPrediction = () => {
-    if (!team1 || !team2) return { team1: 50, team2: 50 };
-    
-    const team1TIR = team1.tir || 0;
-    const team2TIR = team2.tir || 0;
-    const totalTIR = team1TIR + team2TIR;
-    
-    if (totalTIR === 0) return { team1: 50, team2: 50 };
-    
-    const team1Prob = Math.round((team1TIR / totalTIR) * 100);
-    const team2Prob = 100 - team1Prob;
-    
-    return { team1: team1Prob, team2: team2Prob };
-  };
-
-  const getKeyInsights = () => {
-    if (!team1 || !team2) return [];
-    
-    const insights: string[] = [];
-    const prediction = calculateFormulaPrediction();
-    
-    if (prediction.team1 > 60) {
-      insights.push(`${team1.name} favored with ${prediction.team1}% win probability`);
-    } else if (prediction.team2 > 60) {
-      insights.push(`${team2.name} favored with ${prediction.team2}% win probability`);
-    } else {
-      insights.push("Close matchup expected - could go either way");
-    }
-    
-    const team1StarPlayer = team1.players.sort((a, b) => (b.piv || 0) - (a.piv || 0))[0];
-    const team2StarPlayer = team2.players.sort((a, b) => (b.piv || 0) - (a.piv || 0))[0];
-    
-    if (team1StarPlayer && team2StarPlayer) {
-      if ((team1StarPlayer.piv || 0) > (team2StarPlayer.piv || 0) * 1.2) {
-        insights.push(`${team1StarPlayer.name} (${team1.name}) has star player advantage`);
-      } else if ((team2StarPlayer.piv || 0) > (team1StarPlayer.piv || 0) * 1.2) {
-        insights.push(`${team2StarPlayer.name} (${team2.name}) has star player advantage`);
-      }
-    }
-    
-    const avgTIR = (team1.tir + team2.tir) / 2;
-    if (avgTIR > 70) {
-      insights.push("High-level matchup between top-tier teams");
-    }
-    
-    return insights;
-  };
-
-  const handleGenerate = () => {
-    if (hasCompleteData) {
+  const handleGenerate = async () => {
+    if (hasSelectedTeams) {
       setIsGenerated(true);
     }
   };
@@ -156,9 +146,6 @@ export default function MatchPreviewPage() {
     setIsGenerated(false);
     setTeam1Name(undefined);
     setTeam2Name(undefined);
-    setTeam1Images(null);
-    setTeam2Images(null);
-    setIsVideoPlaying(false);
     setOutputType('image');
   };
 
@@ -186,7 +173,7 @@ export default function MatchPreviewPage() {
       });
       
       const link = document.createElement('a');
-      link.download = `${team1?.name}_vs_${team2?.name}_match_preview_${selectedFormat}.png`;
+      link.download = `${team1Name}_vs_${team2Name}_match_preview_${selectedFormat}.png`;
       link.href = dataUrl;
       link.click();
       
@@ -223,11 +210,11 @@ export default function MatchPreviewPage() {
       
       if (navigator.share) {
         const blob = await (await fetch(dataUrl)).blob();
-        const file = new File([blob], `${team1?.name}_vs_${team2?.name}_match_preview.png`, { type: 'image/png' });
+        const file = new File([blob], `${team1Name}_vs_${team2Name}_match_preview.png`, { type: 'image/png' });
         
         await navigator.share({
-          title: `CS2 Match Preview: ${team1?.name} vs ${team2?.name}`,
-          text: `Check out this CS2 match preview! ${team1?.name} vs ${team2?.name}`,
+          title: `CS2 Match Preview: ${team1Name} vs ${team2Name}`,
+          text: `Check out this CS2 match preview! ${team1Name} vs ${team2Name}`,
           files: [file]
         });
         
@@ -237,7 +224,7 @@ export default function MatchPreviewPage() {
         });
       } else {
         await navigator.clipboard.writeText(
-          `CS2 Match Preview: ${team1?.name} vs ${team2?.name} | Generated by CS2 Analytics Platform`
+          `CS2 Match Preview: ${team1Name} vs ${team2Name} | Generated by CS2 Analytics Platform`
         );
         
         toast({
@@ -257,9 +244,6 @@ export default function MatchPreviewPage() {
     }
   };
 
-  const prediction = calculateFormulaPrediction();
-  const insights = getKeyInsights();
-
   return (
     <div className="container mx-auto py-6 space-y-6">
       <div className="flex flex-col space-y-2">
@@ -273,7 +257,7 @@ export default function MatchPreviewPage() {
           </Badge>
         </div>
         <p className="text-gray-400">
-          Create visually compelling, shareable match previews for Twitter, Instagram, and Stories
+          Create visually compelling, shareable match previews with comprehensive analytics
         </p>
       </div>
 
@@ -305,30 +289,15 @@ export default function MatchPreviewPage() {
                       <div className="p-2"><Skeleton className="h-8 w-full" /></div>
                     ) : (teams ?? []).map(team => (
                       <SelectItem 
-                        key={team.id} 
+                        key={team.name} 
                         value={team.name}
                         disabled={team.name === team2Name}
                       >
-                        {team.name}
+                        {team.name} ({team.playerCount} players)
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {team1 && (
-                  <div className="flex items-center gap-2 p-2 bg-blue-900/20 rounded-md">
-                    {team1Images?.logo ? (
-                      <img src={team1Images.logo} alt={team1.name} className="w-8 h-8 object-contain" />
-                    ) : (
-                      <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-xs font-bold">
-                        {team1.name.charAt(0)}
-                      </div>
-                    )}
-                    <div>
-                      <div className="text-sm font-medium">{team1.name}</div>
-                      <div className="text-xs text-blue-400">TIR: {team1.tir?.toFixed(1) || 'N/A'}</div>
-                    </div>
-                  </div>
-                )}
               </div>
               
               <div className="flex items-center justify-center">
@@ -350,30 +319,15 @@ export default function MatchPreviewPage() {
                       <div className="p-2"><Skeleton className="h-8 w-full" /></div>
                     ) : (teams ?? []).map(team => (
                       <SelectItem 
-                        key={team.id} 
+                        key={team.name} 
                         value={team.name}
                         disabled={team.name === team1Name}
                       >
-                        {team.name}
+                        {team.name} ({team.playerCount} players)
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {team2 && (
-                  <div className="flex items-center gap-2 p-2 bg-red-900/20 rounded-md">
-                    {team2Images?.logo ? (
-                      <img src={team2Images.logo} alt={team2.name} className="w-8 h-8 object-contain" />
-                    ) : (
-                      <div className="w-8 h-8 bg-red-600 rounded flex items-center justify-center text-xs font-bold">
-                        {team2.name.charAt(0)}
-                      </div>
-                    )}
-                    <div>
-                      <div className="text-sm font-medium">{team2.name}</div>
-                      <div className="text-xs text-red-400">TIR: {team2.tir?.toFixed(1) || 'N/A'}</div>
-                    </div>
-                  </div>
-                )}
               </div>
             </CardContent>
           </Card>
@@ -465,7 +419,7 @@ export default function MatchPreviewPage() {
                     Animated Preview
                   </div>
                   <p className="text-xs text-gray-400">
-                    3-second animated clip in 16:9 format. Preview in browser, MP4 export coming soon.
+                    10-second animated clip in 16:9 format with comprehensive data reveals.
                   </p>
                 </div>
               )}
@@ -491,10 +445,9 @@ export default function MatchPreviewPage() {
               <Button 
                 className="w-full" 
                 onClick={handleGenerate}
-                disabled={!hasCompleteData || isDataLoading}
+                disabled={!hasSelectedTeams}
                 data-testid="btn-generate"
               >
-                {isDataLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 <Eye className="mr-2 h-4 w-4" />
                 Generate Preview
               </Button>
@@ -510,7 +463,7 @@ export default function MatchPreviewPage() {
                   variant="outline" 
                   className="flex-1" 
                   onClick={handleDownload}
-                  disabled={isDownloading}
+                  disabled={isDownloading || !previewData}
                   data-testid="btn-download"
                 >
                   {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
@@ -520,7 +473,7 @@ export default function MatchPreviewPage() {
                   variant="outline" 
                   className="flex-1"
                   onClick={handleShare}
-                  disabled={isSharing}
+                  disabled={isSharing || !previewData}
                   data-testid="btn-share"
                 >
                   {isSharing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 className="mr-2 h-4 w-4" />}
@@ -530,21 +483,30 @@ export default function MatchPreviewPage() {
             )}
           </div>
 
-          {hasCompleteData && (
+          {previewData && (
             <Card className="glassmorphism border-white/10">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <TrendingUp className="w-4 h-4 text-green-400" />
-                  Quick Insights
+                  Key Insights
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {insights.map((insight, i) => (
+                {previewData.prediction.insights.map((insight, i) => (
                   <div key={i} className="text-xs text-gray-300 flex items-start gap-2">
                     <span className="text-blue-400">•</span>
                     {insight}
                   </div>
                 ))}
+                <div className="pt-2 border-t border-white/10">
+                  <div className="text-xs text-gray-400">
+                    Confidence: <Badge variant="outline" className={
+                      previewData.prediction.confidence === 'high' ? 'border-green-500 text-green-400' :
+                      previewData.prediction.confidence === 'medium' ? 'border-yellow-500 text-yellow-400' :
+                      'border-red-500 text-red-400'
+                    }>{previewData.prediction.confidence}</Badge>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           )}
@@ -559,12 +521,14 @@ export default function MatchPreviewPage() {
               </CardTitle>
               <CardDescription>
                 {isGenerated 
-                  ? 'Your match preview is ready to download or share' 
+                  ? isLoadingPreview 
+                    ? 'Loading comprehensive analytics...'
+                    : 'Your match preview is ready to download or share' 
                   : 'Select two teams and generate a preview'}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {!hasCompleteData && !isGenerated && (
+              {!hasSelectedTeams && !isGenerated && (
                 <div className="aspect-video bg-gray-900/50 rounded-lg flex items-center justify-center border border-dashed border-white/20">
                   <div className="text-center text-gray-500">
                     <Users className="w-12 h-12 mx-auto mb-2 opacity-50" />
@@ -573,7 +537,7 @@ export default function MatchPreviewPage() {
                 </div>
               )}
 
-              {hasCompleteData && !isGenerated && (
+              {hasSelectedTeams && !isGenerated && (
                 <div className="aspect-video bg-gray-900/50 rounded-lg flex items-center justify-center border border-dashed border-white/20">
                   <div className="text-center">
                     <Eye className="w-12 h-12 mx-auto mb-2 text-purple-400 opacity-50" />
@@ -583,22 +547,28 @@ export default function MatchPreviewPage() {
                 </div>
               )}
 
-              {isGenerated && hasCompleteData && outputType === 'image' && (
-                <div className="overflow-auto max-h-[600px] rounded-lg border border-white/10">
+              {isGenerated && isLoadingPreview && (
+                <div className="aspect-video bg-gray-900/50 rounded-lg flex items-center justify-center border border-white/20">
+                  <div className="text-center">
+                    <Loader2 className="w-12 h-12 mx-auto mb-2 text-purple-400 animate-spin" />
+                    <p className="text-gray-400">Generating comprehensive analytics...</p>
+                    <p className="text-xs text-gray-500 mt-1">Loading TIR, PIV, map pools, H2H, and more</p>
+                  </div>
+                </div>
+              )}
+
+              {isGenerated && previewData && outputType === 'image' && (
+                <div className="overflow-auto max-h-[700px] rounded-lg border border-white/10">
                   <div 
                     ref={previewRef}
                     className={`
                       ${selectedFormat === 'twitter' ? 'aspect-video' : ''}
                       ${selectedFormat === 'square' ? 'aspect-square' : ''}
-                      ${selectedFormat === 'story' ? 'aspect-[9/16] max-h-[600px]' : ''}
+                      ${selectedFormat === 'story' ? 'aspect-[9/16] max-h-[700px]' : ''}
                     `}
                   >
                     <MatchPreviewTemplate
-                      team1={team1}
-                      team2={team2}
-                      team1Logo={team1Images?.logo}
-                      team2Logo={team2Images?.logo}
-                      prediction={prediction}
+                      data={previewData}
                       format={selectedFormat}
                       style={selectedStyle}
                     />
@@ -606,39 +576,47 @@ export default function MatchPreviewPage() {
                 </div>
               )}
 
-              {isGenerated && hasCompleteData && outputType === 'video' && (
+              {isGenerated && previewData && outputType === 'video' && (
                 <div className="rounded-lg border border-white/10 overflow-hidden">
                   <div className="aspect-video relative">
                     <Player
                       component={MatchPreviewVideo as any}
                       inputProps={{
                         team1: {
-                          name: team1.name,
-                          tir: team1.tir || 0,
-                          players: team1.players.map(p => ({
+                          name: previewData.team1.name,
+                          tir: previewData.team1.tir || 0,
+                          logo: previewData.team1.logo || undefined,
+                          players: previewData.team1.players.slice(0, 5).map(p => ({
                             name: p.name,
                             piv: p.piv || 0,
-                            role: p.tRole || 'Support'
+                            role: p.role || 'Support'
                           }))
                         },
                         team2: {
-                          name: team2.name,
-                          tir: team2.tir || 0,
-                          players: team2.players.map(p => ({
+                          name: previewData.team2.name,
+                          tir: previewData.team2.tir || 0,
+                          logo: previewData.team2.logo || undefined,
+                          players: previewData.team2.players.slice(0, 5).map(p => ({
                             name: p.name,
                             piv: p.piv || 0,
-                            role: p.tRole || 'Support'
+                            role: p.role || 'Support'
                           }))
                         },
-                        team1Logo: team1Images?.logo || undefined,
-                        team2Logo: team2Images?.logo || undefined,
-                        winProbability: prediction,
-                        style: selectedStyle
+                        team1Logo: previewData.team1.logo || undefined,
+                        team2Logo: previewData.team2.logo || undefined,
+                        winProbability: {
+                          team1: previewData.prediction.team1WinProbability,
+                          team2: previewData.prediction.team2WinProbability
+                        },
+                        style: selectedStyle,
+                        headToHead: previewData.headToHead,
+                        vetoPrediction: previewData.vetoPrediction,
+                        insights: previewData.prediction.insights
                       }}
-                      durationInFrames={matchPreviewComposition.durationInFrames}
-                      fps={matchPreviewComposition.fps}
-                      compositionWidth={matchPreviewComposition.width}
-                      compositionHeight={matchPreviewComposition.height}
+                      durationInFrames={300}
+                      fps={30}
+                      compositionWidth={1920}
+                      compositionHeight={1080}
                       style={{
                         width: '100%',
                         height: '100%'
@@ -652,7 +630,7 @@ export default function MatchPreviewPage() {
                     <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center gap-2 text-gray-400">
                         <Video className="w-4 h-4" />
-                        <span>3s animated clip @ 30fps</span>
+                        <span>10s animated clip @ 30fps</span>
                       </div>
                       <Badge variant="outline" className="text-xs border-yellow-500/50 text-yellow-400">
                         Preview Only - MP4 Export Coming Soon
@@ -670,24 +648,12 @@ export default function MatchPreviewPage() {
 }
 
 interface MatchPreviewTemplateProps {
-  team1: TeamWithTIR;
-  team2: TeamWithTIR;
-  team1Logo: string | null | undefined;
-  team2Logo: string | null | undefined;
-  prediction: { team1: number; team2: number };
+  data: MatchPreviewData;
   format: TemplateFormat;
   style: TemplateStyle;
 }
 
-function MatchPreviewTemplate({ 
-  team1, 
-  team2, 
-  team1Logo, 
-  team2Logo, 
-  prediction, 
-  format, 
-  style 
-}: MatchPreviewTemplateProps) {
+function MatchPreviewTemplate({ data, format, style }: MatchPreviewTemplateProps) {
   const getStyleClasses = () => {
     switch (style) {
       case 'dark':
@@ -695,92 +661,132 @@ function MatchPreviewTemplate({
           bg: 'bg-gradient-to-br from-gray-900 via-black to-gray-900',
           header: 'bg-gradient-to-r from-blue-900/80 via-purple-900/80 to-red-900/80',
           accent: 'from-blue-500 to-purple-500',
-          text: 'text-white'
+          text: 'text-white',
+          cardBg: 'bg-gray-800/50'
         };
       case 'vibrant':
         return {
           bg: 'bg-gradient-to-br from-purple-900 via-pink-900 to-red-900',
           header: 'bg-gradient-to-r from-blue-600/90 via-purple-600/90 to-pink-600/90',
           accent: 'from-yellow-400 to-pink-500',
-          text: 'text-white'
+          text: 'text-white',
+          cardBg: 'bg-white/10'
         };
       case 'minimal':
         return {
           bg: 'bg-gray-950',
           header: 'bg-gray-900/90',
           accent: 'from-gray-400 to-gray-600',
-          text: 'text-gray-100'
+          text: 'text-gray-100',
+          cardBg: 'bg-gray-800/30'
         };
     }
   };
 
   const styles = getStyleClasses();
-  const team1Star = team1.players.sort((a, b) => (b.piv || 0) - (a.piv || 0))[0];
-  const team2Star = team2.players.sort((a, b) => (b.piv || 0) - (a.piv || 0))[0];
+  const { team1, team2, prediction, headToHead, vetoPrediction } = data;
 
   if (format === 'story') {
     return (
-      <div className={`w-full h-full ${styles.bg} p-6 flex flex-col`}>
-        <div className={`${styles.header} rounded-lg p-4 text-center mb-4`}>
+      <div className={`w-full h-full ${styles.bg} p-4 flex flex-col text-white`}>
+        <div className={`${styles.header} rounded-lg p-3 text-center mb-3`}>
           <div className="text-xs uppercase tracking-wider text-gray-300">Match Preview</div>
-          <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+          <h2 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
             CS2 ANALYTICS
           </h2>
         </div>
 
-        <div className="flex-1 flex flex-col justify-center space-y-6">
-          <div className="flex flex-col items-center">
-            {team1Logo ? (
-              <img src={team1Logo} alt={team1.name} className="w-24 h-24 object-contain mb-2" />
-            ) : (
-              <div className="w-24 h-24 bg-blue-600 rounded-full flex items-center justify-center text-4xl font-bold mb-2">
-                {team1.name.charAt(0)}
-              </div>
-            )}
-            <h3 className="text-2xl font-bold text-white">{team1.name}</h3>
-            <div className="text-blue-400 text-sm">TIR: {team1.tir?.toFixed(1) || 'N/A'}</div>
-            <div className="text-4xl font-bold mt-2 bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
-              {prediction.team1}%
+        <div className="flex-1 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-4 mb-4">
+            <div className="text-center flex-1">
+              {team1.logo ? (
+                <img src={team1.logo} alt={team1.name} className="w-16 h-16 object-contain mx-auto mb-1" />
+              ) : (
+                <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center text-2xl font-bold mx-auto mb-1">
+                  {team1.name.charAt(0)}
+                </div>
+              )}
+              <h3 className="text-lg font-bold">{team1.name}</h3>
+              <div className="text-blue-400 text-xs">TIR: {team1.tir?.toFixed(1)}</div>
+              <div className="text-3xl font-bold mt-1 text-blue-400">{prediction.team1WinProbability}%</div>
+            </div>
+            
+            <div className="text-xl font-bold text-gray-500">VS</div>
+            
+            <div className="text-center flex-1">
+              {team2.logo ? (
+                <img src={team2.logo} alt={team2.name} className="w-16 h-16 object-contain mx-auto mb-1" />
+              ) : (
+                <div className="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center text-2xl font-bold mx-auto mb-1">
+                  {team2.name.charAt(0)}
+                </div>
+              )}
+              <h3 className="text-lg font-bold">{team2.name}</h3>
+              <div className="text-red-400 text-xs">TIR: {team2.tir?.toFixed(1)}</div>
+              <div className="text-3xl font-bold mt-1 text-red-400">{prediction.team2WinProbability}%</div>
             </div>
           </div>
 
-          <div className="flex items-center justify-center">
-            <div className="text-3xl font-bold text-gray-500">VS</div>
-          </div>
-
-          <div className="flex flex-col items-center">
-            {team2Logo ? (
-              <img src={team2Logo} alt={team2.name} className="w-24 h-24 object-contain mb-2" />
-            ) : (
-              <div className="w-24 h-24 bg-red-600 rounded-full flex items-center justify-center text-4xl font-bold mb-2">
-                {team2.name.charAt(0)}
-              </div>
-            )}
-            <h3 className="text-2xl font-bold text-white">{team2.name}</h3>
-            <div className="text-red-400 text-sm">TIR: {team2.tir?.toFixed(1) || 'N/A'}</div>
-            <div className="text-4xl font-bold mt-2 bg-gradient-to-r from-red-400 to-pink-400 bg-clip-text text-transparent">
-              {prediction.team2}%
+          <div className={`${styles.cardBg} rounded-lg p-3 mb-3`}>
+            <div className="text-xs text-gray-400 mb-2 flex items-center gap-1">
+              <Star className="w-3 h-3" />
+              Star Players
             </div>
-          </div>
-        </div>
-
-        <div className="mt-4 space-y-3">
-          <div className="bg-gray-800/50 rounded-lg p-3">
-            <div className="text-xs text-gray-400 mb-1">Star Players</div>
             <div className="flex justify-between">
               <div className="text-sm">
-                <span className="text-blue-400">{team1Star?.name}</span>
-                <span className="text-gray-500 ml-1">({team1Star?.piv?.toFixed(1) || 'N/A'})</span>
+                <span className="text-blue-400 font-medium">{team1.starPlayer.name}</span>
+                <div className="text-xs text-gray-400">{team1.starPlayer.piv.toFixed(1)} PIV</div>
               </div>
-              <div className="text-sm">
-                <span className="text-red-400">{team2Star?.name}</span>
-                <span className="text-gray-500 ml-1">({team2Star?.piv?.toFixed(1) || 'N/A'})</span>
+              <div className="text-sm text-right">
+                <span className="text-red-400 font-medium">{team2.starPlayer.name}</span>
+                <div className="text-xs text-gray-400">{team2.starPlayer.piv.toFixed(1)} PIV</div>
               </div>
             </div>
           </div>
+
+          {headToHead.totalMatches > 0 && (
+            <div className={`${styles.cardBg} rounded-lg p-3 mb-3`}>
+              <div className="text-xs text-gray-400 mb-2 flex items-center gap-1">
+                <History className="w-3 h-3" />
+                Head-to-Head
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-blue-400">{headToHead.team1Wins} wins</span>
+                <span className="text-gray-400">{headToHead.totalMatches} matches</span>
+                <span className="text-red-400">{headToHead.team2Wins} wins</span>
+              </div>
+            </div>
+          )}
+
+          {vetoPrediction.team1Pick && (
+            <div className={`${styles.cardBg} rounded-lg p-3 mb-3`}>
+              <div className="text-xs text-gray-400 mb-2 flex items-center gap-1">
+                <Map className="w-3 h-3" />
+                Likely Maps
+              </div>
+              <div className="flex justify-between text-xs">
+                <div>
+                  <span className="text-blue-400">Pick:</span> {vetoPrediction.team1Pick?.mapName}
+                </div>
+                <div>
+                  <span className="text-gray-400">Decider:</span> {vetoPrediction.decider?.mapName}
+                </div>
+                <div>
+                  <span className="text-red-400">Pick:</span> {vetoPrediction.team2Pick?.mapName}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {prediction.insights.length > 0 && (
+            <div className={`${styles.cardBg} rounded-lg p-3`}>
+              <div className="text-xs text-gray-400 mb-1">Key Insight</div>
+              <div className="text-sm">{prediction.insights[0]}</div>
+            </div>
+          )}
         </div>
 
-        <div className="mt-4 text-center text-xs text-gray-500">
+        <div className="mt-3 text-center text-xs text-gray-500">
           CS2 Analytics Platform • {new Date().toLocaleDateString()}
         </div>
       </div>
@@ -789,52 +795,66 @@ function MatchPreviewTemplate({
 
   if (format === 'square') {
     return (
-      <div className={`w-full h-full ${styles.bg} p-6 flex flex-col`}>
+      <div className={`w-full h-full ${styles.bg} p-6 flex flex-col text-white`}>
         <div className={`${styles.header} rounded-lg p-4 text-center mb-4`}>
-          <h2 className="text-xl font-bold">MATCH PREVIEW</h2>
+          <div className="text-xs uppercase tracking-wider text-gray-300">Match Preview</div>
+          <h2 className="text-xl font-bold">CS2 ANALYTICS</h2>
         </div>
 
-        <div className="flex-1 flex items-center justify-center">
-          <div className="flex items-center gap-8">
-            <div className="text-center">
-              {team1Logo ? (
-                <img src={team1Logo} alt={team1.name} className="w-28 h-28 object-contain mx-auto mb-2" />
+        <div className="flex-1 flex flex-col justify-center">
+          <div className="flex items-center justify-center gap-8 mb-6">
+            <div className="text-center flex-1">
+              {team1.logo ? (
+                <img src={team1.logo} alt={team1.name} className="w-24 h-24 object-contain mx-auto mb-2" />
               ) : (
-                <div className="w-28 h-28 bg-blue-600 rounded-full flex items-center justify-center text-5xl font-bold mx-auto mb-2">
+                <div className="w-24 h-24 bg-blue-600 rounded-full flex items-center justify-center text-4xl font-bold mx-auto mb-2">
                   {team1.name.charAt(0)}
                 </div>
               )}
               <h3 className="text-xl font-bold">{team1.name}</h3>
-              <div className="text-3xl font-bold mt-2 text-blue-400">{prediction.team1}%</div>
+              <div className="text-blue-400 text-sm">TIR: {team1.tir?.toFixed(1)}</div>
+              <div className="text-4xl font-bold mt-2 text-blue-400">{prediction.team1WinProbability}%</div>
             </div>
 
             <div className="text-3xl font-bold text-gray-500">VS</div>
 
-            <div className="text-center">
-              {team2Logo ? (
-                <img src={team2Logo} alt={team2.name} className="w-28 h-28 object-contain mx-auto mb-2" />
+            <div className="text-center flex-1">
+              {team2.logo ? (
+                <img src={team2.logo} alt={team2.name} className="w-24 h-24 object-contain mx-auto mb-2" />
               ) : (
-                <div className="w-28 h-28 bg-red-600 rounded-full flex items-center justify-center text-5xl font-bold mx-auto mb-2">
+                <div className="w-24 h-24 bg-red-600 rounded-full flex items-center justify-center text-4xl font-bold mx-auto mb-2">
                   {team2.name.charAt(0)}
                 </div>
               )}
               <h3 className="text-xl font-bold">{team2.name}</h3>
-              <div className="text-3xl font-bold mt-2 text-red-400">{prediction.team2}%</div>
+              <div className="text-red-400 text-sm">TIR: {team2.tir?.toFixed(1)}</div>
+              <div className="text-4xl font-bold mt-2 text-red-400">{prediction.team2WinProbability}%</div>
             </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 gap-4 mt-4">
-          <div className="bg-gray-800/50 rounded-lg p-3 text-center">
-            <div className="text-xs text-gray-400">Star Player</div>
-            <div className="text-sm font-medium text-blue-300">{team1Star?.name}</div>
-            <div className="text-lg font-bold">{team1Star?.piv?.toFixed(1) || 'N/A'} PIV</div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className={`${styles.cardBg} rounded-lg p-3`}>
+              <div className="text-xs text-gray-400 mb-1">Star Player</div>
+              <div className="font-medium text-blue-300">{team1.starPlayer.name}</div>
+              <div className="text-lg font-bold">{team1.starPlayer.piv.toFixed(1)} PIV</div>
+            </div>
+            <div className={`${styles.cardBg} rounded-lg p-3`}>
+              <div className="text-xs text-gray-400 mb-1">Star Player</div>
+              <div className="font-medium text-red-300">{team2.starPlayer.name}</div>
+              <div className="text-lg font-bold">{team2.starPlayer.piv.toFixed(1)} PIV</div>
+            </div>
           </div>
-          <div className="bg-gray-800/50 rounded-lg p-3 text-center">
-            <div className="text-xs text-gray-400">Star Player</div>
-            <div className="text-sm font-medium text-red-300">{team2Star?.name}</div>
-            <div className="text-lg font-bold">{team2Star?.piv?.toFixed(1) || 'N/A'} PIV</div>
-          </div>
+
+          {headToHead.totalMatches > 0 && (
+            <div className={`${styles.cardBg} rounded-lg p-3 mt-4 text-center`}>
+              <div className="text-xs text-gray-400 mb-1">Head-to-Head Record</div>
+              <div className="flex justify-center items-center gap-4">
+                <span className="text-xl font-bold text-blue-400">{headToHead.team1Wins}</span>
+                <span className="text-gray-500">-</span>
+                <span className="text-xl font-bold text-red-400">{headToHead.team2Wins}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mt-4 text-center text-xs text-gray-500">
@@ -845,7 +865,7 @@ function MatchPreviewTemplate({
   }
 
   return (
-    <div className={`w-full h-full ${styles.bg}`}>
+    <div className={`w-full h-full ${styles.bg} text-white`}>
       <div className={`${styles.header} p-4 flex items-center justify-between`}>
         <div>
           <div className="text-xs uppercase tracking-wider text-gray-300">Match Preview</div>
@@ -854,81 +874,204 @@ function MatchPreviewTemplate({
           </h2>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="border-white/30">
+          <Badge variant="outline" className="border-white/30 text-white">
             <Zap className="w-3 h-3 mr-1" />
             Live Analysis
+          </Badge>
+          <Badge variant="outline" className={`
+            ${prediction.confidence === 'high' ? 'border-green-500 text-green-400' :
+              prediction.confidence === 'medium' ? 'border-yellow-500 text-yellow-400' :
+              'border-red-500 text-red-400'}
+          `}>
+            {prediction.confidence.toUpperCase()} Confidence
           </Badge>
         </div>
       </div>
 
-      <div className="p-6 flex items-center h-[calc(100%-80px)]">
-        <div className="flex items-center justify-center w-full gap-8">
-          <div className="text-center flex-1">
-            <div className="flex flex-col items-center">
-              {team1Logo ? (
-                <img src={team1Logo} alt={team1.name} className="w-24 h-24 object-contain mb-2" />
-              ) : (
-                <div className="w-24 h-24 bg-blue-600 rounded-full flex items-center justify-center text-4xl font-bold mb-2">
-                  {team1.name.charAt(0)}
-                </div>
-              )}
+      <div className="p-6 h-[calc(100%-80px)]">
+        <div className="h-full grid grid-cols-[1fr_auto_1fr] gap-6">
+          <div className="flex flex-col">
+            <div className="text-center mb-4">
+              <div className="flex items-center justify-center gap-4 mb-2">
+                {team1.logo ? (
+                  <img src={team1.logo} alt={team1.name} className="w-20 h-20 object-contain" />
+                ) : (
+                  <div className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center text-3xl font-bold">
+                    {team1.name.charAt(0)}
+                  </div>
+                )}
+              </div>
               <h3 className="text-2xl font-bold">{team1.name}</h3>
-              <div className="text-sm text-blue-400">TIR: {team1.tir?.toFixed(1) || 'N/A'}</div>
-            </div>
-            <div className="mt-4">
+              <div className="text-blue-400 text-sm mb-2">TIR: {team1.tir?.toFixed(1)}</div>
               <div className="text-5xl font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
-                {prediction.team1}%
+                {prediction.team1WinProbability}%
               </div>
-              <div className="text-xs text-gray-400 mt-1">Win Probability</div>
+              <div className="text-xs text-gray-400">Win Probability</div>
             </div>
             
-            <div className="mt-4 bg-gray-800/50 rounded-lg p-3 inline-block">
-              <div className="text-xs text-gray-400">Star Player</div>
-              <div className="text-lg font-medium text-blue-300">{team1Star?.name}</div>
-              <div className="text-2xl font-bold">{team1Star?.piv?.toFixed(1) || 'N/A'}</div>
-            </div>
-          </div>
+            <div className="flex-1 space-y-3">
+              <div className={`${styles.cardBg} rounded-lg p-3`}>
+                <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
+                  <Star className="w-3 h-3" /> Star Player
+                </div>
+                <div className="flex items-center gap-2">
+                  {team1.starPlayerImage ? (
+                    <img src={team1.starPlayerImage} alt={team1.starPlayer.name} className="w-10 h-10 rounded-full object-cover" />
+                  ) : (
+                    <div className="w-10 h-10 bg-blue-600/50 rounded-full flex items-center justify-center text-sm">
+                      {team1.starPlayer.name.charAt(0)}
+                    </div>
+                  )}
+                  <div>
+                    <div className="font-medium text-blue-300">{team1.starPlayer.name}</div>
+                    <div className="text-sm text-gray-400">{team1.starPlayer.piv.toFixed(1)} PIV • {team1.starPlayer.role}</div>
+                  </div>
+                </div>
+              </div>
 
-          <div className="text-center">
-            <div className="text-4xl font-bold text-gray-500 mb-4">VS</div>
-            <div className="w-32 h-2 bg-gray-700 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-gradient-to-r from-blue-500 to-blue-400" 
-                style={{ width: `${prediction.team1}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="text-center flex-1">
-            <div className="flex flex-col items-center">
-              {team2Logo ? (
-                <img src={team2Logo} alt={team2.name} className="w-24 h-24 object-contain mb-2" />
-              ) : (
-                <div className="w-24 h-24 bg-red-600 rounded-full flex items-center justify-center text-4xl font-bold mb-2">
-                  {team2.name.charAt(0)}
+              {team1.mapPool.favoriteMaps.length > 0 && (
+                <div className={`${styles.cardBg} rounded-lg p-3`}>
+                  <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
+                    <Map className="w-3 h-3" /> Best Maps
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {team1.mapPool.favoriteMaps.slice(0, 3).map(map => (
+                      <Badge key={map} variant="outline" className="text-xs border-blue-500/50 text-blue-300">
+                        {map}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
               )}
-              <h3 className="text-2xl font-bold">{team2.name}</h3>
-              <div className="text-sm text-red-400">TIR: {team2.tir?.toFixed(1) || 'N/A'}</div>
+
+              {team1.strengths.length > 0 && (
+                <div className={`${styles.cardBg} rounded-lg p-3`}>
+                  <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
+                    <CheckCircle className="w-3 h-3" /> Strengths
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {team1.strengths.slice(0, 2).map((s, i) => (
+                      <Badge key={i} variant="outline" className="text-xs border-green-500/50 text-green-300">
+                        {s.flag}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="mt-4">
-              <div className="text-5xl font-bold bg-gradient-to-r from-red-400 to-pink-400 bg-clip-text text-transparent">
-                {prediction.team2}%
+          </div>
+
+          <div className="flex flex-col items-center justify-center px-4">
+            <div className="text-4xl font-bold text-gray-500 mb-4">VS</div>
+            <div className="w-40 space-y-4">
+              <div className="w-full h-3 bg-gray-700 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-gradient-to-r from-blue-500 to-blue-400 transition-all" 
+                  style={{ width: `${prediction.team1WinProbability}%` }}
+                />
               </div>
-              <div className="text-xs text-gray-400 mt-1">Win Probability</div>
+              
+              {headToHead.totalMatches > 0 && (
+                <div className={`${styles.cardBg} rounded-lg p-3 text-center`}>
+                  <div className="text-xs text-gray-400 mb-1">H2H Record</div>
+                  <div className="flex justify-center items-center gap-2">
+                    <span className="text-lg font-bold text-blue-400">{headToHead.team1Wins}</span>
+                    <span className="text-gray-500">-</span>
+                    <span className="text-lg font-bold text-red-400">{headToHead.team2Wins}</span>
+                  </div>
+                  <div className="text-xs text-gray-500">{headToHead.totalMatches} matches</div>
+                </div>
+              )}
+
+              {vetoPrediction.decider && (
+                <div className={`${styles.cardBg} rounded-lg p-3 text-center`}>
+                  <div className="text-xs text-gray-400 mb-1">Decider Map</div>
+                  <div className="text-sm font-medium text-purple-300">{vetoPrediction.decider.mapName}</div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col">
+            <div className="text-center mb-4">
+              <div className="flex items-center justify-center gap-4 mb-2">
+                {team2.logo ? (
+                  <img src={team2.logo} alt={team2.name} className="w-20 h-20 object-contain" />
+                ) : (
+                  <div className="w-20 h-20 bg-red-600 rounded-full flex items-center justify-center text-3xl font-bold">
+                    {team2.name.charAt(0)}
+                  </div>
+                )}
+              </div>
+              <h3 className="text-2xl font-bold">{team2.name}</h3>
+              <div className="text-red-400 text-sm mb-2">TIR: {team2.tir?.toFixed(1)}</div>
+              <div className="text-5xl font-bold bg-gradient-to-r from-red-400 to-pink-400 bg-clip-text text-transparent">
+                {prediction.team2WinProbability}%
+              </div>
+              <div className="text-xs text-gray-400">Win Probability</div>
             </div>
             
-            <div className="mt-4 bg-gray-800/50 rounded-lg p-3 inline-block">
-              <div className="text-xs text-gray-400">Star Player</div>
-              <div className="text-lg font-medium text-red-300">{team2Star?.name}</div>
-              <div className="text-2xl font-bold">{team2Star?.piv?.toFixed(1) || 'N/A'}</div>
+            <div className="flex-1 space-y-3">
+              <div className={`${styles.cardBg} rounded-lg p-3`}>
+                <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
+                  <Star className="w-3 h-3" /> Star Player
+                </div>
+                <div className="flex items-center gap-2">
+                  {team2.starPlayerImage ? (
+                    <img src={team2.starPlayerImage} alt={team2.starPlayer.name} className="w-10 h-10 rounded-full object-cover" />
+                  ) : (
+                    <div className="w-10 h-10 bg-red-600/50 rounded-full flex items-center justify-center text-sm">
+                      {team2.starPlayer.name.charAt(0)}
+                    </div>
+                  )}
+                  <div>
+                    <div className="font-medium text-red-300">{team2.starPlayer.name}</div>
+                    <div className="text-sm text-gray-400">{team2.starPlayer.piv.toFixed(1)} PIV • {team2.starPlayer.role}</div>
+                  </div>
+                </div>
+              </div>
+
+              {team2.mapPool.favoriteMaps.length > 0 && (
+                <div className={`${styles.cardBg} rounded-lg p-3`}>
+                  <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
+                    <Map className="w-3 h-3" /> Best Maps
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {team2.mapPool.favoriteMaps.slice(0, 3).map(map => (
+                      <Badge key={map} variant="outline" className="text-xs border-red-500/50 text-red-300">
+                        {map}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {team2.strengths.length > 0 && (
+                <div className={`${styles.cardBg} rounded-lg p-3`}>
+                  <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
+                    <CheckCircle className="w-3 h-3" /> Strengths
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {team2.strengths.slice(0, 2).map((s, i) => (
+                      <Badge key={i} variant="outline" className="text-xs border-green-500/50 text-green-300">
+                        {s.flag}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="absolute bottom-4 left-0 right-0 text-center text-xs text-gray-500">
-        CS2 Analytics Platform • Formula-Based Prediction • {new Date().toLocaleDateString()}
+        {prediction.insights.length > 0 && (
+          <div className="absolute bottom-4 left-6 right-6">
+            <div className={`${styles.cardBg} rounded-lg px-4 py-2`}>
+              <div className="text-xs text-gray-400">Key Insight: </div>
+              <div className="text-sm">{prediction.insights[0]}</div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
