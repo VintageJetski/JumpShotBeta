@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,14 +23,21 @@ import {
   Shield,
   Crosshair,
   Map,
-  Percent
+  Percent,
+  Video,
+  Image as ImageIcon,
+  Play,
+  Pause
 } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { Player } from '@remotion/player';
+import { MatchPreviewVideo, matchPreviewComposition } from '@/components/video/MatchPreviewVideo';
 
 type TemplateFormat = 'twitter' | 'square' | 'story';
 type TemplateStyle = 'dark' | 'vibrant' | 'minimal';
+type OutputType = 'image' | 'video';
 
 interface TeamImages {
   logo: string | null;
@@ -42,9 +49,11 @@ export default function MatchPreviewPage() {
   const [team2Name, setTeam2Name] = useState<string>('');
   const [selectedFormat, setSelectedFormat] = useState<TemplateFormat>('twitter');
   const [selectedStyle, setSelectedStyle] = useState<TemplateStyle>('dark');
+  const [outputType, setOutputType] = useState<OutputType>('image');
   const [isGenerated, setIsGenerated] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   
   const [team1Images, setTeam1Images] = useState<TeamImages | null>(null);
   const [team2Images, setTeam2Images] = useState<TeamImages | null>(null);
@@ -145,6 +154,12 @@ export default function MatchPreviewPage() {
 
   const handleReset = () => {
     setIsGenerated(false);
+    setTeam1Name('');
+    setTeam2Name('');
+    setTeam1Images(null);
+    setTeam2Images(null);
+    setIsVideoPlaying(false);
+    setOutputType('image');
   };
 
   const getTemplateSize = () => {
@@ -372,43 +387,88 @@ export default function MatchPreviewPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Format</label>
-                <div className="grid grid-cols-3 gap-2">
+                <label className="text-sm font-medium">Output Type</label>
+                <div className="grid grid-cols-2 gap-2">
                   <Button
-                    variant={selectedFormat === 'twitter' ? 'default' : 'outline'}
+                    variant={outputType === 'image' ? 'default' : 'outline'}
                     size="sm"
-                    onClick={() => setSelectedFormat('twitter')}
+                    onClick={() => setOutputType('image')}
                     disabled={isGenerated}
-                    className="flex flex-col h-auto py-2"
-                    data-testid="btn-format-twitter"
+                    className="flex items-center justify-center gap-2"
+                    data-testid="btn-output-image"
                   >
-                    <Twitter className="w-4 h-4 mb-1" />
-                    <span className="text-xs">16:9</span>
+                    <ImageIcon className="w-4 h-4" />
+                    Image
                   </Button>
                   <Button
-                    variant={selectedFormat === 'square' ? 'default' : 'outline'}
+                    variant={outputType === 'video' ? 'default' : 'outline'}
                     size="sm"
-                    onClick={() => setSelectedFormat('square')}
+                    onClick={() => setOutputType('video')}
                     disabled={isGenerated}
-                    className="flex flex-col h-auto py-2"
-                    data-testid="btn-format-square"
+                    className="flex items-center justify-center gap-2"
+                    data-testid="btn-output-video"
                   >
-                    <Instagram className="w-4 h-4 mb-1" />
-                    <span className="text-xs">1:1</span>
-                  </Button>
-                  <Button
-                    variant={selectedFormat === 'story' ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setSelectedFormat('story')}
-                    disabled={isGenerated}
-                    className="flex flex-col h-auto py-2"
-                    data-testid="btn-format-story"
-                  >
-                    <MonitorPlay className="w-4 h-4 mb-1" />
-                    <span className="text-xs">9:16</span>
+                    <Video className="w-4 h-4" />
+                    Video
+                    <Badge variant="secondary" className="text-[10px] px-1 py-0">
+                      New
+                    </Badge>
                   </Button>
                 </div>
               </div>
+
+              {outputType === 'image' && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Format</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    <Button
+                      variant={selectedFormat === 'twitter' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setSelectedFormat('twitter')}
+                      disabled={isGenerated}
+                      className="flex flex-col h-auto py-2"
+                      data-testid="btn-format-twitter"
+                    >
+                      <Twitter className="w-4 h-4 mb-1" />
+                      <span className="text-xs">16:9</span>
+                    </Button>
+                    <Button
+                      variant={selectedFormat === 'square' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setSelectedFormat('square')}
+                      disabled={isGenerated}
+                      className="flex flex-col h-auto py-2"
+                      data-testid="btn-format-square"
+                    >
+                      <Instagram className="w-4 h-4 mb-1" />
+                      <span className="text-xs">1:1</span>
+                    </Button>
+                    <Button
+                      variant={selectedFormat === 'story' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setSelectedFormat('story')}
+                      disabled={isGenerated}
+                      className="flex flex-col h-auto py-2"
+                      data-testid="btn-format-story"
+                    >
+                      <MonitorPlay className="w-4 h-4 mb-1" />
+                      <span className="text-xs">9:16</span>
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {outputType === 'video' && (
+                <div className="p-3 bg-blue-900/20 rounded-lg border border-blue-500/20">
+                  <div className="text-sm text-blue-300 mb-1 flex items-center gap-2">
+                    <Video className="w-4 h-4" />
+                    Animated Preview
+                  </div>
+                  <p className="text-xs text-gray-400">
+                    3-second animated clip in 16:9 format. Preview in browser, MP4 export coming soon.
+                  </p>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Style</label>
@@ -523,7 +583,7 @@ export default function MatchPreviewPage() {
                 </div>
               )}
 
-              {isGenerated && hasCompleteData && (
+              {isGenerated && hasCompleteData && outputType === 'image' && (
                 <div className="overflow-auto max-h-[600px] rounded-lg border border-white/10">
                   <div 
                     ref={previewRef}
@@ -542,6 +602,62 @@ export default function MatchPreviewPage() {
                       format={selectedFormat}
                       style={selectedStyle}
                     />
+                  </div>
+                </div>
+              )}
+
+              {isGenerated && hasCompleteData && outputType === 'video' && (
+                <div className="rounded-lg border border-white/10 overflow-hidden">
+                  <div className="aspect-video relative">
+                    <Player
+                      component={MatchPreviewVideo}
+                      inputProps={{
+                        team1: {
+                          name: team1.name,
+                          tir: team1.tir || 0,
+                          players: team1.players.map(p => ({
+                            name: p.name,
+                            piv: p.piv || 0,
+                            role: p.tRole || 'Support'
+                          }))
+                        },
+                        team2: {
+                          name: team2.name,
+                          tir: team2.tir || 0,
+                          players: team2.players.map(p => ({
+                            name: p.name,
+                            piv: p.piv || 0,
+                            role: p.tRole || 'Support'
+                          }))
+                        },
+                        team1Logo: team1Images?.logo || undefined,
+                        team2Logo: team2Images?.logo || undefined,
+                        winProbability: prediction,
+                        style: selectedStyle
+                      }}
+                      durationInFrames={matchPreviewComposition.durationInFrames}
+                      fps={matchPreviewComposition.fps}
+                      compositionWidth={matchPreviewComposition.width}
+                      compositionHeight={matchPreviewComposition.height}
+                      style={{
+                        width: '100%',
+                        height: '100%'
+                      }}
+                      controls
+                      loop
+                      autoPlay
+                    />
+                  </div>
+                  <div className="p-3 bg-gray-900/50 border-t border-white/10">
+                    <div className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-2 text-gray-400">
+                        <Video className="w-4 h-4" />
+                        <span>3s animated clip @ 30fps</span>
+                      </div>
+                      <Badge variant="outline" className="text-xs border-yellow-500/50 text-yellow-400">
+                        Preview Only - MP4 Export Coming Soon
+                      </Badge>
+                    </div>
                   </div>
                 </div>
               )}
