@@ -45,8 +45,8 @@ interface TeamImages {
 }
 
 export default function MatchPreviewPage() {
-  const [team1Name, setTeam1Name] = useState<string>('');
-  const [team2Name, setTeam2Name] = useState<string>('');
+  const [team1Name, setTeam1Name] = useState<string | undefined>(undefined);
+  const [team2Name, setTeam2Name] = useState<string | undefined>(undefined);
   const [selectedFormat, setSelectedFormat] = useState<TemplateFormat>('twitter');
   const [selectedStyle, setSelectedStyle] = useState<TemplateStyle>('dark');
   const [outputType, setOutputType] = useState<OutputType>('image');
@@ -154,8 +154,8 @@ export default function MatchPreviewPage() {
 
   const handleReset = () => {
     setIsGenerated(false);
-    setTeam1Name('');
-    setTeam2Name('');
+    setTeam1Name(undefined);
+    setTeam2Name(undefined);
     setTeam1Images(null);
     setTeam2Images(null);
     setIsVideoPlaying(false);
@@ -293,17 +293,17 @@ export default function MatchPreviewPage() {
               <div className="space-y-2">
                 <label className="text-sm font-medium text-blue-300">Team 1</label>
                 <Select 
-                  value={team1Name} 
-                  onValueChange={setTeam1Name}
+                  value={team1Name ?? ''} 
+                  onValueChange={(v) => setTeam1Name(v || undefined)}
                   disabled={isGenerated}
                 >
                   <SelectTrigger className="bg-gray-900/50 border-white/10" data-testid="select-team1">
-                    <SelectValue placeholder="Select team..." />
+                    <SelectValue placeholder="Select team...">{team1Name || 'Select team...'}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {isLoadingTeams ? (
                       <div className="p-2"><Skeleton className="h-8 w-full" /></div>
-                    ) : teams?.map(team => (
+                    ) : (teams ?? []).map(team => (
                       <SelectItem 
                         key={team.id} 
                         value={team.name}
@@ -338,17 +338,17 @@ export default function MatchPreviewPage() {
               <div className="space-y-2">
                 <label className="text-sm font-medium text-red-300">Team 2</label>
                 <Select 
-                  value={team2Name} 
-                  onValueChange={setTeam2Name}
+                  value={team2Name ?? ''} 
+                  onValueChange={(v) => setTeam2Name(v || undefined)}
                   disabled={isGenerated}
                 >
                   <SelectTrigger className="bg-gray-900/50 border-white/10" data-testid="select-team2">
-                    <SelectValue placeholder="Select team..." />
+                    <SelectValue placeholder="Select team...">{team2Name || 'Select team...'}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {isLoadingTeams ? (
                       <div className="p-2"><Skeleton className="h-8 w-full" /></div>
-                    ) : teams?.map(team => (
+                    ) : (teams ?? []).map(team => (
                       <SelectItem 
                         key={team.id} 
                         value={team.name}
@@ -610,7 +610,7 @@ export default function MatchPreviewPage() {
                 <div className="rounded-lg border border-white/10 overflow-hidden">
                   <div className="aspect-video relative">
                     <Player
-                      component={MatchPreviewVideo}
+                      component={MatchPreviewVideo as any}
                       inputProps={{
                         team1: {
                           name: team1.name,
