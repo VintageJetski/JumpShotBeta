@@ -4251,6 +4251,122 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/health', (req: Request, res: Response) => {
     res.status(200).json({ status: 'healthy', timestamp: new Date().toISOString() });
   });
+
+  // HLTV Image API Routes
+  app.get('/api/hltv/team-logo/:teamName', async (req: Request, res: Response) => {
+    try {
+      const { teamName } = req.params;
+      const { getTeamLogo } = await import('./hltvService.js');
+      
+      console.log(`[API] Fetching team logo for: ${teamName}`);
+      const logo = await getTeamLogo(decodeURIComponent(teamName));
+      
+      if (logo) {
+        res.json({ success: true, teamName, logo });
+      } else {
+        res.json({ success: false, teamName, logo: null, message: 'Team logo not found' });
+      }
+    } catch (error) {
+      console.error('[API] Error fetching team logo:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to fetch team logo',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.get('/api/hltv/player-image/:playerName', async (req: Request, res: Response) => {
+    try {
+      const { playerName } = req.params;
+      const { getPlayerImage } = await import('./hltvService.js');
+      
+      console.log(`[API] Fetching player image for: ${playerName}`);
+      const image = await getPlayerImage(decodeURIComponent(playerName));
+      
+      if (image) {
+        res.json({ success: true, playerName, image });
+      } else {
+        res.json({ success: false, playerName, image: null, message: 'Player image not found' });
+      }
+    } catch (error) {
+      console.error('[API] Error fetching player image:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to fetch player image',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.post('/api/hltv/batch-team-logos', async (req: Request, res: Response) => {
+    try {
+      const { teamNames } = req.body;
+      
+      if (!teamNames || !Array.isArray(teamNames)) {
+        return res.status(400).json({ error: 'teamNames array is required' });
+      }
+      
+      const { getBatchTeamLogos } = await import('./hltvService.js');
+      console.log(`[API] Fetching batch team logos for: ${teamNames.join(', ')}`);
+      const logos = await getBatchTeamLogos(teamNames);
+      
+      res.json({ success: true, logos });
+    } catch (error) {
+      console.error('[API] Error fetching batch team logos:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to fetch team logos',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.post('/api/hltv/batch-player-images', async (req: Request, res: Response) => {
+    try {
+      const { playerNames } = req.body;
+      
+      if (!playerNames || !Array.isArray(playerNames)) {
+        return res.status(400).json({ error: 'playerNames array is required' });
+      }
+      
+      const { getBatchPlayerImages } = await import('./hltvService.js');
+      console.log(`[API] Fetching batch player images for: ${playerNames.join(', ')}`);
+      const images = await getBatchPlayerImages(playerNames);
+      
+      res.json({ success: true, images });
+    } catch (error) {
+      console.error('[API] Error fetching batch player images:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to fetch player images',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.get('/api/hltv/team-with-players/:teamName', async (req: Request, res: Response) => {
+    try {
+      const { teamName } = req.params;
+      const { getTeamWithPlayers } = await import('./hltvService.js');
+      
+      console.log(`[API] Fetching team with players for: ${teamName}`);
+      const result = await getTeamWithPlayers(decodeURIComponent(teamName));
+      
+      if (result) {
+        res.json({ success: true, teamName, ...result });
+      } else {
+        res.json({ success: false, teamName, logo: null, players: [] });
+      }
+    } catch (error) {
+      console.error('[API] Error fetching team with players:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to fetch team data',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
   
   const httpServer = createServer(app);
   return httpServer;
