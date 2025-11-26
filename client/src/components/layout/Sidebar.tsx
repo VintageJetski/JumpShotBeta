@@ -25,7 +25,8 @@ import {
   Play,
   Flame,
   Map,
-  Lightbulb
+  Lightbulb,
+  Share2
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState } from "react";
@@ -181,6 +182,13 @@ export default function Sidebar() {
             icon={<Grid />} 
             label="Custom Dashboard" 
             isActive={isActive("/dashboard")} 
+          />
+          
+          <MenuItem 
+            href="/match-preview" 
+            icon={<Share2 />} 
+            label="Match Preview" 
+            isActive={isActive("/match-preview")} 
           />
           
           {/* Analytics Section - Collapsible */}

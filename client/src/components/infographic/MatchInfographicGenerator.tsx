@@ -38,10 +38,10 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
   const team2TopPlayer = team2.players.sort((a, b) => b.piv - a.piv)[0];
   
   // Find all AWPers and IGLs
-  const team1AWPer = team1.players.find(p => p.role === PlayerRole.AWP);
-  const team2AWPer = team2.players.find(p => p.role === PlayerRole.AWP);
-  const team1IGL = team1.players.find(p => p.role === PlayerRole.IGL);
-  const team2IGL = team2.players.find(p => p.role === PlayerRole.IGL);
+  const team1AWPer = team1.players.find(p => p.tRole === PlayerRole.AWP);
+  const team2AWPer = team2.players.find(p => p.tRole === PlayerRole.AWP);
+  const team1IGL = team1.players.find(p => p.tRole === PlayerRole.IGL);
+  const team2IGL = team2.players.find(p => p.tRole === PlayerRole.IGL);
   
   // Find common maps played by both teams
   const commonMaps = Object.keys(team1RoundMetrics.mapPerformance)
@@ -210,7 +210,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                     <div>
                       <div className="font-medium">{team1TopPlayer.name}</div>
                       <div className="flex items-center text-xs">
-                        <RoleBadge role={team1TopPlayer.role} size="sm" />
+                        <RoleBadge role={team1TopPlayer.tRole} size="sm" />
                         <span className="ml-1 text-gray-400">Top Performer</span>
                       </div>
                     </div>
@@ -224,7 +224,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                       <div>
                         <div className="font-medium">{team1AWPer.name}</div>
                         <div className="flex items-center text-xs">
-                          <RoleBadge role={team1AWPer.role} size="sm" />
+                          <RoleBadge role={team1AWPer.tRole} size="sm" />
                           <span className="ml-1 text-gray-400">AWPer</span>
                         </div>
                       </div>
@@ -239,7 +239,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                       <div>
                         <div className="font-medium">{team1IGL.name}</div>
                         <div className="flex items-center text-xs">
-                          <RoleBadge role={team1IGL.role} size="sm" />
+                          <RoleBadge role={team1IGL.tRole} size="sm" />
                           <span className="ml-1 text-gray-400">IGL</span>
                         </div>
                       </div>
@@ -260,7 +260,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                     <div>
                       <div className="font-medium">{team2TopPlayer.name}</div>
                       <div className="flex items-center text-xs">
-                        <RoleBadge role={team2TopPlayer.role} size="sm" />
+                        <RoleBadge role={team2TopPlayer.tRole} size="sm" />
                         <span className="ml-1 text-gray-400">Top Performer</span>
                       </div>
                     </div>
@@ -274,7 +274,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                       <div>
                         <div className="font-medium">{team2AWPer.name}</div>
                         <div className="flex items-center text-xs">
-                          <RoleBadge role={team2AWPer.role} size="sm" />
+                          <RoleBadge role={team2AWPer.tRole} size="sm" />
                           <span className="ml-1 text-gray-400">AWPer</span>
                         </div>
                       </div>
@@ -289,7 +289,7 @@ const MatchInfographicGenerator: React.FC<MatchInfographicGeneratorProps> = ({
                       <div>
                         <div className="font-medium">{team2IGL.name}</div>
                         <div className="flex items-center text-xs">
-                          <RoleBadge role={team2IGL.role} size="sm" />
+                          <RoleBadge role={team2IGL.tRole} size="sm" />
                           <span className="ml-1 text-gray-400">IGL</span>
                         </div>
                       </div>

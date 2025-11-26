@@ -17,6 +17,7 @@ import PlayerComparisonsPage from "@/pages/PlayerComparisonsPage";
 import MatchPredictorPage from "@/pages/MatchPredictorPage";
 import BetaPredictorPage from "@/pages/BetaPredictorPage";
 import MatchInfographicPage from "@/pages/MatchInfographicPage";
+import MatchPreviewPage from "@/pages/MatchPreviewPage";
 import ScoutPage from "@/pages/ScoutPage";
 import SearchPlayersPage from "@/pages/SearchPlayersPage";
 import TransferMarketPage from "@/pages/TransferMarketPage";
@@ -51,6 +52,7 @@ function Router() {
         <Route path="/match-predictor" component={MatchPredictorPage} />
         <Route path="/match-predictor/beta" component={BetaPredictorPage} />
         <Route path="/match-infographic" component={MatchInfographicPage} />
+        <Route path="/match-preview" component={MatchPreviewPage} />
         <Route path="/scout" component={ScoutPage} />
         <Route path="/scout/search-players" component={SearchPlayersPage} />
         <Route path="/transfer-market" component={TransferMarketPage} />
