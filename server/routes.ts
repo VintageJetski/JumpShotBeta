@@ -4454,22 +4454,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
         team2Deficiencies = { deficiencies: [], topThreeDeficiencies: [], strengths: [] };
       }
       
-      // Step 6: Calculate win probability using TIR comparison
-      console.log('📈 Step 6: Calculating win probability...');
+      // Step 6: Calculate win probability using multi-factor analysis
+      console.log('📈 Step 6: Calculating win probability with full factors...');
       const tirDiff = team1Data.tir - team2Data.tir;
       const pivDiff = team1Data.avgPIV - team2Data.avgPIV;
       
-      // Base probability from TIR (60% weight) and PIV (40% weight)
-      const tirAdvantage = Math.tanh(tirDiff / 20) * 0.3; // Max 30% swing from TIR
-      const pivAdvantage = Math.tanh(pivDiff / 10) * 0.2; // Max 20% swing from PIV
+      // Factor 1: Base Prediction (TIR + PIV) - 35% weight
+      const baseT1 = (team1Data.tir / 30) * 0.6 + (team1Data.avgPIV / 2.5) * 0.4;
+      const baseT2 = (team2Data.tir / 30) * 0.6 + (team2Data.avgPIV / 2.5) * 0.4;
+      const baseWeight = 0.35;
       
-      // H2H adjustment (10% weight)
-      const h2hAdvantage = h2hData.totalMatches > 0 
-        ? ((h2hData.team1WinRate - 50) / 100) * 0.1
-        : 0;
+      // Factor 2: Map Analysis - 20% weight
+      const mapT1 = team1MapPool.totalMatches > 0 ? (team1MapPool.favoriteMaps?.length || 0) / 3 : 0.5;
+      const mapT2 = team2MapPool.totalMatches > 0 ? (team2MapPool.favoriteMaps?.length || 0) / 3 : 0.5;
+      const mapWeight = 0.20;
       
-      const team1WinProbability = Math.min(0.85, Math.max(0.15, 0.5 + tirAdvantage + pivAdvantage + h2hAdvantage));
+      // Factor 3: Economic - 15% weight (based on team strengths)
+      const econT1 = team1Deficiencies.strengths?.some((s: { name: string }) => s.name.toLowerCase().includes('economic')) ? 0.7 : 0.5;
+      const econT2 = team2Deficiencies.strengths?.some((s: { name: string }) => s.name.toLowerCase().includes('economic')) ? 0.7 : 0.5;
+      const econWeight = 0.15;
+      
+      // Factor 4: Momentum - 10% weight
+      const momentumT1 = 0.5 + (tirDiff > 0 ? 0.1 : tirDiff < 0 ? -0.1 : 0);
+      const momentumT2 = 0.5 - (tirDiff > 0 ? 0.1 : tirDiff < 0 ? -0.1 : 0);
+      const momentumWeight = 0.10;
+      
+      // Factor 5: H2H - 10% weight
+      const h2hT1 = h2hData.totalMatches > 0 ? h2hData.team1WinRate / 100 : 0.5;
+      const h2hT2 = h2hData.totalMatches > 0 ? (100 - h2hData.team1WinRate) / 100 : 0.5;
+      const h2hWeight = 0.10;
+      
+      // Factor 6: Deficiency - 10% weight
+      const defT1 = Math.max(0, 1 - (team1Deficiencies.topThreeDeficiencies?.length || 0) * 0.15);
+      const defT2 = Math.max(0, 1 - (team2Deficiencies.topThreeDeficiencies?.length || 0) * 0.15);
+      const defWeight = 0.10;
+      
+      // Calculate weighted scores
+      const team1Score = baseT1 * baseWeight + mapT1 * mapWeight + econT1 * econWeight + 
+                         momentumT1 * momentumWeight + h2hT1 * h2hWeight + defT1 * defWeight;
+      const team2Score = baseT2 * baseWeight + mapT2 * mapWeight + econT2 * econWeight + 
+                         momentumT2 * momentumWeight + h2hT2 * h2hWeight + defT2 * defWeight;
+      
+      // Convert to probability
+      const totalScore = team1Score + team2Score;
+      const team1WinProbability = Math.min(0.85, Math.max(0.15, team1Score / totalScore));
       const team2WinProbability = 1 - team1WinProbability;
+      
+      // Build factors breakdown
+      const factors = {
+        basePrediction: { team1Score: baseT1, team2Score: baseT2, weight: baseWeight },
+        mapSpecific: { team1Score: mapT1, team2Score: mapT2, weight: mapWeight },
+        economic: { team1Score: econT1, team2Score: econT2, weight: econWeight },
+        momentum: { team1Score: momentumT1, team2Score: momentumT2, weight: momentumWeight },
+        headToHead: { team1Score: h2hT1, team2Score: h2hT2, weight: h2hWeight },
+        deficiency: { team1Score: defT1, team2Score: defT2, weight: defWeight }
+      };
       
       // Calculate confidence level
       const dataPoints = [
@@ -4545,7 +4584,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           team1WinProbability: Math.round(team1WinProbability * 100),
           team2WinProbability: Math.round(team2WinProbability * 100),
           confidence,
-          insights
+          insights,
+          factors
         },
         headToHead: {
           totalMatches: h2hData.totalMatches,

@@ -35,6 +35,12 @@ import { toPng } from 'html-to-image';
 import { useToast } from '@/hooks/use-toast';
 import { Player } from '@remotion/player';
 import { MatchPreviewVideo, matchPreviewComposition } from '@/components/video/MatchPreviewVideo';
+import logoImage from '@assets/freepik__background__55629_1759681985167.png';
+
+function probabilityToOdds(probability: number): string {
+  if (probability <= 0 || probability >= 100) return '-';
+  return (100 / probability).toFixed(2);
+}
 
 type TemplateFormat = 'twitter' | 'square' | 'story';
 type TemplateStyle = 'dark' | 'vibrant' | 'minimal';
@@ -80,6 +86,14 @@ interface MatchPreviewData {
     team2WinProbability: number;
     confidence: 'low' | 'medium' | 'high';
     insights: string[];
+    factors?: {
+      basePrediction: { team1Score: number; team2Score: number; weight: number };
+      mapSpecific: { team1Score: number; team2Score: number; weight: number };
+      economic: { team1Score: number; team2Score: number; weight: number };
+      momentum: { team1Score: number; team2Score: number; weight: number };
+      headToHead: { team1Score: number; team2Score: number; weight: number };
+      deficiency: { team1Score: number; team2Score: number; weight: number };
+    };
   };
   headToHead: {
     totalMatches: number;
@@ -866,47 +880,36 @@ function MatchPreviewTemplate({ data, format, style }: MatchPreviewTemplateProps
 
   return (
     <div className={`w-full h-full ${styles.bg} text-white overflow-hidden`} style={{ height: format === 'twitter' ? '675px' : 'auto' }}>
-      <div className={`${styles.header} p-3 flex items-center justify-between`}>
-        <div>
-          <div className="text-xs uppercase tracking-wider text-gray-300">Match Preview</div>
-          <h2 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-            CS2 ANALYTICS
-          </h2>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="border-white/30 text-white text-xs py-0.5">
-            <Zap className="w-3 h-3 mr-1" />
-            Live Analysis
-          </Badge>
-          <Badge variant="outline" className={`text-xs py-0.5
-            ${prediction.confidence === 'high' ? 'border-green-500 text-green-400' :
-              prediction.confidence === 'medium' ? 'border-yellow-500 text-yellow-400' :
-              'border-red-500 text-red-400'}
-          `}>
-            {prediction.confidence.toUpperCase()} Confidence
-          </Badge>
-        </div>
+      <div className={`${styles.header} p-2 flex items-center justify-between`}>
+        <img src={logoImage} alt="Jumpshot" className="h-8 w-auto" />
+        <Badge variant="outline" className={`text-xs py-0.5
+          ${prediction.confidence === 'high' ? 'border-green-500 text-green-400' :
+            prediction.confidence === 'medium' ? 'border-yellow-500 text-yellow-400' :
+            'border-red-500 text-red-400'}
+        `}>
+          {prediction.confidence.toUpperCase()} Confidence
+        </Badge>
       </div>
 
-      <div className="p-4 h-[calc(100%-56px)]">
+      <div className="p-4 h-[calc(100%-48px)]">
         <div className="h-full grid grid-cols-[1fr_auto_1fr] gap-4">
           <div className="flex flex-col">
             <div className="text-center mb-2">
               <div className="flex items-center justify-center mb-1">
                 {team1.logo ? (
-                  <img src={team1.logo} alt={team1.name} className="w-16 h-16 object-contain" />
+                  <img src={team1.logo} alt={team1.name} className="w-14 h-14 object-contain" />
                 ) : (
-                  <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center text-2xl font-bold">
+                  <div className="w-14 h-14 bg-blue-600 rounded-full flex items-center justify-center text-2xl font-bold">
                     {team1.name.charAt(0)}
                   </div>
                 )}
               </div>
-              <h3 className="text-xl font-bold">{team1.name}</h3>
+              <h3 className="text-lg font-bold">{team1.name}</h3>
               <div className="text-blue-400 text-xs">TIR: {team1.tir?.toFixed(1)}</div>
-              <div className="text-4xl font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
+              <div className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
                 {prediction.team1WinProbability}%
               </div>
-              <div className="text-xs text-gray-400">Win Probability</div>
+              <div className="text-xs text-gray-400">@ {probabilityToOdds(prediction.team1WinProbability)} odds</div>
             </div>
             
             <div className="flex-1 space-y-2">
@@ -961,32 +964,56 @@ function MatchPreviewTemplate({ data, format, style }: MatchPreviewTemplateProps
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-center px-3">
-            <div className="text-3xl font-bold text-gray-500 mb-3">VS</div>
-            <div className="w-36 space-y-2">
-              <div className="w-full h-2 bg-gray-700 rounded-full overflow-hidden">
+          <div className="flex flex-col items-center justify-center px-2">
+            <div className="text-2xl font-bold text-gray-500 mb-2">VS</div>
+            <div className="w-32 space-y-1">
+              <div className="w-full h-1.5 bg-gray-700 rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-gradient-to-r from-blue-500 to-blue-400 transition-all" 
                   style={{ width: `${prediction.team1WinProbability}%` }}
                 />
               </div>
               
-              {headToHead.totalMatches > 0 && (
-                <div className={`${styles.cardBg} rounded-lg p-2 text-center`}>
-                  <div className="text-xs text-gray-400">H2H Record</div>
-                  <div className="flex justify-center items-center gap-2">
-                    <span className="text-base font-bold text-blue-400">{headToHead.team1Wins}</span>
-                    <span className="text-gray-500">-</span>
-                    <span className="text-base font-bold text-red-400">{headToHead.team2Wins}</span>
+              {prediction.factors && (
+                <div className={`${styles.cardBg} rounded-lg p-1.5 text-center`}>
+                  <div className="text-[10px] text-gray-400 mb-0.5">Prediction Factors</div>
+                  <div className="space-y-0.5 text-[9px]">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Base</span>
+                      <span className={prediction.factors.basePrediction.team1Score > prediction.factors.basePrediction.team2Score ? 'text-blue-400' : 'text-red-400'}>
+                        {(prediction.factors.basePrediction.weight * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Map</span>
+                      <span className={prediction.factors.mapSpecific.team1Score > prediction.factors.mapSpecific.team2Score ? 'text-blue-400' : 'text-red-400'}>
+                        {(prediction.factors.mapSpecific.weight * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Economy</span>
+                      <span className={prediction.factors.economic.team1Score > prediction.factors.economic.team2Score ? 'text-blue-400' : 'text-red-400'}>
+                        {(prediction.factors.economic.weight * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">H2H</span>
+                      <span className={prediction.factors.headToHead.team1Score > prediction.factors.headToHead.team2Score ? 'text-blue-400' : 'text-red-400'}>
+                        {(prediction.factors.headToHead.weight * 100).toFixed(0)}%
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-xs text-gray-500">{headToHead.totalMatches} matches</div>
                 </div>
               )}
-
-              {vetoPrediction.decider && (
-                <div className={`${styles.cardBg} rounded-lg p-2 text-center`}>
-                  <div className="text-xs text-gray-400">Decider Map</div>
-                  <div className="text-xs font-medium text-purple-300">{vetoPrediction.decider.mapName}</div>
+              
+              {headToHead.totalMatches > 0 && (
+                <div className={`${styles.cardBg} rounded-lg p-1.5 text-center`}>
+                  <div className="text-[10px] text-gray-400">H2H</div>
+                  <div className="flex justify-center items-center gap-1">
+                    <span className="text-sm font-bold text-blue-400">{headToHead.team1Wins}</span>
+                    <span className="text-gray-500 text-xs">-</span>
+                    <span className="text-sm font-bold text-red-400">{headToHead.team2Wins}</span>
+                  </div>
                 </div>
               )}
             </div>
@@ -996,19 +1023,19 @@ function MatchPreviewTemplate({ data, format, style }: MatchPreviewTemplateProps
             <div className="text-center mb-2">
               <div className="flex items-center justify-center mb-1">
                 {team2.logo ? (
-                  <img src={team2.logo} alt={team2.name} className="w-16 h-16 object-contain" />
+                  <img src={team2.logo} alt={team2.name} className="w-14 h-14 object-contain" />
                 ) : (
-                  <div className="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center text-2xl font-bold">
+                  <div className="w-14 h-14 bg-red-600 rounded-full flex items-center justify-center text-2xl font-bold">
                     {team2.name.charAt(0)}
                   </div>
                 )}
               </div>
-              <h3 className="text-xl font-bold">{team2.name}</h3>
+              <h3 className="text-lg font-bold">{team2.name}</h3>
               <div className="text-red-400 text-xs">TIR: {team2.tir?.toFixed(1)}</div>
-              <div className="text-4xl font-bold bg-gradient-to-r from-red-400 to-pink-400 bg-clip-text text-transparent">
+              <div className="text-3xl font-bold bg-gradient-to-r from-red-400 to-pink-400 bg-clip-text text-transparent">
                 {prediction.team2WinProbability}%
               </div>
-              <div className="text-xs text-gray-400">Win Probability</div>
+              <div className="text-xs text-gray-400">@ {probabilityToOdds(prediction.team2WinProbability)} odds</div>
             </div>
             
             <div className="flex-1 space-y-2">
