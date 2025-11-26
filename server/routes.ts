@@ -4454,102 +4454,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
         team2Deficiencies = { deficiencies: [], topThreeDeficiencies: [], strengths: [] };
       }
       
-      // Step 6: Calculate win probability using multi-factor analysis
-      console.log('📈 Step 6: Calculating win probability with full factors...');
-      const tirDiff = team1Data.tir - team2Data.tir;
-      const pivDiff = team1Data.avgPIV - team2Data.avgPIV;
+      // Step 6: Use the actual Match Predictor algorithm for consistency
+      console.log('📈 Step 6: Running Match Predictor algorithm...');
+      const { predictMatch } = await import('./matchPredictor.js');
       
-      // Factor 1: Base Prediction (TIR + PIV) - 35% weight
-      const baseT1 = (team1Data.tir / 30) * 0.6 + (team1Data.avgPIV / 2.5) * 0.4;
-      const baseT2 = (team2Data.tir / 30) * 0.6 + (team2Data.avgPIV / 2.5) * 0.4;
-      const baseWeight = 0.35;
-      
-      // Factor 2: Map Analysis - 20% weight
-      const mapT1 = team1MapPool.totalMatches > 0 ? (team1MapPool.favoriteMaps?.length || 0) / 3 : 0.5;
-      const mapT2 = team2MapPool.totalMatches > 0 ? (team2MapPool.favoriteMaps?.length || 0) / 3 : 0.5;
-      const mapWeight = 0.20;
-      
-      // Factor 3: Economic - 15% weight (based on team strengths)
-      const econT1 = team1Deficiencies.strengths?.some((s: { name: string }) => s.name.toLowerCase().includes('economic')) ? 0.7 : 0.5;
-      const econT2 = team2Deficiencies.strengths?.some((s: { name: string }) => s.name.toLowerCase().includes('economic')) ? 0.7 : 0.5;
-      const econWeight = 0.15;
-      
-      // Factor 4: Momentum - 10% weight
-      const momentumT1 = 0.5 + (tirDiff > 0 ? 0.1 : tirDiff < 0 ? -0.1 : 0);
-      const momentumT2 = 0.5 - (tirDiff > 0 ? 0.1 : tirDiff < 0 ? -0.1 : 0);
-      const momentumWeight = 0.10;
-      
-      // Factor 5: H2H - 10% weight
-      const h2hT1 = h2hData.totalMatches > 0 ? h2hData.team1WinRate / 100 : 0.5;
-      const h2hT2 = h2hData.totalMatches > 0 ? (100 - h2hData.team1WinRate) / 100 : 0.5;
-      const h2hWeight = 0.10;
-      
-      // Factor 6: Deficiency - 10% weight
-      const defT1 = Math.max(0, 1 - (team1Deficiencies.topThreeDeficiencies?.length || 0) * 0.15);
-      const defT2 = Math.max(0, 1 - (team2Deficiencies.topThreeDeficiencies?.length || 0) * 0.15);
-      const defWeight = 0.10;
-      
-      // Calculate weighted scores
-      const team1Score = baseT1 * baseWeight + mapT1 * mapWeight + econT1 * econWeight + 
-                         momentumT1 * momentumWeight + h2hT1 * h2hWeight + defT1 * defWeight;
-      const team2Score = baseT2 * baseWeight + mapT2 * mapWeight + econT2 * econWeight + 
-                         momentumT2 * momentumWeight + h2hT2 * h2hWeight + defT2 * defWeight;
-      
-      // Convert to probability
-      const totalScore = team1Score + team2Score;
-      const team1WinProbability = Math.min(0.85, Math.max(0.15, team1Score / totalScore));
-      const team2WinProbability = 1 - team1WinProbability;
-      
-      // Build factors breakdown
-      const factors = {
-        basePrediction: { team1Score: baseT1, team2Score: baseT2, weight: baseWeight },
-        mapSpecific: { team1Score: mapT1, team2Score: mapT2, weight: mapWeight },
-        economic: { team1Score: econT1, team2Score: econT2, weight: econWeight },
-        momentum: { team1Score: momentumT1, team2Score: momentumT2, weight: momentumWeight },
-        headToHead: { team1Score: h2hT1, team2Score: h2hT2, weight: h2hWeight },
-        deficiency: { team1Score: defT1, team2Score: defT2, weight: defWeight }
+      // Build team objects compatible with predictMatch interface
+      const team1ForPredictor = {
+        name: team1Name,
+        tir: team1Data.tir,
+        players: team1Players.map((p: any) => ({ 
+          name: p.name, 
+          piv: p.finalPIV || p.piv || 0,
+          role: p.role || 'Support'
+        }))
+      };
+      const team2ForPredictor = {
+        name: team2Name,
+        tir: team2Data.tir,
+        players: team2Players.map((p: any) => ({ 
+          name: p.name, 
+          piv: p.finalPIV || p.piv || 0,
+          role: p.role || 'Support'
+        }))
       };
       
-      // Calculate confidence level
-      const dataPoints = [
-        team1Players.length > 0,
-        team2Players.length > 0,
-        team1MapPool.totalMatches > 5,
-        team2MapPool.totalMatches > 5,
-        h2hData.totalMatches > 0
-      ].filter(Boolean).length;
+      // Convert players to PlayerWithPIV format
+      const team1PlayersForPredictor = team1Players.map((p: any) => ({
+        id: p.id || p.steamId,
+        name: p.name,
+        piv: p.finalPIV || p.piv || 0,
+        role: p.role || 'Support',
+        team: team1Name
+      }));
+      const team2PlayersForPredictor = team2Players.map((p: any) => ({
+        id: p.id || p.steamId,
+        name: p.name,
+        piv: p.finalPIV || p.piv || 0,
+        role: p.role || 'Support',
+        team: team2Name
+      }));
       
-      const confidence = dataPoints >= 4 ? 'high' : dataPoints >= 2 ? 'medium' : 'low';
+      // Call the actual Match Predictor
+      const predictionResult = await predictMatch(
+        team1ForPredictor as any,
+        team2ForPredictor as any,
+        team1PlayersForPredictor as any,
+        team2PlayersForPredictor as any
+      );
+      
+      // Extract results from the predictor
+      const team1WinProbability = predictionResult.team1WinProbability / 100;
+      const team2WinProbability = predictionResult.team2WinProbability / 100;
+      const confidence = predictionResult.confidence;
+      const factors = predictionResult.factors;
+      const insights = predictionResult.insights;
       
       // Step 7: Generate veto predictions
       console.log('🎯 Step 7: Generating veto predictions...');
       const { simulatePickBan } = await import('./pickBanSimulator.js');
       const pickBanResult = simulatePickBan(team1Name, team2Name, team1MapPool, team2MapPool, 3);
-      
-      // Step 8: Generate key matchups and insights
-      const insights: string[] = [];
-      
-      if (tirDiff > 5) {
-        insights.push(`${team1Name} has a significant TIR advantage (+${tirDiff.toFixed(1)})`);
-      } else if (tirDiff < -5) {
-        insights.push(`${team2Name} has a significant TIR advantage (+${Math.abs(tirDiff).toFixed(1)})`);
-      } else {
-        insights.push('Teams are evenly matched on overall performance');
-      }
-      
-      if (h2hData.totalMatches > 0) {
-        if (h2hData.team1WinRate > 60) {
-          insights.push(`${team1Name} dominates head-to-head (${h2hData.team1WinRate.toFixed(0)}% win rate)`);
-        } else if (h2hData.team1WinRate < 40) {
-          insights.push(`${team2Name} dominates head-to-head (${(100 - h2hData.team1WinRate).toFixed(0)}% win rate)`);
-        }
-      }
-      
-      if (team1Data.starPlayer.piv > team2Data.starPlayer.piv * 1.2) {
-        insights.push(`${team1Data.starPlayer.name} is the star player to watch (${team1Data.starPlayer.piv.toFixed(1)} PIV)`);
-      } else if (team2Data.starPlayer.piv > team1Data.starPlayer.piv * 1.2) {
-        insights.push(`${team2Data.starPlayer.name} is the star player to watch (${team2Data.starPlayer.piv.toFixed(1)} PIV)`);
-      }
       
       console.log(`✅ MATCH PREVIEW COMPLETE: ${team1Name} (${(team1WinProbability * 100).toFixed(1)}%) vs ${team2Name} (${(team2WinProbability * 100).toFixed(1)}%)\n`);
       

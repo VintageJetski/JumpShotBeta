@@ -1,4 +1,35 @@
-import { AbsoluteFill, useCurrentFrame, useVideoConfig, interpolate, spring, Sequence } from 'remotion';
+import { AbsoluteFill, useCurrentFrame, useVideoConfig, interpolate, spring, Sequence, Img } from 'remotion';
+import mapDust2 from '@assets/stock_images/desert_middle_east_r_c8fe9a54.jpg';
+import mapDust2Alt from '@assets/stock_images/desert_middle_east_r_090937d8.jpg';
+import mapMirage from '@assets/stock_images/mediterranean_villag_14de9108.jpg';
+import mapMirageAlt from '@assets/stock_images/mediterranean_villag_9304b6ea.jpg';
+import mapNuke from '@assets/stock_images/industrial_nuclear_p_7589bbf2.jpg';
+import mapNukeAlt from '@assets/stock_images/industrial_nuclear_p_3b21cebb.jpg';
+import mapAncient from '@assets/stock_images/egyptian_pyramid_anc_c3b43c6a.jpg';
+import mapAnubis from '@assets/stock_images/egyptian_pyramid_anc_441139e2.jpg';
+import mapVertigo from '@assets/stock_images/skyscraper_urban_cit_12b78d4b.jpg';
+import mapInferno from '@assets/stock_images/skyscraper_urban_cit_062fa3ba.jpg';
+
+const normalizeMapName = (name: string): string => {
+  return name.toLowerCase()
+    .replace(/^de_/, '')
+    .replace(/[^a-z0-9]/g, '');
+};
+
+const mapBackgrounds: Record<string, string> = {
+  'dust2': mapDust2,
+  'dust': mapDust2,
+  'mirage': mapMirage,
+  'nuke': mapNuke,
+  'ancient': mapAncient,
+  'anubis': mapAnubis,
+  'inferno': mapInferno,
+  'vertigo': mapVertigo,
+  'overpass': mapMirageAlt,
+  'train': mapNukeAlt,
+};
+
+const defaultBackgrounds = [mapDust2, mapMirage, mapNuke, mapAncient, mapAnubis, mapVertigo, mapInferno];
 
 interface TeamData {
   name: string;
@@ -130,22 +161,22 @@ const TeamIntro: React.FC<{
           src={displayLogo}
           alt={team?.name || 'Team'}
           style={{
-            width: '160px',
-            height: '160px',
+            width: '200px',
+            height: '200px',
             objectFit: 'contain',
             filter: 'drop-shadow(0 10px 40px rgba(0,0,0,0.5))',
           }}
         />
       ) : (
         <div style={{
-          width: '160px',
-          height: '160px',
+          width: '200px',
+          height: '200px',
           borderRadius: '50%',
           background: position === 'left' ? 'linear-gradient(135deg, #3b82f6, #1d4ed8)' : 'linear-gradient(135deg, #ef4444, #b91c1c)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: '72px',
+          fontSize: '90px',
           fontWeight: 'bold',
           color: '#ffffff',
           boxShadow: '0 10px 40px rgba(0,0,0,0.3)',
@@ -157,7 +188,7 @@ const TeamIntro: React.FC<{
         textAlign: position === 'left' ? 'left' : 'right',
       }}>
         <h2 style={{
-          fontSize: '44px',
+          fontSize: '56px',
           fontWeight: 'bold',
           color: '#ffffff',
           margin: 0,
@@ -167,7 +198,7 @@ const TeamIntro: React.FC<{
           {team?.name || 'Team'}
         </h2>
         <div style={{
-          fontSize: '22px',
+          fontSize: '28px',
           color: 'rgba(255,255,255,0.8)',
           marginTop: '8px',
           fontFamily: 'Inter, system-ui, sans-serif',
@@ -177,13 +208,14 @@ const TeamIntro: React.FC<{
       </div>
       <div style={{
         background: styleConfig.cardBg,
-        borderRadius: '20px',
-        padding: '20px 30px',
+        borderRadius: '24px',
+        padding: '24px 40px',
         backdropFilter: 'blur(10px)',
         border: '1px solid rgba(255,255,255,0.2)',
+        textAlign: 'center',
       }}>
         <div style={{
-          fontSize: '52px',
+          fontSize: '72px',
           fontWeight: 'bold',
           color: position === 'left' ? '#60a5fa' : '#f87171',
           fontFamily: 'Inter, system-ui, sans-serif',
@@ -191,9 +223,18 @@ const TeamIntro: React.FC<{
           {safeWinProb.toFixed(0)}%
         </div>
         <div style={{
-          fontSize: '14px',
-          color: 'rgba(255,255,255,0.7)',
+          fontSize: '22px',
+          color: 'rgba(255,255,255,0.5)',
           fontFamily: 'Inter, system-ui, sans-serif',
+          marginTop: '4px',
+        }}>
+          @ {safeWinProb > 0 ? (100 / safeWinProb).toFixed(2) : '-'} odds
+        </div>
+        <div style={{
+          fontSize: '16px',
+          color: 'rgba(255,255,255,0.5)',
+          fontFamily: 'Inter, system-ui, sans-serif',
+          marginTop: '4px',
         }}>
           Win Probability
         </div>
@@ -232,8 +273,8 @@ const VSBadge: React.FC<{ styleConfig: ReturnType<typeof getStyleConfig> }> = ({
       }}
     >
       <div style={{
-        width: '140px',
-        height: '140px',
+        width: '180px',
+        height: '180px',
         borderRadius: '50%',
         background: styleConfig.vsBg,
         display: 'flex',
@@ -242,7 +283,7 @@ const VSBadge: React.FC<{ styleConfig: ReturnType<typeof getStyleConfig> }> = ({
         boxShadow: '0 10px 50px rgba(59,130,246,0.5)',
       }}>
         <span style={{
-          fontSize: '42px',
+          fontSize: '56px',
           fontWeight: 'bold',
           color: '#ffffff',
           fontFamily: 'Inter, system-ui, sans-serif',
@@ -282,9 +323,9 @@ const PlayerStats: React.FC<{
       }}
     >
       <div style={{
-        fontSize: '16px',
+        fontSize: '20px',
         color: 'rgba(255,255,255,0.6)',
-        marginBottom: '8px',
+        marginBottom: '12px',
         textAlign: position,
         fontFamily: 'Inter, system-ui, sans-serif',
       }}>
@@ -327,7 +368,7 @@ const PlayerStats: React.FC<{
           >
             {index === 0 && (
               <span style={{
-                fontSize: '14px',
+                fontSize: '18px',
                 color: '#eab308',
                 marginRight: position === 'left' ? '4px' : '0',
                 marginLeft: position === 'right' ? '4px' : '0',
@@ -336,20 +377,20 @@ const PlayerStats: React.FC<{
               </span>
             )}
             <span style={{
-              fontSize: '18px',
+              fontSize: '22px',
               fontWeight: '600',
               color: '#ffffff',
               fontFamily: 'Inter, system-ui, sans-serif',
-              minWidth: '130px',
+              minWidth: '160px',
               textAlign: position === 'left' ? 'left' : 'right',
             }}>
               {player.name}
             </span>
             <div style={{
               background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              padding: '6px 14px',
-              borderRadius: '8px',
-              fontSize: '15px',
+              padding: '8px 16px',
+              borderRadius: '10px',
+              fontSize: '18px',
               fontWeight: 'bold',
               color: '#ffffff',
               fontFamily: 'Inter, system-ui, sans-serif',
@@ -358,7 +399,7 @@ const PlayerStats: React.FC<{
             </div>
             {player.role && (
               <span style={{
-                fontSize: '12px',
+                fontSize: '14px',
                 color: 'rgba(255,255,255,0.5)',
                 fontFamily: 'Inter, system-ui, sans-serif',
               }}>
@@ -693,8 +734,40 @@ const InsightSection: React.FC<{
   );
 };
 
-const Background: React.FC<{ styleConfig: ReturnType<typeof getStyleConfig> }> = ({ styleConfig }) => {
+const Background: React.FC<{ 
+  styleConfig: ReturnType<typeof getStyleConfig>;
+  mapName?: string;
+}> = ({ styleConfig, mapName }) => {
   const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  
+  const getMapBackground = (name?: string): string => {
+    if (name) {
+      const normalized = normalizeMapName(name);
+      if (mapBackgrounds[normalized]) {
+        return mapBackgrounds[normalized];
+      }
+      for (const [key, value] of Object.entries(mapBackgrounds)) {
+        if (normalized.includes(key) || key.includes(normalized)) {
+          return value;
+        }
+      }
+    }
+    const bgIndex = Math.floor((frame / durationInFrames) * defaultBackgrounds.length) % defaultBackgrounds.length;
+    return defaultBackgrounds[bgIndex];
+  };
+  
+  const bgImage = getMapBackground(mapName);
+  
+  const bgScale = interpolate(frame, [0, durationInFrames], [1.0, 1.15], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  
+  const bgOpacity = interpolate(frame % 90, [0, 45, 90], [0.18, 0.25, 0.18], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
   
   return (
     <AbsoluteFill>
@@ -703,6 +776,26 @@ const Background: React.FC<{ styleConfig: ReturnType<typeof getStyleConfig> }> =
           position: 'absolute',
           inset: 0,
           background: styleConfig.bgGradient,
+        }}
+      />
+      <Img
+        src={bgImage}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          opacity: bgOpacity,
+          transform: `scale(${bgScale})`,
+          filter: 'blur(2px)',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.5) 100%)',
         }}
       />
       <div
@@ -814,9 +907,13 @@ export const MatchPreviewVideo: React.FC<MatchPreviewVideoProps> = ({
     team2: safeNumber(winProbability?.team2, 50),
   };
   
+  const primaryMap = vetoPrediction?.decider?.mapName || 
+    vetoPrediction?.team1Pick?.mapName || 
+    vetoPrediction?.team2Pick?.mapName;
+  
   return (
     <AbsoluteFill>
-      <Background styleConfig={styleConfig} />
+      <Background styleConfig={styleConfig} mapName={primaryMap} />
       <Header />
       
       {/* Phase 1: Team Intros (frames 0-90) */}

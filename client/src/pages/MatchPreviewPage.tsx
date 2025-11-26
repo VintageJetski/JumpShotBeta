@@ -42,6 +42,12 @@ function probabilityToOdds(probability: number): string {
   return (100 / probability).toFixed(2);
 }
 
+function formatFactorAdvantage(team1Score: number, team2Score: number): string {
+  if (Math.abs(team1Score) < 0.03) return '=';
+  const displayValue = Math.round(team1Score * 100);
+  return displayValue > 0 ? `+${displayValue}` : `${displayValue}`;
+}
+
 type TemplateFormat = 'twitter' | 'square' | 'story';
 type TemplateStyle = 'dark' | 'vibrant' | 'minimal';
 type OutputType = 'image' | 'video';
@@ -87,12 +93,12 @@ interface MatchPreviewData {
     confidence: 'low' | 'medium' | 'high';
     insights: string[];
     factors?: {
-      basePrediction: { team1Score: number; team2Score: number; weight: number };
-      mapSpecific: { team1Score: number; team2Score: number; weight: number };
-      economic: { team1Score: number; team2Score: number; weight: number };
-      momentum: { team1Score: number; team2Score: number; weight: number };
-      headToHead: { team1Score: number; team2Score: number; weight: number };
-      deficiency: { team1Score: number; team2Score: number; weight: number };
+      basePrediction: { team1Score: number; team2Score: number; weight: number; breakdown?: any };
+      mapSpecific: { team1Score: number; team2Score: number; weight: number; breakdown?: any };
+      economic: { team1Score: number; team2Score: number; weight: number; breakdown?: any };
+      momentum: { team1Score: number; team2Score: number; weight: number; breakdown?: any };
+      headToHead: { team1Score: number; team2Score: number; weight: number; breakdown?: any };
+      deficiency: { team1Score: number; team2Score: number; weight: number; breakdown?: any };
     };
   };
   headToHead: {
@@ -976,30 +982,42 @@ function MatchPreviewTemplate({ data, format, style }: MatchPreviewTemplateProps
               
               {prediction.factors && (
                 <div className={`${styles.cardBg} rounded-lg p-1.5 text-center`}>
-                  <div className="text-[10px] text-gray-400 mb-0.5">Prediction Factors</div>
+                  <div className="text-[10px] text-gray-400 mb-0.5">Factor Breakdown</div>
                   <div className="space-y-0.5 text-[9px]">
                     <div className="flex justify-between">
                       <span className="text-gray-500">Base</span>
-                      <span className={prediction.factors.basePrediction.team1Score > prediction.factors.basePrediction.team2Score ? 'text-blue-400' : 'text-red-400'}>
-                        {(prediction.factors.basePrediction.weight * 100).toFixed(0)}%
+                      <span className={prediction.factors.basePrediction.team1Score > prediction.factors.basePrediction.team2Score ? 'text-blue-400' : prediction.factors.basePrediction.team1Score < prediction.factors.basePrediction.team2Score ? 'text-red-400' : 'text-gray-400'}>
+                        {formatFactorAdvantage(prediction.factors.basePrediction.team1Score, prediction.factors.basePrediction.team2Score)}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Map</span>
-                      <span className={prediction.factors.mapSpecific.team1Score > prediction.factors.mapSpecific.team2Score ? 'text-blue-400' : 'text-red-400'}>
-                        {(prediction.factors.mapSpecific.weight * 100).toFixed(0)}%
+                      <span className={prediction.factors.mapSpecific.team1Score > prediction.factors.mapSpecific.team2Score ? 'text-blue-400' : prediction.factors.mapSpecific.team1Score < prediction.factors.mapSpecific.team2Score ? 'text-red-400' : 'text-gray-400'}>
+                        {formatFactorAdvantage(prediction.factors.mapSpecific.team1Score, prediction.factors.mapSpecific.team2Score)}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-500">Economy</span>
-                      <span className={prediction.factors.economic.team1Score > prediction.factors.economic.team2Score ? 'text-blue-400' : 'text-red-400'}>
-                        {(prediction.factors.economic.weight * 100).toFixed(0)}%
+                      <span className="text-gray-500">Econ</span>
+                      <span className={prediction.factors.economic.team1Score > prediction.factors.economic.team2Score ? 'text-blue-400' : prediction.factors.economic.team1Score < prediction.factors.economic.team2Score ? 'text-red-400' : 'text-gray-400'}>
+                        {formatFactorAdvantage(prediction.factors.economic.team1Score, prediction.factors.economic.team2Score)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Momentum</span>
+                      <span className={prediction.factors.momentum.team1Score > prediction.factors.momentum.team2Score ? 'text-blue-400' : prediction.factors.momentum.team1Score < prediction.factors.momentum.team2Score ? 'text-red-400' : 'text-gray-400'}>
+                        {formatFactorAdvantage(prediction.factors.momentum.team1Score, prediction.factors.momentum.team2Score)}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">H2H</span>
-                      <span className={prediction.factors.headToHead.team1Score > prediction.factors.headToHead.team2Score ? 'text-blue-400' : 'text-red-400'}>
-                        {(prediction.factors.headToHead.weight * 100).toFixed(0)}%
+                      <span className={prediction.factors.headToHead.team1Score > prediction.factors.headToHead.team2Score ? 'text-blue-400' : prediction.factors.headToHead.team1Score < prediction.factors.headToHead.team2Score ? 'text-red-400' : 'text-gray-400'}>
+                        {formatFactorAdvantage(prediction.factors.headToHead.team1Score, prediction.factors.headToHead.team2Score)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Deficiency</span>
+                      <span className={prediction.factors.deficiency.team1Score > prediction.factors.deficiency.team2Score ? 'text-blue-400' : prediction.factors.deficiency.team1Score < prediction.factors.deficiency.team2Score ? 'text-red-400' : 'text-gray-400'}>
+                        {formatFactorAdvantage(prediction.factors.deficiency.team1Score, prediction.factors.deficiency.team2Score)}
                       </span>
                     </div>
                   </div>
