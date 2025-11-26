@@ -633,7 +633,7 @@ export default function MatchPreviewPage() {
                         vetoPrediction: previewData.vetoPrediction,
                         insights: previewData.prediction.insights
                       }}
-                      durationInFrames={300}
+                      durationInFrames={450}
                       fps={30}
                       compositionWidth={1920}
                       compositionHeight={1080}
@@ -650,7 +650,7 @@ export default function MatchPreviewPage() {
                     <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center gap-2 text-gray-400">
                         <Video className="w-4 h-4" />
-                        <span>10s animated clip @ 30fps</span>
+                        <span>15s animated clip @ 30fps</span>
                       </div>
                       <Badge variant="outline" className="text-xs border-yellow-500/50 text-yellow-400">
                         Preview Only - MP4 Export Coming Soon

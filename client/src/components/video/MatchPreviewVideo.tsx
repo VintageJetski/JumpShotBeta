@@ -1,14 +1,10 @@
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, interpolate, spring, Sequence, Img } from 'remotion';
-import mapDust2 from '@assets/stock_images/desert_middle_east_r_c8fe9a54.jpg';
-import mapDust2Alt from '@assets/stock_images/desert_middle_east_r_090937d8.jpg';
-import mapMirage from '@assets/stock_images/mediterranean_villag_14de9108.jpg';
-import mapMirageAlt from '@assets/stock_images/mediterranean_villag_9304b6ea.jpg';
-import mapNuke from '@assets/stock_images/industrial_nuclear_p_7589bbf2.jpg';
-import mapNukeAlt from '@assets/stock_images/industrial_nuclear_p_3b21cebb.jpg';
-import mapAncient from '@assets/stock_images/egyptian_pyramid_anc_c3b43c6a.jpg';
-import mapAnubis from '@assets/stock_images/egyptian_pyramid_anc_441139e2.jpg';
-import mapVertigo from '@assets/stock_images/skyscraper_urban_cit_12b78d4b.jpg';
-import mapInferno from '@assets/stock_images/skyscraper_urban_cit_062fa3ba.jpg';
+import jumpshotLogo from '@assets/freepik__background__55629_1759681985167.png';
+import cs2Bg1 from '@assets/stock_images/counter-strike_video_4c1dfc01.jpg';
+import cs2Bg2 from '@assets/stock_images/counter-strike_video_4cc531eb.jpg';
+import cs2Bg3 from '@assets/stock_images/counter-strike_video_4cdd5915.jpg';
+import cs2Bg4 from '@assets/stock_images/counter-strike_video_9211cd93.jpg';
+import cs2Bg5 from '@assets/stock_images/counter-strike_video_b330ad61.jpg';
 
 const normalizeMapName = (name: string): string => {
   return name.toLowerCase()
@@ -17,19 +13,19 @@ const normalizeMapName = (name: string): string => {
 };
 
 const mapBackgrounds: Record<string, string> = {
-  'dust2': mapDust2,
-  'dust': mapDust2,
-  'mirage': mapMirage,
-  'nuke': mapNuke,
-  'ancient': mapAncient,
-  'anubis': mapAnubis,
-  'inferno': mapInferno,
-  'vertigo': mapVertigo,
-  'overpass': mapMirageAlt,
-  'train': mapNukeAlt,
+  'dust2': cs2Bg1,
+  'dust': cs2Bg1,
+  'mirage': cs2Bg2,
+  'nuke': cs2Bg3,
+  'ancient': cs2Bg4,
+  'anubis': cs2Bg4,
+  'inferno': cs2Bg5,
+  'vertigo': cs2Bg3,
+  'overpass': cs2Bg2,
+  'train': cs2Bg1,
 };
 
-const defaultBackgrounds = [mapDust2, mapMirage, mapNuke, mapAncient, mapAnubis, mapVertigo, mapInferno];
+const defaultBackgrounds = [cs2Bg1, cs2Bg2, cs2Bg3, cs2Bg4, cs2Bg5];
 
 interface TeamData {
   name: string;
@@ -43,10 +39,19 @@ interface TeamData {
   avgPIV?: number;
 }
 
+interface RecentMatch {
+  winner: string;
+  team1Score: number;
+  team2Score: number;
+  date?: string;
+  event?: string;
+}
+
 interface HeadToHeadData {
   totalMatches: number;
   team1Wins: number;
   team2Wins: number;
+  recentForm?: RecentMatch[];
 }
 
 interface VetoPrediction {
@@ -422,7 +427,7 @@ const HeadToHeadSection: React.FC<{
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   
-  const fadeIn = interpolate(frame, [0, 20], [0, 1], {
+  const fadeIn = interpolate(frame, [0, 15], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -437,6 +442,8 @@ const HeadToHeadSection: React.FC<{
 
   if (!h2h || h2h.totalMatches === 0) return null;
 
+  const recentMatches = h2h.recentForm?.slice(0, 5) || [];
+
   return (
     <div
       style={{
@@ -446,20 +453,22 @@ const HeadToHeadSection: React.FC<{
         transform: `translate(-50%, -50%) scale(${scaleUp})`,
         opacity: fadeIn,
         zIndex: 5,
+        width: '90%',
+        maxWidth: '1200px',
       }}
     >
       <div style={{
         background: styleConfig.cardBg,
         borderRadius: '24px',
-        padding: '40px 60px',
+        padding: '32px 48px',
         backdropFilter: 'blur(20px)',
         border: '1px solid rgba(255,255,255,0.2)',
         textAlign: 'center',
       }}>
         <div style={{
-          fontSize: '18px',
+          fontSize: '20px',
           color: 'rgba(255,255,255,0.6)',
-          marginBottom: '20px',
+          marginBottom: '24px',
           fontFamily: 'Inter, system-ui, sans-serif',
           letterSpacing: '2px',
           textTransform: 'uppercase',
@@ -470,11 +479,12 @@ const HeadToHeadSection: React.FC<{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '40px',
+          gap: '60px',
+          marginBottom: recentMatches.length > 0 ? '28px' : '0',
         }}>
           <div style={{ textAlign: 'center' }}>
             <div style={{
-              fontSize: '60px',
+              fontSize: '72px',
               fontWeight: 'bold',
               color: '#60a5fa',
               fontFamily: 'Inter, system-ui, sans-serif',
@@ -482,7 +492,7 @@ const HeadToHeadSection: React.FC<{
               {h2h.team1Wins}
             </div>
             <div style={{
-              fontSize: '16px',
+              fontSize: '18px',
               color: 'rgba(255,255,255,0.7)',
               fontFamily: 'Inter, system-ui, sans-serif',
             }}>
@@ -490,7 +500,7 @@ const HeadToHeadSection: React.FC<{
             </div>
           </div>
           <div style={{
-            fontSize: '24px',
+            fontSize: '32px',
             color: 'rgba(255,255,255,0.4)',
             fontFamily: 'Inter, system-ui, sans-serif',
           }}>
@@ -498,7 +508,7 @@ const HeadToHeadSection: React.FC<{
           </div>
           <div style={{ textAlign: 'center' }}>
             <div style={{
-              fontSize: '60px',
+              fontSize: '72px',
               fontWeight: 'bold',
               color: '#f87171',
               fontFamily: 'Inter, system-ui, sans-serif',
@@ -506,7 +516,7 @@ const HeadToHeadSection: React.FC<{
               {h2h.team2Wins}
             </div>
             <div style={{
-              fontSize: '16px',
+              fontSize: '18px',
               color: 'rgba(255,255,255,0.7)',
               fontFamily: 'Inter, system-ui, sans-serif',
             }}>
@@ -514,10 +524,77 @@ const HeadToHeadSection: React.FC<{
             </div>
           </div>
         </div>
+        
+        {recentMatches.length > 0 && (
+          <div style={{ marginTop: '16px' }}>
+            <div style={{
+              fontSize: '14px',
+              color: 'rgba(255,255,255,0.5)',
+              marginBottom: '12px',
+              fontFamily: 'Inter, system-ui, sans-serif',
+              letterSpacing: '1px',
+              textTransform: 'uppercase',
+            }}>
+              Last {recentMatches.length} Matches
+            </div>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'center',
+              gap: '12px',
+              flexWrap: 'wrap',
+            }}>
+              {recentMatches.map((match, idx) => {
+                const matchFade = interpolate(
+                  frame,
+                  [10 + idx * 5, 20 + idx * 5],
+                  [0, 1],
+                  { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+                );
+                const team1Won = match.winner === team1Name;
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      opacity: matchFade,
+                      background: team1Won 
+                        ? 'linear-gradient(135deg, rgba(96,165,250,0.3), rgba(96,165,250,0.1))'
+                        : 'linear-gradient(135deg, rgba(248,113,113,0.3), rgba(248,113,113,0.1))',
+                      border: team1Won 
+                        ? '1px solid rgba(96,165,250,0.5)'
+                        : '1px solid rgba(248,113,113,0.5)',
+                      borderRadius: '12px',
+                      padding: '10px 16px',
+                      textAlign: 'center',
+                      minWidth: '100px',
+                    }}
+                  >
+                    <div style={{
+                      fontSize: '22px',
+                      fontWeight: 'bold',
+                      color: '#ffffff',
+                      fontFamily: 'Inter, system-ui, sans-serif',
+                    }}>
+                      {match.team1Score} - {match.team2Score}
+                    </div>
+                    <div style={{
+                      fontSize: '11px',
+                      color: team1Won ? '#60a5fa' : '#f87171',
+                      fontFamily: 'Inter, system-ui, sans-serif',
+                      marginTop: '4px',
+                    }}>
+                      {match.winner}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        
         <div style={{
           fontSize: '14px',
-          color: 'rgba(255,255,255,0.5)',
-          marginTop: '20px',
+          color: 'rgba(255,255,255,0.4)',
+          marginTop: '16px',
           fontFamily: 'Inter, system-ui, sans-serif',
         }}>
           {h2h.totalMatches} matches played
@@ -836,32 +913,43 @@ const Header: React.FC = () => {
     <div
       style={{
         position: 'absolute',
-        top: '40px',
+        top: '24px',
         left: '50%',
         transform: 'translateX(-50%)',
         opacity: fadeIn,
         textAlign: 'center',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '8px',
       }}
     >
+      <Img 
+        src={jumpshotLogo}
+        style={{
+          width: '48px',
+          height: '48px',
+          objectFit: 'contain',
+        }}
+      />
       <div style={{
-        fontSize: '16px',
-        color: 'rgba(255,255,255,0.6)',
-        letterSpacing: '4px',
-        fontFamily: 'Inter, system-ui, sans-serif',
-        textTransform: 'uppercase',
-      }}>
-        Match Preview
-      </div>
-      <div style={{
-        fontSize: '28px',
+        fontSize: '32px',
         fontWeight: 'bold',
         background: 'linear-gradient(135deg, #60a5fa, #a855f7)',
         WebkitBackgroundClip: 'text',
         WebkitTextFillColor: 'transparent',
         fontFamily: 'Inter, system-ui, sans-serif',
-        marginTop: '4px',
       }}>
-        CS2 Analytics
+        Jumpshot CS2 Analytics
+      </div>
+      <div style={{
+        fontSize: '14px',
+        color: 'rgba(255,255,255,0.5)',
+        letterSpacing: '3px',
+        fontFamily: 'Inter, system-ui, sans-serif',
+        textTransform: 'uppercase',
+      }}>
+        Match Preview
       </div>
     </div>
   );
@@ -916,8 +1004,8 @@ export const MatchPreviewVideo: React.FC<MatchPreviewVideoProps> = ({
       <Background styleConfig={styleConfig} mapName={primaryMap} />
       <Header />
       
-      {/* Phase 1: Team Intros (frames 0-90) */}
-      <Sequence from={0} durationInFrames={90}>
+      {/* Phase 1: Team Intros (frames 0-75) - 2.5 sec */}
+      <Sequence from={0} durationInFrames={75}>
         <TeamIntro 
           team={safeTeam1} 
           logo={team1Logo || safeTeam1.logo} 
@@ -927,7 +1015,7 @@ export const MatchPreviewVideo: React.FC<MatchPreviewVideoProps> = ({
         />
       </Sequence>
       
-      <Sequence from={10} durationInFrames={80}>
+      <Sequence from={5} durationInFrames={70}>
         <TeamIntro 
           team={safeTeam2} 
           logo={team2Logo || safeTeam2.logo} 
@@ -937,19 +1025,19 @@ export const MatchPreviewVideo: React.FC<MatchPreviewVideoProps> = ({
         />
       </Sequence>
       
-      <Sequence from={20} durationInFrames={70}>
+      <Sequence from={15} durationInFrames={60}>
         <VSBadge styleConfig={styleConfig} />
       </Sequence>
       
-      {/* Phase 2: Player Stats (frames 90-180) */}
-      <Sequence from={90} durationInFrames={90}>
+      {/* Phase 2: Player Stats (frames 75-195) - 4 sec */}
+      <Sequence from={75} durationInFrames={120}>
         <PlayerStats team={safeTeam1} position="left" startFrame={0} />
-        <PlayerStats team={safeTeam2} position="right" startFrame={5} />
+        <PlayerStats team={safeTeam2} position="right" startFrame={3} />
       </Sequence>
       
-      {/* Phase 3: Head-to-Head (frames 180-220) */}
+      {/* Phase 3: Head-to-Head (frames 195-285) - 3 sec */}
       {headToHead && headToHead.totalMatches > 0 && (
-        <Sequence from={180} durationInFrames={40}>
+        <Sequence from={195} durationInFrames={90}>
           <HeadToHeadSection 
             h2h={headToHead} 
             team1Name={safeTeam1.name} 
@@ -959,9 +1047,9 @@ export const MatchPreviewVideo: React.FC<MatchPreviewVideoProps> = ({
         </Sequence>
       )}
       
-      {/* Phase 4: Veto Prediction (frames 220-260) */}
+      {/* Phase 4: Veto Prediction (frames 285-375) - 3 sec */}
       {vetoPrediction && (vetoPrediction.team1Pick || vetoPrediction.decider) && (
-        <Sequence from={220} durationInFrames={40}>
+        <Sequence from={285} durationInFrames={90}>
           <VetoPredictionSection 
             veto={vetoPrediction} 
             team1Name={safeTeam1.name} 
@@ -971,9 +1059,9 @@ export const MatchPreviewVideo: React.FC<MatchPreviewVideoProps> = ({
         </Sequence>
       )}
       
-      {/* Phase 5: Insights (frames 260-300) */}
+      {/* Phase 5: Insights (frames 375-450) - 2.5 sec */}
       {insights && insights.length > 0 && (
-        <Sequence from={260} durationInFrames={40}>
+        <Sequence from={375} durationInFrames={75}>
           <InsightSection insights={insights} styleConfig={styleConfig} />
         </Sequence>
       )}
@@ -983,7 +1071,7 @@ export const MatchPreviewVideo: React.FC<MatchPreviewVideoProps> = ({
 
 export const matchPreviewComposition = {
   component: MatchPreviewVideo,
-  durationInFrames: 300,
+  durationInFrames: 450,
   fps: 30,
   width: 1920,
   height: 1080,
