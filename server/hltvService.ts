@@ -1,4 +1,6 @@
-import HLTV from 'hltv';
+import HLTVModule from 'hltv';
+
+const HLTV = HLTVModule.default || HLTVModule;
 
 interface HLTVTeamResult {
   id: number;
