@@ -73,6 +73,21 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Deficiency Integration**: Leverages insights from the Scout's deficiency analyzer.
 - **Odds View**: Displays predictions in decimal odds format via a three-tab interface (Confidence, Prediction, Odds) using the formula `decimal_odds = 100 / probability_percentage`.
 
+## Match Preview Feature (NEW - Nov 2024)
+- **Purpose**: Generate visually compelling, shareable marketing content for social media (Twitter/X, Instagram, Stories).
+- **Capabilities**:
+    - Manual team selection from managed teams with HLTV logo integration
+    - Multi-format image templates: Twitter 16:9 (1200x675), Instagram Square 1:1 (1080x1080), Stories 9:16 (1080x1920)
+    - Animated video previews using Remotion: 3-second clips at 30fps with spring animations
+    - Formula-based win probability predictions (no ML)
+    - Team statistics display: TIR, player PIV values, role composition
+- **Technical Implementation**:
+    - Frontend: `MatchPreviewPage.tsx` with ShadCN UI components
+    - Video: `MatchPreviewVideo.tsx` using Remotion with defensive defaults for null/sparse data
+    - Backend: `hltvService.ts` for team/player image caching
+    - Style variants: Dark (default), Vibrant, Minimal with theme-aware animations
+- **Future Enhancements**: Server-side video rendering with MP4 export (requires job queue system)
+
 ## ML Training Strategy (Beta)
 - **Objective**: Develop a machine learning predictor to complement the formulaic Match Predictor.
 - **Data Scarcity Problem**: Roster gating significantly limits available training data (only 4 matches usable out of 609 due to `managed_players` constraint).
