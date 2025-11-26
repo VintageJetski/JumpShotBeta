@@ -320,25 +320,29 @@ const PlayerStats: React.FC<{
     <div
       style={{
         position: 'absolute',
-        [position]: '80px',
-        bottom: '100px',
+        [position]: '100px',
+        top: '160px',
+        bottom: '80px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '10px',
+        gap: '12px',
+        justifyContent: 'center',
       }}
     >
       <div style={{
-        fontSize: '20px',
+        fontSize: '22px',
         color: 'rgba(255,255,255,0.6)',
-        marginBottom: '12px',
+        marginBottom: '16px',
         textAlign: position,
         fontFamily: 'Inter, system-ui, sans-serif',
+        letterSpacing: '1px',
+        textTransform: 'uppercase',
       }}>
         Top Players by PIV
       </div>
       {validPlayers.map((player, index) => {
         const slideIn = spring({
-          frame: frame - startFrame - (index * 5),
+          frame: frame - startFrame - (index * 4),
           fps,
           config: { damping: 80 },
           from: position === 'left' ? -200 : 200,
@@ -347,7 +351,7 @@ const PlayerStats: React.FC<{
         
         const opacity = interpolate(
           frame,
-          [startFrame + (index * 5), startFrame + (index * 5) + 10],
+          [startFrame + (index * 4), startFrame + (index * 4) + 8],
           [0, 1],
           { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
         );
@@ -362,18 +366,20 @@ const PlayerStats: React.FC<{
               opacity,
               display: 'flex',
               alignItems: 'center',
-              gap: '12px',
-              background: 'rgba(255,255,255,0.1)',
-              padding: '14px 20px',
-              borderRadius: '12px',
+              gap: '16px',
+              background: index === 0 
+                ? 'linear-gradient(135deg, rgba(234,179,8,0.15), rgba(234,179,8,0.05))'
+                : 'rgba(255,255,255,0.1)',
+              padding: '18px 28px',
+              borderRadius: '14px',
               backdropFilter: 'blur(10px)',
               flexDirection: position === 'left' ? 'row' : 'row-reverse',
-              border: index === 0 ? '1px solid rgba(234,179,8,0.5)' : '1px solid rgba(255,255,255,0.1)',
+              border: index === 0 ? '2px solid rgba(234,179,8,0.5)' : '1px solid rgba(255,255,255,0.15)',
             }}
           >
             {index === 0 && (
               <span style={{
-                fontSize: '18px',
+                fontSize: '22px',
                 color: '#eab308',
                 marginRight: position === 'left' ? '4px' : '0',
                 marginLeft: position === 'right' ? '4px' : '0',
@@ -382,20 +388,20 @@ const PlayerStats: React.FC<{
               </span>
             )}
             <span style={{
-              fontSize: '22px',
+              fontSize: '26px',
               fontWeight: '600',
               color: '#ffffff',
               fontFamily: 'Inter, system-ui, sans-serif',
-              minWidth: '160px',
+              minWidth: '180px',
               textAlign: position === 'left' ? 'left' : 'right',
             }}>
               {player.name}
             </span>
             <div style={{
               background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              padding: '8px 16px',
-              borderRadius: '10px',
-              fontSize: '18px',
+              padding: '10px 20px',
+              borderRadius: '12px',
+              fontSize: '22px',
               fontWeight: 'bold',
               color: '#ffffff',
               fontFamily: 'Inter, system-ui, sans-serif',
@@ -404,9 +410,12 @@ const PlayerStats: React.FC<{
             </div>
             {player.role && (
               <span style={{
-                fontSize: '14px',
-                color: 'rgba(255,255,255,0.5)',
+                fontSize: '16px',
+                color: 'rgba(255,255,255,0.6)',
                 fontFamily: 'Inter, system-ui, sans-serif',
+                background: 'rgba(255,255,255,0.1)',
+                padding: '6px 14px',
+                borderRadius: '8px',
               }}>
                 {player.role}
               </span>
