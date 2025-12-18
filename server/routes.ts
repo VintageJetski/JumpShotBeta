@@ -1813,219 +1813,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Add new player endpoint (PostgreSQL)
-  app.post('/api/teams-players', async (req, res) => {
-    try {
-      const newPlayer = req.body;
-      
-      // Insert into PostgreSQL
-      const [player] = await db.insert(managedPlayers)
-        .values({
-          name: newPlayer.name,
-          team: newPlayer.team,
-          steamId: newPlayer.steamId || '',
-          tRole: newPlayer.tRole,
-          ctRole: newPlayer.ctRole,
-          igl: newPlayer.igl,
-          isActive: newPlayer.isActive,
-        })
-        .returning();
-      
-      console.log(`Added new player: ${newPlayer.name} to team ${newPlayer.team}`);
-      res.json({ success: true, message: `Added player ${newPlayer.name}`, player });
-    } catch (error) {
-      console.error('Error adding player:', error);
-      res.status(500).json({ error: 'Failed to add player' });
-    }
-  });
+  // Player write endpoints removed - player data is now managed directly in Supabase
 
-  // Update individual field endpoint (PostgreSQL)
-  app.put('/api/teams-players/update-field', async (req, res) => {
-    try {
-      const { playerName, field, value } = req.body;
-      
-      // Build update object with type conversion for numeric fields
-      const updateData: any = {};
-      
-      // Convert string values to appropriate types for numeric fields
-      if (field === 'price' || field === 'age') {
-        updateData[field] = value ? parseInt(value, 10) : null;
-      } else {
-        updateData[field] = value;
-      }
-      
-      updateData.updatedAt = new Date();
-      
-      // Update in PostgreSQL
-      const [updatedPlayer] = await db.update(managedPlayers)
-        .set(updateData)
-        .where(eq(managedPlayers.name, playerName))
-        .returning();
-      
-      if (!updatedPlayer) {
-        return res.status(404).json({ error: 'Player not found' });
-      }
-      
-      console.log(`Updated ${playerName}: ${field} = ${value}`);
-      res.json({ success: true, message: `Updated ${playerName}` });
-    } catch (error) {
-      console.error('Error updating player:', error);
-      res.status(500).json({ error: 'Failed to update player' });
-    }
-  });
-
-  // Save all changes endpoint
-  app.post('/api/teams-players/save-all', async (req, res) => {
-    try {
-      const { data } = req.body;
-      
-      console.log(`Saving ${data?.length || 0} player records`);
-      
-      res.json({ success: true, message: 'All changes saved successfully' });
-    } catch (error) {
-      console.error('Error saving all changes:', error);
-      res.status(500).json({ error: 'Failed to save all changes' });
-    }
-  });
-
-  // Bulk import players endpoint (PostgreSQL)
-  app.post('/api/teams-players/bulk-import', async (req, res) => {
-    try {
-      const { players } = req.body;
-      
-      if (!players || !Array.isArray(players)) {
-        return res.status(400).json({ error: 'Players array is required' });
-      }
-
-      console.log(`🔄 Bulk importing ${players.length} players...`);
-      
-      // Prepare data for insertion
-      const playersToInsert = players.map(player => ({
-        name: player.name || player.Player,
-        team: player.team || player.Team,
-        steamId: player.steamId || player.steam_id || '',
-        tRole: player.tRole || player['T Role'] || 'Support',
-        ctRole: player.ctRole || player['CT Role'] || 'Anchor',
-        igl: player.igl !== undefined ? player.igl : (player['In-Game Leader?'] === 'Yes'),
-        isActive: player.isActive !== undefined ? player.isActive : true,
-      }));
-
-      // Use conflict resolution to handle existing players
-      let insertedCount = 0;
-      let updatedCount = 0;
-      
-      for (const playerData of playersToInsert) {
-        try {
-          // Try to insert, if conflict then update
-          const result = await db.insert(managedPlayers)
-            .values(playerData)
-            .onConflictDoUpdate({
-              target: managedPlayers.name,
-              set: {
-                team: playerData.team,
-                steamId: playerData.steamId,
-                tRole: playerData.tRole,
-                ctRole: playerData.ctRole,
-                igl: playerData.igl,
-                isActive: playerData.isActive,
-                updatedAt: new Date()
-              }
-            })
-            .returning();
-          
-          if (result.length > 0) {
-            insertedCount++;
-          }
-        } catch (error) {
-          console.warn(`⚠️ Failed to import player ${playerData.name}:`, error);
-        }
-      }
-      
-      console.log(`✅ Bulk import complete: ${insertedCount} players processed`);
-      res.json({ 
-        success: true, 
-        message: `Bulk import complete: ${insertedCount} players processed`,
-        inserted: insertedCount,
-        updated: updatedCount
-      });
-      
-    } catch (error) {
-      console.error('Error bulk importing players:', error);
-      res.status(500).json({ error: 'Failed to bulk import players' });
-    }
-  });
-
-  // Team management endpoints (PostgreSQL)
+  // Team management endpoints - now reads from Supabase
   app.get('/api/manage/teams', async (req, res) => {
     try {
-      // Get teams from managed_teams table
-      const storedTeams = await db.select({ name: managedTeams.name })
-        .from(managedTeams)
-        .orderBy(managedTeams.name);
+      // Get unique teams from Supabase managed_players table
+      const players = await supabaseDataLoader.loadManagedPlayers();
       
-      // Get unique teams from managed_players table for backwards compatibility
-      const playerTeams = await db.selectDistinct({ team: managedPlayers.team })
-        .from(managedPlayers)
-        .where(sql`${managedPlayers.team} IS NOT NULL AND ${managedPlayers.team} != ''`)
-        .orderBy(managedPlayers.team);
+      // Extract unique team names
+      const teamNames = new Set(players.map(p => p.team).filter(t => t));
+      const teams = Array.from(teamNames).sort();
       
-      // Combine and deduplicate teams
-      const allTeamNames = new Set([
-        ...storedTeams.map(row => row.name),
-        ...playerTeams.map(row => row.team)
-      ]);
-      
-      const teams = Array.from(allTeamNames).sort();
       res.json(teams);
     } catch (error) {
-      console.error('Error fetching teams:', error);
+      console.error('Error fetching teams from Supabase:', error);
       res.status(500).json({ error: 'Failed to fetch teams' });
     }
   });
 
-  app.post('/api/manage/teams', async (req, res) => {
-    try {
-      const { name } = req.body;
-      
-      if (!name || typeof name !== 'string' || name.trim() === '') {
-        return res.status(400).json({ error: 'Team name is required' });
-      }
-
-      const teamName = name.trim();
-
-      // Check if team already exists in managed_teams table
-      const existingStoredTeams = await db.select()
-        .from(managedTeams)
-        .where(sql`LOWER(${managedTeams.name}) = LOWER(${teamName})`);
-
-      if (existingStoredTeams.length > 0) {
-        return res.status(409).json({ error: 'Team already exists' });
-      }
-
-      // Check if team already exists in managed_players table
-      const existingPlayerTeams = await db.selectDistinct({ team: managedPlayers.team })
-        .from(managedPlayers)
-        .where(sql`LOWER(${managedPlayers.team}) = LOWER(${teamName})`);
-
-      if (existingPlayerTeams.length > 0) {
-        return res.status(409).json({ error: 'Team already exists' });
-      }
-
-      // Insert the new team into managed_teams table
-      const [insertedTeam] = await db.insert(managedTeams)
-        .values({
-          name: teamName,
-          updatedAt: new Date()
-        })
-        .returning();
-
-      console.log(`✅ Team "${teamName}" successfully stored in database`);
-      res.json({ success: true, message: `Team "${teamName}" added successfully`, team: teamName });
-    } catch (error) {
-      console.error('Error adding team:', error);
-      res.status(500).json({ error: 'Failed to add team' });
-    }
-  });
+  // Team POST endpoint removed - teams are now managed directly in Supabase
 
   // Teams endpoint - POST version with custom weights (for all features using POST-with-weights pattern)
   app.post("/api/enhanced/teams", async (req: Request, res: Response) => {
