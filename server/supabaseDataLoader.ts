@@ -13,6 +13,25 @@ interface RosterPlayer {
   igl: boolean;
 }
 
+export interface ManagedPlayer {
+  id: number;
+  name: string;
+  team: string;
+  steamId: string | null;
+  tRole: string;
+  ctRole: string;
+  igl: boolean;
+  isActive: boolean;
+  playerImageUrl: string | null;
+  countryCode: string | null;
+  age: number | null;
+  price: number | null;
+  contractEnd: string | null;
+  specialistMaps: string[];
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
 export interface MatchHistory {
   file_id: string;
   match_name: string;
@@ -910,6 +929,111 @@ export class SupabaseDataLoader {
       
     } catch (error) {
       console.error("❌ Failed to load clutch data from Supabase:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Load managed players from Supabase managed_players table
+   * Returns player roster data including roles, team, IGL status, country, age, price, etc.
+   * This replaces reading from the local managed_players table
+   */
+  async loadManagedPlayers(): Promise<ManagedPlayer[]> {
+    console.log("🔄 Loading managed players from Supabase...");
+    
+    try {
+      const { data, error } = await supabase
+        .from('managed_players')
+        .select('*')
+        .order('team', { ascending: true })
+        .order('name', { ascending: true });
+      
+      if (error) {
+        console.error("❌ Failed to load managed players from Supabase:", error);
+        throw error;
+      }
+      
+      if (!data || data.length === 0) {
+        console.log("⚠️ No managed players found in Supabase");
+        return [];
+      }
+      
+      console.log(`✅ Loaded ${data.length} managed players from Supabase`);
+      
+      // Map Supabase snake_case to camelCase for consistency with existing codebase
+      return data.map(player => ({
+        id: player.id,
+        name: player.name,
+        team: player.team,
+        steamId: player.steam_id,
+        tRole: player.t_role,
+        ctRole: player.ct_role,
+        igl: player.igl ?? false,
+        isActive: player.is_active ?? true,
+        playerImageUrl: player.player_image_url,
+        countryCode: player.country_code, // Now contains full country names
+        age: player.age,
+        price: player.price,
+        contractEnd: player.contract_end,
+        specialistMaps: player.specialist_maps || [],
+        createdAt: player.created_at,
+        updatedAt: player.updated_at,
+      }));
+      
+    } catch (error) {
+      console.error("❌ Failed to load managed players from Supabase:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Load active managed players only (for roster data)
+   * Filtered version of loadManagedPlayers for roster operations
+   */
+  async loadActiveManagedPlayers(): Promise<ManagedPlayer[]> {
+    console.log("🔄 Loading active managed players from Supabase...");
+    
+    try {
+      const { data, error } = await supabase
+        .from('managed_players')
+        .select('*')
+        .eq('is_active', true)
+        .order('team', { ascending: true })
+        .order('name', { ascending: true });
+      
+      if (error) {
+        console.error("❌ Failed to load active managed players from Supabase:", error);
+        throw error;
+      }
+      
+      if (!data || data.length === 0) {
+        console.log("⚠️ No active managed players found in Supabase");
+        return [];
+      }
+      
+      console.log(`✅ Loaded ${data.length} active managed players from Supabase`);
+      
+      return data.map(player => ({
+        id: player.id,
+        name: player.name,
+        team: player.team,
+        steamId: player.steam_id,
+        tRole: player.t_role,
+        ctRole: player.ct_role,
+        igl: player.igl ?? false,
+        isActive: player.is_active ?? true,
+        playerImageUrl: player.player_image_url,
+        countryCode: player.country_code,
+        age: player.age,
+        price: player.price,
+        contractEnd: player.contract_end,
+        specialistMaps: player.specialist_maps || [],
+        createdAt: player.created_at,
+        updatedAt: player.updated_at,
+      }));
+      
+    } catch (error) {
+      console.error("❌ Failed to load active managed players from Supabase:", error);
       throw error;
     }
   }

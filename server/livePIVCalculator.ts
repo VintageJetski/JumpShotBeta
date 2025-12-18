@@ -351,26 +351,28 @@ export class LivePIVCalculator {
       // Clear existing cache first to ensure fresh data
       this.roleAssignments.clear();
       
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      
-      const roleData = await db.select().from(managedPlayers);
+      // Load role assignments from Supabase managed_players table
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const roleData = await supabaseDataLoader.loadManagedPlayers();
       
       for (const player of roleData) {
         // Use steamId as key for reliable matching (no name variations/collisions)
-        const steamId = player.steamId.trim();
-        this.roleAssignments.set(steamId, {
-          steamId: player.steamId,
-          tRole: player.tRole,
-          ctRole: player.ctRole,
-          igl: player.igl
-        });
+        // Convert to string to handle cases where steamId might be a number from Supabase
+        const steamId = String(player.steamId || '').trim();
+        if (steamId && steamId !== 'null' && steamId !== 'undefined') {
+          this.roleAssignments.set(steamId, {
+            steamId: steamId,
+            tRole: player.tRole,
+            ctRole: player.ctRole,
+            igl: player.igl
+          });
+        }
       }
       
-      console.log(`🎯 Loaded ${this.roleAssignments.size} role assignments by steamId`);
+      console.log(`🎯 Loaded ${this.roleAssignments.size} role assignments from Supabase by steamId`);
     } catch (error) {
-      console.error('Failed to load role assignments from database:', error);
-      throw error; // Remove CSV fallback - data should be in database
+      console.error('Failed to load role assignments from Supabase:', error);
+      throw error;
     }
   }
 
