@@ -97,6 +97,13 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
   - Sequential IDs generated in-memory (no id column in Supabase table)
   - Country data changed from abbreviations to full names
 
+## December 2025 - Players Page Pagination
+- **Added pagination to Players page Card view** (25 players per page) to improve load times
+- **Pagination controls**: First/Previous/Next/Last buttons with disabled states at boundaries
+- **Display info**: Shows "Showing X - Y of Z players" and "Page N of M"
+- **Table view**: Also updated to 25 players per page for consistency
+- **Performance**: 134 players with performance data displayed across 6 pages
+
 # External Dependencies
 
 - `@supabase/supabase-js`: Supabase database client.
