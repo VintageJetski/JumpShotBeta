@@ -27,6 +27,8 @@ function PlayersPageContent() {
   const [roleFilter, setRoleFilter] = useState<string>("All Roles");
   const [viewMode, setViewMode] = useState<"cards" | "table" | "teams">("cards");
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PLAYERS_PER_PAGE = 25;
   
   // Get current PIV weightings from localStorage
   const { state } = usePIVWeightings();
@@ -99,6 +101,11 @@ function PlayersPageContent() {
     });
   }, [players, isLoading, error]);
 
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, roleFilter]);
+
   // Apply search and role filters with memoization to prevent infinite renders
   const filteredPlayers = useMemo(() => {
     console.log('🔍 Filtering players:', { playersCount: players?.length, searchQuery, roleFilter });
@@ -126,6 +133,13 @@ function PlayersPageContent() {
     console.log('✅ Filtered players result:', filtered.length, 'players');
     return filtered;
   }, [players, searchQuery, roleFilter]);
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredPlayers.length / PLAYERS_PER_PAGE);
+  const paginatedPlayers = useMemo(() => {
+    const startIndex = (currentPage - 1) * PLAYERS_PER_PAGE;
+    return filteredPlayers.slice(startIndex, startIndex + PLAYERS_PER_PAGE);
+  }, [filteredPlayers, currentPage, PLAYERS_PER_PAGE]);
 
   // Extract top players by role with comprehensive role checking
   const findTopPlayerByRole = (role: PlayerRole) => {
@@ -489,20 +503,76 @@ function PlayersPageContent() {
               {viewMode === "cards" && (
                 <motion.div 
                   key="cards"
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
+                  className="space-y-6"
                   initial={{ opacity: 0, scale: 0.98, y: 10 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.98, y: -10 }}
                   transition={{ 
                     duration: 0.5,
-                    ease: [0.22, 1, 0.36, 1], // Custom cubic bezier for smooth feel
-                    staggerChildren: 0.05
+                    ease: [0.22, 1, 0.36, 1]
                   }}
                   layout
                 >
-                  {filteredPlayers.map((player, index) => (
-                    <PlayerCard key={player.id} player={player} index={index} />
-                  ))}
+                  {/* Player Cards Grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                    {paginatedPlayers.map((player, index) => (
+                      <PlayerCard key={player.id} player={player} index={index} />
+                    ))}
+                  </div>
+                  
+                  {/* Pagination Controls */}
+                  {totalPages > 1 && (
+                    <div className="flex items-center justify-between glassmorphism rounded-lg p-4 border border-blue-500/20">
+                      <div className="text-sm text-blue-300">
+                        Showing {((currentPage - 1) * PLAYERS_PER_PAGE) + 1} - {Math.min(currentPage * PLAYERS_PER_PAGE, filteredPlayers.length)} of {filteredPlayers.length} players
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCurrentPage(1)}
+                          disabled={currentPage === 1}
+                          className="border-blue-500/30 hover:bg-blue-900/40 text-blue-300 hover:text-white disabled:opacity-50"
+                          data-testid="button-first-page"
+                        >
+                          First
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                          disabled={currentPage === 1}
+                          className="border-blue-500/30 hover:bg-blue-900/40 text-blue-300 hover:text-white disabled:opacity-50"
+                          data-testid="button-prev-page"
+                        >
+                          Previous
+                        </Button>
+                        <span className="px-3 py-1 text-sm text-white font-medium">
+                          Page {currentPage} of {totalPages}
+                        </span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                          disabled={currentPage === totalPages}
+                          className="border-blue-500/30 hover:bg-blue-900/40 text-blue-300 hover:text-white disabled:opacity-50"
+                          data-testid="button-next-page"
+                        >
+                          Next
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCurrentPage(totalPages)}
+                          disabled={currentPage === totalPages}
+                          className="border-blue-500/30 hover:bg-blue-900/40 text-blue-300 hover:text-white disabled:opacity-50"
+                          data-testid="button-last-page"
+                        >
+                          Last
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </motion.div>
               )}
               
@@ -578,7 +648,7 @@ function PlayersPageContent() {
                       <DataTable
                         columns={columns}
                         data={filteredPlayers}
-                        pageSize={15}
+                        pageSize={25}
                         defaultSortField="piv"
                         defaultSortDir="desc"
                       />
