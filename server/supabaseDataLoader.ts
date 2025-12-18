@@ -13,25 +13,6 @@ interface RosterPlayer {
   igl: boolean;
 }
 
-export interface ManagedPlayer {
-  id: number;
-  name: string;
-  team: string;
-  steamId: string | null;
-  tRole: string;
-  ctRole: string;
-  igl: boolean;
-  isActive: boolean;
-  playerImageUrl: string | null;
-  countryCode: string | null;
-  age: number | null;
-  price: number | null;
-  contractEnd: string | null;
-  specialistMaps: string[];
-  createdAt: string | null;
-  updatedAt: string | null;
-}
-
 export interface MatchHistory {
   file_id: string;
   match_name: string;
@@ -187,29 +168,91 @@ export class SupabaseDataLoader {
         console.log(`🎯 Loading data from ${filteredEventIds.length} events: ${events.map(e => e.event_name).join(', ')}`);
       }
 
-      // STEP 2: Use managed_players steamIds directly for performance queries
-      // managed_players.steam_id already stores Steam64 values matching performance tables
-      let steamIds: string[] = [];
+      // STEP 1: Validate steamIds using players table as authoritative bridge
+      console.log(`🔍 Validating ${rosterSteamIds.length} managed_players steamIds against Supabase players table...`);
+      
+      let validatedSteamIds: string[] = [];
       
       if (rosterSteamIds && rosterSteamIds.length > 0) {
-        // Use safeSteamIdArray to ensure valid string steamIds (prevents scientific notation)
-        steamIds = safeSteamIdArray(rosterSteamIds);
-        console.log(`🎯 Using ${steamIds.length} managed_players steamIds directly (Steam64 format)`);
+        // Use safeSteamIdArray to filter and ensure valid string steamIds
+        const validRosterSteamIds = safeSteamIdArray(rosterSteamIds);
+        console.log(`🔍 Filtered steamIds: ${rosterSteamIds.length} → ${validRosterSteamIds.length} valid steamIds`);
         
-        if (steamIds.length === 0) {
+        if (validRosterSteamIds.length === 0) {
           console.log('❌ No valid steamIds found in managed_players');
           return [];
         }
+        
+        // Keep steamIds as strings to avoid BigInt conversion precision issues
+        const steamIdsAsStrings = validRosterSteamIds;
+        
+        // Split large OR queries into smaller batches to avoid Supabase query limits
+        const BATCH_SIZE = 25;
+        const batches = [];
+        for (let i = 0; i < steamIdsAsStrings.length; i += BATCH_SIZE) {
+          batches.push(steamIdsAsStrings.slice(i, i + BATCH_SIZE));
+        }
+        
+        let allPlayersData: any[] = [];
+        let processingErrors: any[] = [];
+        
+        // Process each batch separately
+        for (let i = 0; i < batches.length; i++) {
+          const batch = batches[i];
+          
+          try {
+            const { data: batchData, error: batchError } = await supabase
+              .from('players')
+              .select('steam_id::text, user_name')
+              .in('steam_id::text', batch);
+              
+            if (batchError) {
+              console.log(`❌ BATCH ${i + 1} ERROR: ${batchError.message}`);
+              processingErrors.push({ batch: i + 1, error: batchError });
+              continue;
+            }
+            
+            console.log(`✅ BATCH ${i + 1}: Found ${batchData.length}/${batch.length} players`);
+            allPlayersData.push(...batchData);
+          } catch (error) {
+            console.log(`❌ BATCH ${i + 1} EXCEPTION: ${error}`);
+            processingErrors.push({ batch: i + 1, error });
+          }
+        }
+        
+        // Use combined results
+        const playersData = allPlayersData;
+        const playersError = processingErrors.length > 0 ? processingErrors[0].error : null;
+          
+        if (playersError) throw playersError;
+        
+        validatedSteamIds = playersData.map(p => safeSteamId(p.steam_id));
+        
+        
+        // Report validation results
+        const missingPlayers = rosterSteamIds.filter(id => !validatedSteamIds.includes(String(id)));
+        console.log(`✅ SteamID Validation: ${validatedSteamIds.length}/${rosterSteamIds.length} managed_players found in Supabase`);
+        
+        if (missingPlayers.length > 0) {
+          console.log(`⚠️ Missing from Supabase players table: ${missingPlayers.slice(0, 5).join(', ')}${missingPlayers.length > 5 ? ` + ${missingPlayers.length - 5} more` : ''}`);
+        }
+        
+        if (validatedSteamIds.length === 0) {
+          console.log('❌ No managed_players found in Supabase players table - data integrity issue');
+          return [];
+        }
       } else {
-        // No roster constraint - get all players from Supabase players table
+        // No roster constraint - get all players from Supabase
         const { data: allPlayersData, error: allPlayersError } = await supabase
           .from('players')
           .select('steam_id::text');
           
         if (allPlayersError) throw allPlayersError;
-        steamIds = allPlayersData.map(p => safeSteamId(p.steam_id));
-        console.log(`🎯 No roster constraint - loaded ${steamIds.length} players from Supabase`);
+        validatedSteamIds = allPlayersData.map(p => safeSteamId(p.steam_id));
+        console.log(`🎯 No roster constraint - loaded ${validatedSteamIds.length} players from Supabase`);
       }
+      
+      const steamIds = validatedSteamIds;
       
       // STEP 2: Get team information from player_match_summary (for team names only)
       const { data: playerMatchData, error: playerMatchError } = await supabase
@@ -229,8 +272,8 @@ export class SupabaseDataLoader {
 
       if (teamsError) throw teamsError;
 
-      // STEP 3: Fetch performance stats using Steam64 IDs
-      console.log(`🔄 Loading performance data for ${steamIds.length} Steam64 IDs...`);
+      // STEP 3: Fetch performance stats for validated steamIds only
+      console.log(`🔄 Loading performance data for ${steamIds.length} validated players...`);
       
       // Keep steamIds as strings to avoid BigInt precision loss
       const steamIdsAsStrings = steamIds;  
@@ -390,7 +433,6 @@ export class SupabaseDataLoader {
       console.log(`✅ Performance data found for ${allSteamIds.size} players (was filtering by player_match_summary to ${playerMatchData.length} entries)`);
 
       // Combine data into flat PlayerRawStats structure
-      // rosterMap is already keyed by steamId (Steam64 format from managed_players)
       const players: PlayerRawStats[] = Array.from(allSteamIds).map(steamId => {
         const rosterPlayer = rosterMap.get(steamId); // Use managed_players data for identity
         const teamId = teamAssignments.get(steamId);
@@ -868,117 +910,6 @@ export class SupabaseDataLoader {
       
     } catch (error) {
       console.error("❌ Failed to load clutch data from Supabase:", error);
-      throw error;
-    }
-  }
-
-  /**
-   * Load managed players from Supabase managed_players table
-   * Returns player roster data including roles, team, IGL status, country, age, price, etc.
-   * This replaces reading from the local managed_players table
-   */
-  async loadManagedPlayers(): Promise<ManagedPlayer[]> {
-    console.log("🔄 Loading managed players from Supabase...");
-    
-    try {
-      // CRITICAL: Cast steam_id to text to prevent JavaScript BigInt precision loss
-      // SteamIDs exceed Number.MAX_SAFE_INTEGER (9007199254740991) and lose precision when returned as numbers
-      const { data, error } = await supabase
-        .from('managed_players')
-        .select('name, team, steam_id::text, t_role, ct_role, igl, is_active, created_at, updated_at, player_image_url, country_code, age, price, contract_end, specialist_maps')
-        .order('team', { ascending: true })
-        .order('name', { ascending: true });
-      
-      if (error) {
-        console.error("❌ Failed to load managed players from Supabase:", error);
-        throw error;
-      }
-      
-      if (!data || data.length === 0) {
-        console.log("⚠️ No managed players found in Supabase");
-        return [];
-      }
-      
-      console.log(`✅ Loaded ${data.length} managed players from Supabase`);
-      
-      // Map Supabase snake_case to camelCase for consistency with existing codebase
-      // steam_id is now returned as text, preserving full precision
-      return data.map((player, index) => ({
-        id: index + 1, // Generate sequential ID since table doesn't have id column
-        name: player.name,
-        team: player.team,
-        steamId: player.steam_id, // Already a string from ::text cast
-        tRole: player.t_role,
-        ctRole: player.ct_role,
-        igl: player.igl ?? false,
-        isActive: player.is_active ?? true,
-        playerImageUrl: player.player_image_url,
-        countryCode: player.country_code,
-        age: player.age,
-        price: player.price,
-        contractEnd: player.contract_end,
-        specialistMaps: player.specialist_maps || [],
-        createdAt: player.created_at,
-        updatedAt: player.updated_at,
-      }));
-      
-    } catch (error) {
-      console.error("❌ Failed to load managed players from Supabase:", error);
-      throw error;
-    }
-  }
-
-  /**
-   * Load active managed players only (for roster data)
-   * Filtered version of loadManagedPlayers for roster operations
-   */
-  async loadActiveManagedPlayers(): Promise<ManagedPlayer[]> {
-    console.log("🔄 Loading active managed players from Supabase...");
-    
-    try {
-      // CRITICAL: Cast steam_id to text to prevent JavaScript BigInt precision loss
-      // SteamIDs exceed Number.MAX_SAFE_INTEGER (9007199254740991) and lose precision when returned as numbers
-      const { data, error } = await supabase
-        .from('managed_players')
-        .select('name, team, steam_id::text, t_role, ct_role, igl, is_active, created_at, updated_at, player_image_url, country_code, age, price, contract_end, specialist_maps')
-        .eq('is_active', true)
-        .order('team', { ascending: true })
-        .order('name', { ascending: true });
-      
-      if (error) {
-        console.error("❌ Failed to load active managed players from Supabase:", error);
-        throw error;
-      }
-      
-      if (!data || data.length === 0) {
-        console.log("⚠️ No active managed players found in Supabase");
-        return [];
-      }
-      
-      console.log(`✅ Loaded ${data.length} active managed players from Supabase`);
-      
-      // steam_id is now returned as text, preserving full precision
-      return data.map((player, index) => ({
-        id: index + 1, // Generate sequential ID since table doesn't have id column
-        name: player.name,
-        team: player.team,
-        steamId: player.steam_id, // Already a string from ::text cast
-        tRole: player.t_role,
-        ctRole: player.ct_role,
-        igl: player.igl ?? false,
-        isActive: player.is_active ?? true,
-        playerImageUrl: player.player_image_url,
-        countryCode: player.country_code,
-        age: player.age,
-        price: player.price,
-        contractEnd: player.contract_end,
-        specialistMaps: player.specialist_maps || [],
-        createdAt: player.created_at,
-        updatedAt: player.updated_at,
-      }));
-      
-    } catch (error) {
-      console.error("❌ Failed to load active managed players from Supabase:", error);
       throw error;
     }
   }

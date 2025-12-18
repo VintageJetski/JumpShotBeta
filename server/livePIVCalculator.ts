@@ -1,6 +1,5 @@
 // CSV dependencies removed - Supabase-first architecture only
 import { PIVFormulaWeights, PIVComponent } from '@shared/pivWeightingTypes';
-import { safeSteamId } from './steamIdUtils.js';
 
 // Authentic player data structure from CSV
 export interface AuthenticPlayerData {
@@ -352,28 +351,26 @@ export class LivePIVCalculator {
       // Clear existing cache first to ensure fresh data
       this.roleAssignments.clear();
       
-      // Load role assignments from Supabase managed_players table
-      const { supabaseDataLoader } = await import('./supabaseDataLoader');
-      const roleData = await supabaseDataLoader.loadManagedPlayers();
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      
+      const roleData = await db.select().from(managedPlayers);
       
       for (const player of roleData) {
         // Use steamId as key for reliable matching (no name variations/collisions)
-        // Use safeSteamId to prevent scientific notation issues with large steamIds
-        const steamId = safeSteamId(player.steamId);
-        if (steamId && steamId !== 'null' && steamId !== 'undefined') {
-          this.roleAssignments.set(steamId, {
-            steamId: steamId,
-            tRole: player.tRole,
-            ctRole: player.ctRole,
-            igl: player.igl
-          });
-        }
+        const steamId = player.steamId.trim();
+        this.roleAssignments.set(steamId, {
+          steamId: player.steamId,
+          tRole: player.tRole,
+          ctRole: player.ctRole,
+          igl: player.igl
+        });
       }
       
-      console.log(`🎯 Loaded ${this.roleAssignments.size} role assignments from Supabase by steamId`);
+      console.log(`🎯 Loaded ${this.roleAssignments.size} role assignments by steamId`);
     } catch (error) {
-      console.error('Failed to load role assignments from Supabase:', error);
-      throw error;
+      console.error('Failed to load role assignments from database:', error);
+      throw error; // Remove CSV fallback - data should be in database
     }
   }
 

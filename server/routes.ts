@@ -46,7 +46,6 @@ import { analyzeHeadToHead } from './headToHeadAnalyzer.js';
 import { livePIVCalculator } from './livePIVCalculator.js';
 import { safeSteamId, safeSteamIdArray } from './steamIdUtils.js';
 import { trainingStatusStore } from './trainingStatus.js';
-import { supabaseDataLoader } from './supabaseDataLoader.js';
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -98,8 +97,11 @@ async function calculateFreshPlayerData(eventFilter?: string, components?: Recor
     console.log(`✅ Fetched fresh PIV components from endpoint (${Object.keys(componentsToUse).length} components)`);
   }
   
-  // Load managed_players data from Supabase
-  const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
+  // Load managed_players data
+  const { db } = await import('./db');
+  const { managedPlayers } = await import('@shared/schema');
+  const { eq } = await import('drizzle-orm');
+  const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
   
   // Create price lookup map
   const priceMap = new Map<string, number>();
@@ -121,6 +123,7 @@ async function calculateFreshPlayerData(eventFilter?: string, components?: Recor
   const rosterSteamIds = safeSteamIdArray(rosterData.map(p => p.steam_id));
   
   // Load Supabase data
+  const { supabaseDataLoader } = await import('./supabaseDataLoader');
   const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
   const { LivePIVCalculator } = await import('./livePIVCalculator');
   
@@ -227,17 +230,21 @@ async function initializeDataIfNeeded() {
     console.log(`📂 Working Directory: ${process.cwd()}`);
   
   try {
-    // ROSTER-FIRST DATA PIPELINE: managed_players (Supabase) → Adapter → LivePIVCalculator
+    // ROSTER-FIRST DATA PIPELINE: managed_players → Supabase → Adapter → LivePIVCalculator
     console.log('🔄 Initializing roster-first data pipeline...');
     
-    // STEP 1: Load managed_players from Supabase (SINGLE SOURCE OF TRUTH)
-    const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
+    // STEP 1: Query managed_players for active roster data (SINGLE SOURCE OF TRUTH)
+    // Get full player data including names and roles from managed_players
+    const { db } = await import('./db');
+    const { managedPlayers } = await import('@shared/schema');
+    const { eq } = await import('drizzle-orm');
+    const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
     
     // Transform to RosterPlayer interface format (snake_case)
     const activeRosterData = rawRosterData.map(player => ({
       name: player.name,
       steam_id: safeSteamId(player.steamId), // CRITICAL: Use safeSteamId to prevent scientific notation
-      team: player.team, // Team assignment from Supabase managed_players
+      team: player.team, // ✅ FIXED: Include team assignment from managed_players
       t_role: player.tRole,
       ct_role: player.ctRole,
       igl: player.igl
@@ -921,12 +928,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/raw/roles', async (req: Request, res: Response) => {
     try {
-      // Get role data from Supabase managed_players table (single source of truth)
-      const roleData = await supabaseDataLoader.loadManagedPlayers();
+      // Get role data from managed_players table (single source of truth)
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      
+      const roleData = await db.select().from(managedPlayers);
       
       const rolesArray = roleData.map(player => ({
         playerName: player.name,
-        steamId: safeSteamId(player.steamId), // Use safeSteamId to prevent scientific notation
+        steamId: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
         tRole: player.tRole,
         ctRole: player.ctRole,
         igl: player.igl,
@@ -936,7 +946,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(rolesArray);
     } catch (error) {
-      console.error('Error fetching role data from Supabase:', error);
+      console.error('Error fetching role data:', error);
       res.status(500).json({ message: 'Internal server error' });
     }
   });
@@ -1012,8 +1022,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
       const { LivePIVCalculator } = await import('./livePIVCalculator');
       
-      // Load managed_players data from Supabase to get authoritative names and roles
-      const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
+      // Load managed_players data first to get authoritative names and roles
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const { eq } = await import('drizzle-orm');
+      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
       
       // Create price map for later use
       const priceMap = new Map(rawRosterData.map(p => [safeSteamId(p.steamId), p.price || 0]));
@@ -1023,8 +1036,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Transform to RosterPlayer interface format (snake_case)
       const rosterData = rawRosterData.map(player => ({
         name: player.name,
-        steam_id: safeSteamId(player.steamId), // Use safeSteamId to prevent scientific notation
-        team: player.team, // Team assignment from Supabase managed_players
+        steam_id: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
+        team: player.team, // ✅ CRITICAL FIX: Include team assignment from managed_players (replit.md authoritative source)
         t_role: player.tRole,
         ct_role: player.ctRole,
         igl: player.igl
@@ -1619,8 +1632,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teamName = decodeURIComponent(req.params.name);
       console.log(`Fetching team: ${teamName}`);
       
-      // Get active steamIds from Supabase managed_players to filter inactive players
-      const activeRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
+      // ✅ CRITICAL: Get active steamIds from managed_players to filter inactive players
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const { eq } = await import('drizzle-orm');
+      const activeRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
       const activeSteamIds = new Set(activeRosterData.map(p => p.steamId));
       
       // ✅ SYSTEMATIC FIX: Use same reliable logic as working /api/enhanced/teams endpoint
@@ -1759,13 +1775,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Teams and players management endpoint - NOW READS FROM SUPABASE
+  // Teams and players management endpoint (PostgreSQL)
   app.get('/api/teams-players', async (req, res) => {
     try {
-      // Fetch all players from Supabase managed_players table
-      const players = await supabaseDataLoader.loadManagedPlayers();
+      // Fetch all players from PostgreSQL - managed via Teams & Players UI
+      const players = await db.select().from(managedPlayers).orderBy(managedPlayers.team, managedPlayers.name);
       
-      // Get teams from local managed_teams table (for teams without players)
+      // Get teams from managed_teams table (for teams without players)
       const managedTeamsOnly = await db.select({ name: managedTeams.name })
         .from(managedTeams)
         .orderBy(managedTeams.name);
@@ -1786,18 +1802,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           isActive: false // Mark as inactive so it doesn't show in player list
         }));
       
-      // Transform real players to match frontend format (already camelCase from loader)
+      // Transform real players to match frontend format
       const teamsData = [
         ...players.map(player => ({
           name: player.name,
           team: player.team,
-          steamId: safeSteamId(player.steamId), // Use safeSteamId to prevent scientific notation
+          steamId: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
           tRole: player.tRole,
           ctRole: player.ctRole,
           igl: player.igl,
           isActive: player.isActive,
           playerImageUrl: player.playerImageUrl,
-          countryCode: player.countryCode, // Now contains full country names from Supabase
+          countryCode: player.countryCode,
           age: player.age,
           price: player.price,
           contractEnd: player.contractEnd,
@@ -1808,31 +1824,224 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(teamsData);
     } catch (error) {
-      console.error('Error loading teams data from Supabase:', error);
+      console.error('Error loading teams data:', error);
       res.status(500).json({ error: 'Failed to load teams data' });
     }
   });
 
-  // Player write endpoints removed - player data is now managed directly in Supabase
+  // Add new player endpoint (PostgreSQL)
+  app.post('/api/teams-players', async (req, res) => {
+    try {
+      const newPlayer = req.body;
+      
+      // Insert into PostgreSQL
+      const [player] = await db.insert(managedPlayers)
+        .values({
+          name: newPlayer.name,
+          team: newPlayer.team,
+          steamId: newPlayer.steamId || '',
+          tRole: newPlayer.tRole,
+          ctRole: newPlayer.ctRole,
+          igl: newPlayer.igl,
+          isActive: newPlayer.isActive,
+        })
+        .returning();
+      
+      console.log(`Added new player: ${newPlayer.name} to team ${newPlayer.team}`);
+      res.json({ success: true, message: `Added player ${newPlayer.name}`, player });
+    } catch (error) {
+      console.error('Error adding player:', error);
+      res.status(500).json({ error: 'Failed to add player' });
+    }
+  });
 
-  // Team management endpoints - now reads from Supabase
+  // Update individual field endpoint (PostgreSQL)
+  app.put('/api/teams-players/update-field', async (req, res) => {
+    try {
+      const { playerName, field, value } = req.body;
+      
+      // Build update object with type conversion for numeric fields
+      const updateData: any = {};
+      
+      // Convert string values to appropriate types for numeric fields
+      if (field === 'price' || field === 'age') {
+        updateData[field] = value ? parseInt(value, 10) : null;
+      } else {
+        updateData[field] = value;
+      }
+      
+      updateData.updatedAt = new Date();
+      
+      // Update in PostgreSQL
+      const [updatedPlayer] = await db.update(managedPlayers)
+        .set(updateData)
+        .where(eq(managedPlayers.name, playerName))
+        .returning();
+      
+      if (!updatedPlayer) {
+        return res.status(404).json({ error: 'Player not found' });
+      }
+      
+      console.log(`Updated ${playerName}: ${field} = ${value}`);
+      res.json({ success: true, message: `Updated ${playerName}` });
+    } catch (error) {
+      console.error('Error updating player:', error);
+      res.status(500).json({ error: 'Failed to update player' });
+    }
+  });
+
+  // Save all changes endpoint
+  app.post('/api/teams-players/save-all', async (req, res) => {
+    try {
+      const { data } = req.body;
+      
+      console.log(`Saving ${data?.length || 0} player records`);
+      
+      res.json({ success: true, message: 'All changes saved successfully' });
+    } catch (error) {
+      console.error('Error saving all changes:', error);
+      res.status(500).json({ error: 'Failed to save all changes' });
+    }
+  });
+
+  // Bulk import players endpoint (PostgreSQL)
+  app.post('/api/teams-players/bulk-import', async (req, res) => {
+    try {
+      const { players } = req.body;
+      
+      if (!players || !Array.isArray(players)) {
+        return res.status(400).json({ error: 'Players array is required' });
+      }
+
+      console.log(`🔄 Bulk importing ${players.length} players...`);
+      
+      // Prepare data for insertion
+      const playersToInsert = players.map(player => ({
+        name: player.name || player.Player,
+        team: player.team || player.Team,
+        steamId: player.steamId || player.steam_id || '',
+        tRole: player.tRole || player['T Role'] || 'Support',
+        ctRole: player.ctRole || player['CT Role'] || 'Anchor',
+        igl: player.igl !== undefined ? player.igl : (player['In-Game Leader?'] === 'Yes'),
+        isActive: player.isActive !== undefined ? player.isActive : true,
+      }));
+
+      // Use conflict resolution to handle existing players
+      let insertedCount = 0;
+      let updatedCount = 0;
+      
+      for (const playerData of playersToInsert) {
+        try {
+          // Try to insert, if conflict then update
+          const result = await db.insert(managedPlayers)
+            .values(playerData)
+            .onConflictDoUpdate({
+              target: managedPlayers.name,
+              set: {
+                team: playerData.team,
+                steamId: playerData.steamId,
+                tRole: playerData.tRole,
+                ctRole: playerData.ctRole,
+                igl: playerData.igl,
+                isActive: playerData.isActive,
+                updatedAt: new Date()
+              }
+            })
+            .returning();
+          
+          if (result.length > 0) {
+            insertedCount++;
+          }
+        } catch (error) {
+          console.warn(`⚠️ Failed to import player ${playerData.name}:`, error);
+        }
+      }
+      
+      console.log(`✅ Bulk import complete: ${insertedCount} players processed`);
+      res.json({ 
+        success: true, 
+        message: `Bulk import complete: ${insertedCount} players processed`,
+        inserted: insertedCount,
+        updated: updatedCount
+      });
+      
+    } catch (error) {
+      console.error('Error bulk importing players:', error);
+      res.status(500).json({ error: 'Failed to bulk import players' });
+    }
+  });
+
+  // Team management endpoints (PostgreSQL)
   app.get('/api/manage/teams', async (req, res) => {
     try {
-      // Get unique teams from Supabase managed_players table
-      const players = await supabaseDataLoader.loadManagedPlayers();
+      // Get teams from managed_teams table
+      const storedTeams = await db.select({ name: managedTeams.name })
+        .from(managedTeams)
+        .orderBy(managedTeams.name);
       
-      // Extract unique team names
-      const teamNames = new Set(players.map(p => p.team).filter(t => t));
-      const teams = Array.from(teamNames).sort();
+      // Get unique teams from managed_players table for backwards compatibility
+      const playerTeams = await db.selectDistinct({ team: managedPlayers.team })
+        .from(managedPlayers)
+        .where(sql`${managedPlayers.team} IS NOT NULL AND ${managedPlayers.team} != ''`)
+        .orderBy(managedPlayers.team);
       
+      // Combine and deduplicate teams
+      const allTeamNames = new Set([
+        ...storedTeams.map(row => row.name),
+        ...playerTeams.map(row => row.team)
+      ]);
+      
+      const teams = Array.from(allTeamNames).sort();
       res.json(teams);
     } catch (error) {
-      console.error('Error fetching teams from Supabase:', error);
+      console.error('Error fetching teams:', error);
       res.status(500).json({ error: 'Failed to fetch teams' });
     }
   });
 
-  // Team POST endpoint removed - teams are now managed directly in Supabase
+  app.post('/api/manage/teams', async (req, res) => {
+    try {
+      const { name } = req.body;
+      
+      if (!name || typeof name !== 'string' || name.trim() === '') {
+        return res.status(400).json({ error: 'Team name is required' });
+      }
+
+      const teamName = name.trim();
+
+      // Check if team already exists in managed_teams table
+      const existingStoredTeams = await db.select()
+        .from(managedTeams)
+        .where(sql`LOWER(${managedTeams.name}) = LOWER(${teamName})`);
+
+      if (existingStoredTeams.length > 0) {
+        return res.status(409).json({ error: 'Team already exists' });
+      }
+
+      // Check if team already exists in managed_players table
+      const existingPlayerTeams = await db.selectDistinct({ team: managedPlayers.team })
+        .from(managedPlayers)
+        .where(sql`LOWER(${managedPlayers.team}) = LOWER(${teamName})`);
+
+      if (existingPlayerTeams.length > 0) {
+        return res.status(409).json({ error: 'Team already exists' });
+      }
+
+      // Insert the new team into managed_teams table
+      const [insertedTeam] = await db.insert(managedTeams)
+        .values({
+          name: teamName,
+          updatedAt: new Date()
+        })
+        .returning();
+
+      console.log(`✅ Team "${teamName}" successfully stored in database`);
+      res.json({ success: true, message: `Team "${teamName}" added successfully`, team: teamName });
+    } catch (error) {
+      console.error('Error adding team:', error);
+      res.status(500).json({ error: 'Failed to add team' });
+    }
+  });
 
   // Teams endpoint - POST version with custom weights (for all features using POST-with-weights pattern)
   app.post("/api/enhanced/teams", async (req: Request, res: Response) => {
@@ -1870,8 +2079,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`✅ Loaded ${Object.keys(componentsToUse).length} components from pivWeightings`);
       }
       
-      // Load fresh roster from Supabase managed_players
-      const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
+      // Load fresh roster from managed_players
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const { eq } = await import('drizzle-orm');
+      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
       
       const rosterData = rawRosterData.map(player => ({
         name: player.name,
@@ -1888,6 +2100,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`📊 Active roster: ${rosterData.length} players`);
       
       // Load Supabase data with event, time range, and map filtering
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
       const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
       const { LivePIVCalculator } = await import('./livePIVCalculator');
       
@@ -1914,8 +2127,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Calculate PIV using 4-stage system WITH component weights AND custom formula weights
       const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV(customWeights, componentsToUse);
       
-      // Get player role assignments from Supabase (for backward compatibility)
-      const playersData = await supabaseDataLoader.loadManagedPlayers();
+      // Get player role assignments from database (for backward compatibility)
+      const playersData = await db.select().from(managedPlayers);
       const roleMap = new Map(playersData.map(p => [p.name, { 
         tRole: p.tRole, 
         ctRole: p.ctRole, 
@@ -2023,8 +2236,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await clutchProcessor.waitForInitialization();
       console.log(`🔍 CLUTCH ROUTE: Initialization complete!`);
       
-      // Get all players for this team from Supabase
-      const playersData = await supabaseDataLoader.loadManagedPlayers();
+      // Get all players for this team
+      const playersData = await db.select().from(managedPlayers);
       const teamPlayers = playersData.filter(p => p.team === teamName);
       
       if (teamPlayers.length === 0) {
@@ -2126,8 +2339,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get players with PIV calculations
       const players = await storage.getAllPlayers();
       
-      // Add role data from Supabase
-      const playersData = await supabaseDataLoader.loadManagedPlayers();
+      // Add role data from PostgreSQL
+      const playersData = await db.select().from(managedPlayers);
       const roleMap = new Map(playersData.map(p => [p.name, { tRole: p.tRole, ctRole: p.ctRole, igl: p.igl }]));
       
       const scoutData = players.map(player => {
@@ -2166,7 +2379,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get all players and teams data using 4-stage live calculations
       const allPlayers = await livePIVCalculator.calculateFourStagePIV();
       // Generate teams data using the same logic as enhanced teams endpoint
-      const playersData = await supabaseDataLoader.loadManagedPlayers();
+      const playersData = await db.select().from(managedPlayers);
       const roleMap = new Map(playersData.map(p => [p.name, { 
         tRole: p.tRole, 
         ctRole: p.ctRole, 
@@ -2264,8 +2477,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const rawPlayers = await loadNewPlayerStats();
       await livePIVCalculator.loadRoleAssignments();
       
-      // Get role data from Supabase managed_players table
-      const roleData = await supabaseDataLoader.loadManagedPlayers();
+      // Get role data from managed_players table
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const roleData = await db.select().from(managedPlayers);
       const roleMap = new Map(roleData.map(player => [player.name, { 
         tRole: player.tRole, 
         ctRole: player.ctRole, 
@@ -2428,8 +2643,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
       const teams: TeamWithTIR[] = await teamsResponse.json();
 
-      // Get price data from Supabase managed_players
-      const priceData = await supabaseDataLoader.loadManagedPlayers();
+      // Get price data from managed_players
+      const { db } = await import('./db');
+      const { managedPlayers } = await import('@shared/schema');
+      const priceData = await db.select().from(managedPlayers);
 
       // Build price map
       const priceMap = new Map(priceData.map(p => [p.steamId, p.price || 0]));
@@ -4059,8 +4276,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { SupabaseDataAdapter } = await import('./supabaseDataAdapter.js');
       const { LivePIVCalculator } = await import('./livePIVCalculator.js');
       
-      // Get active roster data from Supabase
-      const activeRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
+      // Get active roster data
+      const { db } = await import('./db.js');
+      const { managedPlayers } = await import('@shared/schema.js');
+      const { eq } = await import('drizzle-orm');
+      const activeRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
       
       // Transform to RosterPlayer interface format
       const rosterData = activeRosterData.map(player => ({
