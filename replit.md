@@ -104,14 +104,49 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Table view**: Also updated to 25 players per page for consistency
 - **Performance**: 300 players with performance data displayed across 12 pages
 
-## December 2025 - Supabase Pagination Fix
-- **Fixed Supabase 1000-row default limit** that was silently dropping player data
-- **Root cause**: Supabase queries without explicit limits return max 1000 rows; general_stats has 1896 rows
-- **Solution**: Added `fetchAllRows()` pagination helper in `supabaseDataLoader.ts` that:
+## December 2025 - Supabase Pagination Fix (Debugging Journey)
+
+### The Problem
+- Players page showed only 134 players instead of expected 300+
+- Key players (donk, broky, jimpphat) were missing despite being in managed_players AND having performance data in Supabase
+
+### Failed Investigation Attempts
+
+1. **RLS (Row Level Security) Theory**
+   - Initially suspected RLS was blocking data access
+   - Tested with anon key vs service key - service key worked, but this was a red herring
+   - RLS wasn't the root cause of missing players
+
+2. **SteamID Precision Loss Theory**
+   - Discovered JavaScript's `parseInt()` corrupts large SteamIDs (76561198386265483 → 76561198386265490)
+   - This was a real issue but already mitigated with `::text` casting in queries
+   - Not the cause of 134 → 300 discrepancy
+
+3. **Roster Filtering Theory**
+   - Checked if managed_players was filtering incorrectly
+   - Verified 302 active players existed - roster was correct
+
+4. **CSV Fallback Theory**
+   - Investigated if missing players were falling back to CSV data
+   - Confirmed: NO CSV fallback exists in current system
+
+### Root Cause Discovery
+- Server logs showed: `📊 Query returned 1000 general_stats records`
+- **Supabase has a default limit of 1000 rows per query**
+- The general_stats table has 1896 rows, but only first 1000 were fetched
+- Players whose records fell after row 1000 were silently dropped (including donk, broky, jimpphat)
+
+### The Fix
+- Added `fetchAllRows()` pagination helper in `supabaseDataLoader.ts`:
   - Fetches data in 1000-row batches using `.range(offset, offset + pageSize - 1)`
-  - Runs all three stat table queries in parallel via `Promise.all()`
+  - Continues fetching until `data.length < pageSize`
+  - Runs all three stat table queries in parallel via `Promise.all()` for efficiency
   - Automatically handles any table size
-- **Impact**: Player count increased from 134 → 300 (donk, broky, jimpphat now included)
+
+### Results
+- Before: 1000 general_stats rows → 134 unique players
+- After: 1896 general_stats rows → 300 unique players
+- All missing players (donk, broky, jimpphat) now included
 
 # External Dependencies
 
