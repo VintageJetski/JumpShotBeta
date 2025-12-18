@@ -241,12 +241,36 @@ export class SupabaseDataLoader {
         .limit(10000);
       
       if (!diagError && allGeneralStats) {
+        // Debug: Log raw steam_id values BEFORE safeSteamId conversion
+        console.log(`🔍 DEBUG: Raw steam_id samples from general_stats:`);
+        const rawSamples = allGeneralStats.slice(0, 5).map(s => ({
+          raw: s.steam_id,
+          type: typeof s.steam_id,
+          afterSafe: safeSteamId(s.steam_id)
+        }));
+        console.log(JSON.stringify(rawSamples, null, 2));
+        
+        // Debug: Log roster steamId samples
+        console.log(`🔍 DEBUG: Roster steamId samples (first 5):`);
+        console.log(steamIds.slice(0, 5).map(id => ({ id, type: typeof id, length: id.length })));
+        
         const uniquePlayersInStats = new Set(allGeneralStats.map(s => safeSteamId(s.steam_id)));
-        console.log(`📊 DIAGNOSTIC: general_stats has ${uniquePlayersInStats.size} unique players total (${allGeneralStats.length} records)`);
+        console.log(`📊 DIAGNOSTIC: general_stats has ${uniquePlayersInStats.size} unique players total (${allGeneralStats.length} records, exact count: ${totalCount})`);
         
         // Check overlap between roster and general_stats
         const rosterSet = new Set(steamIds);
-        const matchingPlayers = Array.from(uniquePlayersInStats).filter(id => rosterSet.has(id));
+        
+        // Debug: Try exact string comparison on first few
+        const statsArray = Array.from(uniquePlayersInStats);
+        console.log(`🔍 DEBUG: Checking exact match for first roster id...`);
+        const firstRosterId = steamIds[0];
+        const exactMatch = statsArray.find(id => id === firstRosterId);
+        const partialMatch = statsArray.find(id => id.includes(firstRosterId.slice(0, 10)));
+        console.log(`   First roster: "${firstRosterId}" (len: ${firstRosterId.length})`);
+        console.log(`   Exact match found: ${exactMatch ? 'YES' : 'NO'}`);
+        console.log(`   Partial match: ${partialMatch || 'none'}`);
+        
+        const matchingPlayers = statsArray.filter(id => rosterSet.has(id));
         console.log(`📊 DIAGNOSTIC: ${matchingPlayers.length} managed_players have data in general_stats`);
         
         if (matchingPlayers.length < steamIds.length) {
@@ -256,7 +280,7 @@ export class SupabaseDataLoader {
           console.log(`   First 5 missing: ${missingFromStats.slice(0, 5).join(', ')}`);
           
           // Sample what's in general_stats but NOT in roster
-          const extraInStats = Array.from(uniquePlayersInStats).filter(id => !rosterSet.has(id));
+          const extraInStats = statsArray.filter(id => !rosterSet.has(id));
           console.log(`   First 5 in stats but NOT in roster: ${extraInStats.slice(0, 5).join(', ')}`);
         }
       }
