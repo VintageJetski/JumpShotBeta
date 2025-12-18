@@ -1,5 +1,6 @@
 // CSV dependencies removed - Supabase-first architecture only
 import { PIVFormulaWeights, PIVComponent } from '@shared/pivWeightingTypes';
+import { safeSteamId } from './steamIdUtils.js';
 
 // Authentic player data structure from CSV
 export interface AuthenticPlayerData {
@@ -357,8 +358,8 @@ export class LivePIVCalculator {
       
       for (const player of roleData) {
         // Use steamId as key for reliable matching (no name variations/collisions)
-        // Convert to string to handle cases where steamId might be a number from Supabase
-        const steamId = String(player.steamId || '').trim();
+        // Use safeSteamId to prevent scientific notation issues with large steamIds
+        const steamId = safeSteamId(player.steamId);
         if (steamId && steamId !== 'null' && steamId !== 'undefined') {
           this.roleAssignments.set(steamId, {
             steamId: steamId,

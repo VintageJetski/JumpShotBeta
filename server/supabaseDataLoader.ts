@@ -961,11 +961,12 @@ export class SupabaseDataLoader {
       console.log(`✅ Loaded ${data.length} managed players from Supabase`);
       
       // Map Supabase snake_case to camelCase for consistency with existing codebase
+      // CRITICAL: Use safeSteamId to prevent scientific notation issues with large steamIds
       return data.map(player => ({
         id: player.id,
         name: player.name,
         team: player.team,
-        steamId: player.steam_id,
+        steamId: safeSteamId(player.steam_id),
         tRole: player.t_role,
         ctRole: player.ct_role,
         igl: player.igl ?? false,
@@ -1013,11 +1014,12 @@ export class SupabaseDataLoader {
       
       console.log(`✅ Loaded ${data.length} active managed players from Supabase`);
       
+      // CRITICAL: Use safeSteamId to prevent scientific notation issues with large steamIds
       return data.map(player => ({
         id: player.id,
         name: player.name,
         team: player.team,
-        steamId: player.steam_id,
+        steamId: safeSteamId(player.steam_id),
         tRole: player.t_role,
         ctRole: player.ct_role,
         igl: player.igl ?? false,
