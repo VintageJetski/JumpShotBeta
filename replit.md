@@ -81,6 +81,22 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
     - **Phase 3 (Long-Term)**: Competitive Moat via Hybrid Features. Combines raw features with automated PIV/TIR and unique platform features.
 - **ML System Architecture**: Involves a 6-step training pipeline: Dataset Builder, Feature Extraction, Data Quality Filtering, Model Training, Validation, and Model Caching.
 
+# Recent Changes
+
+## December 2025 - Supabase managed_players Migration
+- **Migrated managed_players data from local PostgreSQL to Supabase** for improved performance and data freshness
+- **Read-only migration**: All reads now come from Supabase's managed_players table (311 total players, 302 active)
+- **Key changes**:
+  - `supabaseDataLoader.ts`: Added `loadManagedPlayers()` and `loadActiveManagedPlayers()` methods with SteamID::text casting
+  - `dataCache.ts`: Added managed players cache with 5-minute TTL; refactored `getRosterVersion()` to use cached Supabase data
+  - `routes.ts`: Migrated all 13 managedPlayers queries to Supabase
+  - `livePIVCalculator.ts`: Updated `loadRoleAssignments()` to use Supabase
+- **Design decisions**:
+  - SteamIDs cast to text (`steam_id::text`) to prevent JavaScript BigInt precision loss
+  - Shorter cache TTL (5 minutes) for fresher roster data
+  - Sequential IDs generated in-memory (no id column in Supabase table)
+  - Country data changed from abbreviations to full names
+
 # External Dependencies
 
 - `@supabase/supabase-js`: Supabase database client.

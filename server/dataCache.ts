@@ -25,12 +25,33 @@ interface CacheStats {
   newestEntry?: number;
 }
 
+// Interface for managed players data from Supabase
+export interface ManagedPlayerData {
+  id: number;
+  name: string;
+  team: string;
+  steamId: string | null;
+  tRole: string;
+  ctRole: string;
+  igl: boolean;
+  isActive: boolean;
+  playerImageUrl: string | null;
+  countryCode: string | null;
+  age: number | null;
+  price: number | null;
+  contractEnd: string | null;
+  specialistMaps: string[] | null;
+}
+
 class DataCache {
   private playerStatsCache = new Map<string, CacheEntry<any[]>>();
   private clutchDataCache = new Map<string, CacheEntry<any[]>>();
   private roundDataCache = new Map<string, CacheEntry<any[]>>();
+  private managedPlayersCache: { data: ManagedPlayerData[]; timestamp: number } | null = null;
+  private activeManagedPlayersCache: { data: ManagedPlayerData[]; timestamp: number } | null = null;
   
   private readonly TTL = 60 * 60 * 1000; // 1 hour
+  private readonly MANAGED_PLAYERS_TTL = 5 * 60 * 1000; // 5 minutes for managed players (shorter for fresher data)
   private readonly ROSTER_VERSION_MEMO_TTL = 2000; // 2 seconds - request-scoped memoization
   
   // Request-scoped memoization for roster version (avoids redundant DB queries)
@@ -66,8 +87,8 @@ class DataCache {
 
   /**
    * Get roster version hash from managed_players state
-   * Uses request-scoped memoization (2s TTL) to avoid redundant DB queries
-   * when multiple loaders run in the same request
+   * Uses the cached Supabase managed players data with request-scoped memoization (2s TTL)
+   * to avoid redundant queries when multiple loaders run in the same request
    */
   async getRosterVersion(): Promise<string> {
     // Check memo cache first
@@ -76,27 +97,42 @@ class DataCache {
       return this.rosterVersionMemo.version;
     }
     
-    // Memo cache miss or expired - query database
+    // Memo cache miss or expired - use cached Supabase managed players
     this.stats.rosterVersionQueries++;
-    const { db } = await import('./db');
-    const { managedPlayers } = await import('@shared/schema');
     
-    const players = await db.select({
-      steamId: managedPlayers.steamId,
-      name: managedPlayers.name,
-      team: managedPlayers.team,
-      tRole: managedPlayers.tRole,
-      ctRole: managedPlayers.ctRole,
-      igl: managedPlayers.igl,
-      isActive: managedPlayers.isActive
-    }).from(managedPlayers);
+    // First check if we have cached managed players from Supabase
+    const cachedPlayers = this.getManagedPlayersFromCache();
+    let players: Array<{ steamId: string | null; name: string; team: string; tRole: string; ctRole: string; igl: boolean; isActive: boolean }>;
+    
+    if (cachedPlayers) {
+      // Use cached Supabase data
+      players = cachedPlayers;
+    } else {
+      // Cache miss - need to load from Supabase (will be done by supabaseDataLoader and cached)
+      // For now, return a temporary version that will be updated when data loads
+      // This prevents circular dependency between getRosterVersion and loadManagedPlayers
+      const tempVersion = 'vc9e088'; // Stable default version for cold starts
+      this.rosterVersionMemo = {
+        version: tempVersion,
+        timestamp: Date.now()
+      };
+      return tempVersion;
+    }
     
     // Create deterministic hash of roster state
-    const rosterString = JSON.stringify(players.sort((a, b) => 
+    const rosterString = JSON.stringify(players.map(p => ({
+      steamId: p.steamId || '',
+      name: p.name,
+      team: p.team,
+      tRole: p.tRole,
+      ctRole: p.ctRole,
+      igl: p.igl,
+      isActive: p.isActive
+    })).sort((a, b) => 
       a.steamId.localeCompare(b.steamId)
     ));
     
-    const version = crypto.createHash('md5').update(rosterString).digest('hex').substring(0, 8);
+    const version = 'v' + crypto.createHash('md5').update(rosterString).digest('hex').substring(0, 7);
     
     // Update memo cache
     this.rosterVersionMemo = {
@@ -105,6 +141,24 @@ class DataCache {
     };
     
     return version;
+  }
+
+  /**
+   * Get managed players directly from cache (no async Supabase call)
+   * Used internally by getRosterVersion to avoid circular dependencies
+   */
+  getManagedPlayersFromCache(): Array<{ steamId: string | null; name: string; team: string; tRole: string; ctRole: string; igl: boolean; isActive: boolean }> | null {
+    // Check all managed players cache (simple object, not Map)
+    if (this.managedPlayersCache && Date.now() - this.managedPlayersCache.timestamp < this.MANAGED_PLAYERS_TTL) {
+      return this.managedPlayersCache.data;
+    }
+    
+    // Check active managed players cache
+    if (this.activeManagedPlayersCache && Date.now() - this.activeManagedPlayersCache.timestamp < this.MANAGED_PLAYERS_TTL) {
+      return this.activeManagedPlayersCache.data;
+    }
+    
+    return null;
   }
 
   /**
@@ -244,6 +298,61 @@ class DataCache {
   }
 
   /**
+   * Get cached managed players (all) or return null if cache miss
+   */
+  getManagedPlayers(): ManagedPlayerData[] | null {
+    if (this.managedPlayersCache && Date.now() - this.managedPlayersCache.timestamp < this.MANAGED_PLAYERS_TTL) {
+      console.log(`✅ [DataCache] Managed players HIT (${this.managedPlayersCache.data.length} players)`);
+      return this.managedPlayersCache.data;
+    }
+    console.log(`❌ [DataCache] Managed players MISS`);
+    return null;
+  }
+
+  /**
+   * Cache managed players (all)
+   */
+  setManagedPlayers(data: ManagedPlayerData[]): void {
+    this.managedPlayersCache = {
+      data,
+      timestamp: Date.now()
+    };
+    console.log(`💾 [DataCache] Cached ${data.length} managed players (all)`);
+  }
+
+  /**
+   * Get cached active managed players or return null if cache miss
+   */
+  getActiveManagedPlayers(): ManagedPlayerData[] | null {
+    if (this.activeManagedPlayersCache && Date.now() - this.activeManagedPlayersCache.timestamp < this.MANAGED_PLAYERS_TTL) {
+      console.log(`✅ [DataCache] Active managed players HIT (${this.activeManagedPlayersCache.data.length} players)`);
+      return this.activeManagedPlayersCache.data;
+    }
+    console.log(`❌ [DataCache] Active managed players MISS`);
+    return null;
+  }
+
+  /**
+   * Cache active managed players
+   */
+  setActiveManagedPlayers(data: ManagedPlayerData[]): void {
+    this.activeManagedPlayersCache = {
+      data,
+      timestamp: Date.now()
+    };
+    console.log(`💾 [DataCache] Cached ${data.length} active managed players`);
+  }
+
+  /**
+   * Clear managed players caches (when data is updated locally)
+   */
+  clearManagedPlayersCache(): void {
+    this.managedPlayersCache = null;
+    this.activeManagedPlayersCache = null;
+    console.log(`🗑️  [DataCache] Cleared managed players caches`);
+  }
+
+  /**
    * Clear all caches (useful when roster changes or manual invalidation needed)
    */
   clearAll(): void {
@@ -252,8 +361,10 @@ class DataCache {
     this.playerStatsCache.clear();
     this.clutchDataCache.clear();
     this.roundDataCache.clear();
+    this.managedPlayersCache = null;
+    this.activeManagedPlayersCache = null;
     
-    console.log(`🗑️  [DataCache] Cleared all caches (${totalEntries} entries removed)`);
+    console.log(`🗑️  [DataCache] Cleared all caches (${totalEntries} entries removed + managed players)`);
   }
 
   /**

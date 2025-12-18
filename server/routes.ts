@@ -97,21 +97,19 @@ async function calculateFreshPlayerData(eventFilter?: string, components?: Recor
     console.log(`✅ Fetched fresh PIV components from endpoint (${Object.keys(componentsToUse).length} components)`);
   }
   
-  // Load managed_players data
-  const { db } = await import('./db');
-  const { managedPlayers } = await import('@shared/schema');
-  const { eq } = await import('drizzle-orm');
-  const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+  // Load managed_players data from Supabase (migrated from local DB)
+  const { supabaseDataLoader } = await import('./supabaseDataLoader');
+  const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
   
   // Create price lookup map
   const priceMap = new Map<string, number>();
   rawRosterData.forEach(player => {
-    priceMap.set(safeSteamId(player.steamId), player.price || 0);
+    priceMap.set(player.steamId || '', player.price || 0);
   });
   
   const rosterData = rawRosterData.map(player => ({
     name: player.name,
-    steam_id: safeSteamId(player.steamId),
+    steam_id: player.steamId || '',
     team: player.team,
     t_role: player.tRole,
     ct_role: player.ctRole,
@@ -122,8 +120,7 @@ async function calculateFreshPlayerData(eventFilter?: string, components?: Recor
   // Extract steamIds for clutch data filtering
   const rosterSteamIds = safeSteamIdArray(rosterData.map(p => p.steam_id));
   
-  // Load Supabase data
-  const { supabaseDataLoader } = await import('./supabaseDataLoader');
+  // Load Supabase data (supabaseDataLoader already imported above)
   const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
   const { LivePIVCalculator } = await import('./livePIVCalculator');
   
@@ -233,17 +230,15 @@ async function initializeDataIfNeeded() {
     // ROSTER-FIRST DATA PIPELINE: managed_players → Supabase → Adapter → LivePIVCalculator
     console.log('🔄 Initializing roster-first data pipeline...');
     
-    // STEP 1: Query managed_players for active roster data (SINGLE SOURCE OF TRUTH)
-    // Get full player data including names and roles from managed_players
-    const { db } = await import('./db');
-    const { managedPlayers } = await import('@shared/schema');
-    const { eq } = await import('drizzle-orm');
-    const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+    // STEP 1: Query managed_players from Supabase for active roster data (SINGLE SOURCE OF TRUTH)
+    // Get full player data including names and roles from Supabase managed_players
+    const { supabaseDataLoader } = await import('./supabaseDataLoader');
+    const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
     
     // Transform to RosterPlayer interface format (snake_case)
     const activeRosterData = rawRosterData.map(player => ({
       name: player.name,
-      steam_id: safeSteamId(player.steamId), // CRITICAL: Use safeSteamId to prevent scientific notation
+      steam_id: player.steamId || '', // Already safe from Supabase loader
       team: player.team, // ✅ FIXED: Include team assignment from managed_players
       t_role: player.tRole,
       ct_role: player.ctRole,
@@ -928,15 +923,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/raw/roles', async (req: Request, res: Response) => {
     try {
-      // Get role data from managed_players table (single source of truth)
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      
-      const roleData = await db.select().from(managedPlayers);
+      // Get role data from Supabase managed_players table (single source of truth)
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const roleData = await supabaseDataLoader.loadManagedPlayers();
       
       const rolesArray = roleData.map(player => ({
         playerName: player.name,
-        steamId: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
+        steamId: player.steamId || '', // Already safe from Supabase loader
         tRole: player.tRole,
         ctRole: player.ctRole,
         igl: player.igl,
@@ -1022,21 +1015,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
       const { LivePIVCalculator } = await import('./livePIVCalculator');
       
-      // Load managed_players data first to get authoritative names and roles
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      const { eq } = await import('drizzle-orm');
-      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+      // Load managed_players data from Supabase first to get authoritative names and roles
+      const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
       
       // Create price map for later use
-      const priceMap = new Map(rawRosterData.map(p => [safeSteamId(p.steamId), p.price || 0]));
+      const priceMap = new Map(rawRosterData.map(p => [p.steamId || '', p.price || 0]));
       console.log(`💰 Price map created with ${priceMap.size} entries`);
       console.log(`💰 Sample price map entries:`, Array.from(priceMap.entries()).slice(0, 3));
       
       // Transform to RosterPlayer interface format (snake_case)
       const rosterData = rawRosterData.map(player => ({
         name: player.name,
-        steam_id: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
+        steam_id: player.steamId || '', // Already safe from Supabase loader
         team: player.team, // ✅ CRITICAL FIX: Include team assignment from managed_players (replit.md authoritative source)
         t_role: player.tRole,
         ct_role: player.ctRole,
@@ -1632,11 +1622,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teamName = decodeURIComponent(req.params.name);
       console.log(`Fetching team: ${teamName}`);
       
-      // ✅ CRITICAL: Get active steamIds from managed_players to filter inactive players
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      const { eq } = await import('drizzle-orm');
-      const activeRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+      // ✅ CRITICAL: Get active steamIds from Supabase managed_players to filter inactive players
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const activeRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
       const activeSteamIds = new Set(activeRosterData.map(p => p.steamId));
       
       // ✅ SYSTEMATIC FIX: Use same reliable logic as working /api/enhanced/teams endpoint
@@ -1778,10 +1766,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Teams and players management endpoint (PostgreSQL)
   app.get('/api/teams-players', async (req, res) => {
     try {
-      // Fetch all players from PostgreSQL - managed via Teams & Players UI
-      const players = await db.select().from(managedPlayers).orderBy(managedPlayers.team, managedPlayers.name);
+      // Fetch all players from Supabase managed_players table (migrated from local DB)
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const players = await supabaseDataLoader.loadManagedPlayers();
       
-      // Get teams from managed_teams table (for teams without players)
+      // Get teams from managed_teams table (for teams without players - still local)
       const managedTeamsOnly = await db.select({ name: managedTeams.name })
         .from(managedTeams)
         .orderBy(managedTeams.name);
@@ -1802,12 +1791,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           isActive: false // Mark as inactive so it doesn't show in player list
         }));
       
-      // Transform real players to match frontend format
+      // Transform players to match frontend format (already camelCase from Supabase loader)
       const teamsData = [
         ...players.map(player => ({
           name: player.name,
           team: player.team,
-          steamId: safeSteamId(player.steamId), // FIXED: Use safeSteamId to prevent scientific notation
+          steamId: player.steamId || '', // Already safe from Supabase loader
           tRole: player.tRole,
           ctRole: player.ctRole,
           igl: player.igl,
@@ -2079,15 +2068,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`✅ Loaded ${Object.keys(componentsToUse).length} components from pivWeightings`);
       }
       
-      // Load fresh roster from managed_players
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      const { eq } = await import('drizzle-orm');
-      const rawRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+      // Load fresh roster from Supabase managed_players
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
       
       const rosterData = rawRosterData.map(player => ({
         name: player.name,
-        steam_id: safeSteamId(player.steamId),
+        steam_id: player.steamId || '',
         team: player.team,
         t_role: player.tRole,
         ct_role: player.ctRole,
@@ -2095,12 +2082,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }));
       
       // Create price lookup map from managed_players
-      const priceMap = new Map(rawRosterData.map(p => [safeSteamId(p.steamId), p.price || 0]));
+      const priceMap = new Map(rawRosterData.map(p => [p.steamId || '', p.price || 0]));
       
       console.log(`📊 Active roster: ${rosterData.length} players`);
       
-      // Load Supabase data with event, time range, and map filtering
-      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      // Load Supabase data with event, time range, and map filtering (supabaseDataLoader already imported above)
       const { SupabaseDataAdapter } = await import('./supabaseDataAdapter');
       const { LivePIVCalculator } = await import('./livePIVCalculator');
       
@@ -2127,8 +2113,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Calculate PIV using 4-stage system WITH component weights AND custom formula weights
       const playersWithLivePIV = await freshPIVCalculator.calculateFourStagePIV(customWeights, componentsToUse);
       
-      // Get player role assignments from database (for backward compatibility)
-      const playersData = await db.select().from(managedPlayers);
+      // Get player role assignments from Supabase (for backward compatibility)
+      const playersData = await supabaseDataLoader.loadManagedPlayers();
       const roleMap = new Map(playersData.map(p => [p.name, { 
         tRole: p.tRole, 
         ctRole: p.ctRole, 
@@ -2236,8 +2222,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await clutchProcessor.waitForInitialization();
       console.log(`🔍 CLUTCH ROUTE: Initialization complete!`);
       
-      // Get all players for this team
-      const playersData = await db.select().from(managedPlayers);
+      // Get all players for this team from Supabase
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const playersData = await supabaseDataLoader.loadManagedPlayers();
       const teamPlayers = playersData.filter(p => p.team === teamName);
       
       if (teamPlayers.length === 0) {
@@ -2339,8 +2326,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get players with PIV calculations
       const players = await storage.getAllPlayers();
       
-      // Add role data from PostgreSQL
-      const playersData = await db.select().from(managedPlayers);
+      // Add role data from Supabase managed_players
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const playersData = await supabaseDataLoader.loadManagedPlayers();
       const roleMap = new Map(playersData.map(p => [p.name, { tRole: p.tRole, ctRole: p.ctRole, igl: p.igl }]));
       
       const scoutData = players.map(player => {
@@ -2379,7 +2367,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get all players and teams data using 4-stage live calculations
       const allPlayers = await livePIVCalculator.calculateFourStagePIV();
       // Generate teams data using the same logic as enhanced teams endpoint
-      const playersData = await db.select().from(managedPlayers);
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const playersData = await supabaseDataLoader.loadManagedPlayers();
       const roleMap = new Map(playersData.map(p => [p.name, { 
         tRole: p.tRole, 
         ctRole: p.ctRole, 
@@ -2477,10 +2466,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const rawPlayers = await loadNewPlayerStats();
       await livePIVCalculator.loadRoleAssignments();
       
-      // Get role data from managed_players table
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      const roleData = await db.select().from(managedPlayers);
+      // Get role data from Supabase managed_players table
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const roleData = await supabaseDataLoader.loadManagedPlayers();
       const roleMap = new Map(roleData.map(player => [player.name, { 
         tRole: player.tRole, 
         ctRole: player.ctRole, 
@@ -2643,10 +2631,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
       const teams: TeamWithTIR[] = await teamsResponse.json();
 
-      // Get price data from managed_players
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('@shared/schema');
-      const priceData = await db.select().from(managedPlayers);
+      // Get price data from Supabase managed_players
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const priceData = await supabaseDataLoader.loadManagedPlayers();
 
       // Build price map
       const priceMap = new Map(priceData.map(p => [p.steamId, p.price || 0]));
@@ -4276,16 +4263,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { SupabaseDataAdapter } = await import('./supabaseDataAdapter.js');
       const { LivePIVCalculator } = await import('./livePIVCalculator.js');
       
-      // Get active roster data
-      const { db } = await import('./db.js');
-      const { managedPlayers } = await import('@shared/schema.js');
-      const { eq } = await import('drizzle-orm');
-      const activeRosterData = await db.select().from(managedPlayers).where(eq(managedPlayers.isActive, true));
+      // Get active roster data from Supabase
+      const activeRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
       
       // Transform to RosterPlayer interface format
       const rosterData = activeRosterData.map(player => ({
         name: player.name,
-        steam_id: String(player.steamId),
+        steam_id: player.steamId || '',
         team: player.team,
         t_role: player.tRole,
         ct_role: player.ctRole,

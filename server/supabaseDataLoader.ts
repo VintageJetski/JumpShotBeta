@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { PlayerRawStats } from '@shared/schema';
 import { safeSteamId, safeSteamIdArray } from './steamIdUtils.js';
-import { dataCache } from './dataCache.js';
+import { dataCache, ManagedPlayerData } from './dataCache.js';
 import { timeRangeToDateRange } from './filterUtils.js';
 
 interface RosterPlayer {
@@ -1046,6 +1046,164 @@ export class SupabaseDataLoader {
       
     } catch (error) {
       console.error("❌ Failed to load match history from Supabase:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Load all managed players from Supabase managed_players table
+   * Uses caching to avoid repeated queries during PIV calculations
+   * 
+   * IMPORTANT: 
+   * - Casts steam_id to text to prevent JavaScript BigInt precision loss
+   * - Generates sequential IDs in-memory since Supabase table has no id column
+   * - Maps snake_case columns to camelCase for internal use
+   */
+  async loadManagedPlayers(): Promise<ManagedPlayerData[]> {
+    // Check cache first
+    const cached = dataCache.getManagedPlayers();
+    if (cached) {
+      return cached;
+    }
+
+    console.log(`🔄 Loading all managed players from Supabase...`);
+
+    try {
+      const { data, error } = await supabase
+        .from('managed_players')
+        .select(`
+          name,
+          team,
+          steam_id::text,
+          t_role,
+          ct_role,
+          igl,
+          is_active,
+          player_image_url,
+          country_code,
+          age,
+          price,
+          contract_end,
+          specialist_maps
+        `)
+        .order('team')
+        .order('name');
+
+      if (error) {
+        console.error('❌ Error loading managed players from Supabase:', error);
+        throw error;
+      }
+
+      if (!data || data.length === 0) {
+        console.warn('⚠️ No managed players found in Supabase');
+        return [];
+      }
+
+      // Map snake_case to camelCase and generate sequential IDs
+      const mappedPlayers: ManagedPlayerData[] = data.map((player, index) => ({
+        id: index + 1,
+        name: player.name || '',
+        team: player.team || '',
+        steamId: player.steam_id ? safeSteamId(player.steam_id) : null,
+        tRole: player.t_role || '',
+        ctRole: player.ct_role || '',
+        igl: player.igl ?? false,
+        isActive: player.is_active ?? true,
+        playerImageUrl: player.player_image_url || null,
+        countryCode: player.country_code || null,
+        age: player.age || null,
+        price: player.price || null,
+        contractEnd: player.contract_end || null,
+        specialistMaps: player.specialist_maps || null
+      }));
+
+      console.log(`✅ Loaded ${mappedPlayers.length} managed players from Supabase`);
+      
+      // Cache the results
+      dataCache.setManagedPlayers(mappedPlayers);
+
+      return mappedPlayers;
+
+    } catch (error) {
+      console.error('❌ Failed to load managed players from Supabase:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Load only active managed players from Supabase managed_players table
+   * Uses caching to avoid repeated queries - critical for PIV calculations
+   * 
+   * This method is called many times during PIV calculation, so caching is essential
+   */
+  async loadActiveManagedPlayers(): Promise<ManagedPlayerData[]> {
+    // Check cache first
+    const cached = dataCache.getActiveManagedPlayers();
+    if (cached) {
+      return cached;
+    }
+
+    console.log(`🔄 Loading active managed players from Supabase...`);
+
+    try {
+      const { data, error } = await supabase
+        .from('managed_players')
+        .select(`
+          name,
+          team,
+          steam_id::text,
+          t_role,
+          ct_role,
+          igl,
+          is_active,
+          player_image_url,
+          country_code,
+          age,
+          price,
+          contract_end,
+          specialist_maps
+        `)
+        .eq('is_active', true)
+        .order('team')
+        .order('name');
+
+      if (error) {
+        console.error('❌ Error loading active managed players from Supabase:', error);
+        throw error;
+      }
+
+      if (!data || data.length === 0) {
+        console.warn('⚠️ No active managed players found in Supabase');
+        return [];
+      }
+
+      // Map snake_case to camelCase and generate sequential IDs
+      const mappedPlayers: ManagedPlayerData[] = data.map((player, index) => ({
+        id: index + 1,
+        name: player.name || '',
+        team: player.team || '',
+        steamId: player.steam_id ? safeSteamId(player.steam_id) : null,
+        tRole: player.t_role || '',
+        ctRole: player.ct_role || '',
+        igl: player.igl ?? false,
+        isActive: true,
+        playerImageUrl: player.player_image_url || null,
+        countryCode: player.country_code || null,
+        age: player.age || null,
+        price: player.price || null,
+        contractEnd: player.contract_end || null,
+        specialistMaps: player.specialist_maps || null
+      }));
+
+      console.log(`✅ Loaded ${mappedPlayers.length} active managed players from Supabase`);
+      
+      // Cache the results
+      dataCache.setActiveManagedPlayers(mappedPlayers);
+
+      return mappedPlayers;
+
+    } catch (error) {
+      console.error('❌ Failed to load active managed players from Supabase:', error);
       throw error;
     }
   }
