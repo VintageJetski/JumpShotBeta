@@ -37,12 +37,12 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 ## Frontend
 - **Framework**: React 18 with TypeScript, Tailwind CSS, shadcn/ui, and Wouter for routing.
 - **State Management**: TanStack Query for server state.
-- **UI/UX**: Features include Role Effectiveness panels, Team Analysis cards, dynamic map order selectors, budget-constrained player search, and a configurable dashboard with 8 expandable widgets for detailed analysis (e.g., Role Scarcity Index, Roster ROI, Momentum Tracker, etc.).
+- **UI/UX**: Configurable dashboard with 8 expandable widgets for detailed analysis (e.g., Role Scarcity Index, Roster ROI, Momentum Tracker), Role Effectiveness panels, Team Analysis cards, dynamic map order selectors, and budget-constrained player search.
 
 ## Backend
 - **Runtime**: Node.js with Express.js and TypeScript (ES modules).
 - **Data Processing**: Live calculation from raw Supabase data; no stored metrics.
-- **API Design**: RESTful with JSON responses; critical endpoints support both GET (default weights) and POST (custom weights). Dashboard endpoints use `ensureFreshPlayerCache()` for consistent PIV data.
+- **API Design**: RESTful with JSON responses; critical endpoints support both GET (default weights) and POST (custom weights).
 
 ## Core Analytics
 - **Player Impact Value (PIV)**: Calculated dynamically from authentic match data with frontend-configurable weights.
@@ -53,100 +53,43 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Pipeline**: Strict 6-step process: Roster management, PIV weight configuration, raw data from Supabase, PIV calculation, TIR calculation, and API distribution.
 - **Authoritative Data**: `managed_players` (player identity), `managed_teams` (team metadata), Supabase (performance data). `steamID` is the unique player identifier.
 - **Data Integrity**: Only authentic data from Supabase is used. PIV and TIR are calculated on-demand. All Supabase queries are filtered by `managed_players` steamIDs.
-- **Supabase Database Schema**: Key performance data in `general_stats`, `kill_stats`, `utility_stats`. Match data in `events`, `matches`, `rounds`. Player/Team data in `players`, `teams`. Aggregation handled by `supabaseDataLoader.ts`.
-- **Cache-First Architecture**:
-    - **Data Cache**: Raw Supabase data (1-hour TTL).
-    - **Weightings Cache**: PIV/TIR weights loaded at startup.
-    - **Calculation Cache**: Computed PIV/TIR results, cleared on weight changes.
-    - Includes roster version memoization and cache keys with roster constraints. Telemetry available at `/api/cache/stats`.
+- **Cache-First Architecture**: Raw Supabase data (1-hour TTL), PIV/TIR weights loaded at startup, and computed PIV/TIR results (cleared on weight changes). Includes roster version memoization and cache keys with roster constraints. Telemetry available at `/api/cache/stats`.
 - **Universal Filtering**: Supports event and time range filters.
 - **PIV Formula Weights**: Backend imports `pivFormulaWeights` from `shared/pivWeightings.ts` for all fallback defaults. Both `componentWeights` and `formulaWeights` must always be sent in POST requests; hardcoding of formula weight defaults is prohibited.
 
 ## Scout Feature
-- **Capabilities**: Derives player roles from `managed_players`, calculates FIT/POT scores, includes a budget-constrained player search, provides a team analysis dashboard, identifies undervalued players, and offers deficiency-driven recommendations.
+- **Capabilities**: Derives player roles, calculates FIT/POT scores, includes a budget-constrained player search, provides a team analysis dashboard, identifies undervalued players, and offers deficiency-driven recommendations.
 
 ## Match Predictor Feature
 - **Prediction Algorithm**: Multi-factor analysis using weighted components: Base Prediction (TIR, PIV), Map-Specific Analysis, Economic Analysis, Momentum Factors, Head-to-Head, and Deficiency Analysis.
 - **Confidence Rating System**: Uses Historical Consistency, Recent Form, and Matchup History.
 - **Series Prediction**: Calculates probabilities for BO3/BO5 scenarios.
 - **Map Pool Analysis**: Utilizes match data for team map preferences and win rates.
-- **Deficiency Integration**: Leverages insights from the Scout's deficiency analyzer.
 - **Odds View**: Displays predictions in decimal odds format via a three-tab interface (Confidence, Prediction, Odds) using the formula `decimal_odds = 100 / probability_percentage`.
 
-## Match Preview Feature (NEW - Nov 2024)
+## Match Preview Feature
 - **Purpose**: Generate visually compelling, shareable marketing content for social media (Twitter/X, Instagram, Stories).
-- **Capabilities**:
-    - Manual team selection from managed teams with HLTV logo integration
-    - Multi-format image templates: Twitter 16:9 (1200x675), Instagram Square 1:1 (1080x1080), Stories 9:16 (1080x1920)
-    - Animated video previews using Remotion: 3-second clips at 30fps with spring animations
-    - Formula-based win probability predictions (no ML)
-    - Team statistics display: TIR, player PIV values, role composition
-- **Technical Implementation**:
-    - Frontend: `MatchPreviewPage.tsx` with ShadCN UI components
-    - Video: `MatchPreviewVideo.tsx` using Remotion with defensive defaults for null/sparse data
-    - Backend: `hltvService.ts` for team/player image caching
-    - Style variants: Dark (default), Vibrant, Minimal with theme-aware animations
-- **Future Enhancements**: Server-side video rendering with MP4 export (requires job queue system)
+- **Capabilities**: Manual team selection, multi-format image templates (Twitter 16:9, Instagram Square 1:1, Stories 9:16), animated video previews using Remotion (12-second duration at 30fps), formula-based win probability predictions, team statistics display (TIR, player PIV values, role composition), decimal odds display, factor breakdown showing directional advantages, and H2H section with recent match results.
+- **Technical Implementation**: Frontend (`MatchPreviewPage.tsx` with ShadCN UI), video (`MatchPreviewVideo.tsx` using Remotion), backend (`hltvService.ts` for team/player image caching synced with `matchPredictor.ts`). Style variants include Dark, Vibrant, Minimal with theme-aware animations and CS2 gameplay backgrounds.
 
 ## ML Training Strategy (Beta)
 - **Objective**: Develop a machine learning predictor to complement the formulaic Match Predictor.
-- **Data Scarcity Problem**: Roster gating significantly limits available training data (only 4 matches usable out of 609 due to `managed_players` constraint).
+- **Data Scarcity Problem**: Roster gating significantly limits available training data.
 - **Three-Phase Solution**:
-    - **Phase 1 (Current Priority - Short-Term)**: Raw Data ML Baseline. Focuses on removing roster gating from the dataset builder to use all Supabase matches. Extracts features from universally available stats (map win rates, K/D, ADR, etc.), with PIV/TIR as optional fields with null-safe fallbacks. Uses a simplified 12-feature model to prevent overfitting.
-    - **Phase 2 (Mid-Term)**: Automated Roster Intelligence. Aims to eliminate manual curation by building a time-versioned roster service and auto-inferring player roles from statistical signatures.
-    - **Phase 3 (Long-Term)**: Competitive Moat via Hybrid Features. Combines raw features with automated PIV/TIR and unique platform features (PIV deltas, role synergy scores, OSM contributions) to achieve superior prediction accuracy.
-- **ML System Architecture**: Involves a 6-step training pipeline: Dataset Builder, Feature Extraction, Data Quality Filtering, Model Training (logistic regression with hyperparameter tuning), Validation, and Model Caching. Includes diagnostic logging for data issues.
-
-### Recent Progress & Known Issues (Nov 2024)
-
-**Completed Work:**
-- ✅ **Model Save Error Fixed**: Removed legacy `saveModel()` function that was shadowing the imported cache function, resolving "Cannot read properties of undefined" errors
-- ✅ **Database Persistence Implemented**: Created PostgreSQL `ml_training_jobs` table with full job lifecycle tracking (job_id, status, progress, timestamps, results)
-- ✅ **100-Match Validation Successful**: End-to-end training completed in 12 minutes with 71.4% accuracy (78.97% cross-validation), 138 training samples, proving the pipeline works
-- ✅ **Dataset Expansion Validated**: Confirmed ~1000 matches available in Supabase (larger than expected ~609)
-
-**Critical Performance Bottleneck Identified:**
-- **Issue**: Training is extremely slow (~6-8+ hours estimated for 1000 matches)
-- **Root Cause**: Every unmanaged team (FaZe, MOUZ, Natus Vincere, Team Spirit, etc.) requires ~20 seconds of full 4-stage PIV calculations per match
-- **Impact**: With mostly unmanaged teams in dataset, each match takes ~40+ seconds just for player calculations
-- **Math**: 1000 matches × 40s = 11+ hours baseline
-
-**Architectural Limitation - Job Persistence:**
-- **Issue**: Background Node.js training jobs (`setImmediate` async) don't survive server restarts
-- **Current State**: Database persistence records job history but doesn't enable checkpoint-based resumption
-- **Impact**: Long-running training jobs (1+ hour) get killed by server restarts, losing all progress
-- **Mitigation**: Reduce dataset to 100-200 matches (~15-40 min runtime) for reliability
-
-**Performance Optimization Strategy (In Progress):**
-1. ✅ Fix data cache to store round data after loading
-2. 🔄 Preload round data once at dataset builder level (eliminates repeated 21K round loads)
-3. ⏳ Bulk-load all fallback players upfront (eliminates per-match PIV queries)
-4. ⏳ Add memoization for map history and H2H queries
-5. **Target**: Reduce 1000-match training from 6-8 hours to 10-15 minutes
-
-**Recommended Approach:**
-- **Short-term**: Train on 200 matches (~400 training examples, 30-40 min runtime)
-- **Long-term**: Complete performance optimizations to enable full dataset training
-- **Production**: Implement proper job queue system for checkpoint-based resumable training
-
-## Team Page Augmentation
-- **Current Status**: Team name normalization and round data pagination fixes implemented. Team detail pages display economy metrics.
-- **Pending**: Holistic Team Analysis, Universal Data Filtering, Raw Team Statistics Display, Dashboard Widget Integration, Map Pool Intelligence.
-
-## Round Data System
-- **Current State**: Economy metrics are functional. Strategic, Momentum, and Maps metrics are currently inactive due to missing database fields which were previously hardcoded.
-- **Data Integrity Fix**: Batch pagination implemented in `supabaseDataLoader.ts` to load all 21,104 rounds, resolving previous PIV calculation inaccuracies due to incomplete data. Parallel batch loading has optimized performance significantly.
-- **Next Steps**: Database-level optimization (indexing), and data source resolution for missing tactical event fields.
+    - **Phase 1 (Current Priority)**: Raw Data ML Baseline. Focuses on removing roster gating from the dataset builder to use all Supabase matches, extracting features from universally available stats, and using a simplified 12-feature model.
+    - **Phase 2 (Mid-Term)**: Automated Roster Intelligence. Aims to eliminate manual curation by building a time-versioned roster service and auto-inferring player roles.
+    - **Phase 3 (Long-Term)**: Competitive Moat via Hybrid Features. Combines raw features with automated PIV/TIR and unique platform features.
+- **ML System Architecture**: Involves a 6-step training pipeline: Dataset Builder, Feature Extraction, Data Quality Filtering, Model Training, Validation, and Model Caching.
 
 # External Dependencies
 
--   `@supabase/supabase-js`: Supabase database client.
--   `@neondatabase/serverless`: PostgreSQL database connectivity.
--   `drizzle-orm`: Type-safe database ORM.
--   `@tanstack/react-query`: Server state management.
--   `@radix-ui/*`: Accessible UI component primitives.
--   `recharts`: Data visualization.
--   `wouter`: Lightweight React router.
--   `clsx`: Conditional CSS class management.
--   `zod`: Runtime type validation.
--   `nanoid`: Unique ID generation.
+- `@supabase/supabase-js`: Supabase database client.
+- `@neondatabase/serverless`: PostgreSQL database connectivity.
+- `drizzle-orm`: Type-safe database ORM.
+- `@tanstack/react-query`: Server state management.
+- `@radix-ui/*`: Accessible UI component primitives.
+- `recharts`: Data visualization.
+- `wouter`: Lightweight React router.
+- `clsx`: Conditional CSS class management.
+- `zod`: Runtime type validation.
+- `nanoid`: Unique ID generation.
