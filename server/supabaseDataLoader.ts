@@ -45,6 +45,39 @@ if (!supabaseUrl || !supabaseKey) {
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+// Paginated fetch helper to overcome Supabase's 1000-row default limit
+async function fetchAllRows<T>(
+  table: string,
+  selectQuery: string,
+  filters: { eventIds: number[], steamIds: string[] },
+  pageSize = 1000
+): Promise<T[]> {
+  const allRows: T[] = [];
+  let offset = 0;
+  let hasMore = true;
+  
+  while (hasMore) {
+    const { data, error } = await supabase
+      .from(table)
+      .select(selectQuery)
+      .in('event_id', filters.eventIds)
+      .in('steam_id::text', filters.steamIds)
+      .range(offset, offset + pageSize - 1);
+    
+    if (error) throw error;
+    
+    if (data && data.length > 0) {
+      allRows.push(...(data as T[]));
+      offset += pageSize;
+      hasMore = data.length === pageSize;
+    } else {
+      hasMore = false;
+    }
+  }
+  
+  return allRows;
+}
+
 export class SupabaseDataLoader {
   private isInitialized = false;
 
@@ -272,36 +305,31 @@ export class SupabaseDataLoader {
 
       if (teamsError) throw teamsError;
 
-      // STEP 3: Fetch performance stats for validated steamIds only
+      // STEP 3: Fetch performance stats for validated steamIds only (with pagination)
       console.log(`🔄 Loading performance data for ${steamIds.length} validated players...`);
       
-      // Keep steamIds as strings to avoid BigInt precision loss
-      const steamIdsAsStrings = steamIds;  
-      const { data: generalStats, error: generalError } = await supabase
-        .from('general_stats')
-        .select('event_id, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side, assists, deaths, trade_kills, trade_deaths, total_rounds_won, t_rounds_won, ct_rounds_won, steam_id::text')
-        .in('event_id', filteredEventIds)
-        .in('steam_id::text', steamIdsAsStrings);
-
-      if (generalError) throw generalError;
+      const filters = { eventIds: filteredEventIds, steamIds };
       
-      console.log(`📊 Query returned ${generalStats.length} general_stats records`);
-
-      const { data: killStats, error: killError} = await supabase
-        .from('kill_stats')
-        .select('event_id, kills, headshots, wallbang_kills, no_scope, through_smoke, blind_kills, victim_blind_kills, awp_kills, pistol_kills, first_kills, ct_first_kills, t_first_kills, first_deaths, ct_first_deaths, t_first_deaths, "2k", "3k", "4k", "5k", steam_id::text')
-        .in('event_id', filteredEventIds)
-        .in('steam_id::text', steamIdsAsStrings);
-
-      if (killError) throw killError;
-
-      const { data: utilityStats, error: utilityError } = await supabase
-        .from('utility_stats')
-        .select('event_id, assisted_flashes, flashes_thrown, t_flashes_thrown, ct_flashes_thrown, t_total_util_dmg, ct_total_util_dmg, he_thrown, infernos_thrown, smokes_thrown, total_util_thrown, steam_id::text')
-        .in('event_id', filteredEventIds)
-        .in('steam_id::text', steamIdsAsStrings);
-
-      if (utilityError) throw utilityError;
+      // Fetch all three stat tables in parallel with pagination
+      const [generalStats, killStats, utilityStats] = await Promise.all([
+        fetchAllRows<any>(
+          'general_stats',
+          'event_id, adr_t_side, adr_ct_side, kast_t_side, kast_ct_side, assists, deaths, trade_kills, trade_deaths, total_rounds_won, t_rounds_won, ct_rounds_won, steam_id::text',
+          filters
+        ),
+        fetchAllRows<any>(
+          'kill_stats',
+          'event_id, kills, headshots, wallbang_kills, no_scope, through_smoke, blind_kills, victim_blind_kills, awp_kills, pistol_kills, first_kills, ct_first_kills, t_first_kills, first_deaths, ct_first_deaths, t_first_deaths, "2k", "3k", "4k", "5k", steam_id::text',
+          filters
+        ),
+        fetchAllRows<any>(
+          'utility_stats',
+          'event_id, assisted_flashes, flashes_thrown, t_flashes_thrown, ct_flashes_thrown, t_total_util_dmg, ct_total_util_dmg, he_thrown, infernos_thrown, smokes_thrown, total_util_thrown, steam_id::text',
+          filters
+        )
+      ]);
+      
+      console.log(`📊 Fetched all stats: ${generalStats.length} general, ${killStats.length} kill, ${utilityStats.length} utility records`);
 
       // Aggregate stats across events for players who appear in multiple tournaments
       const aggregatedGeneralStats = new Map<string, any>();

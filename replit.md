@@ -102,7 +102,16 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Pagination controls**: First/Previous/Next/Last buttons with disabled states at boundaries
 - **Display info**: Shows "Showing X - Y of Z players" and "Page N of M"
 - **Table view**: Also updated to 25 players per page for consistency
-- **Performance**: 134 players with performance data displayed across 6 pages
+- **Performance**: 300 players with performance data displayed across 12 pages
+
+## December 2025 - Supabase Pagination Fix
+- **Fixed Supabase 1000-row default limit** that was silently dropping player data
+- **Root cause**: Supabase queries without explicit limits return max 1000 rows; general_stats has 1896 rows
+- **Solution**: Added `fetchAllRows()` pagination helper in `supabaseDataLoader.ts` that:
+  - Fetches data in 1000-row batches using `.range(offset, offset + pageSize - 1)`
+  - Runs all three stat table queries in parallel via `Promise.all()`
+  - Automatically handles any table size
+- **Impact**: Player count increased from 134 → 300 (donk, broky, jimpphat now included)
 
 # External Dependencies
 
