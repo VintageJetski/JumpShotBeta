@@ -187,91 +187,29 @@ export class SupabaseDataLoader {
         console.log(`🎯 Loading data from ${filteredEventIds.length} events: ${events.map(e => e.event_name).join(', ')}`);
       }
 
-      // STEP 1: Validate steamIds using players table as authoritative bridge
-      console.log(`🔍 Validating ${rosterSteamIds.length} managed_players steamIds against Supabase players table...`);
-      
-      let validatedSteamIds: string[] = [];
+      // DIRECT QUERY: Use managed_players steamIds directly (no validation needed)
+      // managed_players is the authoritative roster - skip players table validation
+      let steamIds: string[] = [];
       
       if (rosterSteamIds && rosterSteamIds.length > 0) {
-        // Use safeSteamIdArray to filter and ensure valid string steamIds
-        const validRosterSteamIds = safeSteamIdArray(rosterSteamIds);
-        console.log(`🔍 Filtered steamIds: ${rosterSteamIds.length} → ${validRosterSteamIds.length} valid steamIds`);
+        // Use safeSteamIdArray to ensure valid string steamIds (prevents scientific notation)
+        steamIds = safeSteamIdArray(rosterSteamIds);
+        console.log(`🎯 Using ${steamIds.length} managed_players steamIds directly (authoritative roster)`);
         
-        if (validRosterSteamIds.length === 0) {
+        if (steamIds.length === 0) {
           console.log('❌ No valid steamIds found in managed_players');
           return [];
         }
-        
-        // Keep steamIds as strings to avoid BigInt conversion precision issues
-        const steamIdsAsStrings = validRosterSteamIds;
-        
-        // Split large OR queries into smaller batches to avoid Supabase query limits
-        const BATCH_SIZE = 25;
-        const batches = [];
-        for (let i = 0; i < steamIdsAsStrings.length; i += BATCH_SIZE) {
-          batches.push(steamIdsAsStrings.slice(i, i + BATCH_SIZE));
-        }
-        
-        let allPlayersData: any[] = [];
-        let processingErrors: any[] = [];
-        
-        // Process each batch separately
-        for (let i = 0; i < batches.length; i++) {
-          const batch = batches[i];
-          
-          try {
-            const { data: batchData, error: batchError } = await supabase
-              .from('players')
-              .select('steam_id::text, user_name')
-              .in('steam_id::text', batch);
-              
-            if (batchError) {
-              console.log(`❌ BATCH ${i + 1} ERROR: ${batchError.message}`);
-              processingErrors.push({ batch: i + 1, error: batchError });
-              continue;
-            }
-            
-            console.log(`✅ BATCH ${i + 1}: Found ${batchData.length}/${batch.length} players`);
-            allPlayersData.push(...batchData);
-          } catch (error) {
-            console.log(`❌ BATCH ${i + 1} EXCEPTION: ${error}`);
-            processingErrors.push({ batch: i + 1, error });
-          }
-        }
-        
-        // Use combined results
-        const playersData = allPlayersData;
-        const playersError = processingErrors.length > 0 ? processingErrors[0].error : null;
-          
-        if (playersError) throw playersError;
-        
-        validatedSteamIds = playersData.map(p => safeSteamId(p.steam_id));
-        
-        
-        // Report validation results
-        const missingPlayers = rosterSteamIds.filter(id => !validatedSteamIds.includes(String(id)));
-        console.log(`✅ SteamID Validation: ${validatedSteamIds.length}/${rosterSteamIds.length} managed_players found in Supabase`);
-        
-        if (missingPlayers.length > 0) {
-          console.log(`⚠️ Missing from Supabase players table: ${missingPlayers.slice(0, 5).join(', ')}${missingPlayers.length > 5 ? ` + ${missingPlayers.length - 5} more` : ''}`);
-        }
-        
-        if (validatedSteamIds.length === 0) {
-          console.log('❌ No managed_players found in Supabase players table - data integrity issue');
-          return [];
-        }
       } else {
-        // No roster constraint - get all players from Supabase
+        // No roster constraint - get all players from Supabase players table
         const { data: allPlayersData, error: allPlayersError } = await supabase
           .from('players')
           .select('steam_id::text');
           
         if (allPlayersError) throw allPlayersError;
-        validatedSteamIds = allPlayersData.map(p => safeSteamId(p.steam_id));
-        console.log(`🎯 No roster constraint - loaded ${validatedSteamIds.length} players from Supabase`);
+        steamIds = allPlayersData.map(p => safeSteamId(p.steam_id));
+        console.log(`🎯 No roster constraint - loaded ${steamIds.length} players from Supabase`);
       }
-      
-      const steamIds = validatedSteamIds;
       
       // STEP 2: Get team information from player_match_summary (for team names only)
       const { data: playerMatchData, error: playerMatchError } = await supabase
@@ -291,8 +229,37 @@ export class SupabaseDataLoader {
 
       if (teamsError) throw teamsError;
 
-      // STEP 3: Fetch performance stats for validated steamIds only
-      console.log(`🔄 Loading performance data for ${steamIds.length} validated players...`);
+      // STEP 3: Fetch performance stats for managed_players steamIds
+      console.log(`🔄 Loading performance data for ${steamIds.length} managed_players...`);
+      
+      // DIAGNOSTIC: Check total unique players in general_stats (unfiltered by roster)
+      // Increase limit to get accurate count (default is 1000)
+      const { data: allGeneralStats, error: diagError, count: totalCount } = await supabase
+        .from('general_stats')
+        .select('steam_id::text', { count: 'exact' })
+        .in('event_id', filteredEventIds)
+        .limit(10000);
+      
+      if (!diagError && allGeneralStats) {
+        const uniquePlayersInStats = new Set(allGeneralStats.map(s => safeSteamId(s.steam_id)));
+        console.log(`📊 DIAGNOSTIC: general_stats has ${uniquePlayersInStats.size} unique players total (${allGeneralStats.length} records)`);
+        
+        // Check overlap between roster and general_stats
+        const rosterSet = new Set(steamIds);
+        const matchingPlayers = Array.from(uniquePlayersInStats).filter(id => rosterSet.has(id));
+        console.log(`📊 DIAGNOSTIC: ${matchingPlayers.length} managed_players have data in general_stats`);
+        
+        if (matchingPlayers.length < steamIds.length) {
+          // Sample missing players
+          const missingFromStats = steamIds.filter(id => !uniquePlayersInStats.has(id));
+          console.log(`⚠️ DIAGNOSTIC: ${missingFromStats.length} managed_players have NO data in general_stats`);
+          console.log(`   First 5 missing: ${missingFromStats.slice(0, 5).join(', ')}`);
+          
+          // Sample what's in general_stats but NOT in roster
+          const extraInStats = Array.from(uniquePlayersInStats).filter(id => !rosterSet.has(id));
+          console.log(`   First 5 in stats but NOT in roster: ${extraInStats.slice(0, 5).join(', ')}`);
+        }
+      }
       
       // Keep steamIds as strings to avoid BigInt precision loss
       const steamIdsAsStrings = steamIds;  
