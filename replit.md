@@ -51,8 +51,9 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 ## Data Flow & Naming Conventions
 - **Pipeline**: Strict 6-step process: Roster management, PIV weight configuration, raw data from Supabase, PIV calculation, TIR calculation, and API distribution.
-- **Authoritative Data**: `managed_players` (player identity), `managed_teams` (team metadata), Supabase (performance data). `steamID` is the unique player identifier.
+- **Authoritative Data**: `managed_players` table in Supabase (player identity, roles, team, pricing), Supabase performance tables (general_stats, clutch_situations, rounds, match_history). `steamID` is the unique player identifier.
 - **Data Integrity**: Only authentic data from Supabase is used. PIV and TIR are calculated on-demand. All Supabase queries are filtered by `managed_players` steamIDs.
+- **CRITICAL - SteamID Precision**: SteamIDs exceed JavaScript's `Number.MAX_SAFE_INTEGER` (9007199254740991). When querying Supabase, ALWAYS cast steam_id to text using `steam_id::text` to prevent precision loss. Example: `76561197960690195` becomes `76561197960690190` when returned as a number.
 - **Cache-First Architecture**: Raw Supabase data (1-hour TTL), PIV/TIR weights loaded at startup, and computed PIV/TIR results (cleared on weight changes). Includes roster version memoization and cache keys with roster constraints. Telemetry available at `/api/cache/stats`.
 - **Universal Filtering**: Supports event and time range filters.
 - **PIV Formula Weights**: Backend imports `pivFormulaWeights` from `shared/pivWeightings.ts` for all fallback defaults. Both `componentWeights` and `formulaWeights` must always be sent in POST requests; hardcoding of formula weight defaults is prohibited.

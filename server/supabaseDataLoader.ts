@@ -881,9 +881,11 @@ export class SupabaseDataLoader {
     console.log("🔄 Loading managed players from Supabase...");
     
     try {
+      // CRITICAL: Cast steam_id to text to prevent JavaScript BigInt precision loss
+      // SteamIDs exceed Number.MAX_SAFE_INTEGER (9007199254740991) and lose precision when returned as numbers
       const { data, error } = await supabase
         .from('managed_players')
-        .select('*')
+        .select('name, team, steam_id::text, t_role, ct_role, igl, is_active, created_at, updated_at, player_image_url, country_code, age, price, contract_end, specialist_maps')
         .order('team', { ascending: true })
         .order('name', { ascending: true });
       
@@ -900,18 +902,18 @@ export class SupabaseDataLoader {
       console.log(`✅ Loaded ${data.length} managed players from Supabase`);
       
       // Map Supabase snake_case to camelCase for consistency with existing codebase
-      // CRITICAL: Use safeSteamId to prevent scientific notation issues with large steamIds
-      return data.map(player => ({
-        id: player.id,
+      // steam_id is now returned as text, preserving full precision
+      return data.map((player, index) => ({
+        id: index + 1, // Generate sequential ID since table doesn't have id column
         name: player.name,
         team: player.team,
-        steamId: safeSteamId(player.steam_id),
+        steamId: player.steam_id, // Already a string from ::text cast
         tRole: player.t_role,
         ctRole: player.ct_role,
         igl: player.igl ?? false,
         isActive: player.is_active ?? true,
         playerImageUrl: player.player_image_url,
-        countryCode: player.country_code, // Now contains full country names
+        countryCode: player.country_code,
         age: player.age,
         price: player.price,
         contractEnd: player.contract_end,
@@ -934,9 +936,11 @@ export class SupabaseDataLoader {
     console.log("🔄 Loading active managed players from Supabase...");
     
     try {
+      // CRITICAL: Cast steam_id to text to prevent JavaScript BigInt precision loss
+      // SteamIDs exceed Number.MAX_SAFE_INTEGER (9007199254740991) and lose precision when returned as numbers
       const { data, error } = await supabase
         .from('managed_players')
-        .select('*')
+        .select('name, team, steam_id::text, t_role, ct_role, igl, is_active, created_at, updated_at, player_image_url, country_code, age, price, contract_end, specialist_maps')
         .eq('is_active', true)
         .order('team', { ascending: true })
         .order('name', { ascending: true });
@@ -953,12 +957,12 @@ export class SupabaseDataLoader {
       
       console.log(`✅ Loaded ${data.length} active managed players from Supabase`);
       
-      // CRITICAL: Use safeSteamId to prevent scientific notation issues with large steamIds
-      return data.map(player => ({
-        id: player.id,
+      // steam_id is now returned as text, preserving full precision
+      return data.map((player, index) => ({
+        id: index + 1, // Generate sequential ID since table doesn't have id column
         name: player.name,
         team: player.team,
-        steamId: safeSteamId(player.steam_id),
+        steamId: player.steam_id, // Already a string from ::text cast
         tRole: player.t_role,
         ctRole: player.ct_role,
         igl: player.igl ?? false,
