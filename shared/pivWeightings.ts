@@ -27,8 +27,8 @@ export let roleSpecificWeights: any = {
     "basicScoreWeight": 0.65
   },
   "Support": {
-    "rcsWeight": 0.5,
-    "basicScoreWeight": 0.5
+    "rcsWeight": 0.2,
+    "basicScoreWeight": 0.8
   },
   "Anchor": {
     "rcsWeight": 0.5,
@@ -109,18 +109,18 @@ export const rcsComponents: PIVComponent[] = [
 
 // Basic Score Components - Fundamental performance metrics (ADR, KAST, K/D, Deaths)
 export const basicScoreComponents: PIVComponent[] = [
-  { id: 'basic-adr', component: 'BasicScore', metricName: 'Average Damage per Round', weight: 0.1730769231, baseline: 72.0000000000, description: 'Tournament average ADR baseline', csvDataSource: 'adr_t_side, adr_ct_side' },
-  { id: 'basic-kast', component: 'BasicScore', metricName: 'KAST Percentage', weight: 0.3461538461, baseline: 0.7200000000, description: 'Tournament average KAST baseline', csvDataSource: 'kast_t_side, kast_ct_side' },
-  { id: 'basic-kd', component: 'BasicScore', metricName: 'Kill/Death Ratio', weight: 0.2307692308, baseline: 0.9200000000, description: 'Tournament average K/D baseline', csvDataSource: 'kd' },
-  { id: 'basic-deaths', component: 'BasicScore', metricName: 'Death Impact', weight: 0.2500000000, baseline: 0.6500000000, description: 'Expected deaths per round (inverted) - lower is better', csvDataSource: 'deaths' }
+  { id: 'basic-adr', component: 'BasicScore', metricName: 'Average Damage per Round', weight: 0.1350000000, baseline: 72.0000000000, description: 'Tournament average ADR baseline', csvDataSource: 'adr_t_side, adr_ct_side' },
+  { id: 'basic-kast', component: 'BasicScore', metricName: 'KAST Percentage', weight: 0.2700000000, baseline: 0.7200000000, description: 'Tournament average KAST baseline', csvDataSource: 'kast_t_side, kast_ct_side' },
+  { id: 'basic-kd', component: 'BasicScore', metricName: 'Kill/Death Ratio', weight: 0.4000000000, baseline: 0.9200000000, description: 'Tournament average K/D baseline', csvDataSource: 'kd' },
+  { id: 'basic-deaths', component: 'BasicScore', metricName: 'Death Impact', weight: 0.1950000000, baseline: 0.6500000000, description: 'Expected deaths per round (inverted) - lower is better', csvDataSource: 'deaths' }
 ];
 
 // Impact Context Factor (ICF) Components - Match context and situational modifiers
 export const icfComponents: PIVComponent[] = [
-  { id: 'icf-round-type', component: 'ICF', metricName: 'Round Type Weight', weight: 0.0627737851, baseline: 1.0000000000, description: 'Pistol/Eco/Buy round impact modifier', csvDataSource: 'CT_buy_type, T_buy_type' },
-  { id: 'icf-score-context', component: 'ICF', metricName: 'Score Context', weight: 0.3000000000, baseline: 1.0000000000, description: 'Player vs team average performance differential', csvDataSource: 'player_rcs_basic_vs_team_avg' },
-  { id: 'icf-clutch-situation', component: 'ICF', metricName: 'Clutch Context', weight: 0.4038928816, baseline: 1.0000000000, description: 'Outnumbered situation multiplier from clutch data', csvDataSource: 'opponents_at_start' },
-  { id: 'icf-sample-confidence', component: 'ICF', metricName: 'Sample Size Confidence', weight: 0.2333333333, baseline: 500.0000000000, description: 'min(total_rounds / baseline, 1.0) - penalizes small samples', csvDataSource: 'total_rounds_confidence' }
+  { id: 'icf-round-type', component: 'ICF', metricName: 'Round Type Weight', weight: 0.0179353672, baseline: 1.0000000000, description: 'Pistol/Eco/Buy round impact modifier', csvDataSource: 'CT_buy_type, T_buy_type' },
+  { id: 'icf-score-context', component: 'ICF', metricName: 'Score Context', weight: 0.8000000000, baseline: 1.0000000000, description: 'Player vs team average performance differential', csvDataSource: 'player_rcs_basic_vs_team_avg' },
+  { id: 'icf-clutch-situation', component: 'ICF', metricName: 'Clutch Context', weight: 0.1153979662, baseline: 1.0000000000, description: 'Outnumbered situation multiplier from clutch data', csvDataSource: 'opponents_at_start' },
+  { id: 'icf-sample-confidence', component: 'ICF', metricName: 'Sample Size Confidence', weight: 0.0666666667, baseline: 500.0000000000, description: 'min(total_rounds / baseline, 1.0) - penalizes small samples', csvDataSource: 'total_rounds_confidence' }
 ];
 
 // Situational Context (SC) Components - Additive context factors
