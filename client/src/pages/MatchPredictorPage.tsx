@@ -56,8 +56,7 @@ import {
 import { PlayerWithPIV, TeamWithTIR } from "@shared/schema";
 import ConfidenceRatingSystem from "@/components/match-predictor/ConfidenceRatingSystem";
 import { cn } from "@/lib/utils";
-import { usePIVPlayers } from "@/hooks/usePIVPlayers";
-import { usePIVData } from "@/hooks/usePIVData";
+import { useCoreData } from "@/contexts/CoreDataContext";
 import LazyTeamLogo from "@/components/ui/LazyTeamLogo";
 import LazyPlayerImage from "@/components/ui/LazyPlayerImage";
 
@@ -251,15 +250,12 @@ export default function MatchPredictorPage() {
   // Refs for auto-scroll
   const seriesOutcomeRef = useRef<HTMLDivElement>(null);
   
-  // Fetch teams with TIR data for predictions
-  const { data: teams = [], isLoading: isLoadingTeams } = usePIVData<TeamWithTIR[]>({
-    endpoint: '/api/enhanced/teams',
-    queryKeySuffix: 'with-weights',
-    eventFilter: 'All Events'
-  });
-  
-  // Fetch players for roster display
-  const { data: allPlayers = [], isLoading: isLoadingPlayers } = usePIVPlayers();
+  // Use cached data from CoreDataProvider for instant loading
+  const { players: playersData, teams: teamsData, isPlayersLoading, isTeamsLoading } = useCoreData();
+  const teams = teamsData || [];
+  const allPlayers = playersData || [];
+  const isLoadingTeams = isTeamsLoading;
+  const isLoadingPlayers = isPlayersLoading;
   
   // Fetch available maps from backend
   const { data: availableMapsData, isLoading: isLoadingMaps } = useQuery<{ maps: string[] }>({

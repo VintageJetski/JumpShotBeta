@@ -2,8 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Loader2, BarChart3, AlertCircle, ArrowUpDown } from 'lucide-react';
 import { useState } from 'react';
 import ExpandableWidget from '../ExpandableWidget';
-import { usePIVPlayers } from '@/hooks/usePIVPlayers';
-import { usePIVData } from '@/hooks/usePIVData';
+import { useCoreData } from '@/contexts/CoreDataContext';
 import type { TeamWithTIR } from '@/lib/calculations/types';
 import { calculateCompetitivePositioning, type PositioningData } from '@/lib/dashboardCalculations';
 
@@ -17,14 +16,10 @@ type SortConfig = { key: MetricKey; direction: 'asc' | 'desc' } | null;
 export default function CompetitivePositioning({ teams = [] }: CompetitivePositioningProps) {
   const [sortConfig, setSortConfig] = useState<SortConfig>(null);
 
-  const { data: players = [], isLoading: loadingPlayers } = usePIVPlayers();
-  const { data: teamData = [], isLoading: loadingTeams } = usePIVData<TeamWithTIR[]>({
-    endpoint: '/api/enhanced/teams',
-    queryKeySuffix: 'competitive-positioning',
-    eventFilter: 'All Events'
-  });
-
-  const isLoading = loadingPlayers || loadingTeams;
+  const { players: playersData, teams: teamsRaw, isPlayersLoading, isTeamsLoading } = useCoreData();
+  const players = playersData || [];
+  const teamData = teamsRaw || [];
+  const isLoading = isPlayersLoading || isTeamsLoading;
 
   const positioningData: PositioningData[] = (!isLoading && players.length > 0 && teamData.length > 0)
     ? calculateCompetitivePositioning(players, teamData, teams.length > 0 ? teams : undefined)

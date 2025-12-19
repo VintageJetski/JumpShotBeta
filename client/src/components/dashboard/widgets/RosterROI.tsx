@@ -2,8 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Loader2, DollarSign, TrendingUp, TrendingDown, Award, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import ExpandableWidget from '../ExpandableWidget';
-import { usePIVPlayers } from '@/hooks/usePIVPlayers';
-import { usePIVData } from '@/hooks/usePIVData';
+import { useCoreData } from '@/contexts/CoreDataContext';
 import { calculateRosterROI, type ROIData } from '@/lib/dashboardCalculations';
 import type { TeamWithTIR } from '@/lib/calculations/types';
 
@@ -14,14 +13,10 @@ interface RosterROIProps {
 export default function RosterROI({ teamName }: RosterROIProps) {
   const [sortBy, setSortBy] = useState<'roiScore' | 'valueContribution' | 'efficiencyRating'>('roiScore');
 
-  const { data: players = [], isLoading: loadingPlayers } = usePIVPlayers();
-  const { data: teams = [], isLoading: loadingTeams } = usePIVData<TeamWithTIR[]>({
-    endpoint: '/api/enhanced/teams',
-    queryKeySuffix: 'roster-roi',
-    eventFilter: 'All Events'
-  });
-
-  const isLoading = loadingPlayers || loadingTeams;
+  const { players: playersData, teams: teamsData, isPlayersLoading, isTeamsLoading } = useCoreData();
+  const players = playersData || [];
+  const teams = teamsData || [];
+  const isLoading = isPlayersLoading || isTeamsLoading;
   const roiData = (!isLoading && players.length > 0 && teams.length > 0) 
     ? calculateRosterROI(players, teams, teamName)
     : [];

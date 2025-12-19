@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import StatsCard from "@/components/stats/StatsCard";
 import { Search, BarChart3, Users, Zap, Rocket, Loader2 } from "lucide-react";
-import { usePIVDataWithFilters } from "@/hooks/usePIVDataWithFilters";
+import { useCachedTeams } from "@/hooks/useCachedPIVData";
 import { DataFilterProvider } from "@/contexts/DataFilterContext";
 import { UniversalDataFilter } from "@/components/filters/UniversalDataFilter";
 
@@ -79,11 +79,8 @@ function TeamsPageContent() {
   const [location, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Fetch enhanced teams data with universal filters from DataFilterContext
-  const { data: teams, isLoading, isError } = usePIVDataWithFilters<TeamWithTIR[]>({
-    endpoint: '/api/enhanced/teams',
-    queryKeySuffix: 'teams-filtered'
-  });
+  // Use cached teams data for instant loading (with filter fallback)
+  const { data: teams, isLoading, isError } = useCachedTeams();
 
   // Apply search filter
   const filteredTeams = teams ? teams

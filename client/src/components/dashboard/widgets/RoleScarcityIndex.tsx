@@ -1,11 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Users, AlertCircle, TrendingUp } from 'lucide-react';
 import ExpandableWidget from '../ExpandableWidget';
-import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { useCoreData } from '@/contexts/CoreDataContext';
 import { calculateRoleScarcity } from '@/lib/dashboardCalculations';
 
 export default function RoleScarcityIndex() {
-  const { data: players = [], isLoading } = usePIVPlayers();
+  const { players: playersData, isPlayersLoading } = useCoreData();
+  const players = playersData || [];
+  const isLoading = isPlayersLoading;
   
   const scarcityData = players.length > 0 ? calculateRoleScarcity(players) : [];
 

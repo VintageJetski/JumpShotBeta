@@ -100,9 +100,10 @@ export function usePIVData<T>({
       return data;
     },
     enabled,
-    staleTime: 30 * 1000, // 30 seconds - refetch if data is older than 30s to pick up weight changes
-    gcTime: 10 * 60 * 1000, // 10 minutes - keep in cache for 10 minutes
-    refetchOnWindowFocus: true, // Refetch when user returns to tab to get latest PIV values
+    staleTime: 5 * 60 * 1000, // 5 minutes - data stays fresh longer for performance
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache for longer
+    refetchOnWindowFocus: false, // Don't refetch on tab focus - use cached data
+    refetchOnMount: false, // Don't refetch when components mount - use cached data
     refetchInterval: false, // Disable automatic polling
     retry: 3, // Retry 3 times for 202 "still loading" responses
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000) // Exponential backoff: 1s, 2s, 4s

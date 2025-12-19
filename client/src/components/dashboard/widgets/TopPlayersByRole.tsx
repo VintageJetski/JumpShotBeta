@@ -1,7 +1,6 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { PlayerWithPIV } from '@shared/schema';
-import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { useCoreData } from '@/contexts/CoreDataContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Users, Award, Shield, Crosshair, Activity, Bomb } from 'lucide-react';
 import ExpandableWidget from '../ExpandableWidget';
@@ -12,7 +11,9 @@ interface TopPlayersByRoleProps {
 }
 
 const TopPlayersByRole: React.FC<TopPlayersByRoleProps> = ({ role = 'AWP', limit = 10 }) => {
-  const { data: players = [], isLoading } = usePIVPlayers();
+  const { players: playersData, isPlayersLoading } = useCoreData();
+  const players = playersData || [];
+  const isLoading = isPlayersLoading;
 
   // Get role icon
   const getRoleIcon = (roleType: string) => {

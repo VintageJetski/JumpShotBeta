@@ -3,7 +3,7 @@ import { Loader2, TrendingDown, Gem, AlertCircle } from 'lucide-react';
 import { ScatterChart, Scatter, XAxis, YAxis, ZAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { calculatePlayerValuation } from '@/lib/playerValuation';
 import ExpandableWidget from '../ExpandableWidget';
-import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { useCoreData } from '@/contexts/CoreDataContext';
 
 interface ValueGapAnalyzerProps {
   roleFilter?: string;
@@ -21,7 +21,9 @@ interface PlayerData {
 }
 
 export default function ValueGapAnalyzer({ roleFilter = 'All Roles', limit = 15 }: ValueGapAnalyzerProps) {
-  const { data: players = [], isLoading } = usePIVPlayers();
+  const { players: playersData, isPlayersLoading } = useCoreData();
+  const players = playersData || [];
+  const isLoading = isPlayersLoading;
 
   if (isLoading) {
     return (

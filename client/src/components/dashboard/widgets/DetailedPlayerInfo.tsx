@@ -1,5 +1,5 @@
 import React from 'react';
-import { usePIVPlayers } from '@/hooks/usePIVPlayers';
+import { useCoreData } from '@/contexts/CoreDataContext';
 import { PlayerWithPIV } from '@shared/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, User, Activity, Crosshair, Bomb, Shield } from 'lucide-react';
@@ -10,7 +10,9 @@ interface DetailedPlayerInfoProps {
 }
 
 const DetailedPlayerInfo: React.FC<DetailedPlayerInfoProps> = ({ playerId }) => {
-  const { data: players = [], isLoading } = usePIVPlayers();
+  const { players: playersData, isPlayersLoading } = useCoreData();
+  const players = playersData || [];
+  const isLoading = isPlayersLoading;
 
   // Determine which icon to use based on the player's role
   const getRoleIcon = (role: string) => {

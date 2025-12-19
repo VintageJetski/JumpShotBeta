@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useLocation } from "wouter";
-import { usePIVDataWithFilters } from "@/hooks/usePIVDataWithFilters";
+import { useCachedPlayers } from "@/hooks/useCachedPIVData";
 import { DataFilterProvider } from "@/contexts/DataFilterContext";
 import { UniversalDataFilter } from "@/components/filters/UniversalDataFilter";
 import { AnimatePresence, motion } from "framer-motion";
@@ -37,20 +37,18 @@ function PlayersPageContent() {
   // Query client for manual cache invalidation
   const queryClient = useQueryClient();
   
-  // Use usePIVDataWithFilters to fetch player data with universal filters from context
-  const { data: players, isLoading, error } = usePIVDataWithFilters<PlayerWithPIV[]>({
-    endpoint: '/api/players',
-    queryKeySuffix: 'players-filtered'
-  });
+  // Use cached players data for instant loading (with filter fallback)
+  // isWarming is true when cache is still being built
+  const { data: players, isLoading, isFetching, error, isWarming } = useCachedPlayers();
 
   // Refresh handler to invalidate cache and fetch fresh data
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      // Refetch the players cache to force a fresh fetch from Supabase
+      // Refetch the cached players data
       await queryClient.refetchQueries({ 
-        queryKey: ['/api/players-with-piv'],
-        type: 'active'
+        queryKey: ['players-cached'],
+        type: 'all'
       });
     } catch (error) {
       console.error('Failed to refresh player data:', error);
@@ -468,7 +466,7 @@ function PlayersPageContent() {
       {/* Display filtered players based on view mode */}
       <div className="min-h-[400px]">
         <AnimatePresence mode="wait">
-          {isLoading ? (
+          {isLoading || isFetching || isWarming ? (
             <motion.div 
               key="loading"
               className="flex items-center justify-center h-64"
@@ -479,10 +477,12 @@ function PlayersPageContent() {
             >
               <div className="text-center">
                 <div className="h-12 w-12 rounded-full border-4 border-t-blue-500 border-r-blue-500 border-b-blue-500/20 border-l-blue-500/20 animate-spin mx-auto"></div>
-                <p className="mt-4 text-blue-300">Loading player data...</p>
+                <p className="mt-4 text-blue-300">
+                  {isWarming ? 'Cache warming up, please wait...' : 'Loading player data...'}
+                </p>
               </div>
             </motion.div>
-          ) : error || filteredPlayers.length === 0 ? (
+          ) : error && !players?.length && !isWarming ? (
             <motion.div 
               key="error"
               className="flex items-center justify-center h-64"
@@ -495,6 +495,20 @@ function PlayersPageContent() {
                 <p>Error loading player data. Please try again.</p>
                 {error && <p className="mt-2 text-sm">{error.message}</p>}
                 <p className="mt-2 text-sm">Players: {players?.length || 0}, Filtered: {filteredPlayers.length}</p>
+              </div>
+            </motion.div>
+          ) : filteredPlayers.length === 0 ? (
+            <motion.div 
+              key="empty"
+              className="flex items-center justify-center h-64"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.4, ease: "easeInOut" }}
+            >
+              <div className="text-center text-blue-300">
+                <p>No players found matching your filters.</p>
+                <p className="mt-2 text-sm">Try adjusting your search or role filter.</p>
               </div>
             </motion.div>
           ) : (

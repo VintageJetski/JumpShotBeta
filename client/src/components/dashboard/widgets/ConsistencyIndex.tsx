@@ -1,8 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, Target, AlertTriangle, CheckCircle, AlertCircle } from 'lucide-react';
 import ExpandableWidget from '../ExpandableWidget';
-import { usePIVPlayers } from '@/hooks/usePIVPlayers';
-import { usePIVData } from '@/hooks/usePIVData';
+import { useCoreData } from '@/contexts/CoreDataContext';
 import { calculateConsistency } from '@/lib/dashboardCalculations';
 import type { TeamWithTIR } from '@/lib/calculations/types';
 
@@ -11,14 +10,10 @@ interface ConsistencyIndexProps {
 }
 
 export default function ConsistencyIndex({ teamName }: ConsistencyIndexProps) {
-  const { data: players = [], isLoading: loadingPlayers } = usePIVPlayers();
-  const { data: teams = [], isLoading: loadingTeams } = usePIVData<TeamWithTIR[]>({
-    endpoint: '/api/enhanced/teams',
-    queryKeySuffix: 'consistency',
-    eventFilter: 'All Events'
-  });
-
-  const isLoading = loadingPlayers || loadingTeams;
+  const { players: playersData, teams: teamsData, isPlayersLoading, isTeamsLoading } = useCoreData();
+  const players = playersData || [];
+  const teams = teamsData || [];
+  const isLoading = isPlayersLoading || isTeamsLoading;
   const data = (!isLoading && players.length > 0 && teams.length > 0)
     ? calculateConsistency(players, teams, teamName)
     : { players: [], teams: [] };

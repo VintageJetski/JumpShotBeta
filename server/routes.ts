@@ -351,6 +351,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize data asynchronously in background
   initializeDataIfNeeded();
   
+  // Initialize precomputed cache in background after data is ready
+  // This enables instant data serving for all features
+  setTimeout(async () => {
+    try {
+      console.log('🚀 Initializing precomputed cache for instant data serving...');
+      const { precomputedCache } = await import('./precomputedCache.js');
+      await precomputedCache.initialize();
+      console.log('✅ Precomputed cache ready - instant API responses enabled');
+    } catch (error) {
+      console.error('❌ Precomputed cache initialization failed:', error);
+      console.warn('⚠️ Falling back to on-demand calculations');
+    }
+  }, 3000); // Wait 3s for data initialization to start
+  
   // Simple status endpoint to verify server is working
   app.get('/api/status', (req: Request, res: Response) => {
     res.json({ 
@@ -471,6 +485,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error('❌ Cache clear endpoint error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
+  // ============================================================================
+  // PRECOMPUTED CACHE ENDPOINTS - Instant data serving for performance
+  // ============================================================================
+  
+  // Get precomputed players data (instant response from cache)
+  app.get('/api/players-cached', async (req: Request, res: Response) => {
+    try {
+      const { precomputedCache } = await import('./precomputedCache.js');
+      
+      if (!precomputedCache.isInitialized()) {
+        return res.status(202).json({
+          status: 'loading',
+          message: 'Precomputed cache is still initializing. Please retry in a few seconds.',
+          timestamp: new Date().toISOString()
+        });
+      }
+      
+      const players = precomputedCache.getPlayers();
+      
+      if (!players || players.length === 0) {
+        return res.status(503).json({
+          error: 'No players available in cache',
+          timestamp: new Date().toISOString()
+        });
+      }
+      
+      console.log(`✅ [/api/players-cached] Returning ${players.length} players from precomputed cache`);
+      res.json(players);
+      
+    } catch (error) {
+      console.error('❌ [/api/players-cached] Error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  
+  // Get precomputed teams data with TIR (instant response from cache)
+  app.get('/api/teams-cached', async (req: Request, res: Response) => {
+    try {
+      const { precomputedCache } = await import('./precomputedCache.js');
+      
+      if (!precomputedCache.isInitialized()) {
+        return res.status(202).json({
+          status: 'loading',
+          message: 'Precomputed cache is still initializing. Please retry in a few seconds.',
+          timestamp: new Date().toISOString()
+        });
+      }
+      
+      const teams = precomputedCache.getTeams();
+      
+      if (!teams || teams.length === 0) {
+        return res.status(503).json({
+          error: 'No teams available in cache',
+          timestamp: new Date().toISOString()
+        });
+      }
+      
+      console.log(`✅ [/api/teams-cached] Returning ${teams.length} teams from precomputed cache`);
+      res.json(teams);
+      
+    } catch (error) {
+      console.error('❌ [/api/teams-cached] Error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  
+  // Get precomputed cache statistics
+  app.get('/api/precomputed-cache/stats', async (req: Request, res: Response) => {
+    try {
+      const { precomputedCache } = await import('./precomputedCache.js');
+      const stats = precomputedCache.getStats();
+      
+      res.json({
+        ...stats,
+        cacheAgeSeconds: stats.lastRefresh > 0 ? Math.round((Date.now() - stats.lastRefresh) / 1000) : null,
+        timestamp: new Date().toISOString()
+      });
+      
+    } catch (error) {
+      console.error('❌ [/api/precomputed-cache/stats] Error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  
+  // Force refresh precomputed cache
+  app.post('/api/precomputed-cache/refresh', async (req: Request, res: Response) => {
+    try {
+      const { precomputedCache } = await import('./precomputedCache.js');
+      
+      console.log('🔄 [/api/precomputed-cache/refresh] Manual refresh requested');
+      const startTime = Date.now();
+      
+      await precomputedCache.invalidate();
+      
+      const duration = Date.now() - startTime;
+      const stats = precomputedCache.getStats();
+      
+      res.json({
+        success: true,
+        message: `Cache refreshed successfully in ${(duration / 1000).toFixed(1)}s`,
+        stats,
+        timestamp: new Date().toISOString()
+      });
+      
+    } catch (error) {
+      console.error('❌ [/api/precomputed-cache/refresh] Error:', error);
       res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
     }
   });
@@ -687,6 +811,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       updateTIRWeightings(validatedWeightings);
       clearTIRCache(); // Clear cache when weightings change
       
+      // Invalidate precomputed cache when weights change
+      try {
+        const { precomputedCache } = await import('./precomputedCache.js');
+        if (precomputedCache.isInitialized()) {
+          precomputedCache.invalidate().catch(err => console.error('Precomputed cache invalidation failed:', err));
+        }
+      } catch (e) { /* ignore if not initialized */ }
+      
       console.log('🎯 PUT /api/tir-weightings: Updated TIR weightings and cleared cache');
       res.json({ success: true, weightings: validatedWeightings });
     } catch (error) {
@@ -699,6 +831,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       resetTIRWeightingsToDefault();
       clearTIRCache(); // Clear cache when resetting
+      
+      // Invalidate precomputed cache when weights reset
+      try {
+        const { precomputedCache } = await import('./precomputedCache.js');
+        if (precomputedCache.isInitialized()) {
+          precomputedCache.invalidate().catch(err => console.error('Precomputed cache invalidation failed:', err));
+        }
+      } catch (e) { /* ignore if not initialized */ }
       
       const defaultWeightings = getCurrentTIRWeightings();
       console.log('🔄 POST /api/tir-weightings/reset: Reset to defaults and cleared cache');
@@ -889,6 +1029,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const { calculationCache } = await import('./calculationCache.js');
         calculationCache.clearAll();
         console.log('🗑️  Cleared calculation cache due to weight change');
+        
+        // Invalidate precomputed cache when PIV weights change
+        try {
+          const { precomputedCache } = await import('./precomputedCache.js');
+          if (precomputedCache.isInitialized()) {
+            precomputedCache.invalidate().catch(err => console.error('Precomputed cache invalidation failed:', err));
+          }
+        } catch (e) { /* ignore if not initialized */ }
         
         res.json({ message: 'PIV weightings saved successfully', version: newVersion });
       } catch (writeError) {

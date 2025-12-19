@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Shield, Swords } from 'lucide-react';
 import { TeamWithTIR, TeamRoundMetrics } from '@shared/schema';
-import { usePIVData } from '@/hooks/usePIVData';
+import { useCoreData } from '@/contexts/CoreDataContext';
 import { useQuery } from '@tanstack/react-query';
 import ExpandableWidget from '../ExpandableWidget';
 
@@ -10,11 +10,9 @@ interface SideWinRateProps {
 }
 
 export default function SideWinRate({ teamId }: SideWinRateProps) {
-  const { data: teams = [], isLoading } = usePIVData<TeamWithTIR[]>({
-    endpoint: '/api/enhanced/teams',
-    queryKeySuffix: 'side-winrate',
-    eventFilter: 'All Events'
-  });
+  const { teams: teamsData, isTeamsLoading } = useCoreData();
+  const teams = teamsData || [];
+  const isLoading = isTeamsLoading;
 
   const selectedTeam = teamId 
     ? teams.find(t => t.id === teamId || t.name === teamId)

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { PlayerWithPIV, TeamWithTIR } from '@shared/schema';
-import { usePIVPlayers } from '@/hooks/usePIVPlayers';
-import { usePIVData } from '@/hooks/usePIVData';
+import { useCoreData } from '@/contexts/CoreDataContext';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -185,14 +184,12 @@ const DEFAULT_DASHBOARD = {
 };
 
 export default function DashboardPage() {
-  // Fetch players and teams for the widget configurations
-  const { data: players = [], isLoading: isLoadingPlayers } = usePIVPlayers();
-
-  const { data: teams = [], isLoading: isLoadingTeams } = usePIVData<TeamWithTIR[]>({
-    endpoint: '/api/enhanced/teams',
-    queryKeySuffix: 'dashboard',
-    eventFilter: 'All Events'
-  });
+  // Use cached data from CoreDataProvider for instant loading
+  const { players: playersData, teams: teamsData, isPlayersLoading, isTeamsLoading } = useCoreData();
+  const players = playersData || [];
+  const teams = teamsData || [];
+  const isLoadingPlayers = isPlayersLoading;
+  const isLoadingTeams = isTeamsLoading;
 
   // Load dashboards from local storage
   const [dashboards, setDashboards] = useLocalStorage<Record<string, any>>('cs2-dashboards', {

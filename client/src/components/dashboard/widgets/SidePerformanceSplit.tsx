@@ -3,7 +3,7 @@ import { Loader2, TrendingUp, TrendingDown } from 'lucide-react';
 import { PlayerWithPIV } from '@shared/schema';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import ExpandableWidget from '../ExpandableWidget';
-import { usePIVData } from '@/hooks/usePIVData';
+import { useCoreData } from '@/contexts/CoreDataContext';
 
 interface SidePerformanceSplitProps {
   playerIds?: string[] | null;
@@ -11,11 +11,9 @@ interface SidePerformanceSplitProps {
 }
 
 export default function SidePerformanceSplit({ playerIds, limit = 5 }: SidePerformanceSplitProps) {
-  const { data: allPlayers = [], isLoading } = usePIVData<PlayerWithPIV[]>({
-    endpoint: '/api/players',
-    queryKeySuffix: 'side-split',
-    eventFilter: 'All Events'
-  });
+  const { players: playersData, isPlayersLoading } = useCoreData();
+  const allPlayers = playersData || [];
+  const isLoading = isPlayersLoading;
 
   const selectedPlayers = playerIds && playerIds.length > 0
     ? allPlayers.filter(p => playerIds.includes(p.id))
