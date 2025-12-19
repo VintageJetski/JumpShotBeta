@@ -58,6 +58,8 @@ import ConfidenceRatingSystem from "@/components/match-predictor/ConfidenceRatin
 import { cn } from "@/lib/utils";
 import { usePIVPlayers } from "@/hooks/usePIVPlayers";
 import { usePIVData } from "@/hooks/usePIVData";
+import LazyTeamLogo from "@/components/ui/LazyTeamLogo";
+import LazyPlayerImage from "@/components/ui/LazyPlayerImage";
 
 // Utility function to convert probability percentage to decimal odds
 function convertProbabilityToDecimalOdds(probability: number): number {
@@ -442,9 +444,7 @@ export default function MatchPredictorPage() {
                         data-testid={`select-team1-${team.name}`}
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-blue-900/30 flex items-center justify-center text-xs font-medium">
-                            {team.name.substring(0, 2)}
-                          </div>
+                          <LazyTeamLogo teamName={team.name} size="sm" />
                           <div>
                             <div className="font-medium text-sm">{team.name}</div>
                             <div className="text-xs text-gray-400">TIR: {team.tir ? team.tir.toFixed(2) : 'N/A'}</div>
@@ -458,9 +458,7 @@ export default function MatchPredictorPage() {
               {team1 && (
                 <div className="p-3 rounded-lg bg-gray-800/50">
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-full bg-blue-900/50 flex items-center justify-center text-sm font-medium">
-                      {team1.name.substring(0, 2)}
-                    </div>
+                    <LazyTeamLogo teamName={team1.name} size="lg" />
                     <div>
                       <div className="font-medium">{team1.name}</div>
                       <div className="text-sm text-gray-400">
@@ -473,7 +471,8 @@ export default function MatchPredictorPage() {
                     <div className="text-xs text-gray-400 mb-1">Core Players:</div>
                     <div className="flex flex-wrap gap-1">
                       {team1Players.slice(0, 5).map(player => (
-                        <Badge key={player.id || player.name} variant="outline" className="bg-blue-900/20">
+                        <Badge key={player.id || player.name} variant="outline" className="bg-blue-900/20 flex items-center gap-1">
+                          <LazyPlayerImage playerName={player.name} size="sm" className="h-5 w-5" />
                           {player.name}
                         </Badge>
                       ))}
@@ -511,9 +510,7 @@ export default function MatchPredictorPage() {
                         data-testid={`select-team2-${team.name}`}
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-blue-900/30 flex items-center justify-center text-xs font-medium">
-                            {team.name.substring(0, 2)}
-                          </div>
+                          <LazyTeamLogo teamName={team.name} size="sm" />
                           <div>
                             <div className="font-medium text-sm">{team.name}</div>
                             <div className="text-xs text-gray-400">TIR: {team.tir ? team.tir.toFixed(2) : 'N/A'}</div>
@@ -527,9 +524,7 @@ export default function MatchPredictorPage() {
               {team2 && (
                 <div className="p-3 rounded-lg bg-gray-800/50">
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-full bg-blue-900/50 flex items-center justify-center text-sm font-medium">
-                      {team2.name.substring(0, 2)}
-                    </div>
+                    <LazyTeamLogo teamName={team2.name} size="lg" />
                     <div>
                       <div className="font-medium">{team2.name}</div>
                       <div className="text-sm text-gray-400">
@@ -542,7 +537,8 @@ export default function MatchPredictorPage() {
                     <div className="text-xs text-gray-400 mb-1">Core Players:</div>
                     <div className="flex flex-wrap gap-1">
                       {team2Players.slice(0, 5).map(player => (
-                        <Badge key={player.id || player.name} variant="outline" className="bg-blue-900/20">
+                        <Badge key={player.id || player.name} variant="outline" className="bg-blue-900/20 flex items-center gap-1">
+                          <LazyPlayerImage playerName={player.name} size="sm" className="h-5 w-5" />
                           {player.name}
                         </Badge>
                       ))}
@@ -571,15 +567,11 @@ export default function MatchPredictorPage() {
             {/* Team Headers */}
             <div className="grid grid-cols-2 gap-4 mb-6">
               <div className="flex items-center gap-2">
-                <div className="h-6 w-6 bg-blue-900/30 rounded-full flex items-center justify-center text-xs font-bold">
-                  {analysisData.team1Name.substring(0, 2)}
-                </div>
+                <LazyTeamLogo teamName={analysisData.team1Name} size="sm" />
                 <span className="font-medium text-sm">{analysisData.team1Name}</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="h-6 w-6 bg-purple-900/30 rounded-full flex items-center justify-center text-xs font-bold">
-                  {analysisData.team2Name.substring(0, 2)}
-                </div>
+                <LazyTeamLogo teamName={analysisData.team2Name} size="sm" />
                 <span className="font-medium text-sm">{analysisData.team2Name}</span>
               </div>
             </div>
@@ -870,7 +862,10 @@ export default function MatchPredictorPage() {
                             {/* Win Probabilities with Odds */}
                             <div className="grid grid-cols-5 gap-2 items-center">
                               <div className="col-span-2 text-center">
-                                <div className="font-medium text-sm">{team1.name}</div>
+                                <div className="flex items-center justify-center gap-2 mb-1">
+                                  <LazyTeamLogo teamName={team1.name} size="sm" />
+                                  <span className="font-medium text-sm">{team1.name}</span>
+                                </div>
                                 <div className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
                                   {convertProbabilityToDecimalOdds(mapPred.team1Probability)}
                                 </div>
@@ -882,7 +877,10 @@ export default function MatchPredictorPage() {
                                 <div className="text-lg font-bold">VS</div>
                               </div>
                               <div className="col-span-2 text-center">
-                                <div className="font-medium text-sm">{team2.name}</div>
+                                <div className="flex items-center justify-center gap-2 mb-1">
+                                  <LazyTeamLogo teamName={team2.name} size="sm" />
+                                  <span className="font-medium text-sm">{team2.name}</span>
+                                </div>
                                 <div className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent">
                                   {convertProbabilityToDecimalOdds(mapPred.team2Probability)}
                                 </div>
@@ -983,8 +981,8 @@ export default function MatchPredictorPage() {
                     <div className="grid grid-cols-5 gap-2 items-center" data-testid="prediction-results">
                       {/* Team 1 */}
                       <div className="col-span-2 text-center">
-                        <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center text-lg font-bold mx-auto">
-                          {team1.name.substring(0, 2)}
+                        <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center mx-auto overflow-hidden">
+                          <LazyTeamLogo teamName={team1.name} size="lg" className="h-14 w-14" />
                         </div>
                         <div className="mt-2 font-medium" data-testid="prediction-team1-name">{team1.name}</div>
                         <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent" data-testid="prediction-team1-probability">
@@ -1011,8 +1009,8 @@ export default function MatchPredictorPage() {
                       
                       {/* Team 2 */}
                       <div className="col-span-2 text-center">
-                        <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center text-lg font-bold mx-auto">
-                          {team2.name.substring(0, 2)}
+                        <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center mx-auto overflow-hidden">
+                          <LazyTeamLogo teamName={team2.name} size="lg" className="h-14 w-14" />
                         </div>
                         <div className="mt-2 font-medium" data-testid="prediction-team2-name">{team2.name}</div>
                         <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent" data-testid="prediction-team2-probability">
@@ -1304,8 +1302,8 @@ export default function MatchPredictorPage() {
                     <div className="grid grid-cols-5 gap-2 items-center" data-testid="odds-results">
                       {/* Team 1 */}
                       <div className="col-span-2 text-center">
-                        <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center text-lg font-bold mx-auto">
-                          {team1.name.substring(0, 2)}
+                        <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center mx-auto overflow-hidden">
+                          <LazyTeamLogo teamName={team1.name} size="lg" className="h-14 w-14" />
                         </div>
                         <div className="mt-2 font-medium" data-testid="odds-team1-name">{team1.name}</div>
                         <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent" data-testid="odds-team1-value">
@@ -1329,8 +1327,8 @@ export default function MatchPredictorPage() {
                       
                       {/* Team 2 */}
                       <div className="col-span-2 text-center">
-                        <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center text-lg font-bold mx-auto">
-                          {team2.name.substring(0, 2)}
+                        <div className="h-16 w-16 rounded-full bg-blue-900/40 flex items-center justify-center mx-auto overflow-hidden">
+                          <LazyTeamLogo teamName={team2.name} size="lg" className="h-14 w-14" />
                         </div>
                         <div className="mt-2 font-medium" data-testid="odds-team2-name">{team2.name}</div>
                         <div className="text-2xl font-bold mt-1 bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent" data-testid="odds-team2-value">
@@ -1568,17 +1566,13 @@ export default function MatchPredictorPage() {
               <div className="p-3 bg-gray-800/30 rounded-lg">
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <div className="h-6 w-6 bg-blue-900/30 rounded-full flex items-center justify-center text-xs">
-                      {team1.name.substring(0, 2)}
-                    </div>
+                    <LazyTeamLogo teamName={team1.name} size="sm" />
                     <span className="text-xs font-medium">{team1.name}</span>
                   </div>
                   <span className="text-xs font-medium">vs</span>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium">{team2.name}</span>
-                    <div className="h-6 w-6 bg-blue-900/30 rounded-full flex items-center justify-center text-xs">
-                      {team2.name.substring(0, 2)}
-                    </div>
+                    <LazyTeamLogo teamName={team2.name} size="sm" />
                   </div>
                 </div>
                 
