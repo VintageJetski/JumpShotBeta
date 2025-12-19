@@ -27,8 +27,8 @@ export let roleSpecificWeights: any = {
     "basicScoreWeight": 0.65
   },
   "Support": {
-    "rcsWeight": 0.1,
-    "basicScoreWeight": 0.9
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
   },
   "Anchor": {
     "rcsWeight": 0.5,
@@ -48,8 +48,8 @@ export let roleSpecificWeights: any = {
 export const rcsComponents: PIVComponent[] = [
   // Support RCS Components - T-Side Only
   { id: 'support-rcs-utility', role: 'Support', component: 'RCS', metricName: 'Utility Damage Impact', weight: 0.0536246534, baseline: 400.0000000000, description: 't_total_util_dmg / baseline', csvDataSource: 't_total_util_dmg', side: 't' },
-  { id: 'support-rcs-flash-assist', role: 'Support', component: 'RCS', metricName: 'Flash Assist Efficiency', weight: 0.3147484192, baseline: 0.1500000000, description: 'assisted_flashes / t_flashes_thrown', csvDataSource: 'assisted_flashes, t_flashes_thrown', side: 't' },
-  { id: 'support-rcs-trade-support', role: 'Support', component: 'RCS', metricName: 'Trade Support Generation', weight: 0.3316269273, baseline: 0.3000000000, description: 'trade_kills / kills', csvDataSource: 'trade_kills, kills', side: 't' },
+  { id: 'support-rcs-flash-assist', role: 'Support', component: 'RCS', metricName: 'Flash Assist Efficiency', weight: 0.3147484192, baseline: 0.3000000000, description: 'assisted_flashes / t_flashes_thrown', csvDataSource: 'assisted_flashes, t_flashes_thrown', side: 't' },
+  { id: 'support-rcs-trade-support', role: 'Support', component: 'RCS', metricName: 'Trade Support Generation', weight: 0.3316269273, baseline: 0.6000000000, description: 'trade_kills / kills', csvDataSource: 'trade_kills, kills', side: 't' },
   { id: 'support-rcs-kast', role: 'Support', component: 'RCS', metricName: 'KAST Support Foundation', weight: 0.3000000000, baseline: 0.7000000000, description: 'kast_t_side baseline', csvDataSource: 'kast_t_side', side: 't' },
 
   // AWP RCS Components - T-Side (CORRECTED to match PIV Framework)
@@ -68,7 +68,7 @@ export const rcsComponents: PIVComponent[] = [
 
   // Spacetaker RCS Components - T-Side Only
   { id: 'spacetaker-rcs-adr', role: 'Spacetaker', component: 'RCS', metricName: 'T-Side ADR', weight: 0.0642086331, baseline: 80.0000000000, description: 'adr_t_side / baseline', csvDataSource: 'adr_t_side', side: 't' },
-  { id: 'spacetaker-rcs-entry', role: 'Spacetaker', component: 'RCS', metricName: 'Entry Success', weight: 0.6500000000, baseline: 0.5000000000, description: 't_first_kills / (t_first_kills + t_first_deaths)', csvDataSource: 't_first_kills, t_first_deaths', side: 't' },
+  { id: 'spacetaker-rcs-entry', role: 'Spacetaker', component: 'RCS', metricName: 'Entry Success', weight: 0.6500000000, baseline: 0.4000000000, description: 't_first_kills / (t_first_kills + t_first_deaths)', csvDataSource: 't_first_kills, t_first_deaths', side: 't' },
   { id: 'spacetaker-rcs-multi', role: 'Spacetaker', component: 'RCS', metricName: 'Multi-kill Context', weight: 0.2366906475, baseline: 0.1500000000, description: 'Multi-kill with Spacetaker multipliers', csvDataSource: '2k, 3k, 4k, 5k', side: 't' },
   { id: 'spacetaker-rcs-kast', role: 'Spacetaker', component: 'RCS', metricName: 'KAST T-Side', weight: 0.0491007194, baseline: 0.7000000000, description: 'kast_t_side baseline', csvDataSource: 'kast_t_side', side: 't' },
 
@@ -117,10 +117,10 @@ export const basicScoreComponents: PIVComponent[] = [
 
 // Impact Context Factor (ICF) Components - Match context and situational modifiers
 export const icfComponents: PIVComponent[] = [
-  { id: 'icf-round-type', component: 'ICF', metricName: 'Round Type Weight', weight: 0.0403545761, baseline: 1.0000000000, description: 'Pistol/Eco/Buy round impact modifier', csvDataSource: 'CT_buy_type, T_buy_type' },
-  { id: 'icf-score-context', component: 'ICF', metricName: 'Score Context', weight: 0.7000000000, baseline: 1.0000000000, description: 'Player vs team average performance differential', csvDataSource: 'player_rcs_basic_vs_team_avg' },
-  { id: 'icf-clutch-situation', component: 'ICF', metricName: 'Clutch Context', weight: 0.2596454239, baseline: 1.0000000000, description: 'Outnumbered situation multiplier from clutch data', csvDataSource: 'opponents_at_start' },
-  { id: 'icf-sample-confidence', component: 'ICF', metricName: 'Sample Size Confidence', weight: 0.1500000000, baseline: 500.0000000000, description: 'min(total_rounds / baseline, 1.0) - penalizes small samples', csvDataSource: 'total_rounds_confidence' }
+  { id: 'icf-round-type', component: 'ICF', metricName: 'Round Type Weight', weight: 0.0627737851, baseline: 1.0000000000, description: 'Pistol/Eco/Buy round impact modifier', csvDataSource: 'CT_buy_type, T_buy_type' },
+  { id: 'icf-score-context', component: 'ICF', metricName: 'Score Context', weight: 0.3000000000, baseline: 1.0000000000, description: 'Player vs team average performance differential', csvDataSource: 'player_rcs_basic_vs_team_avg' },
+  { id: 'icf-clutch-situation', component: 'ICF', metricName: 'Clutch Context', weight: 0.4038928816, baseline: 1.0000000000, description: 'Outnumbered situation multiplier from clutch data', csvDataSource: 'opponents_at_start' },
+  { id: 'icf-sample-confidence', component: 'ICF', metricName: 'Sample Size Confidence', weight: 0.2333333333, baseline: 500.0000000000, description: 'min(total_rounds / baseline, 1.0) - penalizes small samples', csvDataSource: 'total_rounds_confidence' }
 ];
 
 // Situational Context (SC) Components - Additive context factors
