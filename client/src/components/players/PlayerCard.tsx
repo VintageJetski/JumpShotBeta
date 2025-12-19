@@ -1,16 +1,16 @@
-import React from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { PlayerWithPIV, PlayerRole } from "@shared/schema";
 import { motion } from 'framer-motion';
 import { useLocation } from 'wouter';
 import RoleBadge from '@/components/ui/role-badge';
-import { Shield, Target, Lightbulb, CircleDot, Users, Gauge, ArrowRight, Crown } from 'lucide-react';
+import { Shield, Target, Lightbulb, CircleDot, Users, Gauge, ArrowRight, Crown, Loader2 } from 'lucide-react';
 
 interface PlayerCardProps {
   player: PlayerWithPIV;
   index: number;
 }
 
-const roleIcons: Record<PlayerRole, React.ReactNode> = {
+const roleIcons: Record<PlayerRole, ReactNode> = {
   [PlayerRole.IGL]: <Lightbulb className="h-4 w-4" />,
   [PlayerRole.AWP]: <Target className="h-4 w-4" />,
   [PlayerRole.Lurker]: <Shield className="h-4 w-4" />,
@@ -32,6 +32,81 @@ const roleColors: Record<PlayerRole, string> = {
 
 export default function PlayerCard({ player, index }: PlayerCardProps) {
   const [, setLocation] = useLocation();
+  
+  // State for lazy-loaded images
+  const [playerImage, setPlayerImage] = useState<string | null>(null);
+  const [teamLogo, setTeamLogo] = useState<string | null>(null);
+  const [imageLoading, setImageLoading] = useState(true);
+  const [logoLoading, setLogoLoading] = useState(true);
+  const [imageError, setImageError] = useState(false);
+  const [logoError, setLogoError] = useState(false);
+  
+  // Lazy load player image
+  useEffect(() => {
+    // Reset state when player changes
+    setPlayerImage(null);
+    setImageError(false);
+    setImageLoading(true);
+    
+    const fetchPlayerImage = async () => {
+      try {
+        const response = await fetch(`/api/hltv/player-image/${encodeURIComponent(player.name)}`);
+        if (!response.ok) {
+          setImageError(true);
+          return;
+        }
+        const data = await response.json();
+        if (data.success && data.image) {
+          setPlayerImage(data.image);
+        } else {
+          setImageError(true);
+        }
+      } catch (error) {
+        console.error('Failed to fetch player image:', error);
+        setImageError(true);
+      } finally {
+        setImageLoading(false);
+      }
+    };
+    
+    fetchPlayerImage();
+  }, [player.name]);
+  
+  // Lazy load team logo
+  useEffect(() => {
+    // Reset state when team changes
+    setTeamLogo(null);
+    setLogoError(false);
+    setLogoLoading(true);
+    
+    const fetchTeamLogo = async () => {
+      if (!player.team) {
+        setLogoLoading(false);
+        setLogoError(true);
+        return;
+      }
+      try {
+        const response = await fetch(`/api/hltv/team-logo/${encodeURIComponent(player.team)}`);
+        if (!response.ok) {
+          setLogoError(true);
+          return;
+        }
+        const data = await response.json();
+        if (data.success && data.logo) {
+          setTeamLogo(data.logo);
+        } else {
+          setLogoError(true);
+        }
+      } catch (error) {
+        console.error('Failed to fetch team logo:', error);
+        setLogoError(true);
+      } finally {
+        setLogoLoading(false);
+      }
+    };
+    
+    fetchTeamLogo();
+  }, [player.team]);
   
   // Determine primary role for styling - use T-side role for card color
   const primaryRole = player.tRole || player.ctRole || PlayerRole.Support;
@@ -177,28 +252,55 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
         className={`bg-gradient-to-r ${roleGradient} p-4 relative`}
         variants={headerVariants}
       >
-        {/* Team Badge */}
+        {/* Team Badge with Logo */}
         <motion.div 
-          className="absolute top-3 right-3 bg-black/30 backdrop-blur-sm text-white text-xs font-medium py-1 px-2 rounded"
+          className="absolute top-3 right-3 bg-black/30 backdrop-blur-sm text-white text-xs font-medium py-1 px-2 rounded flex items-center gap-1.5"
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: staggerDelay + 0.2, duration: 0.3 }}
           whileHover={{ scale: 1.1, backgroundColor: "rgba(0,0,0,0.4)" }}
+          data-testid={`team-badge-${player.name}`}
         >
-          {player.team}
+          {logoLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : teamLogo && !logoError ? (
+            <img 
+              src={teamLogo} 
+              alt={`${player.team} logo`}
+              className="h-5 w-5 object-contain"
+              onError={() => setLogoError(true)}
+            />
+          ) : (
+            <span>{player.team}</span>
+          )}
+          {teamLogo && !logoLoading && !logoError && (
+            <span className="sr-only">{player.team}</span>
+          )}
         </motion.div>
         
-        {/* Player Avatar Circle */}
+        {/* Player Avatar Circle with Image */}
         <div className="flex items-center">
           <motion.div 
-            className="flex-shrink-0 h-12 w-12 rounded-full bg-black/30 backdrop-blur-sm flex items-center justify-center text-xl font-bold text-white border border-white/20"
+            className="flex-shrink-0 h-12 w-12 rounded-full bg-black/30 backdrop-blur-sm flex items-center justify-center text-xl font-bold text-white border border-white/20 overflow-hidden"
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: staggerDelay + 0.15, type: "spring", stiffness: 200 }}
             whileHover={{ scale: 1.1 }}
-      style={{ borderColor: "rgba(255, 255, 255, 0.2)" }}
+            style={{ borderColor: "rgba(255, 255, 255, 0.2)" }}
+            data-testid={`player-avatar-${player.name}`}
           >
-            {player.name.charAt(0)}
+            {imageLoading ? (
+              <Loader2 className="h-5 w-5 animate-spin text-white/70" />
+            ) : playerImage && !imageError ? (
+              <img 
+                src={playerImage} 
+                alt={player.name}
+                className="h-full w-full object-cover"
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <span>{player.name.charAt(0)}</span>
+            )}
           </motion.div>
           <div className="ml-3">
             <motion.h3 
