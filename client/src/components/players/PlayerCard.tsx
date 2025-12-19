@@ -249,9 +249,28 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
     >
       {/* Player Header with Role Gradient */}
       <motion.div 
-        className={`bg-gradient-to-r ${roleGradient} p-4 relative`}
+        className={`bg-gradient-to-r ${roleGradient} p-4 relative overflow-hidden`}
         variants={headerVariants}
       >
+        {/* Team Logo Background Watermark */}
+        {teamLogo && !logoError && (
+          <div 
+            className="absolute inset-0 flex items-center justify-center pointer-events-none"
+            style={{
+              opacity: 0.12,
+              maskImage: 'radial-gradient(ellipse 70% 80% at center, black 20%, transparent 70%)',
+              WebkitMaskImage: 'radial-gradient(ellipse 70% 80% at center, black 20%, transparent 70%)',
+            }}
+          >
+            <img 
+              src={teamLogo} 
+              alt=""
+              className="h-24 w-24 object-contain"
+              style={{ filter: 'brightness(1.5) contrast(0.9)' }}
+            />
+          </div>
+        )}
+        
         {/* Team Badge with Logo */}
         <motion.div 
           className="absolute top-3 right-3 bg-black/30 backdrop-blur-sm text-white text-xs font-medium py-1 px-2 rounded flex items-center gap-1.5"
