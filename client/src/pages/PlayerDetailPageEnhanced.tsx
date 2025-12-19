@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import { usePIVPlayers } from "@/hooks/usePIVPlayers";
@@ -7,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, User, Shield, Target, Lightbulb, Crown, Award, TrendingUp, BarChart3, Activity, Zap, Crosshair } from "lucide-react";
+import { ArrowLeft, User, Shield, Target, Lightbulb, Crown, Award, TrendingUp, BarChart3, Activity, Zap, Crosshair, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar as RechartsRadar, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LineChart, Line } from 'recharts';
 
@@ -171,31 +172,84 @@ export default function PlayerDetailPageEnhanced() {
   // Use the same PIV data source as the Players page (dynamic calculation with weights)
   const { data: players, isLoading: playersLoading } = usePIVPlayers();
   
-  // DEBUG: Log ALL player data to diagnose the issue
-  console.log('🔍 PlayerDetailPage FULL DEBUG:', {
-    paramsId: params?.id,
-    paramsIdType: typeof params?.id,
-    totalPlayers: players?.length,
-    samplePlayerId: players?.[0]?.id,
-    samplePlayerIdType: typeof players?.[0]?.id,
-    samplePlayerName: players?.[0]?.name,
-    samplePlayerPIV: players?.[0]?.piv,
-    allPlayerIds: players?.map(p => p.id).slice(0, 5)
-  });
+  // State for lazy-loaded images (must be before any early returns)
+  const [playerImage, setPlayerImage] = useState<string | null>(null);
+  const [teamLogo, setTeamLogo] = useState<string | null>(null);
+  const [imageLoading, setImageLoading] = useState(true);
+  const [logoLoading, setLogoLoading] = useState(true);
+  const [imageError, setImageError] = useState(false);
+  const [logoError, setLogoError] = useState(false);
   
   // Find the specific player from the dynamic PIV data
   const player = players?.find(p => p.id === params?.id) || null;
   
-  // DEBUG: Log player data
-  if (player) {
-    console.log('✅ Player FOUND:', {
-      playerName: player.name,
-      playerId: player.id,
-      playerPIV: player.piv
-    });
-  } else if (players && players.length > 0) {
-    console.error('❌ Player NOT FOUND! Params ID:', params?.id, 'does not match any player ID');
-  }
+  // Lazy load player image
+  useEffect(() => {
+    if (!player?.name) return;
+    
+    setPlayerImage(null);
+    setImageError(false);
+    setImageLoading(true);
+    
+    const fetchPlayerImage = async () => {
+      try {
+        const response = await fetch(`/api/hltv/player-image/${encodeURIComponent(player.name)}`);
+        if (!response.ok) {
+          setImageError(true);
+          return;
+        }
+        const data = await response.json();
+        if (data.success && data.image) {
+          setPlayerImage(data.image);
+        } else {
+          setImageError(true);
+        }
+      } catch (error) {
+        console.error('Failed to fetch player image:', error);
+        setImageError(true);
+      } finally {
+        setImageLoading(false);
+      }
+    };
+    
+    fetchPlayerImage();
+  }, [player?.name]);
+
+  // Lazy load team logo
+  useEffect(() => {
+    if (!player?.team) {
+      setLogoLoading(false);
+      setLogoError(true);
+      return;
+    }
+    
+    setTeamLogo(null);
+    setLogoError(false);
+    setLogoLoading(true);
+    
+    const fetchTeamLogo = async () => {
+      try {
+        const response = await fetch(`/api/hltv/team-logo/${encodeURIComponent(player.team)}`);
+        if (!response.ok) {
+          setLogoError(true);
+          return;
+        }
+        const data = await response.json();
+        if (data.success && data.logo) {
+          setTeamLogo(data.logo);
+        } else {
+          setLogoError(true);
+        }
+      } catch (error) {
+        console.error('Failed to fetch team logo:', error);
+        setLogoError(true);
+      } finally {
+        setLogoLoading(false);
+      }
+    };
+    
+    fetchTeamLogo();
+  }, [player?.team]);
   
   const isLoading = playersLoading;
   const error = !playersLoading && !player ? new Error('Player not found') : null;
@@ -257,13 +311,40 @@ export default function PlayerDetailPageEnhanced() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className={`p-3 rounded-full ${roleConfig?.color} text-white`}>
-                <RoleIcon className="h-6 w-6" />
+              {/* Player Avatar with lazy loading */}
+              <div className="relative w-16 h-16 rounded-full overflow-hidden bg-muted flex items-center justify-center">
+                {imageLoading ? (
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                ) : playerImage && !imageError ? (
+                  <img 
+                    src={playerImage} 
+                    alt={player.name}
+                    className="w-full h-full object-cover"
+                    data-testid="player-detail-avatar"
+                    onError={() => setImageError(true)}
+                  />
+                ) : (
+                  <div className={`w-full h-full flex items-center justify-center ${roleConfig?.color} text-white`}>
+                    <RoleIcon className="h-6 w-6" />
+                  </div>
+                )}
               </div>
               <div>
                 <CardTitle className="text-3xl">{player.name}</CardTitle>
                 <div className="flex items-center gap-3 mt-2">
-                  <Badge variant="secondary" className="text-sm">
+                  {/* Team Badge with lazy-loaded logo */}
+                  <Badge variant="secondary" className="text-sm flex items-center gap-1.5">
+                    {logoLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : teamLogo && !logoError ? (
+                      <img 
+                        src={teamLogo} 
+                        alt={player.team}
+                        className="h-4 w-4 object-contain"
+                        data-testid="player-detail-team-logo"
+                        onError={() => setLogoError(true)}
+                      />
+                    ) : null}
                     {player.team}
                   </Badge>
                   <Badge variant="outline" className="text-sm">
