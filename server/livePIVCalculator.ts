@@ -435,16 +435,26 @@ export class LivePIVCalculator {
    */
   public async loadExactTotalRounds(eventFilter?: string): Promise<void> {
     try {
-      console.log('🎯 Loading exact total rounds via player_match_summary linking...');
+      console.log('🎯 Loading exact total rounds via player_match_summary.file_id linking...');
       const { supabaseDataLoader } = await import('./supabaseDataLoader');
       const exactRounds = await supabaseDataLoader.loadPlayerTotalRounds(eventFilter);
       
       // Merge with existing exactTotalRounds (overwrite with Supabase data)
+      let abnormalCount = 0;
       exactRounds.forEach((rounds, steamId) => {
         this.exactTotalRounds.set(steamId, rounds);
+        
+        // Sanity check: warn if rounds > 2000 (pro players typically play 500-1500 rounds in a dataset)
+        if (rounds > 2000) {
+          abnormalCount++;
+        }
       });
       
-      console.log(`✅ Loaded exact total rounds for ${exactRounds.size} players (via steam_id → team history)`);
+      console.log(`✅ Loaded exact total rounds for ${exactRounds.size} players (via file_id linking)`);
+      
+      if (abnormalCount > 0) {
+        console.warn(`⚠️ SANITY CHECK: ${abnormalCount} players have >2000 rounds - verify data integrity`);
+      }
       
       // Log comparison for verification
       let sampleCount = 0;

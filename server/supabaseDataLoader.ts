@@ -1238,15 +1238,14 @@ export class SupabaseDataLoader {
 
   /**
    * Load exact total rounds per player from matches table
-   * Links player → team → matches → sum(winner_score + defeated_score)
+   * Uses player_match_summary.file_id to join directly to matches 
+   * This ensures we only count rounds from matches the player actually participated in
    * 
-   * This provides accurate round counts instead of estimation
    * @param eventFilter - Filter by specific event or 'All Events'
    * @returns Map of steamId → exact total rounds played
    */
   async loadPlayerTotalRounds(eventFilter?: string): Promise<Map<string, number>> {
-    const cacheKey = `player_total_rounds_${eventFilter || 'All Events'}`;
-    console.log(`🔄 Loading exact total rounds per player from matches table...`);
+    console.log(`🔄 Loading exact total rounds per player via file_id linking...`);
     
     try {
       // STEP 1: Get event IDs (same logic as loadPlayerStats)
@@ -1267,38 +1266,40 @@ export class SupabaseDataLoader {
       const eventIds = events.map(e => e.event_id);
       console.log(`📊 Loading rounds data from ${eventIds.length} events`);
       
-      // STEP 2: Get player → team mapping from player_match_summary
-      // This tells us which team each player was on during each event
-      const { data: playerTeamData, error: playerTeamError } = await supabase
+      // STEP 2: Get player → file_ids from player_match_summary
+      // Each row = one player's participation in one match (file_id)
+      const { data: playerMatchData, error: playerMatchError } = await supabase
         .from('player_match_summary')
-        .select('steam_id, team_id, event_id')
+        .select('steam_id, file_id')
         .in('event_id', eventIds);
       
-      if (playerTeamError) throw playerTeamError;
+      if (playerMatchError) throw playerMatchError;
       
-      if (!playerTeamData || playerTeamData.length === 0) {
-        console.log('⚠️ No player-team mappings found');
+      if (!playerMatchData || playerMatchData.length === 0) {
+        console.log('⚠️ No player match data found');
         return new Map();
       }
       
-      // Build player → Set of team_ids (across all events)
-      const playerTeams = new Map<string, Set<number>>();
-      playerTeamData.forEach(entry => {
+      console.log(`📊 Found ${playerMatchData.length} player-match entries`);
+      
+      // Build player → Set of file_ids (matches they actually played)
+      const playerFileIds = new Map<string, Set<string>>();
+      playerMatchData.forEach(entry => {
         const steamId = safeSteamId(entry.steam_id);
-        if (!playerTeams.has(steamId)) {
-          playerTeams.set(steamId, new Set());
+        if (!playerFileIds.has(steamId)) {
+          playerFileIds.set(steamId, new Set());
         }
-        if (entry.team_id) {
-          playerTeams.get(steamId)!.add(entry.team_id);
+        if (entry.file_id) {
+          playerFileIds.get(steamId)!.add(entry.file_id);
         }
       });
       
-      console.log(`📊 Found ${playerTeams.size} players with team assignments`);
+      console.log(`📊 Found ${playerFileIds.size} unique players with match participation`);
       
       // STEP 3: Get all matches for these events with scores
       const { data: matchesData, error: matchesError } = await supabase
         .from('matches')
-        .select('file_id, winner_team_id, defeated_team_id, winner_score, defeated_score, event_id')
+        .select('file_id, winner_score, defeated_score')
         .in('event_id', eventIds);
       
       if (matchesError) throw matchesError;
@@ -1310,40 +1311,23 @@ export class SupabaseDataLoader {
       
       console.log(`📊 Found ${matchesData.length} matches to analyze`);
       
-      // STEP 4: Build team_id → matches lookup (for efficiency)
-      const teamMatches = new Map<number, Array<{ totalRounds: number }>>();
+      // STEP 4: Build file_id → totalRounds lookup
+      const matchRounds = new Map<string, number>();
       matchesData.forEach(match => {
         const totalRounds = (match.winner_score || 0) + (match.defeated_score || 0);
-        
-        // Add to winner team
-        if (match.winner_team_id) {
-          if (!teamMatches.has(match.winner_team_id)) {
-            teamMatches.set(match.winner_team_id, []);
-          }
-          teamMatches.get(match.winner_team_id)!.push({ totalRounds });
-        }
-        
-        // Add to defeated team
-        if (match.defeated_team_id) {
-          if (!teamMatches.has(match.defeated_team_id)) {
-            teamMatches.set(match.defeated_team_id, []);
-          }
-          teamMatches.get(match.defeated_team_id)!.push({ totalRounds });
-        }
+        matchRounds.set(match.file_id, totalRounds);
       });
       
-      // STEP 5: Calculate total rounds per player
+      // STEP 5: Calculate total rounds per player from their specific matches
       const playerTotalRounds = new Map<string, number>();
       
-      playerTeams.forEach((teamIds, steamId) => {
+      playerFileIds.forEach((fileIds, steamId) => {
         let totalRounds = 0;
         
-        // Sum rounds from all teams this player was on
-        teamIds.forEach(teamId => {
-          const matches = teamMatches.get(teamId) || [];
-          matches.forEach(match => {
-            totalRounds += match.totalRounds;
-          });
+        // Sum rounds only from matches this player actually participated in
+        fileIds.forEach(fileId => {
+          const rounds = matchRounds.get(fileId) || 0;
+          totalRounds += rounds;
         });
         
         playerTotalRounds.set(steamId, totalRounds);
@@ -1351,10 +1335,18 @@ export class SupabaseDataLoader {
       
       console.log(`✅ Calculated exact total rounds for ${playerTotalRounds.size} players`);
       
-      // Log sample for verification
-      const samplePlayers = Array.from(playerTotalRounds.entries()).slice(0, 3);
-      samplePlayers.forEach(([steamId, rounds]) => {
-        console.log(`   Sample: ${steamId.slice(-6)} = ${rounds} total rounds`);
+      // Log sample for verification (show range of values)
+      const sortedEntries = Array.from(playerTotalRounds.entries()).sort((a, b) => b[1] - a[1]);
+      const topPlayers = sortedEntries.slice(0, 3);
+      const bottomPlayers = sortedEntries.slice(-3);
+      
+      console.log(`   Top 3 by rounds:`);
+      topPlayers.forEach(([steamId, rounds]) => {
+        console.log(`      ${steamId.slice(-6)} = ${rounds} rounds`);
+      });
+      console.log(`   Bottom 3 by rounds:`);
+      bottomPlayers.forEach(([steamId, rounds]) => {
+        console.log(`      ${steamId.slice(-6)} = ${rounds} rounds`);
       });
       
       return playerTotalRounds;
