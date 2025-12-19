@@ -98,6 +98,11 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - All hooks declared before early returns to comply with React hooks rules
 - Uses same lazy-loading pattern as PlayerCard for consistency
 
+### Teams Page (TeamsPage.tsx)
+- TeamLogoCell component: Lazy-loads team logos in the table
+- Loading spinner, logo image, or team initial fallback
+- Integrated into DataTable column definition
+
 - **APIs used**: Existing HLTV service endpoints from Match Preview feature (`hltvService.ts`)
 
 ## December 2025 - Supabase managed_players Migration

@@ -1,14 +1,79 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { TeamWithTIR } from "@shared/schema";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import StatsCard from "@/components/stats/StatsCard";
-import { Search, BarChart3, Users, Zap, Rocket } from "lucide-react";
+import { Search, BarChart3, Users, Zap, Rocket, Loader2 } from "lucide-react";
 import { usePIVDataWithFilters } from "@/hooks/usePIVDataWithFilters";
 import { DataFilterProvider } from "@/contexts/DataFilterContext";
 import { UniversalDataFilter } from "@/components/filters/UniversalDataFilter";
+
+function TeamLogoCell({ teamName }: { teamName: string }) {
+  const [logo, setLogo] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  
+  useEffect(() => {
+    if (!teamName) {
+      setLoading(false);
+      setError(true);
+      return;
+    }
+    
+    setLogo(null);
+    setError(false);
+    setLoading(true);
+    
+    const fetchLogo = async () => {
+      try {
+        const response = await fetch(`/api/hltv/team-logo/${encodeURIComponent(teamName)}`);
+        if (!response.ok) {
+          setError(true);
+          return;
+        }
+        const data = await response.json();
+        if (data.success && data.logo) {
+          setLogo(data.logo);
+        } else {
+          setError(true);
+        }
+      } catch (err) {
+        console.error('Failed to fetch team logo:', err);
+        setError(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchLogo();
+  }, [teamName]);
+  
+  const initial = teamName.charAt(0).toUpperCase();
+  
+  return (
+    <div className="flex items-center">
+      <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gray-700 flex items-center justify-center overflow-hidden">
+        {loading ? (
+          <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+        ) : logo && !error ? (
+          <img 
+            src={logo} 
+            alt={teamName} 
+            className="h-8 w-8 object-contain"
+            data-testid={`team-logo-${teamName.replace(/\s+/g, '-').toLowerCase()}`}
+          />
+        ) : (
+          <span className="text-xl font-bold">{initial}</span>
+        )}
+      </div>
+      <div className="ml-4">
+        <div className="text-sm font-medium">{teamName}</div>
+      </div>
+    </div>
+  );
+}
 
 function TeamsPageContent() {
   const [location, setLocation] = useLocation();
@@ -41,21 +106,7 @@ function TeamsPageContent() {
     {
       header: "Team",
       accessorKey: "name",
-      cell: ({ row }: any) => {
-        const team = row.original;
-        const initial = team.name.charAt(0).toUpperCase();
-        
-        return (
-          <div className="flex items-center">
-            <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gray-700 flex items-center justify-center text-xl font-bold">
-              {initial}
-            </div>
-            <div className="ml-4">
-              <div className="text-sm font-medium">{team.name}</div>
-            </div>
-          </div>
-        );
-      }
+      cell: ({ row }: any) => <TeamLogoCell teamName={row.original.name} />
     },
     {
       header: "TIR",
