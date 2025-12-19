@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
+import { useTeamLogo } from "@/hooks/useTeamLogo";
 
 interface LazyTeamLogoProps {
   teamName: string;
@@ -26,52 +26,16 @@ export default function LazyTeamLogo({
   className = "",
   showName = false
 }: LazyTeamLogoProps) {
-  const [logo, setLogo] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    if (!teamName) {
-      setLoading(false);
-      setError(true);
-      return;
-    }
-
-    setLogo(null);
-    setError(false);
-    setLoading(true);
-
-    const fetchLogo = async () => {
-      try {
-        const response = await fetch(`/api/hltv/team-logo/${encodeURIComponent(teamName)}`);
-        if (!response.ok) {
-          setError(true);
-          return;
-        }
-        const data = await response.json();
-        if (data.success && data.logo) {
-          setLogo(data.logo);
-        } else {
-          setError(true);
-        }
-      } catch (err) {
-        console.error('Failed to fetch team logo:', err);
-        setError(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchLogo();
-  }, [teamName]);
-
+  const { data, isLoading, isError } = useTeamLogo(teamName);
+  
+  const logo = data?.success ? data.logo : null;
   const initial = teamName?.charAt(0).toUpperCase() || "?";
 
   const logoElement = (
     <div className={`flex-shrink-0 ${sizeClasses[size]} rounded-full bg-gray-700 flex items-center justify-center overflow-hidden ${className}`}>
-      {loading ? (
+      {isLoading ? (
         <Loader2 className="h-3 w-3 animate-spin text-gray-400" />
-      ) : logo && !error ? (
+      ) : logo && !isError ? (
         <img 
           src={logo} 
           alt={teamName} 
