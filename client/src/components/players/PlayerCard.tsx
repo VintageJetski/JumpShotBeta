@@ -21,13 +21,13 @@ const roleIcons: Record<PlayerRole, ReactNode> = {
 };
 
 const roleColors: Record<PlayerRole, string> = {
-  [PlayerRole.IGL]: 'from-purple-700 to-purple-500',
-  [PlayerRole.AWP]: 'from-amber-700 to-amber-500',
-  [PlayerRole.Lurker]: 'from-blue-700 to-blue-500',
-  [PlayerRole.Spacetaker]: 'from-green-700 to-green-500',
-  [PlayerRole.Support]: 'from-indigo-700 to-indigo-500',
-  [PlayerRole.Anchor]: 'from-blue-800 to-blue-600',
-  [PlayerRole.Rotator]: 'from-sky-700 to-sky-500'
+  [PlayerRole.IGL]: 'from-purple-900 to-purple-700',
+  [PlayerRole.AWP]: 'from-amber-900 to-amber-700',
+  [PlayerRole.Lurker]: 'from-blue-900 to-blue-700',
+  [PlayerRole.Spacetaker]: 'from-green-900 to-green-700',
+  [PlayerRole.Support]: 'from-indigo-900 to-indigo-700',
+  [PlayerRole.Anchor]: 'from-blue-950 to-blue-800',
+  [PlayerRole.Rotator]: 'from-sky-900 to-sky-700'
 };
 
 export default function PlayerCard({ player, index }: PlayerCardProps) {
