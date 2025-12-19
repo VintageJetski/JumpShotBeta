@@ -46,6 +46,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Team Impact Rating (TIR)**: Multi-step calculation incorporating Base TIR, Economic TIR, Anti-Synergy Penalties, and Synergy Multipliers.
 - **Automated Features**: Player role detection and map-based positional analysis.
 - **PIV Formula Weights**: Backend imports `pivFormulaWeights` from `shared/pivWeightings.ts` for all fallback defaults. Both `componentWeights` and `formulaWeights` must always be sent in POST requests; hardcoding of formula weight defaults is prohibited.
+- **Exact Rounds Calculation**: Player total rounds are calculated directly from loaded roundData via `calculatePlayerTotalRoundsFromRoundData()` during LivePIVCalculator initialization, replacing the previous estimation (rounds_won × 2). This ensures accurate Death Impact normalization and Sample Confidence scoring.
 
 ## Data Flow & Naming Conventions
 - **Pipeline**: Strict 6-step process: Roster management, PIV weight configuration, raw data from Supabase, PIV calculation, TIR calculation, and API distribution.
