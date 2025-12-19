@@ -83,6 +83,16 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 # Recent Changes
 
+## December 2025 - Player Images and Team Logos on Players Page
+- **Added lazy-loading player images and team logos** to PlayerCard component using existing HLTV API
+- **Implementation details**:
+  - Player avatars: Fetches image from `/api/hltv/player-image/:playerName`, shows loading spinner while fetching, falls back to player's first initial if no image available
+  - Team badges: Fetches logo from `/api/hltv/team-logo/:teamName`, shows loading spinner while fetching, falls back to team name text if no logo available
+  - Proper error handling: Checks `response.ok` before parsing JSON, tracks error states via React state
+  - State reset: Clears previous image/logo state when player/team props change to avoid stale data
+  - React-based fallbacks: Uses conditional rendering instead of DOM manipulation for fallback content
+- **APIs used**: Existing HLTV service endpoints from Match Preview feature (`hltvService.ts`)
+
 ## December 2025 - Supabase managed_players Migration
 - **Migrated managed_players data from local PostgreSQL to Supabase** for improved performance and data freshness
 - **Read-only migration**: All reads now come from Supabase's managed_players table (311 total players, 302 active)
