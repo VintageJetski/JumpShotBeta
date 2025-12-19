@@ -180,7 +180,7 @@ class PrecomputedCache {
     const pivWeightings = weightingsCache.getPIVWeightings();
     const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
     await pivCalculator.loadRoleAssignments();
-    // Note: Exact total rounds are now calculated during constructor from roundData
+    await pivCalculator.loadExactTotalRounds(); // Load exact rounds via steam_id → team history
     
     const fourStageResults = await pivCalculator.calculateFourStagePIV(undefined, pivWeightings.componentWeights);
     
@@ -290,7 +290,7 @@ class PrecomputedCache {
     const pivWeightings = weightingsCache.getPIVWeightings();
     const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
     await pivCalculator.loadRoleAssignments();
-    // Note: Exact total rounds are now calculated during constructor from roundData
+    await pivCalculator.loadExactTotalRounds(); // Load exact rounds via steam_id → team history
     
     const fourStageResults = await pivCalculator.calculateFourStagePIV(undefined, pivWeightings.componentWeights);
     

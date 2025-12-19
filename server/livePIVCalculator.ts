@@ -429,14 +429,37 @@ export class LivePIVCalculator {
   }
 
   /**
-   * @deprecated Use calculatePlayerTotalRoundsFromRoundData() instead - called in constructor
-   * This function was intended to load exact rounds from Supabase matches table,
-   * but the async call chain had issues. The new approach uses already-loaded roundData.
+   * Load exact total rounds per player from matches table via player_match_summary
+   * This tracks ALL teams a player has ever been on via steam_id linking,
+   * providing accurate round counts for death impact normalization and sample confidence
    */
   public async loadExactTotalRounds(eventFilter?: string): Promise<void> {
-    // Deprecated - exact total rounds are now calculated from roundData in constructor
-    // via calculatePlayerTotalRoundsFromRoundData()
-    console.log('⚠️ loadExactTotalRounds is deprecated - rounds calculated from roundData');
+    try {
+      console.log('🎯 Loading exact total rounds via player_match_summary linking...');
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const exactRounds = await supabaseDataLoader.loadPlayerTotalRounds(eventFilter);
+      
+      // Merge with existing exactTotalRounds (overwrite with Supabase data)
+      exactRounds.forEach((rounds, steamId) => {
+        this.exactTotalRounds.set(steamId, rounds);
+      });
+      
+      console.log(`✅ Loaded exact total rounds for ${exactRounds.size} players (via steam_id → team history)`);
+      
+      // Log comparison for verification
+      let sampleCount = 0;
+      this.playerData.forEach((player, steamId) => {
+        if (sampleCount < 3) {
+          const exactRoundsValue = this.exactTotalRounds.get(steamId) || 0;
+          const estimatedRounds = Math.max(((player.t_rounds_won || 0) + (player.ct_rounds_won || 0)) * 2, player.deaths || 0);
+          console.log(`   ${player.userName}: exact=${exactRoundsValue} vs estimated=${estimatedRounds}`);
+          sampleCount++;
+        }
+      });
+    } catch (error) {
+      console.error('⚠️ Failed to load exact total rounds from Supabase:', error);
+      // Fallback to roundData-based calculation already done in constructor
+    }
   }
 
   /**
