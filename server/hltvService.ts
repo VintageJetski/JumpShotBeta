@@ -24,8 +24,10 @@ interface CacheEntry<T> {
 }
 
 const CACHE_TTL = 24 * 60 * 60 * 1000;
+const FAILURE_CACHE_TTL = 5 * 60 * 1000; // Cache failures for 5 minutes to avoid hammering HLTV
 const teamCache = new Map<string, CacheEntry<HLTVTeamResult>>();
 const playerCache = new Map<string, CacheEntry<HLTVPlayerResult>>();
+const playerFailureCache = new Map<string, number>(); // Timestamp of last failure
 const teamIdCache = new Map<string, number>();
 const playerIdCache = new Map<string, number>();
 
@@ -148,10 +150,18 @@ export const getTeamLogo = async (teamName: string): Promise<string | null> => {
 export const getPlayerImage = async (playerName: string): Promise<string | null> => {
   try {
     const normalized = playerName.toLowerCase().trim();
-    const cached = playerCache.get(normalized);
     
+    // Check success cache first
+    const cached = playerCache.get(normalized);
     if (isCacheValid(cached)) {
       return cached!.data.image;
+    }
+    
+    // Check failure cache to avoid hammering HLTV when rate-limited
+    const failureTimestamp = playerFailureCache.get(normalized);
+    if (failureTimestamp && (Date.now() - failureTimestamp) < FAILURE_CACHE_TTL) {
+      // Recently failed, skip API call
+      return null;
     }
     
     let playerId = playerIdCache.get(normalized);
@@ -166,6 +176,7 @@ export const getPlayerImage = async (playerName: string): Promise<string | null>
     
     if (!playerId) {
       console.log(`[HLTV] Player not found: ${playerName}`);
+      playerFailureCache.set(normalized, Date.now());
       return null;
     }
     
@@ -180,15 +191,21 @@ export const getPlayerImage = async (playerName: string): Promise<string | null>
       };
       
       playerCache.set(normalized, { data: result, timestamp: Date.now() });
+      // Clear failure cache on success
+      playerFailureCache.delete(normalized);
       console.log(`[HLTV] Found player image for ${playerName}: ${player.image}`);
       return player.image;
     }
     
+    // Try static fallback URL if we have player ID but no image in API
     const fallbackImage = `https://static.hltv.org/images/playerprofile/bodyshot/${playerId}.png`;
     return fallbackImage;
     
   } catch (error) {
+    const normalized = playerName.toLowerCase().trim();
     console.error(`[HLTV] Error fetching player image for ${playerName}:`, error);
+    // Cache the failure to avoid repeated failed requests (Cloudflare rate limiting)
+    playerFailureCache.set(normalized, Date.now());
     return null;
   }
 };
@@ -260,5 +277,6 @@ export const getBatchPlayerImages = async (playerNames: string[]): Promise<Recor
 export const clearCache = () => {
   teamCache.clear();
   playerCache.clear();
+  playerFailureCache.clear();
   console.log('[HLTV] Cache cleared');
 };
