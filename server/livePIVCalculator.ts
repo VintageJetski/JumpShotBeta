@@ -1324,7 +1324,14 @@ export class LivePIVCalculator {
         return (player.kd / baseline) * weight;
       } else if (csvDataSource.includes('deaths')) {
         if (!player.deaths || player.deaths <= 0) throw new Error(`Missing deaths data for ${player.userName || 'unknown player'}`);
-        return (baseline / player.deaths) * weight; // Inverted - authentic data
+        // Fix #1: Normalize to deaths per round (max 1 death per round, min 0)
+        // Estimate total rounds: max(rounds_won * 2, deaths) since we lack rounds_lost data
+        const roundsWon = (player.t_rounds_won || 0) + (player.ct_rounds_won || 0);
+        const totalRoundsEstimate = Math.max(roundsWon * 2, player.deaths);
+        const deathsPerRound = player.deaths / totalRoundsEstimate;
+        // Lower deaths per round = better survival = higher score (inverted)
+        // baseline is expected deaths per round (~0.65 for average player)
+        return (baseline / deathsPerRound) * weight;
       } else if (csvDataSource.includes('2k, 3k, 4k, 5k')) {
         const multiKills = (player["2k"] || 0) + (player["3k"] || 0) + (player["4k"] || 0) + (player["5k"] || 0);
         const totalRounds = player.t_rounds_won + player.ct_rounds_won;
@@ -1471,6 +1478,15 @@ export class LivePIVCalculator {
         const avgClutchDifficulty = totalClutches > 0 ? totalDifficulty / totalClutches : 0;
         
         return (avgClutchDifficulty / baseline) * weight;
+      } else if (csvDataSource === 'total_rounds_confidence') {
+        // Fix #2: Sample Size Confidence - penalizes players with small sample sizes
+        // Estimate total rounds: max(rounds_won * 2, deaths) since we lack rounds_lost data
+        const roundsWon = (player.t_rounds_won || 0) + (player.ct_rounds_won || 0);
+        const totalRoundsEstimate = Math.max(roundsWon * 2, player.deaths || 0);
+        // Returns value between 0 and 1 (capped at 1.0 when sample >= baseline)
+        // baseline = 500 means players with 500+ rounds get full confidence
+        const confidenceRatio = Math.min(totalRoundsEstimate / baseline, 1.0);
+        return confidenceRatio * weight;
       } else if (csvDataSource.includes('clutch_outcome')) {
         // Clutch performance from authentic clutch data (SC Component)
         // Includes opponent perspective for 1v1 clutches
