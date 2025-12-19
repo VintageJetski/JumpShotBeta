@@ -97,6 +97,7 @@ export class LivePIVCalculator {
   private roundData: RoundData[] = [];
   private roleAssignments: Map<string, RoleAssignment> = new Map();
   private teamAverages: Map<string, { rcs: number; basicScore: number }> = new Map();
+  private exactTotalRounds: Map<string, number> = new Map(); // Exact total rounds from matches table
   
   // No default weightings - system must use provided weights or fail gracefully
 
@@ -197,6 +198,9 @@ export class LivePIVCalculator {
     this.calculateEcoRounds();
     console.log('✅ Eco round calculation completed');
     
+    // Calculate exact total rounds per player from roundData
+    this.calculatePlayerTotalRoundsFromRoundData();
+    
     console.log(`📊 Loaded ${this.playerData.size} player records, ${this.getTotalClutchCount()} clutch situations, and ${this.roundData.length} rounds`);
   }
 
@@ -267,6 +271,55 @@ export class LivePIVCalculator {
       total += clutches.length;
     }
     return total;
+  }
+
+  /**
+   * Calculate total rounds per player from roundData
+   * This uses the already-loaded roundData to count how many rounds each player participated in
+   * by matching their team name to rounds where that team was playing
+   */
+  private calculatePlayerTotalRoundsFromRoundData(): void {
+    console.log('🔄 Calculating total rounds per player from roundData...');
+    
+    // Build a map of team name -> total rounds for that team
+    const teamRoundCounts = new Map<string, number>();
+    
+    for (const round of this.roundData) {
+      // Count rounds for CT team
+      if (round.ct_team_clan_name) {
+        const currentCount = teamRoundCounts.get(round.ct_team_clan_name) || 0;
+        teamRoundCounts.set(round.ct_team_clan_name, currentCount + 1);
+      }
+      // Count rounds for T team
+      if (round.t_team_clan_name) {
+        const currentCount = teamRoundCounts.get(round.t_team_clan_name) || 0;
+        teamRoundCounts.set(round.t_team_clan_name, currentCount + 1);
+      }
+    }
+    
+    console.log(`📊 Calculated round counts for ${teamRoundCounts.size} teams from ${this.roundData.length} rounds`);
+    
+    // Assign total rounds to each player based on their team
+    let playersWithRounds = 0;
+    let sampleCount = 0;
+    
+    for (const [steamId, player] of this.playerData) {
+      const teamRounds = teamRoundCounts.get(player.teamName) || 0;
+      
+      if (teamRounds > 0) {
+        this.exactTotalRounds.set(steamId, teamRounds);
+        playersWithRounds++;
+        
+        // Log sample comparisons
+        if (sampleCount < 5) {
+          const estimatedRounds = Math.max(((player.t_rounds_won || 0) + (player.ct_rounds_won || 0)) * 2, player.deaths || 0);
+          console.log(`   ${player.userName} (${player.teamName}): roundData=${teamRounds} vs estimated=${estimatedRounds}`);
+          sampleCount++;
+        }
+      }
+    }
+    
+    console.log(`✅ Assigned exact total rounds to ${playersWithRounds}/${this.playerData.size} players from roundData`);
   }
 
   /**
@@ -375,7 +428,31 @@ export class LivePIVCalculator {
     }
   }
 
+  /**
+   * @deprecated Use calculatePlayerTotalRoundsFromRoundData() instead - called in constructor
+   * This function was intended to load exact rounds from Supabase matches table,
+   * but the async call chain had issues. The new approach uses already-loaded roundData.
+   */
+  public async loadExactTotalRounds(eventFilter?: string): Promise<void> {
+    // Deprecated - exact total rounds are now calculated from roundData in constructor
+    // via calculatePlayerTotalRoundsFromRoundData()
+    console.log('⚠️ loadExactTotalRounds is deprecated - rounds calculated from roundData');
+  }
 
+  /**
+   * Get exact total rounds for a player, with fallback to estimation
+   */
+  public getPlayerTotalRounds(steamId: string, player: AuthenticPlayerData): number {
+    // First try exact rounds from matches table
+    const exactRounds = this.exactTotalRounds.get(steamId);
+    if (exactRounds && exactRounds > 0) {
+      return exactRounds;
+    }
+    
+    // Fallback to estimation: max(rounds_won * 2, deaths)
+    const roundsWon = (player.t_rounds_won || 0) + (player.ct_rounds_won || 0);
+    return Math.max(roundsWon * 2, player.deaths || 0);
+  }
 
 
 
@@ -1325,10 +1402,9 @@ export class LivePIVCalculator {
       } else if (csvDataSource.includes('deaths')) {
         if (!player.deaths || player.deaths <= 0) throw new Error(`Missing deaths data for ${player.userName || 'unknown player'}`);
         // Fix #1: Normalize to deaths per round (max 1 death per round, min 0)
-        // Estimate total rounds: max(rounds_won * 2, deaths) since we lack rounds_lost data
-        const roundsWon = (player.t_rounds_won || 0) + (player.ct_rounds_won || 0);
-        const totalRoundsEstimate = Math.max(roundsWon * 2, player.deaths);
-        const deathsPerRound = player.deaths / totalRoundsEstimate;
+        // Use exact total rounds from matches table when available, fall back to estimation
+        const totalRounds = this.getPlayerTotalRounds(player.steamId, player);
+        const deathsPerRound = player.deaths / Math.max(totalRounds, 1);
         // Lower deaths per round = better survival = higher score (inverted)
         // baseline is expected deaths per round (~0.65 for average player)
         return (baseline / deathsPerRound) * weight;
@@ -1480,12 +1556,11 @@ export class LivePIVCalculator {
         return (avgClutchDifficulty / baseline) * weight;
       } else if (csvDataSource === 'total_rounds_confidence') {
         // Fix #2: Sample Size Confidence - penalizes players with small sample sizes
-        // Estimate total rounds: max(rounds_won * 2, deaths) since we lack rounds_lost data
-        const roundsWon = (player.t_rounds_won || 0) + (player.ct_rounds_won || 0);
-        const totalRoundsEstimate = Math.max(roundsWon * 2, player.deaths || 0);
+        // Use exact total rounds from matches table when available, fall back to estimation
+        const totalRounds = this.getPlayerTotalRounds(player.steamId, player);
         // Returns value between 0 and 1 (capped at 1.0 when sample >= baseline)
         // baseline = 500 means players with 500+ rounds get full confidence
-        const confidenceRatio = Math.min(totalRoundsEstimate / baseline, 1.0);
+        const confidenceRatio = Math.min(totalRounds / baseline, 1.0);
         return confidenceRatio * weight;
       } else if (csvDataSource.includes('clutch_outcome')) {
         // Clutch performance from authentic clutch data (SC Component)

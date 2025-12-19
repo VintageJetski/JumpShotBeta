@@ -1237,6 +1237,135 @@ export class SupabaseDataLoader {
   }
 
   /**
+   * Load exact total rounds per player from matches table
+   * Links player → team → matches → sum(winner_score + defeated_score)
+   * 
+   * This provides accurate round counts instead of estimation
+   * @param eventFilter - Filter by specific event or 'All Events'
+   * @returns Map of steamId → exact total rounds played
+   */
+  async loadPlayerTotalRounds(eventFilter?: string): Promise<Map<string, number>> {
+    const cacheKey = `player_total_rounds_${eventFilter || 'All Events'}`;
+    console.log(`🔄 Loading exact total rounds per player from matches table...`);
+    
+    try {
+      // STEP 1: Get event IDs (same logic as loadPlayerStats)
+      const eventFilterKey = eventFilter || 'All Events';
+      
+      let eventsQuery = supabase.from('events').select('event_id, event_name');
+      if (eventFilterKey !== 'All Events') {
+        eventsQuery = eventsQuery.eq('event_name', eventFilterKey);
+      }
+      
+      const { data: events, error: eventsError } = await eventsQuery.order('event_id', { ascending: false });
+      if (eventsError) throw eventsError;
+      if (!events || events.length === 0) {
+        console.log('⚠️ No events found for total rounds calculation');
+        return new Map();
+      }
+      
+      const eventIds = events.map(e => e.event_id);
+      console.log(`📊 Loading rounds data from ${eventIds.length} events`);
+      
+      // STEP 2: Get player → team mapping from player_match_summary
+      // This tells us which team each player was on during each event
+      const { data: playerTeamData, error: playerTeamError } = await supabase
+        .from('player_match_summary')
+        .select('steam_id, team_id, event_id')
+        .in('event_id', eventIds);
+      
+      if (playerTeamError) throw playerTeamError;
+      
+      if (!playerTeamData || playerTeamData.length === 0) {
+        console.log('⚠️ No player-team mappings found');
+        return new Map();
+      }
+      
+      // Build player → Set of team_ids (across all events)
+      const playerTeams = new Map<string, Set<number>>();
+      playerTeamData.forEach(entry => {
+        const steamId = safeSteamId(entry.steam_id);
+        if (!playerTeams.has(steamId)) {
+          playerTeams.set(steamId, new Set());
+        }
+        if (entry.team_id) {
+          playerTeams.get(steamId)!.add(entry.team_id);
+        }
+      });
+      
+      console.log(`📊 Found ${playerTeams.size} players with team assignments`);
+      
+      // STEP 3: Get all matches for these events with scores
+      const { data: matchesData, error: matchesError } = await supabase
+        .from('matches')
+        .select('file_id, winner_team_id, defeated_team_id, winner_score, defeated_score, event_id')
+        .in('event_id', eventIds);
+      
+      if (matchesError) throw matchesError;
+      
+      if (!matchesData || matchesData.length === 0) {
+        console.log('⚠️ No matches found for total rounds calculation');
+        return new Map();
+      }
+      
+      console.log(`📊 Found ${matchesData.length} matches to analyze`);
+      
+      // STEP 4: Build team_id → matches lookup (for efficiency)
+      const teamMatches = new Map<number, Array<{ totalRounds: number }>>();
+      matchesData.forEach(match => {
+        const totalRounds = (match.winner_score || 0) + (match.defeated_score || 0);
+        
+        // Add to winner team
+        if (match.winner_team_id) {
+          if (!teamMatches.has(match.winner_team_id)) {
+            teamMatches.set(match.winner_team_id, []);
+          }
+          teamMatches.get(match.winner_team_id)!.push({ totalRounds });
+        }
+        
+        // Add to defeated team
+        if (match.defeated_team_id) {
+          if (!teamMatches.has(match.defeated_team_id)) {
+            teamMatches.set(match.defeated_team_id, []);
+          }
+          teamMatches.get(match.defeated_team_id)!.push({ totalRounds });
+        }
+      });
+      
+      // STEP 5: Calculate total rounds per player
+      const playerTotalRounds = new Map<string, number>();
+      
+      playerTeams.forEach((teamIds, steamId) => {
+        let totalRounds = 0;
+        
+        // Sum rounds from all teams this player was on
+        teamIds.forEach(teamId => {
+          const matches = teamMatches.get(teamId) || [];
+          matches.forEach(match => {
+            totalRounds += match.totalRounds;
+          });
+        });
+        
+        playerTotalRounds.set(steamId, totalRounds);
+      });
+      
+      console.log(`✅ Calculated exact total rounds for ${playerTotalRounds.size} players`);
+      
+      // Log sample for verification
+      const samplePlayers = Array.from(playerTotalRounds.entries()).slice(0, 3);
+      samplePlayers.forEach(([steamId, rounds]) => {
+        console.log(`   Sample: ${steamId.slice(-6)} = ${rounds} total rounds`);
+      });
+      
+      return playerTotalRounds;
+      
+    } catch (error) {
+      console.error('❌ Failed to load player total rounds:', error);
+      return new Map();
+    }
+  }
+
+  /**
    * Test database connectivity
    */
   async testConnection(): Promise<boolean> {
