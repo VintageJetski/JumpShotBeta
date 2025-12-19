@@ -20,6 +20,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import RoleBadge from "@/components/ui/role-badge";
+import LazyPlayerImage from "@/components/ui/LazyPlayerImage";
+import LazyTeamLogo from "@/components/ui/LazyTeamLogo";
 import { Search, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { 
   calculatePlayerValuation, 
@@ -272,14 +274,22 @@ export default function TransferMarketPage() {
                         data-testid={`row-player-${player.id}`}
                       >
                         <TableCell className="font-medium text-slate-200" data-testid={`text-player-name-${player.id}`}>
-                          {player.name}
-                          {player.isIGL && (
-                            <Badge variant="outline" className="ml-2 text-xs border-purple-500 text-purple-300">
-                              IGL
-                            </Badge>
-                          )}
+                          <div className="flex items-center gap-2">
+                            <LazyPlayerImage playerName={player.name} size="sm" />
+                            <span>{player.name}</span>
+                            {player.isIGL && (
+                              <Badge variant="outline" className="ml-1 text-xs border-purple-500 text-purple-300">
+                                IGL
+                              </Badge>
+                            )}
+                          </div>
                         </TableCell>
-                        <TableCell className="text-slate-300">{player.team}</TableCell>
+                        <TableCell className="text-slate-300">
+                          <div className="flex items-center gap-2">
+                            <LazyTeamLogo teamName={player.team} size="sm" />
+                            <span>{player.team}</span>
+                          </div>
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <span className="text-xs text-amber-400">T:</span>

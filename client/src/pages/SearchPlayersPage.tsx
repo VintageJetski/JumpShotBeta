@@ -15,6 +15,8 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { useLocation, Link } from 'wouter';
+import LazyPlayerImage from '@/components/ui/LazyPlayerImage';
+import LazyTeamLogo from '@/components/ui/LazyTeamLogo';
 
 export default function SearchPlayersPage() {
   const { toast } = useToast();
@@ -228,12 +230,18 @@ export default function SearchPlayersPage() {
                   <Card key={player.id} className="overflow-hidden hover:shadow-md transition-shadow">
                     <CardHeader className="pb-2">
                       <div className="flex justify-between items-start">
-                        <div>
-                          <CardTitle className="text-lg font-bold flex items-center gap-1">
-                            {player.name}
-                            {player.isIGL && <Badge variant="secondary" className="text-xs ml-1">IGL</Badge>}
-                          </CardTitle>
-                          <CardDescription>{player.team}</CardDescription>
+                        <div className="flex items-center gap-3">
+                          <LazyPlayerImage playerName={player.name} size="md" />
+                          <div>
+                            <CardTitle className="text-lg font-bold flex items-center gap-1">
+                              {player.name}
+                              {player.isIGL && <Badge variant="secondary" className="text-xs ml-1">IGL</Badge>}
+                            </CardTitle>
+                            <div className="flex items-center gap-1">
+                              <LazyTeamLogo teamName={player.team} size="sm" />
+                              <CardDescription>{player.team}</CardDescription>
+                            </div>
+                          </div>
                         </div>
                         <div className="flex flex-col items-end">
                           <span className="text-xs text-muted-foreground">PIV</span>

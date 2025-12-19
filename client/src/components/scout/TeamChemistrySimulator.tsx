@@ -34,6 +34,8 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Search, Users, Trash2, RefreshCw, PlusCircle, UserSearch, ArrowLeft } from "lucide-react";
 import RoleBadge from "@/components/ui/role-badge";
+import LazyPlayerImage from "@/components/ui/LazyPlayerImage";
+import LazyTeamLogo from "@/components/ui/LazyTeamLogo";
 import { PlayerRole } from "@shared/types";
 import { 
   calculatePlayerScoutData, 
@@ -1018,9 +1020,12 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
               data-testid={`card-team-${team.name}`}
             >
               <CardHeader className="pb-4">
-                <CardTitle className="text-2xl group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-cyan-400 group-hover:to-blue-400 group-hover:bg-clip-text transition-all duration-300">
-                  {team.name}
-                </CardTitle>
+                <div className="flex items-center gap-3 mb-2">
+                  <LazyTeamLogo teamName={team.name} size="lg" className="border border-slate-600" />
+                  <CardTitle className="text-2xl group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-cyan-400 group-hover:to-blue-400 group-hover:bg-clip-text transition-all duration-300">
+                    {team.name}
+                  </CardTitle>
+                </div>
                 <CardDescription className="text-slate-400">
                   <span className="flex items-center gap-2">
                     <span className="text-sm">TIR:</span>
@@ -1180,12 +1185,21 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                       }}
                                       data-testid={`card-player-${position.id}`}
                                     >
+                                      {/* Player avatar */}
+                                      <div className="flex justify-center mb-2">
+                                        <LazyPlayerImage 
+                                          playerName={position.player?.name || ''} 
+                                          size="lg" 
+                                          className="border-2 border-slate-600"
+                                        />
+                                      </div>
                                       {/* Player name and team */}
                                       <div className="text-xl font-bold truncate mb-1 text-white">
                                         {position.player?.name || ''}
                                       </div>
-                                      <div className="text-sm text-slate-400 mb-1">
-                                        {position.player?.team || ''}
+                                      <div className="flex items-center justify-center gap-1 mb-1">
+                                        <LazyTeamLogo teamName={position.player?.team || ''} size="sm" />
+                                        <span className="text-sm text-slate-400">{position.player?.team || ''}</span>
                                       </div>
                                       {position.player?.price !== undefined && (
                                         <div className="text-xs text-green-400 mb-3 font-semibold">
@@ -1291,12 +1305,16 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                                   data-testid={`button-replacement-${player.id}`}
                                 >
                                   <div className="flex items-center w-full">
-                                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center text-white text-xs font-bold mr-3 shadow-lg">
-                                      {Math.round(player.scoutMetrics.roleScore)}
-                                    </div>
+                                    <LazyPlayerImage playerName={player.name} size="sm" className="mr-2" />
                                     <div className="flex-1 text-left">
                                       <div className="text-sm font-medium text-slate-200">{player.name}</div>
-                                      <div className="text-xs text-slate-400">{player.team}</div>
+                                      <div className="flex items-center gap-1 text-xs text-slate-400">
+                                        <LazyTeamLogo teamName={player.team} size="sm" />
+                                        {player.team}
+                                      </div>
+                                    </div>
+                                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center text-white text-xs font-bold shadow-lg">
+                                      {Math.round(player.scoutMetrics.roleScore)}
                                     </div>
                                   </div>
                                 </Button>
@@ -1490,11 +1508,7 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                     }}
                     data-testid={`player-search-${player.id}`}
                   >
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold mr-3 shadow-lg ${
-                      isAffordable ? 'bg-gradient-to-br from-cyan-500 to-blue-500' : 'bg-gradient-to-br from-slate-600 to-slate-700'
-                    }`}>
-                      {Math.round(player.scoutMetrics.roleScore)}
-                    </div>
+                    <LazyPlayerImage playerName={player.name} size="md" className="mr-3" />
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <div className={`font-medium ${isAffordable ? 'text-slate-200' : 'text-slate-500'}`}>
@@ -1504,7 +1518,8 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
                           <Badge variant="destructive" className="text-xs">Can't Afford</Badge>
                         )}
                       </div>
-                      <div className="text-xs text-slate-400">
+                      <div className="flex items-center gap-1 text-xs text-slate-400">
+                        <LazyTeamLogo teamName={player.team} size="sm" />
                         <span>{player.team}</span>
                       </div>
                       <div className="text-xs flex items-center gap-2 mt-1">
