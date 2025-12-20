@@ -538,6 +538,18 @@ export class LivePIVCalculator {
     return Math.max(roundsWon * 2, player.deaths || 0);
   }
 
+  /**
+   * Get estimated rounds for a specific side (T or CT)
+   * Uses 50/50 split of total rounds (standard assumption for CS2 competitive matches)
+   * This avoids complex win-ratio heuristics while maintaining accuracy
+   */
+  public getPlayerSideRounds(steamId: string, player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    const totalRounds = this.getPlayerTotalRounds(steamId, player);
+    // In CS2 competitive, teams play roughly equal T/CT rounds per match
+    // Using 50/50 split is more reliable than win-ratio heuristics
+    return Math.max(totalRounds / 2, 10);
+  }
+
 
 
 
@@ -1516,11 +1528,25 @@ export class LivePIVCalculator {
         const ratio = (player.trade_kills || 0) / player.kills / baseline;
         return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource === 't_total_util_dmg') {
-        return ((player.t_total_util_dmg || 0) / baseline) * weight;
+        // Per-round normalization: t_total_util_dmg / t_side_rounds to get util dmg per round
+        const tRounds = this.getPlayerSideRounds(player.steamId, player, 't');
+        const utilPerRound = (player.t_total_util_dmg || 0) / tRounds;
+        // Baseline is per-round value (e.g., 10 util dmg/round for average support)
+        const ratio = utilPerRound / baseline;
+        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent Support RCS explosion
       } else if (csvDataSource === 'ct_total_util_dmg') {
-        return ((player.ct_total_util_dmg || 0) / baseline) * weight;
+        // Per-round normalization: ct_total_util_dmg / ct_side_rounds to get util dmg per round
+        const ctRounds = this.getPlayerSideRounds(player.steamId, player, 'ct');
+        const utilPerRound = (player.ct_total_util_dmg || 0) / ctRounds;
+        // Baseline is per-round value (e.g., 8 util dmg/round for average CT player)
+        const ratio = utilPerRound / baseline;
+        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('total_util_dmg')) {
-        return ((player.total_util_dmg || 0) / baseline) * weight;
+        // Per-round normalization for generic total_util_dmg
+        const totalRounds = this.getPlayerTotalRounds(player.steamId, player);
+        const utilPerRound = (player.total_util_dmg || 0) / Math.max(totalRounds, 1);
+        const ratio = utilPerRound / baseline;
+        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('assisted_flashes, t_flashes_thrown')) {
         // Flash Assist Efficiency: assisted_flashes / t_flashes_thrown
         if (!player.t_flashes_thrown || player.t_flashes_thrown <= 0) throw new Error(`Missing t_flashes_thrown data for ${player.userName || 'unknown player'}`);
