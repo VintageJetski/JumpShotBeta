@@ -98,8 +98,22 @@ export class LivePIVCalculator {
   private roleAssignments: Map<string, RoleAssignment> = new Map();
   private teamAverages: Map<string, { rcs: number; basicScore: number }> = new Map();
   private exactTotalRounds: Map<string, number> = new Map(); // Exact total rounds from matches table
+  private roleLeagueAverages: Map<string, number> = new Map(); // League average BasicScore by role
   
   // No default weightings - system must use provided weights or fail gracefully
+  
+  /**
+   * Apply soft cap with diminishing returns for values above 1.0
+   * Prevents RCS metrics from overwhelming BasicScore while preserving role differentiation
+   * Formula: if ratio > 1.0: output = 1.0 + log(1 + (ratio - 1.0) * 0.5) * 0.7
+   */
+  private applySoftCap(ratio: number): number {
+    if (ratio <= 1.0) {
+      return ratio; // No change below baseline
+    }
+    // Diminishing returns above 1.0
+    return 1.0 + Math.log(1 + (ratio - 1.0) * 0.5) * 0.7;
+  }
 
   constructor(providedPlayerData: AuthenticPlayerData[], providedClutchData: ClutchData[], providedRoundData: RoundData[]) {
     console.log('🎯 LivePIVCalculator: Using Supabase-first data (no CSV fallbacks)');
@@ -396,6 +410,43 @@ export class LivePIVCalculator {
       
       // Store simplified team averages
       this.teamAverages.set(teamName, { rcs: avgScore * 0.5, basicScore: avgScore * 0.5 });
+    }
+  }
+
+  /**
+   * Calculate league average BasicScore BY ROLE for Score-Context comparison
+   * This replaces team average comparison to avoid punishing elite team players
+   */
+  private calculateRoleLeagueAverages() {
+    const roleStats = new Map<string, { totalScore: number; count: number }>();
+    
+    // Calculate average BasicScore for each role (T-side roles)
+    for (const player of Array.from(this.playerData.values())) {
+      const roleAssignment = this.roleAssignments.get(player.steamId);
+      const tRole = roleAssignment?.tRole || 'Unknown';
+      
+      if (tRole === 'Unknown') continue;
+      
+      if (!roleStats.has(tRole)) {
+        roleStats.set(tRole, { totalScore: 0, count: 0 });
+      }
+      
+      // Calculate simplified BasicScore for this player
+      const avgADR = (player.adr_t_side + player.adr_ct_side) / 2;
+      const avgKAST = (player.kast_t_side + player.kast_ct_side) / 2;
+      const simpleScore = (avgADR / 72) + (avgKAST / 0.72) + (player.kd / 0.92);
+      
+      roleStats.get(tRole)!.totalScore += simpleScore;
+      roleStats.get(tRole)!.count += 1;
+    }
+    
+    // Store role averages
+    for (const [role, stats] of Array.from(roleStats.entries())) {
+      if (stats.count > 0) {
+        const avgScore = stats.totalScore / stats.count;
+        this.roleLeagueAverages.set(role, avgScore);
+        console.log(`🎯 Role league average for ${role}: ${avgScore.toFixed(3)} (n=${stats.count})`);
+      }
     }
   }
 
@@ -1431,7 +1482,21 @@ export class LivePIVCalculator {
         return (avgKast / baseline) * weight;
       } else if (csvDataSource.includes('kd')) {
         if (player.kd === null || player.kd === undefined) return 0;
-        return (player.kd / baseline) * weight;
+        
+        // Piecewise K/D function: bonus for elite fraggers (>=1.2), penalty for struggling (<1.0)
+        let kdMultiplier = player.kd / baseline;
+        
+        if (player.kd >= 1.2) {
+          // Bonus for elite fraggers: 0.15 base + 0.5 per K/D above 1.2
+          const bonus = 0.15 + (player.kd - 1.2) * 0.5;
+          kdMultiplier += bonus;
+        } else if (player.kd < 1.0) {
+          // Exponential penalty for sub-1.0 K/D: (1.0 - K/D)^1.5 * 0.4
+          const penalty = Math.pow(1.0 - player.kd, 1.5) * 0.4;
+          kdMultiplier -= penalty;
+        }
+        
+        return kdMultiplier * weight;
       } else if (csvDataSource.includes('deaths')) {
         if (!player.deaths || player.deaths <= 0) throw new Error(`Missing deaths data for ${player.userName || 'unknown player'}`);
         // Fix #1: Normalize to deaths per round (max 1 death per round, min 0)
@@ -1444,10 +1509,12 @@ export class LivePIVCalculator {
       } else if (csvDataSource.includes('2k, 3k, 4k, 5k')) {
         const multiKills = (player["2k"] || 0) + (player["3k"] || 0) + (player["4k"] || 0) + (player["5k"] || 0);
         const totalRounds = player.t_rounds_won + player.ct_rounds_won;
-        return ((multiKills / Math.max(totalRounds, 1)) / baseline) * weight;
+        const ratio = (multiKills / Math.max(totalRounds, 1)) / baseline;
+        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('trade_kills')) {
         if (!player.kills || player.kills <= 0) throw new Error(`Missing kills data for ${player.userName || 'unknown player'}`);
-        return ((player.trade_kills || 0) / player.kills / baseline) * weight;
+        const ratio = (player.trade_kills || 0) / player.kills / baseline;
+        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource === 't_total_util_dmg') {
         return ((player.t_total_util_dmg || 0) / baseline) * weight;
       } else if (csvDataSource === 'ct_total_util_dmg') {
@@ -1457,11 +1524,13 @@ export class LivePIVCalculator {
       } else if (csvDataSource.includes('assisted_flashes, t_flashes_thrown')) {
         // Flash Assist Efficiency: assisted_flashes / t_flashes_thrown
         if (!player.t_flashes_thrown || player.t_flashes_thrown <= 0) throw new Error(`Missing t_flashes_thrown data for ${player.userName || 'unknown player'}`);
-        return ((player.assisted_flashes || 0) / player.t_flashes_thrown / baseline) * weight;
+        const ratio = (player.assisted_flashes || 0) / player.t_flashes_thrown / baseline;
+        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('assisted_flashes, ct_flashes_thrown')) {
         // Flash Assist Efficiency: assisted_flashes / ct_flashes_thrown  
         if (!player.ct_flashes_thrown || player.ct_flashes_thrown <= 0) throw new Error(`Missing ct_flashes_thrown data for ${player.userName || 'unknown player'}`);
-        return ((player.assisted_flashes || 0) / player.ct_flashes_thrown / baseline) * weight;
+        const ratio = (player.assisted_flashes || 0) / player.ct_flashes_thrown / baseline;
+        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('pistol_kills, kills')) {
         // Economic Support: pistol_kills / kills
         if (!player.kills || player.kills <= 0) throw new Error(`Missing kills data for ${player.userName || 'unknown player'}`);
@@ -1490,12 +1559,14 @@ export class LivePIVCalculator {
         // Opening Pick Success: t_first_kills / (t_first_kills + t_first_deaths)
         const totalFirstDuels = (player.t_first_kills || 0) + (player.t_first_deaths || 0);
         if (!totalFirstDuels || totalFirstDuels <= 0) throw new Error(`Missing first duel data for ${player.userName || 'unknown player'}`);
-        return ((player.t_first_kills || 0) / totalFirstDuels / baseline) * weight;
+        const ratio = (player.t_first_kills || 0) / totalFirstDuels / baseline;
+        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('ct_first_kills, ct_first_deaths')) {
         // CT Entry Denial: ct_first_kills / (ct_first_kills + ct_first_deaths)
         const totalFirstDuels = (player.ct_first_kills || 0) + (player.ct_first_deaths || 0);
         if (!totalFirstDuels || totalFirstDuels <= 0) throw new Error(`Missing first duel data for ${player.userName || 'unknown player'}`);
-        return ((player.ct_first_kills || 0) / totalFirstDuels / baseline) * weight;
+        const ratio = (player.ct_first_kills || 0) / totalFirstDuels / baseline;
+        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('trade_deaths, deaths')) {
         // Trade Avoidance: 1 - (trade_deaths / deaths)
         if (!player.deaths || player.deaths <= 0) throw new Error(`Missing deaths data for ${player.userName || 'unknown player'}`);
@@ -1540,24 +1611,40 @@ export class LivePIVCalculator {
         const avgRoundTypeModifier = roundTypeScore / playerTeamRounds.length;
         return (avgRoundTypeModifier / baseline) * weight;
       } else if (csvDataSource.includes('player_rcs_basic_vs_team_avg')) {
-        // Score differential calculation using authentic team average comparison
-        // Initialize team averages if not already done
-        if (this.teamAverages.size === 0) {
-          this.calculateTeamAverages();
+        // Score differential calculation using ROLE-BASED LEAGUE AVERAGE comparison
+        // This prevents punishing elite team players (e.g., donk on Team Spirit)
+        
+        // Initialize role league averages if not already done
+        if (this.roleLeagueAverages.size === 0) {
+          this.calculateRoleLeagueAverages();
         }
+        
+        // Get player's T-side role for comparison
+        const roleAssignment = this.roleAssignments.get(player.steamId);
+        const tRole = roleAssignment?.tRole || 'Unknown';
         
         // Use simplified player score for comparison
         const avgADR = (player.adr_t_side + player.adr_ct_side) / 2;
         const avgKAST = (player.kast_t_side + player.kast_ct_side) / 2;
         const playerScore = (avgADR / 72) + (avgKAST / 0.72) + (player.kd / 0.92);
         
-        const teamAvg = this.teamAverages.get(player.teamName);
-        if (!teamAvg) {
-          throw new Error(`🔴 MISSING DATA: No team averages calculated for team ${player.teamName} - component ${metricName} cannot be calculated`);
+        // Get league average for this role, fallback to overall league average
+        let roleAvg = this.roleLeagueAverages.get(tRole);
+        
+        if (!roleAvg) {
+          // Fallback: calculate overall league average if role not found
+          let totalScore = 0;
+          let count = 0;
+          for (const avg of Array.from(this.roleLeagueAverages.values())) {
+            totalScore += avg;
+            count++;
+          }
+          roleAvg = count > 0 ? totalScore / count : 2.5; // Default if no data
+          console.log(`⚠️ No role average for ${tRole}, using overall average: ${roleAvg.toFixed(3)}`);
         }
         
-        const teamTotalScore = teamAvg.rcs + teamAvg.basicScore;
-        const scoreDifferential = playerScore / Math.max(teamTotalScore, 0.1); // Player vs team ratio
+        // Compare player to their role's league average (not team average)
+        const scoreDifferential = playerScore / Math.max(roleAvg, 0.1);
         
         return (scoreDifferential / baseline) * weight;
       } else if (csvDataSource.includes('opponents_at_start')) {

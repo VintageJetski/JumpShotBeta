@@ -70,6 +70,44 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Capabilities**: Manual team selection, multi-format image templates (Twitter 16:9, Instagram Square 1:1, Stories 9:16), animated video previews using Remotion (12-second duration at 30fps), formula-based win probability predictions, team statistics display (TIR, player PIV values, role composition), decimal odds display, factor breakdown showing directional advantages, and H2H section with recent match results.
 - **Technical Implementation**: Frontend (`MatchPreviewPage.tsx` with ShadCN UI), video (`MatchPreviewVideo.tsx` using Remotion), backend (`hltvService.ts` for team/player image caching synced with `matchPredictor.ts`). Style variants include Dark, Vibrant, Minimal with theme-aware animations and CS2 gameplay backgrounds.
 
+## PIV Formula Fixes (December 2025)
+
+### Change Log - Reversible Modifications
+
+**Problem Statement:** Low-K/D players (Lucky 0.94, karrigan 0.77) outranking elite fraggers (donk 1.38) in fragging roles. Support players ranking too high overall.
+
+**Root Cause Analysis:**
+1. Linear K/D scaling creates only 0.19-0.24 point gap between 0.77 and 1.38 K/D
+2. RCS variation adds 0.8-1.1 points, overwhelming the K/D gap
+3. Score-Context compares to team average, punishing elite team players
+
+### Change 1: Piecewise K/D Function
+**Location:** `server/livePIVCalculator.ts` - `calculateComponentValue()` K/D branch
+**Formula:**
+```
+If K/D >= 1.2: bonus = 0.15 + (K/D - 1.2) × 0.5
+If K/D < 1.0: penalty = (1.0 - K/D)^1.5 × 0.4
+kdMultiplier = (K/D / baseline) + bonus - penalty
+```
+**Reversal:** Remove bonus/penalty logic, restore `return (player.kd / baseline) * weight`
+
+### Change 2: Soft Cap RCS Components
+**Location:** `server/livePIVCalculator.ts` - new helper `applySoftCap()`
+**Formula:**
+```
+If ratio <= 1.0: output = ratio (unchanged)
+If ratio > 1.0: output = 1.0 + log(1 + (ratio - 1.0) × 0.5) × 0.7
+```
+**Purpose:** Prevents RCS metrics from overwhelming BasicScore while preserving role differentiation
+**Reversal:** Remove `applySoftCap()` calls, restore direct ratio returns
+
+### Change 3: Role-Based League Average for Score-Context
+**Location:** `server/livePIVCalculator.ts` - Score-Context calculation
+**Change:** Compare player BasicScore to league average FOR THEIR ROLE instead of team average
+**Reversal:** Restore `teamAverages.get(player.teamName)` comparison
+
+---
+
 ## ML Training Strategy (Beta)
 - **Objective**: Develop a machine learning predictor to complement the formulaic Match Predictor.
 - **Approach**: Addresses data scarcity through a three-phase solution:
