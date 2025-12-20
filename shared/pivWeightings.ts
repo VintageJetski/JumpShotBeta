@@ -19,8 +19,8 @@ export let roleSpecificWeights: any = {
     "basicScoreWeight": 0.65
   },
   "Spacetaker": {
-    "rcsWeight": 0.35,
-    "basicScoreWeight": 0.65
+    "rcsWeight": 0.30000000000000004,
+    "basicScoreWeight": 0.7
   },
   "Lurker": {
     "rcsWeight": 0.35,
@@ -111,7 +111,7 @@ export const rcsComponents: PIVComponent[] = [
 export const basicScoreComponents: PIVComponent[] = [
   { id: 'basic-adr', component: 'BasicScore', metricName: 'Average Damage per Round', weight: 0.1514046823, baseline: 72.0000000000, description: 'Tournament average ADR baseline', csvDataSource: 'adr_t_side, adr_ct_side' },
   { id: 'basic-kast', component: 'BasicScore', metricName: 'KAST Percentage', weight: 0.2490301003, baseline: 0.7200000000, description: 'Tournament average KAST baseline', csvDataSource: 'kast_t_side, kast_ct_side' },
-  { id: 'basic-kd', component: 'BasicScore', metricName: 'Kill/Death Ratio', weight: 0.4000000000, baseline: 0.9200000000, description: 'Tournament average K/D baseline', csvDataSource: 'kd' },
+  { id: 'basic-kd', component: 'BasicScore', metricName: 'Kill/Death Ratio', weight: 0.4000000000, baseline: 1.0000000000, description: 'Tournament average K/D baseline', csvDataSource: 'kd' },
   { id: 'basic-deaths', component: 'BasicScore', metricName: 'Death Impact', weight: 0.1995652174, baseline: 0.6500000000, description: 'Expected deaths per round (inverted) - lower is better', csvDataSource: 'deaths' }
 ];
 
