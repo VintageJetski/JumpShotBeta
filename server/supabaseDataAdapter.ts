@@ -47,6 +47,8 @@ export class SupabaseDataAdapter {
       t_total_util_dmg: supabasePlayer.tTotalUtilDmg || 0,
       ct_total_util_dmg: supabasePlayer.ctTotalUtilDmg || 0,
       assisted_flashes: supabasePlayer.assistedFlashes || 0,
+      t_assisted_flashes: supabasePlayer.tAssistedFlashes || 0,  // T-side flash assists from kill_stats
+      ct_assisted_flashes: supabasePlayer.ctAssistedFlashes || 0, // CT-side flash assists from kill_stats
       victim_blind_kills: supabasePlayer.victimBlindKills || 0,
       blind_kills: supabasePlayer.blindKills || 0,
       awp_kills: supabasePlayer.awpKills || 0,

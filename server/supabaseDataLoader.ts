@@ -319,7 +319,7 @@ export class SupabaseDataLoader {
         ),
         fetchAllRows<any>(
           'kill_stats',
-          'event_id, kills, headshots, wallbang_kills, no_scope, through_smoke, blind_kills, victim_blind_kills, awp_kills, pistol_kills, first_kills, ct_first_kills, t_first_kills, first_deaths, ct_first_deaths, t_first_deaths, "2k", "3k", "4k", "5k", steam_id::text',
+          'event_id, kills, headshots, wallbang_kills, no_scope, through_smoke, blind_kills, victim_blind_kills, awp_kills, pistol_kills, first_kills, ct_first_kills, t_first_kills, first_deaths, ct_first_deaths, t_first_deaths, "2k", "3k", "4k", "5k", t_assisted_flashes, ct_assisted_flashes, steam_id::text',
           filters
         ),
         fetchAllRows<any>(
@@ -389,7 +389,10 @@ export class SupabaseDataLoader {
             "2k": (existing["2k"] || 0) + (stat["2k"] || 0),
             "3k": (existing["3k"] || 0) + (stat["3k"] || 0),
             "4k": (existing["4k"] || 0) + (stat["4k"] || 0),
-            "5k": (existing["5k"] || 0) + (stat["5k"] || 0)
+            "5k": (existing["5k"] || 0) + (stat["5k"] || 0),
+            // Side-specific flash assists from kill_stats table
+            t_assisted_flashes: (existing.t_assisted_flashes || 0) + (stat.t_assisted_flashes || 0),
+            ct_assisted_flashes: (existing.ct_assisted_flashes || 0) + (stat.ct_assisted_flashes || 0)
           });
         } else {
           aggregatedKillStats.set(steamId, { ...stat });
@@ -513,6 +516,8 @@ export class SupabaseDataLoader {
 
           // Utility stats (camelCase for PlayerRawStats interface)
           assistedFlashes: utility?.assisted_flashes || 0,
+          tAssistedFlashes: kills?.t_assisted_flashes || 0,  // From kill_stats table
+          ctAssistedFlashes: kills?.ct_assisted_flashes || 0, // From kill_stats table
           flashesThrown: utility?.flashes_thrown || 0,
           ctFlashesThrown: utility?.ct_flashes_thrown || 0,
           tFlashesThrown: utility?.t_flashes_thrown || 0,

@@ -36,6 +36,8 @@ export interface AuthenticPlayerData {
   t_total_util_dmg: number;
   ct_total_util_dmg: number;
   assisted_flashes: number;
+  t_assisted_flashes?: number;  // T-side flash assists from kill_stats table
+  ct_assisted_flashes?: number; // CT-side flash assists from kill_stats table
   victim_blind_kills: number;
   blind_kills: number;
   
@@ -1581,19 +1583,16 @@ export class LivePIVCalculator {
         const ratio = utilPerRound / baseline;
         return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('assisted_flashes, t_flashes_thrown')) {
-        // Flash Assist Efficiency: estimated_t_assisted_flashes / t_flashes_thrown
-        // Since Supabase doesn't have t_assisted_flashes, estimate based on T-side flash proportion
+        // Flash Assist Efficiency: t_assisted_flashes / t_flashes_thrown (using real data from kill_stats)
         if (!player.t_flashes_thrown || player.t_flashes_thrown <= 0) throw new Error(`Missing t_flashes_thrown data for ${player.userName || 'unknown player'}`);
-        const totalFlashesThrown = player.flashes_thrown || 1;
-        const tFlashProportion = player.t_flashes_thrown / totalFlashesThrown;
-        // Estimate T-side flash assists proportionally (assumes similar assist rate on both sides)
-        const estimatedTFlashAssists = (player.assisted_flashes || 0) * tFlashProportion;
-        const ratio = estimatedTFlashAssists / player.t_flashes_thrown / baseline;
+        const tAssistedFlashes = player.t_assisted_flashes || 0; // Real T-side flash assists from kill_stats table
+        const ratio = tAssistedFlashes / player.t_flashes_thrown / baseline;
         return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('assisted_flashes, ct_flashes_thrown')) {
-        // Flash Assist Efficiency: assisted_flashes / ct_flashes_thrown  
+        // Flash Assist Efficiency: ct_assisted_flashes / ct_flashes_thrown (using real data from kill_stats)
         if (!player.ct_flashes_thrown || player.ct_flashes_thrown <= 0) throw new Error(`Missing ct_flashes_thrown data for ${player.userName || 'unknown player'}`);
-        const ratio = (player.assisted_flashes || 0) / player.ct_flashes_thrown / baseline;
+        const ctAssistedFlashes = player.ct_assisted_flashes || 0; // Real CT-side flash assists from kill_stats table
+        const ratio = ctAssistedFlashes / player.ct_flashes_thrown / baseline;
         return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('pistol_kills, kills')) {
         // Economic Support: pistol_kills / kills

@@ -287,6 +287,8 @@ export interface PlayerRawStats {
   headshots: number;
   wallbangKills: number;
   assistedFlashes: number;
+  tAssistedFlashes?: number;  // T-side flash assists from kill_stats table
+  ctAssistedFlashes?: number; // CT-side flash assists from kill_stats table
   noScope: number;
   throughSmoke: number;
   blindKills: number;
