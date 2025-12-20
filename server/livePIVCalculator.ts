@@ -98,6 +98,7 @@ export class LivePIVCalculator {
   private roleAssignments: Map<string, RoleAssignment> = new Map();
   private teamAverages: Map<string, { rcs: number; basicScore: number }> = new Map();
   private exactTotalRounds: Map<string, number> = new Map(); // Exact total rounds from matches table
+  private teamSideRounds: Map<string, { tRounds: number; ctRounds: number }> = new Map(); // Exact T/CT rounds per team
   private roleLeagueAverages: Map<string, number> = new Map(); // League average BasicScore by role
   
   // No default weightings - system must use provided weights or fail gracefully
@@ -291,27 +292,51 @@ export class LivePIVCalculator {
    * Calculate total rounds per player from roundData
    * This uses the already-loaded roundData to count how many rounds each player participated in
    * by matching their team name to rounds where that team was playing
+   * Also calculates exact T-side and CT-side rounds per team for accurate per-round normalization
    */
   private calculatePlayerTotalRoundsFromRoundData(): void {
-    console.log('🔄 Calculating total rounds per player from roundData...');
+    console.log('🔄 Calculating total rounds per player from roundData (with side-specific tracking)...');
     
     // Build a map of team name -> total rounds for that team
     const teamRoundCounts = new Map<string, number>();
     
+    // NEW: Build a map of team name -> {tRounds, ctRounds} for side-specific tracking
+    this.teamSideRounds.clear();
+    
     for (const round of this.roundData) {
-      // Count rounds for CT team
+      // Count rounds for CT team (this team played CT-side for this round)
       if (round.ct_team_clan_name) {
         const currentCount = teamRoundCounts.get(round.ct_team_clan_name) || 0;
         teamRoundCounts.set(round.ct_team_clan_name, currentCount + 1);
+        
+        // Track CT-side rounds for this team
+        const sideRounds = this.teamSideRounds.get(round.ct_team_clan_name) || { tRounds: 0, ctRounds: 0 };
+        sideRounds.ctRounds++;
+        this.teamSideRounds.set(round.ct_team_clan_name, sideRounds);
       }
-      // Count rounds for T team
+      // Count rounds for T team (this team played T-side for this round)
       if (round.t_team_clan_name) {
         const currentCount = teamRoundCounts.get(round.t_team_clan_name) || 0;
         teamRoundCounts.set(round.t_team_clan_name, currentCount + 1);
+        
+        // Track T-side rounds for this team
+        const sideRounds = this.teamSideRounds.get(round.t_team_clan_name) || { tRounds: 0, ctRounds: 0 };
+        sideRounds.tRounds++;
+        this.teamSideRounds.set(round.t_team_clan_name, sideRounds);
       }
     }
     
     console.log(`📊 Calculated round counts for ${teamRoundCounts.size} teams from ${this.roundData.length} rounds`);
+    console.log(`📊 Side-specific rounds tracked for ${this.teamSideRounds.size} teams`);
+    
+    // Log sample side-specific data for verification
+    let sampleTeamCount = 0;
+    for (const [teamName, sideRounds] of this.teamSideRounds) {
+      if (sampleTeamCount < 3) {
+        console.log(`   ${teamName}: T-side=${sideRounds.tRounds}, CT-side=${sideRounds.ctRounds}, Total=${sideRounds.tRounds + sideRounds.ctRounds}`);
+        sampleTeamCount++;
+      }
+    }
     
     // Assign total rounds to each player based on their team
     let playersWithRounds = 0;
@@ -539,14 +564,22 @@ export class LivePIVCalculator {
   }
 
   /**
-   * Get estimated rounds for a specific side (T or CT)
-   * Uses 50/50 split of total rounds (standard assumption for CS2 competitive matches)
-   * This avoids complex win-ratio heuristics while maintaining accuracy
+   * Get exact rounds for a specific side (T or CT) using roundData tracking
+   * Uses accurate side-specific round counts from teamSideRounds map
+   * Falls back to 50/50 split only when team data is missing
    */
   public getPlayerSideRounds(steamId: string, player: AuthenticPlayerData, side: 't' | 'ct'): number {
+    // First try exact side-specific rounds from roundData
+    const teamSideData = this.teamSideRounds.get(player.teamName);
+    if (teamSideData) {
+      const sideRounds = side === 't' ? teamSideData.tRounds : teamSideData.ctRounds;
+      if (sideRounds > 0) {
+        return sideRounds;
+      }
+    }
+    
+    // Fallback: Use 50/50 split of total rounds if team data not available
     const totalRounds = this.getPlayerTotalRounds(steamId, player);
-    // In CS2 competitive, teams play roughly equal T/CT rounds per match
-    // Using 50/50 split is more reliable than win-ratio heuristics
     return Math.max(totalRounds / 2, 10);
   }
 
