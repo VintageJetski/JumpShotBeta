@@ -1581,9 +1581,14 @@ export class LivePIVCalculator {
         const ratio = utilPerRound / baseline;
         return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('assisted_flashes, t_flashes_thrown')) {
-        // Flash Assist Efficiency: assisted_flashes / t_flashes_thrown
+        // Flash Assist Efficiency: estimated_t_assisted_flashes / t_flashes_thrown
+        // Since Supabase doesn't have t_assisted_flashes, estimate based on T-side flash proportion
         if (!player.t_flashes_thrown || player.t_flashes_thrown <= 0) throw new Error(`Missing t_flashes_thrown data for ${player.userName || 'unknown player'}`);
-        const ratio = (player.assisted_flashes || 0) / player.t_flashes_thrown / baseline;
+        const totalFlashesThrown = player.flashes_thrown || 1;
+        const tFlashProportion = player.t_flashes_thrown / totalFlashesThrown;
+        // Estimate T-side flash assists proportionally (assumes similar assist rate on both sides)
+        const estimatedTFlashAssists = (player.assisted_flashes || 0) * tFlashProportion;
+        const ratio = estimatedTFlashAssists / player.t_flashes_thrown / baseline;
         return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
       } else if (csvDataSource.includes('assisted_flashes, ct_flashes_thrown')) {
         // Flash Assist Efficiency: assisted_flashes / ct_flashes_thrown  
