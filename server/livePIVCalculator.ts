@@ -536,17 +536,45 @@ export class LivePIVCalculator {
 
   /**
    * Get exact total rounds for a player, with fallback to estimation
+   * Returns { rounds: number, isEstimated: boolean } to track data quality
+   * 
+   * CRITICAL FIX: Validates that exactRounds is sensible vs player's own data.
+   * If exactRounds >> player's estimated rounds, it's likely team data, not player data.
    */
-  public getPlayerTotalRounds(steamId: string, player: AuthenticPlayerData): number {
-    // First try exact rounds from matches table
+  public getPlayerTotalRoundsWithQuality(steamId: string, player: AuthenticPlayerData): { rounds: number; isEstimated: boolean } {
+    // Calculate player's estimated rounds from their own stats
+    const roundsWon = (player.t_rounds_won || 0) + (player.ct_rounds_won || 0);
+    const estimatedRounds = Math.max(roundsWon * 2, player.deaths || 0, 20); // Minimum 20 rounds
+    
+    // Check exactTotalRounds from matches table
     const exactRounds = this.exactTotalRounds.get(steamId);
+    
     if (exactRounds && exactRounds > 0) {
-      return exactRounds;
+      // SANITY CHECK: If exactRounds is more than 2.5x the player's estimated rounds,
+      // it's probably team data (assigned from calculatePlayerTotalRoundsFromRoundData),
+      // not per-player data from loadExactTotalRounds. Use estimation instead.
+      // Threshold of 2.5x accounts for variance but catches team-based inflation.
+      const ratio = exactRounds / Math.max(estimatedRounds, 1);
+      
+      if (ratio > 2.5) {
+        // This player has team-based round data, not player-specific data
+        // Use their own stats-based estimate for damping
+        console.warn(`⚠️ ROUND DATA MISMATCH: ${player.userName} exactRounds=${exactRounds} >> estimated=${estimatedRounds} (ratio=${ratio.toFixed(1)}x). Using player estimate for damping.`);
+        return { rounds: estimatedRounds, isEstimated: true };
+      }
+      
+      return { rounds: exactRounds, isEstimated: false };
     }
     
-    // Fallback to estimation: max(rounds_won * 2, deaths)
-    const roundsWon = (player.t_rounds_won || 0) + (player.ct_rounds_won || 0);
-    return Math.max(roundsWon * 2, player.deaths || 0);
+    return { rounds: estimatedRounds, isEstimated: true };
+  }
+
+  /**
+   * Get exact total rounds for a player, with fallback to estimation
+   * Legacy method for backwards compatibility
+   */
+  public getPlayerTotalRounds(steamId: string, player: AuthenticPlayerData): number {
+    return this.getPlayerTotalRoundsWithQuality(steamId, player).rounds;
   }
 
   /**
@@ -648,6 +676,7 @@ export class LivePIVCalculator {
 
   /**
    * Calculate ICF (Impact Context Factor) using componentWeights system
+   * Applies logarithmic damping for players with < 150 authentic rounds
    */
   private async calculateICF(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>, customWeights?: PIVFormulaWeights): Promise<number> {
     if (!componentWeights) {
@@ -669,10 +698,28 @@ export class LivePIVCalculator {
     // Apply ICF multiplier from formula weights - use authoritative source
     const { pivFormulaWeights } = await import('../shared/pivWeightings.js');
     const icfMultiplier = customWeights?.icfMultiplier ?? pivFormulaWeights.icfMultiplier;
-    const finalICF = icfValue * icfMultiplier;
+    let finalICF = icfValue * icfMultiplier;
+    
+    // LOGARITHMIC DAMPING: Apply damping for players with insufficient sample size
+    // This prevents low-round players from having inflated ICF values
+    const MINIMUM_ROUNDS_THRESHOLD = 150;
+    const { rounds: totalRounds, isEstimated } = this.getPlayerTotalRoundsWithQuality(player.steamId, player);
+    
+    if (totalRounds < MINIMUM_ROUNDS_THRESHOLD) {
+      // Logarithmic damping: scale ICF down based on how far below threshold
+      // At 150 rounds: damping = 1.0 (no effect)
+      // At 75 rounds: damping ≈ 0.77
+      // At 30 rounds: damping ≈ 0.54
+      // At 10 rounds: damping ≈ 0.33
+      const dampingFactor = Math.log(1 + totalRounds) / Math.log(1 + MINIMUM_ROUNDS_THRESHOLD);
+      const undampedICF = finalICF;
+      finalICF = 1.0 + (finalICF - 1.0) * dampingFactor; // Dampen only the bonus above 1.0
+      
+      console.log(`📉 ICF DAMPING: ${player.userName} has ${totalRounds} rounds (${isEstimated ? 'ESTIMATED' : 'exact'}), damping=${dampingFactor.toFixed(3)}, ICF ${undampedICF.toFixed(3)} → ${finalICF.toFixed(3)}`);
+    }
     
     if (player.userName === 'donk') {
-      console.log(`🔍 DONK ICF CALC: icfValue=${icfValue}, icfMultiplier=${icfMultiplier}, finalICF=${finalICF}`);
+      console.log(`🔍 DONK ICF CALC: icfValue=${icfValue}, icfMultiplier=${icfMultiplier}, totalRounds=${totalRounds}, finalICF=${finalICF}`);
       console.log(`🔍 DONK customWeights:`, JSON.stringify(customWeights));
     }
     
@@ -681,6 +728,9 @@ export class LivePIVCalculator {
 
   /**
    * Calculate SC (Situational Context) using componentWeights system  
+   * Returns a MULTIPLICATIVE scaler instead of additive boost
+   * For thin samples (< 150 rounds), SC acts as a confidence penalty (< 1.0)
+   * For sufficient samples (>= 150 rounds), SC provides modest boost (up to ~1.15)
    */
   private async calculateSC(player: AuthenticPlayerData, componentWeights?: Record<string, PIVComponent>, customWeights?: PIVFormulaWeights): Promise<number> {
     if (!componentWeights) {
@@ -693,7 +743,7 @@ export class LivePIVCalculator {
       throw new Error('🔴 MISSING DATA: No SC components found in weightings configuration');
     }
     
-    let scValue = 0.0; // Additive bonuses start at 0
+    let scValue = 0.0; // Component scores start at 0
     
     for (const comp of scComponents) {
       scValue += await this.calculateComponentValue(player, comp);
@@ -702,10 +752,42 @@ export class LivePIVCalculator {
     // Apply SC additive multiplier from formula weights - use authoritative source
     const { pivFormulaWeights } = await import('../shared/pivWeightings.js');
     const scAdditive = customWeights?.scAdditive ?? pivFormulaWeights.scAdditive;
-    const finalSC = scValue * scAdditive;
+    const rawSC = scValue * scAdditive;
+    
+    // MULTIPLICATIVE SCALER: SC is a confidence-based multiplier
+    // For low samples: SC < 1.0 (penalty)
+    // For sufficient samples: SC >= 1.0 (neutral to small bonus)
+    const MINIMUM_ROUNDS_THRESHOLD = 150;
+    const CONFIDENT_ROUNDS_THRESHOLD = 300; // Full confidence at 300+ rounds
+    const { rounds: totalRounds, isEstimated } = this.getPlayerTotalRoundsWithQuality(player.steamId, player);
+    
+    let finalSC: number;
+    if (totalRounds >= CONFIDENT_ROUNDS_THRESHOLD) {
+      // High confidence: small bonus based on rawSC
+      // Max ~10% boost for high-sample players with good situational context
+      finalSC = 1.0 + (rawSC * 0.15);
+    } else if (totalRounds >= MINIMUM_ROUNDS_THRESHOLD) {
+      // Medium confidence: neutral to small bonus
+      // Linear interpolation from 0.95 to 1.0 base, plus partial rawSC bonus
+      const confidenceFactor = (totalRounds - MINIMUM_ROUNDS_THRESHOLD) / (CONFIDENT_ROUNDS_THRESHOLD - MINIMUM_ROUNDS_THRESHOLD);
+      const baseMultiplier = 0.95 + (0.05 * confidenceFactor);
+      finalSC = baseMultiplier + (rawSC * 0.10 * confidenceFactor);
+    } else {
+      // Low confidence: SC becomes a PENALTY (< 1.0)
+      // At 150 rounds: multiplier = 0.95
+      // At 75 rounds: multiplier ≈ 0.80
+      // At 30 rounds: multiplier ≈ 0.65
+      // At 10 rounds: multiplier ≈ 0.50
+      const samplePenalty = Math.log(1 + totalRounds) / Math.log(1 + MINIMUM_ROUNDS_THRESHOLD);
+      finalSC = 0.50 + (0.45 * samplePenalty); // Range: 0.50 to 0.95
+    }
+    
+    if (totalRounds < MINIMUM_ROUNDS_THRESHOLD) {
+      console.log(`📉 SC PENALTY: ${player.userName} has ${totalRounds} rounds (${isEstimated ? 'ESTIMATED' : 'exact'}), SC multiplier=${finalSC.toFixed(3)} (rawSC=${rawSC.toFixed(3)})`);
+    }
     
     if (player.userName === 'donk') {
-      console.log(`🔍 DONK SC CALC: scValue=${scValue}, scAdditive=${scAdditive}, finalSC=${finalSC}`);
+      console.log(`🔍 DONK SC CALC: scValue=${scValue}, scAdditive=${scAdditive}, rawSC=${rawSC}, totalRounds=${totalRounds}, finalSC=${finalSC}`);
     }
     
     return finalSC;
@@ -783,8 +865,21 @@ export class LivePIVCalculator {
     const stage1Results = new Map<string, any>();
     
     const missingRoles = [];
-    for (const steamId of Array.from(this.playerData.keys())) {
-      const player = this.playerData.get(steamId)!;
+    const outlierNames = ['kl1m', 'chr1zN', 'controlez', 'gr1ks', 'hypex', 'b1st'];
+    
+    // Debug: Log all player names to find outliers
+    const allPlayerNames = Array.from(this.playerData.values()).map(p => p.userName);
+    console.log(`🔎 STAGE1-DEBUG: playerData has ${this.playerData.size} players`);
+    console.log(`🔎 STAGE1-DEBUG: Looking for outliers in: ${allPlayerNames.filter(n => outlierNames.some(o => n?.toLowerCase().includes(o.toLowerCase()))).join(', ') || 'NONE FOUND'}`);
+    
+    for (const mapKey of Array.from(this.playerData.keys())) {
+      const player = this.playerData.get(mapKey)!;
+      
+      // Log outlier tracking
+      if (outlierNames.some(n => player.userName?.toLowerCase().includes(n.toLowerCase()))) {
+        console.log(`🔎 STAGE1-ENTRY: Found ${player.userName} in playerData (mapKey=${mapKey}, steamId=${player.steamId})`);
+      }
+      
       try {
         // Look up role assignment by steamId for reliable matching
         const steamId = player.steamId.trim();
@@ -919,6 +1014,12 @@ export class LivePIVCalculator {
           "5k": player["5k"] || 0
         };
         
+        // Log outliers with high PIV to trace calculation
+        const outlierNames = ['kl1m', 'chr1zN', 'controlez', 'b1st', 'gr1ks', 'hypex'];
+        if (outlierNames.some(n => player.userName?.toLowerCase().includes(n.toLowerCase())) || finalPIVData.overall > 4.0) {
+          console.log(`🔥 STAGE4-FINAL ${player.userName}: PIV=${finalPIVData.overall.toFixed(3)}, OSM=${authenticOSM.toFixed(3)}, tRounds=${player.t_rounds_won}, ctRounds=${player.ct_rounds_won}`);
+        }
+        
         finalResults.push({
           id: steamId,
           name: player.userName,
@@ -941,6 +1042,23 @@ export class LivePIVCalculator {
     }
     
     console.log(`🎯 4-STAGE CALCULATION COMPLETE: ${finalResults.length} players with authentic OSM`);
+    
+    // Log all players with PIV > 3.0 for debugging - include round data
+    const highPIVPlayers = finalResults.filter(p => p.piv > 3.0);
+    if (highPIVPlayers.length > 0) {
+      console.log(`🚨 HIGH PIV PLAYERS (>3.0): ${highPIVPlayers.map(p => `${p.name}=${p.piv.toFixed(2)}`).join(', ')}`);
+      
+      // For each high PIV player, log their round data
+      for (const player of highPIVPlayers) {
+        const rawStats = player.rawStats as any;
+        const tRoundsWon = rawStats?.tRoundsWon || rawStats?.t_rounds_won || 0;
+        const ctRoundsWon = rawStats?.ctRoundsWon || rawStats?.ct_rounds_won || 0;
+        const totalRounds = tRoundsWon + ctRoundsWon;
+        const exactRounds = this.exactTotalRounds.get(player.id);
+        console.log(`   🔬 ${player.name}: rawStats.tRoundsWon=${tRoundsWon}, ctRoundsWon=${ctRoundsWon}, totalRounds=${totalRounds}, exactRounds=${exactRounds || 'NOT_FOUND'}`);
+      }
+    }
+    
     return finalResults;
   }
   
@@ -1168,15 +1286,16 @@ export class LivePIVCalculator {
     const sc = await this.calculateSC(player, componentWeights, customWeights);
     
     // Apply PIV Formula with predetermined OSM - use default weights for this internal method
+    // SC is now a multiplicative scaler (around 1.0) instead of additive
     const defaultRCSWeight = 0.5;
     const defaultBasicWeight = 0.5;
     const coreScore = (avgRCS * defaultRCSWeight + basicScore * defaultBasicWeight);
-    const finalPIV = (coreScore * icf + sc) * osmValue;
+    const finalPIV = (coreScore * icf * sc) * osmValue;
     
     return {
       overall: finalPIV,
-      tSide: (tSideRCS * defaultRCSWeight + basicScore * defaultBasicWeight) * icf + sc,
-      ctSide: (ctSideRCS * defaultRCSWeight + basicScore * defaultBasicWeight) * icf + sc
+      tSide: (tSideRCS * defaultRCSWeight + basicScore * defaultBasicWeight) * icf * sc,
+      ctSide: (ctSideRCS * defaultRCSWeight + basicScore * defaultBasicWeight) * icf * sc
     };
   }
 
@@ -1184,7 +1303,7 @@ export class LivePIVCalculator {
    * Calculate live PIV for a player using authentic data and role assignments
    * Now supports dynamic weighting system from PIV Weighting interface
    */
-  async calculatePlayerPIV(steamId: string, customWeights?: PIVFormulaWeights, componentWeights?: Record<string, PIVComponent>, calculationStage: 'stage1' | 'final' = 'stage1'): Promise<{
+  async calculatePlayerPIV(steamId: string, customWeights?: PIVFormulaWeights, componentWeights?: Record<string, PIVComponent>, calculationStage: 'stage1' | 'final' = 'stage1', authenticOSM?: number): Promise<{
     overall: number;
     finalPIV?: number;
     tSide: number;
@@ -1303,9 +1422,9 @@ export class LivePIVCalculator {
       
       // STAGE 1: Use OSM = 1.0 to break circular dependency
       let osm = 1.0;
-      if (calculationStage === 'final' && arguments[4] !== undefined) {
+      if (calculationStage === 'final' && authenticOSM !== undefined) {
         // Use provided authentic OSM for final stage
-        osm = arguments[4];
+        osm = authenticOSM;
         console.log(`🎯 Stage 4: Using authentic OSM=${osm.toFixed(3)} for ${player.userName}`);
       } else if (calculationStage === 'final') {
         // Calculate authentic OSM if not provided
@@ -1323,7 +1442,29 @@ export class LivePIVCalculator {
       if (icf === null || sc === null || osm === null) {
         throw new Error(`PIV calculation failed: Missing ICF/SC/OSM components for ${player.userName}. ICF: ${icf}, SC: ${sc}, OSM: ${osm}`);
       }
-      const finalPIV = Math.max(0, (coreScore * icf + sc) * osm);
+      // SC is now a multiplicative scaler (around 1.0) instead of additive
+      // Apply holistic round-count damping to prevent low-sample outliers
+      const totalRounds = this.getPlayerTotalRounds(player.steamId, player);
+      const roundSignificance = this.calculateSignificance(totalRounds, 150); // k=150 for holistic damping
+      const rawPIV = (coreScore * icf * sc) * osm;
+      const finalPIV = Math.max(0, rawPIV * roundSignificance);
+      
+      // Log damping effect for low-sample players AND debug high-value outliers
+      const debugOutliers = ['kl1m', 'chr1zN', 'b1st', 'controlez', 'gr1ks'];
+      const isDebugOutlier = debugOutliers.some(name => player.userName?.toLowerCase().includes(name.toLowerCase()));
+      
+      // ALWAYS log debug outliers regardless of round count
+      if (isDebugOutlier) {
+        console.log(`🚨 OUTLIER TRACE ${player.userName}: totalRounds=${totalRounds}, significance=${roundSignificance.toFixed(3)}, rawPIV=${rawPIV.toFixed(2)}, finalPIV=${finalPIV.toFixed(2)}`);
+        console.log(`   coreScore=${coreScore.toFixed(3)} (tRCS=${tRCS.toFixed(3)}, ctRCS=${ctRCS.toFixed(3)}, basicScore=${basicScore.toFixed(3)})`);
+        console.log(`   ICF=${icf.toFixed(3)}, SC=${sc.toFixed(3)}, OSM=${osm.toFixed(3)}`);
+        console.log(`   exactRounds=${this.exactTotalRounds.get(player.steamId) || 'NOT_FOUND'}, t_rounds_won=${player.t_rounds_won}, ct_rounds_won=${player.ct_rounds_won}`);
+      }
+      
+      if (totalRounds < 100) {
+        console.log(`📉 SAMPLE DAMPING: ${player.userName} has ${totalRounds} rounds, significance=${roundSignificance.toFixed(3)}, rawPIV=${rawPIV.toFixed(2)}, finalPIV=${finalPIV.toFixed(2)}`);
+        console.log(`   Breakdown: coreScore=${coreScore.toFixed(3)}, ICF=${icf.toFixed(3)}, SC=${sc.toFixed(3)}, OSM=${osm.toFixed(3)}`);
+      }
 
       console.log(`🎯 ${roleAssignment.tRole}/${roleAssignment.ctRole} PIV for ${player.userName}: T-RCS=${tRCS.toFixed(3)} CT-RCS=${ctRCS.toFixed(3)} Basic=${basicScore.toFixed(3)} Final=${finalPIV.toFixed(3)} [T-Weights: R=${tSideWeights.rcsWeight} B=${tSideWeights.basicScoreWeight}] [CT-Weights: R=${ctSideWeights.rcsWeight} B=${ctSideWeights.basicScoreWeight}] ICF=${icf} SC=${sc} OSM=${osm}]`);
 
@@ -1357,23 +1498,24 @@ export class LivePIVCalculator {
           const combinedTSideRCS = (tacticalTSidePIV * 1.0) + (iglTSidePIV * 0.2);
           const combinedCTSideRCS = (tacticalCTSidePIV * 1.0) + (iglCTSidePIV * 0.2);
           
-          // Apply ICF, SC, OSM multipliers to combined values
-          finalTSidePIV = (combinedTSideRCS * icf + sc) * osm;
-          finalCTSidePIV = (combinedCTSideRCS * icf + sc) * osm;
+          // Apply ICF, SC, OSM multipliers to combined values (SC is now multiplicative)
+          // Also apply holistic round-count damping for IGLs
+          finalTSidePIV = (combinedTSideRCS * icf * sc) * osm * roundSignificance;
+          finalCTSidePIV = (combinedCTSideRCS * icf * sc) * osm * roundSignificance;
           finalOverallPIV = (finalTSidePIV + finalCTSidePIV) / 2;
           
           console.log(`👑 IGL Additive PIV for ${player.userName}: Tactical(T=${tacticalTSidePIV.toFixed(3)}, CT=${tacticalCTSidePIV.toFixed(3)}) + 20% IGL Bonus(T=${iglTSidePIV.toFixed(3)}, CT=${iglCTSidePIV.toFixed(3)}) = Final(T=${finalTSidePIV.toFixed(3)}, CT=${finalCTSidePIV.toFixed(3)}, Overall=${finalOverallPIV.toFixed(3)})`);
         } catch (error) {
           console.warn(`⚠️ IGL weighted PIV calculation failed for ${player.userName}:`, error);
-          // Fallback to regular calculation with side-specific weights
-          finalTSidePIV = ((tRCS * tSideWeights.rcsWeight + basicScore * tSideWeights.basicScoreWeight) * icf + sc) * osm;
-          finalCTSidePIV = ((ctRCS * ctSideWeights.rcsWeight + basicScore * ctSideWeights.basicScoreWeight) * icf + sc) * osm;
+          // Fallback to regular calculation with side-specific weights (SC is now multiplicative + round damping)
+          finalTSidePIV = ((tRCS * tSideWeights.rcsWeight + basicScore * tSideWeights.basicScoreWeight) * icf * sc) * osm * roundSignificance;
+          finalCTSidePIV = ((ctRCS * ctSideWeights.rcsWeight + basicScore * ctSideWeights.basicScoreWeight) * icf * sc) * osm * roundSignificance;
           finalOverallPIV = (finalTSidePIV + finalCTSidePIV) / 2;
         }
       } else {
-        // Regular players: Use tactical role PIV as final values with side-specific weights
-        finalTSidePIV = ((tRCS * tSideWeights.rcsWeight + basicScore * tSideWeights.basicScoreWeight) * icf + sc) * osm;
-        finalCTSidePIV = ((ctRCS * ctSideWeights.rcsWeight + basicScore * ctSideWeights.basicScoreWeight) * icf + sc) * osm;
+        // Regular players: Use tactical role PIV as final values with side-specific weights (SC is now multiplicative + round damping)
+        finalTSidePIV = ((tRCS * tSideWeights.rcsWeight + basicScore * tSideWeights.basicScoreWeight) * icf * sc) * osm * roundSignificance;
+        finalCTSidePIV = ((ctRCS * ctSideWeights.rcsWeight + basicScore * ctSideWeights.basicScoreWeight) * icf * sc) * osm * roundSignificance;
         finalOverallPIV = finalPIV;
       }
 
@@ -1440,10 +1582,23 @@ export class LivePIVCalculator {
       }
       
       let roleScore = 0;
+      const debugOutliers = ['kl1m', 'chr1zN', 'b1st', 'controlez', 'hypex', 'gr1ks'];
+      const isOutlier = debugOutliers.some(name => player.userName?.toLowerCase().includes(name.toLowerCase()));
+      
       for (const comp of roleComponents) {
         const compValue = await this.calculateComponentValue(player, comp, side);
         roleScore += compValue;
+        
+        // Debug logging for outlier players
+        if (isOutlier) {
+          console.log(`📊 OUTLIER DEBUG ${player.userName}: ${comp.id} = ${compValue.toFixed(4)} (baseline=${comp.baseline}, weight=${comp.weight})`);
+        }
       }
+      
+      if (isOutlier) {
+        console.log(`📊 OUTLIER DEBUG ${player.userName}: Total ${role} ${side}-side RCS = ${roleScore.toFixed(4)}`);
+      }
+      
       return roleScore;
     }
 
@@ -1533,6 +1688,19 @@ export class LivePIVCalculator {
 
 
   /**
+   * Calculate sample significance multiplier for ratio-based metrics
+   * Uses sqrt(sample / (sample + k)) formula to dampen small-sample ratios
+   * 
+   * @param sample - Number of attempts/events in the sample
+   * @param k - Shrinkage constant (higher = more conservative damping)
+   * @returns Significance multiplier between 0 and 1
+   */
+  private calculateSignificance(sample: number, k: number): number {
+    if (sample <= 0) return 0;
+    return Math.sqrt(sample / (sample + k));
+  }
+  
+  /**
    * Calculate individual component value based on component configuration
    */
   private async calculateComponentValue(player: AuthenticPlayerData, component: PIVComponent, side?: 't' | 'ct'): Promise<number> {
@@ -1601,45 +1769,67 @@ export class LivePIVCalculator {
         return (baseline / deathsPerRound) * weight;
       } else if (csvDataSource.includes('2k, 3k, 4k, 5k')) {
         const multiKills = (player["2k"] || 0) + (player["3k"] || 0) + (player["4k"] || 0) + (player["5k"] || 0);
-        const totalRounds = player.t_rounds_won + player.ct_rounds_won;
+        const totalRounds = this.getPlayerTotalRounds(player.steamId, player);
         const ratio = (multiKills / Math.max(totalRounds, 1)) / baseline;
-        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
+        // Apply sample significance damping (k=200 for round-based metrics)
+        const significance = this.calculateSignificance(totalRounds, 200);
+        return this.applySoftCap(ratio) * significance * weight;
       } else if (csvDataSource.includes('trade_kills')) {
-        if (!player.kills || player.kills <= 0) throw new Error(`Missing kills data for ${player.userName || 'unknown player'}`);
-        const ratio = (player.trade_kills || 0) / player.kills / baseline;
-        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
+        // Per-round normalization: trade_kills per round, not per kill
+        // This prevents low-sample players with few kills from getting inflated scores
+        const totalRounds = this.getPlayerTotalRounds(player.steamId, player);
+        if (totalRounds <= 0) throw new Error(`Missing rounds data for ${player.userName || 'unknown player'}`);
+        const tradeKillsPerRound = (player.trade_kills || 0) / totalRounds;
+        const ratio = tradeKillsPerRound / baseline;
+        // Apply sample significance damping (k=200 for round-based metrics)
+        const significance = this.calculateSignificance(totalRounds, 200);
+        return this.applySoftCap(ratio) * significance * weight;
       } else if (csvDataSource === 't_total_util_dmg') {
         // Per-round normalization: t_total_util_dmg / t_side_rounds to get util dmg per round
         const tRounds = this.getPlayerSideRounds(player.steamId, player, 't');
         const utilPerRound = (player.t_total_util_dmg || 0) / tRounds;
         // Baseline is per-round value (e.g., 10 util dmg/round for average support)
         const ratio = utilPerRound / baseline;
-        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent Support RCS explosion
+        // Apply sample significance damping (k=100 for side-specific round metrics)
+        const significance = this.calculateSignificance(tRounds, 100);
+        return this.applySoftCap(ratio) * significance * weight;
       } else if (csvDataSource === 'ct_total_util_dmg') {
         // Per-round normalization: ct_total_util_dmg / ct_side_rounds to get util dmg per round
         const ctRounds = this.getPlayerSideRounds(player.steamId, player, 'ct');
         const utilPerRound = (player.ct_total_util_dmg || 0) / ctRounds;
         // Baseline is per-round value (e.g., 8 util dmg/round for average CT player)
         const ratio = utilPerRound / baseline;
-        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
+        // Apply sample significance damping (k=100 for side-specific round metrics)
+        const significance = this.calculateSignificance(ctRounds, 100);
+        return this.applySoftCap(ratio) * significance * weight;
       } else if (csvDataSource.includes('total_util_dmg')) {
         // Per-round normalization for generic total_util_dmg
         const totalRounds = this.getPlayerTotalRounds(player.steamId, player);
         const utilPerRound = (player.total_util_dmg || 0) / Math.max(totalRounds, 1);
         const ratio = utilPerRound / baseline;
-        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
+        // Apply sample significance damping (k=200 for total round metrics)
+        const significance = this.calculateSignificance(totalRounds, 200);
+        return this.applySoftCap(ratio) * significance * weight;
       } else if (csvDataSource.includes('assisted_flashes, t_flashes_thrown')) {
         // Flash Assist Efficiency: t_assisted_flashes / t_flashes_thrown (using real data from kill_stats)
-        if (!player.t_flashes_thrown || player.t_flashes_thrown <= 0) throw new Error(`Missing t_flashes_thrown data for ${player.userName || 'unknown player'}`);
-        const tAssistedFlashes = player.t_assisted_flashes || 0; // Real T-side flash assists from kill_stats table
+        if (!player.t_flashes_thrown || player.t_flashes_thrown <= 5) {
+          return 0; // Insufficient data - need at least 5 flashes
+        }
+        const tAssistedFlashes = player.t_assisted_flashes || 0;
         const ratio = tAssistedFlashes / player.t_flashes_thrown / baseline;
-        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
+        // Apply sample significance damping (k=30 for flash-based metrics)
+        const significance = this.calculateSignificance(player.t_flashes_thrown, 30);
+        return this.applySoftCap(ratio) * significance * weight;
       } else if (csvDataSource.includes('assisted_flashes, ct_flashes_thrown')) {
         // Flash Assist Efficiency: ct_assisted_flashes / ct_flashes_thrown (using real data from kill_stats)
-        if (!player.ct_flashes_thrown || player.ct_flashes_thrown <= 0) throw new Error(`Missing ct_flashes_thrown data for ${player.userName || 'unknown player'}`);
-        const ctAssistedFlashes = player.ct_assisted_flashes || 0; // Real CT-side flash assists from kill_stats table
+        if (!player.ct_flashes_thrown || player.ct_flashes_thrown <= 5) {
+          return 0; // Insufficient data - need at least 5 flashes
+        }
+        const ctAssistedFlashes = player.ct_assisted_flashes || 0;
         const ratio = ctAssistedFlashes / player.ct_flashes_thrown / baseline;
-        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
+        // Apply sample significance damping (k=30 for flash-based metrics)
+        const significance = this.calculateSignificance(player.ct_flashes_thrown, 30);
+        return this.applySoftCap(ratio) * significance * weight;
       } else if (csvDataSource.includes('pistol_kills, kills')) {
         // Economic Support: pistol_kills / kills
         if (!player.kills || player.kills <= 0) throw new Error(`Missing kills data for ${player.userName || 'unknown player'}`);
@@ -1667,20 +1857,34 @@ export class LivePIVCalculator {
       } else if (csvDataSource.includes('t_first_kills, t_first_deaths')) {
         // Opening Pick Success: t_first_kills / (t_first_kills + t_first_deaths)
         const totalFirstDuels = (player.t_first_kills || 0) + (player.t_first_deaths || 0);
-        if (!totalFirstDuels || totalFirstDuels <= 0) throw new Error(`Missing first duel data for ${player.userName || 'unknown player'}`);
+        // Minimum 5 first duels to prevent small-sample outliers
+        if (!totalFirstDuels || totalFirstDuels < 5) {
+          return 0; // Insufficient data - return 0 contribution
+        }
         const ratio = (player.t_first_kills || 0) / totalFirstDuels / baseline;
-        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
+        // Apply sample significance damping (k=50 for duel-based metrics)
+        const significance = this.calculateSignificance(totalFirstDuels, 50);
+        return this.applySoftCap(ratio) * significance * weight;
       } else if (csvDataSource.includes('ct_first_kills, ct_first_deaths')) {
         // CT Entry Denial: ct_first_kills / (ct_first_kills + ct_first_deaths)
         const totalFirstDuels = (player.ct_first_kills || 0) + (player.ct_first_deaths || 0);
-        if (!totalFirstDuels || totalFirstDuels <= 0) throw new Error(`Missing first duel data for ${player.userName || 'unknown player'}`);
+        // Minimum 5 first duels to prevent small-sample outliers
+        if (!totalFirstDuels || totalFirstDuels < 5) {
+          return 0; // Insufficient data - return 0 contribution
+        }
         const ratio = (player.ct_first_kills || 0) / totalFirstDuels / baseline;
-        return this.applySoftCap(ratio) * weight; // Apply soft cap to prevent RCS explosion
+        // Apply sample significance damping (k=50 for duel-based metrics)
+        const significance = this.calculateSignificance(totalFirstDuels, 50);
+        return this.applySoftCap(ratio) * significance * weight;
       } else if (csvDataSource.includes('trade_deaths, deaths')) {
         // Trade Avoidance: 1 - (trade_deaths / deaths)
-        if (!player.deaths || player.deaths <= 0) throw new Error(`Missing deaths data for ${player.userName || 'unknown player'}`);
+        if (!player.deaths || player.deaths <= 10) {
+          return 0; // Insufficient death data for meaningful trade avoidance
+        }
         const tradeAvoidance = 1 - ((player.trade_deaths || 0) / player.deaths);
-        return ((tradeAvoidance < 0 ? 0 : tradeAvoidance) / baseline) * weight;
+        // Apply sample significance damping based on deaths (k=100)
+        const significance = this.calculateSignificance(player.deaths, 100);
+        return ((tradeAvoidance < 0 ? 0 : tradeAvoidance) / baseline) * significance * weight;
       } else if (csvDataSource.includes('2k, 3k, 4k, 5k')) {
         // Multi-kill Context with weighted formula: 2k × 1.4 + 3k × 1.8 + 4k × 2.2 + 5k × 2.6
         const weightedMultiKills = 
@@ -1688,9 +1892,11 @@ export class LivePIVCalculator {
           (player["3k"] || 0) * 1.8 + 
           (player["4k"] || 0) * 2.2 + 
           (player["5k"] || 0) * 2.6;
-        const totalRounds = (player.t_rounds_won || 0) + (player.ct_rounds_won || 0);
+        const totalRounds = this.getPlayerTotalRounds(player.steamId, player);
         if (!totalRounds || totalRounds <= 0) throw new Error(`Missing rounds data for ${player.userName || 'unknown player'}`);
-        return ((weightedMultiKills / totalRounds) / baseline) * weight;
+        // Apply sample significance damping (k=200 for round-based metrics)
+        const significance = this.calculateSignificance(totalRounds, 200);
+        return ((weightedMultiKills / totalRounds) / baseline) * significance * weight;
       }
       
       // ICF/SC/OSM authentic data sources - IMPLEMENT AUTHENTIC DATA INTEGRATION
