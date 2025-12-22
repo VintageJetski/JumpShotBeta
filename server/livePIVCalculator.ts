@@ -980,24 +980,65 @@ export class LivePIVCalculator {
   ): Promise<Map<string, number>> {
     const authenticOSMValues = new Map<string, number>();
     
-    // Calculate tournament averages
-    const allTIRValues = Object.values(teamTIRValues);
-    const avgTournamentTIR = allTIRValues.reduce((sum, tir) => sum + tir, 0) / allTIRValues.length;
+    // Calculate tournament averages - filter out NaN values
+    const allTIRValues = Object.values(teamTIRValues).filter(v => !isNaN(v) && isFinite(v));
+    const avgTournamentTIR = allTIRValues.length > 0 
+      ? allTIRValues.reduce((sum, tir) => sum + tir, 0) / allTIRValues.length 
+      : 1.0;
     
-    const allPIVValues = Array.from(stage1Results.values()).map(data => data.pivData.overall);
-    const avgTournamentPIV = allPIVValues.reduce((sum, piv) => sum + piv, 0) / allPIVValues.length;
+    const allPIVValues = Array.from(stage1Results.values())
+      .map(data => data.pivData.overall)
+      .filter(v => !isNaN(v) && isFinite(v));
+    const avgTournamentPIV = allPIVValues.length > 0 
+      ? allPIVValues.reduce((sum, piv) => sum + piv, 0) / allPIVValues.length 
+      : 1.0;
     
-    // Build actual opponent map from roundData
+    // Debug: Count NaN values
+    const nanTIRCount = Object.values(teamTIRValues).filter(v => isNaN(v) || !isFinite(v)).length;
+    const nanPIVCount = Array.from(stage1Results.values()).filter(data => isNaN(data.pivData.overall) || !isFinite(data.pivData.overall)).length;
+    if (nanTIRCount > 0 || nanPIVCount > 0) {
+      console.warn(`⚠️ Stage 3: Found ${nanTIRCount} NaN TIR values, ${nanPIVCount} NaN PIV values - these were excluded from averages`);
+      // Log sample NaN players for debugging
+      const nanPlayers = Array.from(stage1Results.entries())
+        .filter(([_, data]) => isNaN(data.pivData.overall) || !isFinite(data.pivData.overall))
+        .slice(0, 3)
+        .map(([steamId, data]) => data.player.userName);
+      if (nanPlayers.length > 0) {
+        console.warn(`⚠️ Stage 3: Sample players with NaN PIV: ${nanPlayers.join(', ')}`);
+      }
+    }
+    
+    // Build actual opponent map from roundData (uses normalized team names)
     const teamOpponentsMap = this.buildTeamOpponentsMap();
+    
+    // Create normalized TIR lookup for consistent matching
+    const normalizedTIRValues = new Map<string, number>();
+    for (const [team, tir] of Object.entries(teamTIRValues)) {
+      const normalizedName = normalizeTeamName(team);
+      normalizedTIRValues.set(normalizedName, tir);
+    }
+    console.log(`📊 Stage 3: Created normalized TIR lookup for ${normalizedTIRValues.size} teams (avg TIR: ${avgTournamentTIR.toFixed(3)}, avg PIV: ${avgTournamentPIV.toFixed(3)})`);
+    console.log(`📊 Stage 3: Sample normalized TIR values: ${Array.from(normalizedTIRValues.entries()).slice(0, 5).map(([k, v]) => `${k}=${v.toFixed(2)}`).join(', ')}`);
+    console.log(`📊 Stage 3: Sample opponent map teams: ${Array.from(teamOpponentsMap.keys()).slice(0, 5).join(', ')}`);
+    
+    // Verify we can match opponent teams to TIR values
+    const matchedTeams = new Set<string>();
+    for (const team of teamOpponentsMap.keys()) {
+      if (normalizedTIRValues.has(team)) {
+        matchedTeams.add(team);
+      }
+    }
+    console.log(`📊 Stage 3: ${matchedTeams.size}/${teamOpponentsMap.size} opponent map teams have TIR values`);
     
     // Calculate OSM for each player based on actual opponents faced
     for (const [steamId, data] of Array.from(stage1Results)) {
-      const playerTeam = data.player.teamName;
+      const playerTeamRaw = data.player.teamName;
+      const playerTeam = normalizeTeamName(playerTeamRaw); // Normalize for lookup
       const playerName = data.player.userName;
       
-      // Get actual opponent teams from match data
+      // Get actual opponent teams from match data (already normalized)
       const actualOpponents = teamOpponentsMap.get(playerTeam) || new Set();
-      const opponentTeams = Array.from(actualOpponents).filter(team => teamTIRValues[team] !== undefined);
+      const opponentTeams = Array.from(actualOpponents).filter(team => normalizedTIRValues.has(team));
       
       if (opponentTeams.length === 0) {
         console.warn(`⚠️ EXCEPTIONAL CASE: No opponents found for ${playerName} (${steamId}) in roundData - using OSM=1.0 (this should not happen with complete dataset)`);
@@ -1005,16 +1046,27 @@ export class LivePIVCalculator {
         continue;
       }
       
-      // Calculate average opponent TIR from actual opponents
-      const avgOpponentTIR = opponentTeams.reduce((sum, team) => sum + teamTIRValues[team], 0) / opponentTeams.length;
+      // Calculate average opponent TIR from actual opponents (use normalized lookup)
+      // Filter out NaN/invalid TIR values to prevent contamination
+      const validOpponentTIRs = opponentTeams
+        .map(team => normalizedTIRValues.get(team) || 0)
+        .filter(tir => !isNaN(tir) && isFinite(tir) && tir > 0);
+      const avgOpponentTIR = validOpponentTIRs.length > 0
+        ? validOpponentTIRs.reduce((sum, tir) => sum + tir, 0) / validOpponentTIRs.length
+        : avgTournamentTIR; // Fallback to tournament average if no valid TIR values
       
-      // Calculate average opponent PIV from actual opponent teams
+      // Calculate average opponent PIV from actual opponent teams (compare using normalized names)
+      // Filter out NaN PIV values to prevent contamination
       const opponentPIVs: number[] = [];
       for (const opponentTeam of opponentTeams) {
-        const opponentPlayers = Array.from(stage1Results.values()).filter(d => d.player.teamName === opponentTeam);
+        const opponentPlayers = Array.from(stage1Results.values())
+          .filter(d => normalizeTeamName(d.player.teamName) === opponentTeam)
+          .filter(d => !isNaN(d.pivData.overall) && isFinite(d.pivData.overall)); // Exclude NaN PIV players
         if (opponentPlayers.length > 0) {
           const avgOpponentTeamPIV = opponentPlayers.reduce((sum, p) => sum + p.pivData.overall, 0) / opponentPlayers.length;
-          opponentPIVs.push(avgOpponentTeamPIV);
+          if (!isNaN(avgOpponentTeamPIV) && isFinite(avgOpponentTeamPIV)) {
+            opponentPIVs.push(avgOpponentTeamPIV);
+          }
         }
       }
       
@@ -1041,15 +1093,20 @@ export class LivePIVCalculator {
   
   /**
    * Build map of actual opponents each team faced from roundData
+   * Uses normalizeTeamName for consistent team name matching
    */
   private buildTeamOpponentsMap(): Map<string, Set<string>> {
     const teamOpponentsMap = new Map<string, Set<string>>();
     
     for (const round of this.roundData) {
-      const ctTeam = round.ct_team_clan_name;
-      const tTeam = round.t_team_clan_name;
+      const ctTeamRaw = round.ct_team_clan_name;
+      const tTeamRaw = round.t_team_clan_name;
       
-      if (!ctTeam || !tTeam) continue;
+      if (!ctTeamRaw || !tTeamRaw) continue;
+      
+      // Normalize both team names for consistent matching
+      const ctTeam = normalizeTeamName(ctTeamRaw);
+      const tTeam = normalizeTeamName(tTeamRaw);
       
       // CT team faced T team
       if (!teamOpponentsMap.has(ctTeam)) {
@@ -1064,10 +1121,15 @@ export class LivePIVCalculator {
       teamOpponentsMap.get(tTeam)!.add(ctTeam);
     }
     
-    // Log opponent mapping for debugging
+    // Log opponent mapping for debugging (limit to first 5 teams for brevity)
+    let logCount = 0;
     for (const [team, opponents] of teamOpponentsMap) {
-      console.log(`🎯 Team "${team}" faced ${opponents.size} opponents: ${Array.from(opponents).join(', ')}`);
+      if (logCount < 5) {
+        console.log(`🎯 Team "${team}" faced ${opponents.size} opponents: ${Array.from(opponents).slice(0, 5).join(', ')}${opponents.size > 5 ? '...' : ''}`);
+        logCount++;
+      }
     }
+    console.log(`📊 Built opponent map for ${teamOpponentsMap.size} normalized teams`);
     
     return teamOpponentsMap;
   }

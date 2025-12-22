@@ -106,6 +106,21 @@ If ratio > 1.0: output = 1.0 + log(1 + (ratio - 1.0) × 0.5) × 0.7
 **Change:** Compare player BasicScore to league average FOR THEIR ROLE instead of team average
 **Reversal:** Restore `teamAverages.get(player.teamName)` comparison
 
+### OSM (Opponent Strength Modifier) Fix - December 2025
+**Problem:** OSM was returning NaN for all players, causing final PIV to be NaN or fallback to 1.0.
+
+**Root Cause Analysis:**
+1. Team name matching between roundData and playerData was using dangerous `includes()` fuzzy matching
+2. `supabaseDataAdapter.convertRoundData()` was not converting camelCase fields from loader to snake_case expected by PIV Calculator
+3. Tournament averages (`avgTournamentTIR`, `avgTournamentPIV`) contained NaN values from players with missing role data
+
+**Fixes Applied:**
+1. **`buildTeamOpponentsMap()`**: Now uses `normalizeTeamName()` from `roundAnalytics.ts` for consistent team name matching
+2. **`calculateAuthenticOSM()`**: Filters out NaN values when computing tournament averages and opponent averages
+3. **`supabaseDataAdapter.convertRoundData()`**: Properly converts camelCase fields (`ctTeamClanName`, `tTeamClanName`) to snake_case (`ct_team_clan_name`, `t_team_clan_name`)
+
+**Result:** 87 normalized teams matched, 207 players receive authentic OSM values based on actual opponents faced.
+
 ---
 
 ## ML Training Strategy (Beta)

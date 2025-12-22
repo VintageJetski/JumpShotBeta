@@ -143,10 +143,22 @@ export class SupabaseDataAdapter {
   }
   
   /**
-   * Pass through round data - loader already provides snake_case format
+   * Convert round data from loader camelCase to PIV Calculator snake_case format
+   * Handles both camelCase (from loader) and snake_case (from raw DB) field names
    */
   static convertRoundData(supabaseRoundData: any[]): RoundData[] {
-    return supabaseRoundData as RoundData[];
+    return supabaseRoundData.map(round => ({
+      round_num: round.round_num ?? round.roundNum ?? 0,
+      ct_team_clan_name: round.ct_team_clan_name ?? round.ctTeam ?? '',
+      t_team_clan_name: round.t_team_clan_name ?? round.tTeam ?? '',
+      winner_clan_name: round.winner_clan_name ?? round.winnerTeam ?? '',
+      ct_team_current_equip_value: String(round.ct_team_current_equip_value ?? round.ctEquipValue ?? '0'),
+      t_team_current_equip_value: String(round.t_team_current_equip_value ?? round.tEquipValue ?? '0'),
+      ct_buy_type: round.ct_buy_type ?? round.ctBuyType ?? '',
+      t_buy_type: round.t_buy_type ?? round.tBuyType ?? '',
+      demo_file_name: round.demo_file_name ?? round.demoFileName ?? '',
+      winner: round.winner ?? ''
+    }));
   }
   
   /**
