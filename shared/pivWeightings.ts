@@ -19,8 +19,8 @@ export let roleSpecificWeights: any = {
     "basicScoreWeight": 0.65
   },
   "Spacetaker": {
-    "rcsWeight": 0.30000000000000004,
-    "basicScoreWeight": 0.7
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
   },
   "Lurker": {
     "rcsWeight": 0.35,
@@ -48,8 +48,8 @@ export let roleSpecificWeights: any = {
 export const rcsComponents: PIVComponent[] = [
   // Support RCS Components - T-Side Only
   { id: 'support-rcs-utility', role: 'Support', component: 'RCS', metricName: 'Utility Damage Impact', weight: 0.0536246534, baseline: 10.0000000000, description: 'util_dmg_per_round / baseline (per-round normalized)', csvDataSource: 't_total_util_dmg', side: 't' },
-  { id: 'support-rcs-flash-assist', role: 'Support', component: 'RCS', metricName: 'Flash Assist Efficiency', weight: 0.3147484192, baseline: 0.3500000000, description: 'assisted_flashes / t_flashes_thrown', csvDataSource: 'assisted_flashes, t_flashes_thrown', side: 't' },
-  { id: 'support-rcs-trade-support', role: 'Support', component: 'RCS', metricName: 'Trade Support Generation', weight: 0.3316269273, baseline: 0.6500000000, description: 'trade_kills / kills', csvDataSource: 'trade_kills, kills', side: 't' },
+  { id: 'support-rcs-flash-assist', role: 'Support', component: 'RCS', metricName: 'Flash Assist Efficiency', weight: 0.3147484192, baseline: 0.1000000000, description: 'assisted_flashes / t_flashes_thrown', csvDataSource: 'assisted_flashes, t_flashes_thrown', side: 't' },
+  { id: 'support-rcs-trade-support', role: 'Support', component: 'RCS', metricName: 'Trade Support Generation', weight: 0.3316269273, baseline: 0.3000000000, description: 'trade_kills / kills', csvDataSource: 'trade_kills, kills', side: 't' },
   { id: 'support-rcs-kast', role: 'Support', component: 'RCS', metricName: 'KAST Support Foundation', weight: 0.3000000000, baseline: 0.7000000000, description: 'kast_t_side baseline', csvDataSource: 'kast_t_side', side: 't' },
 
   // AWP RCS Components - T-Side (CORRECTED to match PIV Framework)
