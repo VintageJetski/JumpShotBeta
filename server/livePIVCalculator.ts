@@ -1,5 +1,6 @@
 // CSV dependencies removed - Supabase-first architecture only
 import { PIVFormulaWeights, PIVComponent } from '@shared/pivWeightingTypes';
+import { normalizeTeamName } from './roundAnalytics';
 
 // Authentic player data structure from CSV
 export interface AuthenticPlayerData {
@@ -125,48 +126,31 @@ export class LivePIVCalculator {
   }
 
   /**
-   * Helper function to match team names with fuzzy logic for inconsistent naming
-   * Handles variations like "3DMAX" vs "3DMAX Esports" or "FURIA" vs "FURIA Esports"
+   * Helper function to match team names using normalizeTeamName for consistent matching
+   * Uses the shared alias map from roundAnalytics.ts to handle team name variations
    */
   private findTeamRounds(teamName: string): RoundData[] {
-    // First try exact match
-    let teamRounds = this.roundData.filter(round => 
-      round.ct_team_clan_name === teamName || round.t_team_clan_name === teamName
-    );
+    const normalizedPlayerTeam = normalizeTeamName(teamName);
     
-    if (teamRounds.length > 0) {
-      return teamRounds;
-    }
-    
-    // If no exact match, try fuzzy matching
-    const normalizedTeamName = teamName.toLowerCase().trim();
-    
-    teamRounds = this.roundData.filter(round => {
-      const ctTeamNorm = (round.ct_team_clan_name || '').toLowerCase().trim();
-      const tTeamNorm = (round.t_team_clan_name || '').toLowerCase().trim();
-      
-      // Check if player team name is contained in round team name or vice versa
-      return (
-        ctTeamNorm.includes(normalizedTeamName) || 
-        normalizedTeamName.includes(ctTeamNorm) ||
-        tTeamNorm.includes(normalizedTeamName) ||
-        normalizedTeamName.includes(tTeamNorm)
-      );
+    // Match using normalized team names
+    const teamRounds = this.roundData.filter(round => {
+      const ctTeamNorm = normalizeTeamName(round.ct_team_clan_name || '');
+      const tTeamNorm = normalizeTeamName(round.t_team_clan_name || '');
+      return ctTeamNorm === normalizedPlayerTeam || tTeamNorm === normalizedPlayerTeam;
     });
     
     if (teamRounds.length > 0) {
-      console.log(`🔍 FUZZY MATCH: Found ${teamRounds.length} rounds for team "${teamName}" using fuzzy matching`);
       return teamRounds;
     }
     
     // Log available team names for debugging
     const availableTeams = new Set<string>();
     this.roundData.forEach(round => {
-      availableTeams.add(round.ct_team_clan_name);
-      availableTeams.add(round.t_team_clan_name);
+      availableTeams.add(normalizeTeamName(round.ct_team_clan_name || ''));
+      availableTeams.add(normalizeTeamName(round.t_team_clan_name || ''));
     });
     
-    console.log(`🔴 TEAM MISMATCH: No rounds found for "${teamName}". Available teams:`, Array.from(availableTeams).slice(0, 10));
+    console.log(`🔴 TEAM MISMATCH: No rounds found for "${teamName}" (normalized: "${normalizedPlayerTeam}"). Available normalized teams:`, Array.from(availableTeams).slice(0, 10));
     return [];
   }
 
