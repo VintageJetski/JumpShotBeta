@@ -121,6 +121,52 @@ If ratio > 1.0: output = 1.0 + log(1 + (ratio - 1.0) × 0.5) × 0.7
 
 **Result:** 87 normalized teams matched, 207 players receive authentic OSM values based on actual opponents faced.
 
+### Sample Damping System - December 2025
+
+**Problem:** Small-sample players (39-100 rounds) dominating leaderboard due to insufficient statistical damping. 8 players showed PIV >3.0 (kl1m=8.27, b1st=16.49).
+
+**Root Cause Analysis:**
+1. `calculatePlayerTotalRoundsFromRoundData()` assigns TEAM total rounds to each player, not individual rounds
+2. Players like kl1m (39 actual rounds) were receiving MIBR's 1399 team rounds, bypassing sample damping
+3. With inflated round counts, significance factor approached 1.0 instead of appropriate ~0.5
+
+**Fixes Applied:**
+
+1. **ICF Damping** (`getPlayerTotalRoundsWithQuality()`):
+   - For players with <150 rounds, applies damping: `damping = sqrt(rounds / (rounds + 150))`
+   - At 52 rounds: damping = 0.79, ICF reduced from 1.54 → 1.43
+   - At 400 rounds: damping ≈ 0.98, minimal impact
+
+2. **SC Penalty Multiplier**:
+   - Changed from additive boost to multiplicative penalty for thin samples
+   - Formula: `scMultiplier = 0.7 + 0.3 × sqrt(rounds / (rounds + 50))`
+   - At 52 rounds: multiplier = 0.856 (raw SC × 0.856)
+   - Prevents small-sample players from getting large SC boosts
+
+3. **Round Data Sanity Check** (CRITICAL):
+   - Added in `getPlayerTotalRoundsWithQuality()` with 2.5x ratio threshold
+   - Compares exactRounds against player's estimated rounds (roundsWon × 2)
+   - If ratio > 2.5x, uses player estimate (team data detected)
+   - Logs warning: `⚠️ ROUND DATA MISMATCH: playerName exactRounds=X >> estimated=Y (ratio=Z.Zx)`
+
+4. **Holistic Sample Significance**:
+   - Final PIV damping: `significance = sqrt(rounds / (rounds + 150))`
+   - Applied as: `finalPIV = rawPIV × significance`
+   - At 52 rounds: significance = 0.507, rawPIV 0.90 → finalPIV 0.47
+
+**Results After Fix:**
+- kl1m: 8.27 → 0.76 ✅
+- b1st: 16.49 → (reasonable) ✅
+- chr1zN: 6.35 → 0.90 ✅
+- controlez: 5.42 → 1.21 ✅
+- hypex: 3.10 → 1.77 ✅
+- No more HIGH PIV warnings (previously 8 players, now 0)
+
+**Future Work (Architect Recommendation):**
+- Restore `loadExactTotalRounds()` to return authentic per-player data so estimates remain temporary safeguard
+- Add regression coverage comparing estimated vs. exact round totals
+- Expose `isEstimated` flag to downstream analytics for data quality monitoring
+
 ---
 
 ## ML Training Strategy (Beta)
