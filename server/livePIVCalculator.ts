@@ -324,7 +324,8 @@ export class LivePIVCalculator {
       }
     }
     
-    // Assign total rounds to each player based on their team
+    // Assign total rounds to each player based on their team (divided by 5 for per-player share)
+    // CS2 teams have exactly 5 players, so each player's rounds = team rounds / 5
     let playersWithRounds = 0;
     let sampleCount = 0;
     
@@ -332,19 +333,20 @@ export class LivePIVCalculator {
       const teamRounds = teamRoundCounts.get(player.teamName) || 0;
       
       if (teamRounds > 0) {
-        this.exactTotalRounds.set(steamId, teamRounds);
+        // Per-player rounds = team rounds / 5 (authentic CS2 roster size)
+        const playerRounds = Math.round(teamRounds / 5);
+        this.exactTotalRounds.set(steamId, playerRounds);
         playersWithRounds++;
         
         // Log sample comparisons
         if (sampleCount < 5) {
-          const estimatedRounds = Math.max(((player.t_rounds_won || 0) + (player.ct_rounds_won || 0)) * 2, player.deaths || 0);
-          console.log(`   ${player.userName} (${player.teamName}): roundData=${teamRounds} vs estimated=${estimatedRounds}`);
+          console.log(`   ${player.userName} (${player.teamName}): teamRounds=${teamRounds}, playerShare=${playerRounds}`);
           sampleCount++;
         }
       }
     }
     
-    console.log(`✅ Assigned exact total rounds to ${playersWithRounds}/${this.playerData.size} players from roundData`);
+    console.log(`✅ Assigned per-player rounds (team÷5) to ${playersWithRounds}/${this.playerData.size} players from roundData`);
   }
 
   /**
@@ -535,38 +537,41 @@ export class LivePIVCalculator {
   }
 
   /**
-   * Get exact total rounds for a player, with fallback to estimation
+   * Get exact total rounds for a player, with fallback for edge cases
    * Returns { rounds: number, isEstimated: boolean } to track data quality
    * 
-   * CRITICAL FIX: Validates that exactRounds is sensible vs player's own data.
-   * If exactRounds >> player's estimated rounds, it's likely team data, not player data.
+   * Primary source: Team rounds ÷ 5 (authentic CS2 roster size)
+   * Fallback: Player's own rounds (roundsWon × 2) for substitution/partial roster cases
+   * 
+   * Substitution detection: If player's share (team÷5) is >> their actual rounds won,
+   * they likely only played part of the team's matches (mid-season sub, benched, etc.)
    */
   public getPlayerTotalRoundsWithQuality(steamId: string, player: AuthenticPlayerData): { rounds: number; isEstimated: boolean } {
-    // Calculate player's estimated rounds from their own stats
+    // Calculate player's rounds from their own stats (for substitution detection)
     const roundsWon = (player.t_rounds_won || 0) + (player.ct_rounds_won || 0);
-    const estimatedRounds = Math.max(roundsWon * 2, player.deaths || 0, 20); // Minimum 20 rounds
+    const playerOwnRounds = Math.max(roundsWon * 2, player.deaths || 0, 20); // Minimum 20 rounds
     
-    // Check exactTotalRounds from matches table
-    const exactRounds = this.exactTotalRounds.get(steamId);
+    // Check team-based rounds (already divided by 5 in calculatePlayerTotalRoundsFromRoundData)
+    const teamShareRounds = this.exactTotalRounds.get(steamId);
     
-    if (exactRounds && exactRounds > 0) {
-      // SANITY CHECK: If exactRounds is more than 2.5x the player's estimated rounds,
-      // it's probably team data (assigned from calculatePlayerTotalRoundsFromRoundData),
-      // not per-player data from loadExactTotalRounds. Use estimation instead.
-      // Threshold of 2.5x accounts for variance but catches team-based inflation.
-      const ratio = exactRounds / Math.max(estimatedRounds, 1);
+    if (teamShareRounds && teamShareRounds > 0) {
+      // SUBSTITUTION CHECK: If team share is much higher than player's own stats,
+      // player likely only played part of the team's matches (substitution case).
+      // Use their own data instead of team share to avoid inflating their sample size.
+      const ratio = teamShareRounds / Math.max(playerOwnRounds, 1);
       
       if (ratio > 2.5) {
-        // This player has team-based round data, not player-specific data
-        // Use their own stats-based estimate for damping
-        console.warn(`⚠️ ROUND DATA MISMATCH: ${player.userName} exactRounds=${exactRounds} >> estimated=${estimatedRounds} (ratio=${ratio.toFixed(1)}x). Using player estimate for damping.`);
-        return { rounds: estimatedRounds, isEstimated: true };
+        // Player was likely a substitute - didn't play all team matches
+        // Their own rounds data is more accurate than team share
+        console.warn(`⚠️ PARTIAL ROSTER: ${player.userName} teamShare=${teamShareRounds} >> ownRounds=${playerOwnRounds} (ratio=${ratio.toFixed(1)}x). Using player data.`);
+        return { rounds: playerOwnRounds, isEstimated: true };
       }
       
-      return { rounds: exactRounds, isEstimated: false };
+      return { rounds: teamShareRounds, isEstimated: false };
     }
     
-    return { rounds: estimatedRounds, isEstimated: true };
+    // No team data available - use player's own stats
+    return { rounds: playerOwnRounds, isEstimated: true };
   }
 
   /**
@@ -579,16 +584,17 @@ export class LivePIVCalculator {
 
   /**
    * Get exact rounds for a specific side (T or CT) using roundData tracking
-   * Uses accurate side-specific round counts from teamSideRounds map
+   * Uses accurate side-specific round counts from teamSideRounds map, divided by 5 for per-player share
    * Falls back to 50/50 split only when team data is missing
    */
   public getPlayerSideRounds(steamId: string, player: AuthenticPlayerData, side: 't' | 'ct'): number {
     // First try exact side-specific rounds from roundData
     const teamSideData = this.teamSideRounds.get(player.teamName);
     if (teamSideData) {
-      const sideRounds = side === 't' ? teamSideData.tRounds : teamSideData.ctRounds;
-      if (sideRounds > 0) {
-        return sideRounds;
+      const teamSideRounds = side === 't' ? teamSideData.tRounds : teamSideData.ctRounds;
+      if (teamSideRounds > 0) {
+        // Per-player rounds = team side rounds / 5 (authentic CS2 roster size)
+        return Math.round(teamSideRounds / 5);
       }
     }
     
