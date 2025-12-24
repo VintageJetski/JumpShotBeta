@@ -1039,7 +1039,15 @@ export class LivePIVCalculator {
           ctSidePIV: finalPIVData.ctSide,
           kd: player.kd,
           rawStats: rawStats as any,
-          primaryMetric
+          primaryMetric,
+          // Include metrics for API response visibility
+          metrics: {
+            osm: authenticOSM,
+            icf: finalPIVData.icf || 0,
+            sc: finalPIVData.sc || 0,
+            rcs: finalPIVData.rcs || 0,
+            basicScore: finalPIVData.basicScore || 0
+          }
         });
         
       } catch (error) {
