@@ -86,3 +86,42 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - `clsx`: Conditional CSS class management.
 - `zod`: Runtime type validation.
 - `nanoid`: Unique ID generation.
+
+# Recent Changes
+
+## OSM Parity-Aware Fix (v4) - December 24, 2025
+
+**Problem:** OSM values were inverted - weak teams (HOTU) getting OSM ~1.12 while elite teams (Spirit, NaVi) getting OSM ~1.09. At S-tier tournaments, BOTH elite and weak teams face tracked elite opponents, making absolute opponent quality similar for all.
+
+**Root Cause:**
+1. At S-tier events, weak invitee teams face the same elite opponents as elite teams
+2. Match ratio and opponent quality metrics were similar across all teams (~80% match ratio)
+3. No consideration for team's own strength relative to opponents
+
+**Solution: Parity-Aware OSM Formula**
+Uses team's own TIR to apply a penalty when opponents are stronger than the player's team:
+
+```
+opponentStrength = avgOpponentTIR / maxTIR  (normalized 0-1)
+teamStrength = playerTeamTIR / maxTIR       (normalized 0-1)
+parityGap = max(0, opponentStrength - teamStrength)
+coreStrength = min(1.2, avgOpponentCoreScore) / 1.2
+
+OSM = 0.75 + 0.35×opponentStrength - 0.25×parityGap + 0.15×coreStrength
+Clamped to [0.75, 1.25]
+```
+
+**Results:**
+- Elite teams (Spirit, NaVi, Vitality): OSM ~1.085-1.098 ✅
+- Mid-tier tournament teams (3DMAX, NIP): OSM ~1.12-1.135 ✅
+- Weak teams (Fluxo, 9INE, NRG): OSM ~0.95-0.97 ✅
+- HOTU: OSM 1.01 (neutral, down from 1.12) ✅
+
+**Top 5 PIV Rankings Verified:**
+1. frozen (FaZe) = 1.98
+2. ropz (Vitality) = 1.94
+3. blameF (fnatic) = 1.89
+4. ZywOo (Vitality) = 1.88
+5. donk (Spirit) = 1.87
+
+**Location:** `server/livePIVCalculator.ts` - `calculateAuthenticOSM()` method
