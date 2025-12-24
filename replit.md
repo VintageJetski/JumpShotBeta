@@ -65,9 +65,19 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Odds View**: Displays predictions in decimal odds format via a three-tab interface (Confidence, Prediction, Odds).
 
 ## Match Preview Feature
-- **Purpose**: Generate visually compelling, shareable marketing content for social media.
-- **Capabilities**: Manual team selection, multi-format image templates (Twitter 16:9, Instagram 1:1, Stories 9:16), animated video previews using Remotion (12-second at 30fps), formula-based win probability predictions, team statistics display (TIR, player PIV values, role composition), decimal odds display, factor breakdown, and H2H section.
-- **Technical Implementation**: Frontend (`MatchPreviewPage.tsx` with ShadCN UI), video (`MatchPreviewVideo.tsx` using Remotion), backend (`hltvService.ts` for image caching synced with `matchPredictor.ts`). Style variants include Dark, Vibrant, Minimal with theme-aware animations and CS2 gameplay backgrounds.
+- **Purpose**: Generate visually compelling, shareable marketing content for social media to prove model edge publicly.
+- **Capabilities**: 
+  - Manual team selection with TIR-based sorting
+  - Multi-format image templates (Twitter 16:9, Instagram 1:1, Stories 9:16) with map-specific backgrounds
+  - Animated video previews using Remotion (12-second at 30fps)
+  - Formula-based win probability predictions with factor breakdown (TIR, Map Pool, H2H, Momentum, Deficiency)
+  - T-side/CT-side performance indicators for each team
+  - Team statistics display (TIR, player PIV values, role composition)
+  - Decimal odds display and optional watermark toggle
+  - Edge Alert callout (requires market data integration - see Future Work)
+- **Technical Implementation**: Frontend (`MatchPreviewPage.tsx` with ShadCN UI), video (`MatchPreviewVideo.tsx` using Remotion), map images (`client/src/lib/mapImages.ts`), backend (`hltvService.ts` for image caching synced with `matchPredictor.ts`). Style variants include Dark, Vibrant, Minimal.
+- **Map Images**: Stored in `public/maps/` directory. Mapping utility at `client/src/lib/mapImages.ts` converts map names (de_dust2, de_mirage, etc.) to image paths.
+- **Future Work - Edge Alert**: Requires real market odds integration (e.g., Pinnacle API) to calculate model edge vs bookmaker prices. The `detectEdge` function is ready to accept implied odds and will display edge badges when |modelProb - marketProb| >= 5%.
 
 ## ML Training Strategy (Beta)
 - **Objective**: Develop a machine learning predictor to complement the formulaic Match Predictor.

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { 
   Loader2, 
   Download, 
@@ -36,6 +37,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Player } from '@remotion/player';
 import { MatchPreviewVideo, matchPreviewComposition } from '@/components/video/MatchPreviewVideo';
 import logoImage from '@assets/freepik__background__55629_1759681985167.png';
+import { getMapImage } from '@/lib/mapImages';
 
 function probabilityToOdds(probability: number): string {
   if (probability <= 0 || probability >= 100) return '-';
@@ -48,9 +50,38 @@ function formatFactorAdvantage(team1Score: number, team2Score: number): string {
   return displayValue > 0 ? `+${displayValue}` : `${displayValue}`;
 }
 
+function detectEdge(modelProbability: number, impliedOdds?: number): { hasEdge: boolean; edgePercentage: number; favoredTeam: 1 | 2 | null; needsMarketData: boolean } {
+  // Edge detection requires real market implied odds to be credible
+  // Without market data, we can't claim an edge vs bookmakers
+  if (!impliedOdds) return { hasEdge: false, edgePercentage: 0, favoredTeam: null, needsMarketData: true };
+  
+  const impliedProbability = 100 / impliedOdds;
+  const edge = modelProbability - impliedProbability;
+  
+  // Threshold: 5% edge is the minimum for actionable value
+  if (Math.abs(edge) >= 5) {
+    return {
+      hasEdge: true,
+      edgePercentage: Math.round(edge * 10) / 10,
+      favoredTeam: edge > 0 ? 1 : 2,
+      needsMarketData: false
+    };
+  }
+  
+  return { hasEdge: false, edgePercentage: 0, favoredTeam: null, needsMarketData: false };
+}
+
 type TemplateFormat = 'twitter' | 'square' | 'story';
 type TemplateStyle = 'dark' | 'vibrant' | 'minimal';
 type OutputType = 'image' | 'video';
+
+interface SideStats {
+  tSideWinRate: number;
+  ctSideWinRate: number;
+  tRoundsPlayed: number;
+  ctRoundsPlayed: number;
+  sidePreference: 'T-Side' | 'CT-Side' | 'Balanced';
+}
 
 interface MatchPreviewData {
   team1: {
@@ -69,6 +100,7 @@ interface MatchPreviewData {
     };
     deficiencies: Array<{ name: string; flag: string; severity: string }>;
     strengths: Array<{ name: string; flag: string }>;
+    sideStats: SideStats | null;
   };
   team2: {
     name: string;
@@ -86,6 +118,7 @@ interface MatchPreviewData {
     };
     deficiencies: Array<{ name: string; flag: string; severity: string }>;
     strengths: Array<{ name: string; flag: string }>;
+    sideStats: SideStats | null;
   };
   prediction: {
     team1WinProbability: number;
@@ -132,6 +165,7 @@ export default function MatchPreviewPage() {
   const [isGenerated, setIsGenerated] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
+  const [showWatermark, setShowWatermark] = useState(true);
   
   const previewRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -457,6 +491,15 @@ export default function MatchPreviewPage() {
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                <span className="text-sm text-gray-400">Show Watermark</span>
+                <Switch
+                  checked={showWatermark}
+                  onCheckedChange={setShowWatermark}
+                  data-testid="toggle-watermark"
+                />
+              </div>
             </CardContent>
           </Card>
 
@@ -591,6 +634,7 @@ export default function MatchPreviewPage() {
                       data={previewData}
                       format={selectedFormat}
                       style={selectedStyle}
+                      showWatermark={showWatermark}
                     />
                   </div>
                 </div>
@@ -671,9 +715,10 @@ interface MatchPreviewTemplateProps {
   data: MatchPreviewData;
   format: TemplateFormat;
   style: TemplateStyle;
+  showWatermark?: boolean;
 }
 
-function MatchPreviewTemplate({ data, format, style }: MatchPreviewTemplateProps) {
+function MatchPreviewTemplate({ data, format, style, showWatermark = true }: MatchPreviewTemplateProps) {
   const getStyleClasses = () => {
     switch (style) {
       case 'dark':
@@ -705,18 +750,35 @@ function MatchPreviewTemplate({ data, format, style }: MatchPreviewTemplateProps
 
   const styles = getStyleClasses();
   const { team1, team2, prediction, headToHead, vetoPrediction } = data;
+  
+  // Get map background for all formats
+  const deciderMap = vetoPrediction.decider?.mapName || vetoPrediction.team1Pick?.mapName || '';
+  const mapBgUrl = getMapImage(deciderMap);
+  const edgeInfo = detectEdge(prediction.team1WinProbability);
 
   if (format === 'story') {
     return (
-      <div className={`w-full h-full ${styles.bg} p-4 flex flex-col text-white`}>
-        <div className={`${styles.header} rounded-lg p-3 text-center mb-3`}>
-          <div className="text-xs uppercase tracking-wider text-gray-300">Match Preview</div>
+      <div 
+        className={`w-full h-full ${styles.bg} p-4 flex flex-col text-white relative overflow-hidden`}
+        style={mapBgUrl ? { backgroundImage: `url(${mapBgUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
+      >
+        {mapBgUrl && <div className="absolute inset-0 bg-black/70" />}
+        <div className={`relative z-10 ${styles.header} rounded-lg p-3 text-center mb-3`}>
+          <div className="flex items-center justify-center gap-2">
+            {edgeInfo.hasEdge && (
+              <Badge className="text-xs py-0.5 bg-gradient-to-r from-green-600 to-emerald-600 border-0">
+                <Zap className="w-3 h-3 mr-1" />
+                {edgeInfo.edgePercentage > 0 ? '+' : ''}{edgeInfo.edgePercentage}% Edge
+              </Badge>
+            )}
+          </div>
+          <div className="text-xs uppercase tracking-wider text-gray-300 mt-1">Match Preview</div>
           <h2 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
             CS2 ANALYTICS
           </h2>
         </div>
 
-        <div className="flex-1 flex flex-col justify-between">
+        <div className="relative z-10 flex-1 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-4 mb-4">
             <div className="text-center flex-1">
               {team1.logo ? (
@@ -806,22 +868,36 @@ function MatchPreviewTemplate({ data, format, style }: MatchPreviewTemplateProps
           )}
         </div>
 
-        <div className="mt-3 text-center text-xs text-gray-500">
-          CS2 Analytics Platform • {new Date().toLocaleDateString()}
-        </div>
+        {showWatermark && (
+          <div className="relative z-10 mt-3 text-center text-xs text-gray-500">
+            <span className="font-medium">Jumpshot</span> • PIV/TIR Analytics • {new Date().toLocaleDateString()}
+          </div>
+        )}
       </div>
     );
   }
 
   if (format === 'square') {
     return (
-      <div className={`w-full h-full ${styles.bg} p-6 flex flex-col text-white`}>
-        <div className={`${styles.header} rounded-lg p-4 text-center mb-4`}>
-          <div className="text-xs uppercase tracking-wider text-gray-300">Match Preview</div>
+      <div 
+        className={`w-full h-full ${styles.bg} p-6 flex flex-col text-white relative overflow-hidden`}
+        style={mapBgUrl ? { backgroundImage: `url(${mapBgUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
+      >
+        {mapBgUrl && <div className="absolute inset-0 bg-black/70" />}
+        <div className={`relative z-10 ${styles.header} rounded-lg p-4 text-center mb-4`}>
+          <div className="flex items-center justify-center gap-2">
+            {edgeInfo.hasEdge && (
+              <Badge className="text-xs py-0.5 bg-gradient-to-r from-green-600 to-emerald-600 border-0">
+                <Zap className="w-3 h-3 mr-1" />
+                {edgeInfo.edgePercentage > 0 ? '+' : ''}{edgeInfo.edgePercentage}% Edge
+              </Badge>
+            )}
+          </div>
+          <div className="text-xs uppercase tracking-wider text-gray-300 mt-1">Match Preview</div>
           <h2 className="text-xl font-bold">CS2 ANALYTICS</h2>
         </div>
 
-        <div className="flex-1 flex flex-col justify-center">
+        <div className="relative z-10 flex-1 flex flex-col justify-center">
           <div className="flex items-center justify-center gap-8 mb-6">
             <div className="text-center flex-1">
               {team1.logo ? (
@@ -877,25 +953,46 @@ function MatchPreviewTemplate({ data, format, style }: MatchPreviewTemplateProps
           )}
         </div>
 
-        <div className="mt-4 text-center text-xs text-gray-500">
-          CS2 Analytics Platform • {new Date().toLocaleDateString()}
-        </div>
+        {showWatermark && (
+          <div className="relative z-10 mt-4 text-center text-xs text-gray-500">
+            <span className="font-medium">Jumpshot</span> • PIV/TIR Analytics • {new Date().toLocaleDateString()}
+          </div>
+        )}
       </div>
     );
   }
 
+  // Twitter format (default)
   return (
-    <div className={`w-full h-full ${styles.bg} text-white overflow-hidden`} style={{ height: format === 'twitter' ? '675px' : 'auto' }}>
-      <div className={`${styles.header} p-2 flex items-center justify-between`}>
-        <img src={logoImage} alt="Jumpshot" className="h-8 w-auto" />
-        <Badge variant="outline" className={`text-xs py-0.5
-          ${prediction.confidence === 'high' ? 'border-green-500 text-green-400' :
-            prediction.confidence === 'medium' ? 'border-yellow-500 text-yellow-400' :
-            'border-red-500 text-red-400'}
-        `}>
-          {prediction.confidence.toUpperCase()} Confidence
-        </Badge>
-      </div>
+    <div 
+      className={`w-full h-full ${styles.bg} text-white overflow-hidden relative`} 
+      style={{ height: format === 'twitter' ? '675px' : 'auto' }}
+    >
+      {mapBgUrl && (
+        <div 
+          className="absolute inset-0 opacity-15 bg-cover bg-center"
+          style={{ backgroundImage: `url(${mapBgUrl})` }}
+        />
+      )}
+      <div className="relative z-10 h-full flex flex-col">
+        <div className={`${styles.header} p-2 flex items-center justify-between`}>
+          <img src={logoImage} alt="Jumpshot" className="h-8 w-auto" />
+          <div className="flex items-center gap-2">
+            {edgeInfo.hasEdge && (
+              <Badge className="text-xs py-0.5 bg-gradient-to-r from-green-600 to-emerald-600 border-0">
+                <Zap className="w-3 h-3 mr-1" />
+                {edgeInfo.edgePercentage > 0 ? '+' : ''}{edgeInfo.edgePercentage}% Edge
+              </Badge>
+            )}
+            <Badge variant="outline" className={`text-xs py-0.5
+              ${prediction.confidence === 'high' ? 'border-green-500 text-green-400' :
+                prediction.confidence === 'medium' ? 'border-yellow-500 text-yellow-400' :
+                'border-red-500 text-red-400'}
+            `}>
+              {prediction.confidence.toUpperCase()} Confidence
+            </Badge>
+          </div>
+        </div>
 
       <div className="p-4 h-[calc(100%-48px)]">
         <div className="h-full grid grid-cols-[1fr_auto_1fr] gap-4">
@@ -964,6 +1061,32 @@ function MatchPreviewTemplate({ data, format, style }: MatchPreviewTemplateProps
                         {s.flag}
                       </Badge>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {team1.sideStats && (
+                <div className={`${styles.cardBg} rounded-lg p-2`}>
+                  <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
+                    <Swords className="w-3 h-3" /> Side Performance
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1">
+                      <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden flex">
+                        <div 
+                          className="h-full bg-red-500/80" 
+                          style={{ width: `${(team1.sideStats.tSideWinRate / (team1.sideStats.tSideWinRate + team1.sideStats.ctSideWinRate)) * 100}%` }}
+                        />
+                        <div 
+                          className="h-full bg-blue-500/80" 
+                          style={{ width: `${(team1.sideStats.ctSideWinRate / (team1.sideStats.tSideWinRate + team1.sideStats.ctSideWinRate)) * 100}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[9px] mt-0.5">
+                        <span className="text-red-400">T {team1.sideStats.tSideWinRate}%</span>
+                        <span className="text-blue-400">CT {team1.sideStats.ctSideWinRate}%</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1105,9 +1228,42 @@ function MatchPreviewTemplate({ data, format, style }: MatchPreviewTemplateProps
                   </div>
                 </div>
               )}
+
+              {team2.sideStats && (
+                <div className={`${styles.cardBg} rounded-lg p-2`}>
+                  <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
+                    <Swords className="w-3 h-3" /> Side Performance
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1">
+                      <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden flex">
+                        <div 
+                          className="h-full bg-red-500/80" 
+                          style={{ width: `${(team2.sideStats.tSideWinRate / (team2.sideStats.tSideWinRate + team2.sideStats.ctSideWinRate)) * 100}%` }}
+                        />
+                        <div 
+                          className="h-full bg-blue-500/80" 
+                          style={{ width: `${(team2.sideStats.ctSideWinRate / (team2.sideStats.tSideWinRate + team2.sideStats.ctSideWinRate)) * 100}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[9px] mt-0.5">
+                        <span className="text-red-400">T {team2.sideStats.tSideWinRate}%</span>
+                        <span className="text-blue-400">CT {team2.sideStats.ctSideWinRate}%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
+        
+        {showWatermark && (
+          <div className="text-center text-xs text-gray-500 mt-2">
+            <span className="font-medium">Jumpshot</span> • PIV/TIR Analytics • {new Date().toLocaleDateString()}
+          </div>
+        )}
+      </div>
       </div>
     </div>
   );

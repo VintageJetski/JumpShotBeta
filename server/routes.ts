@@ -4586,6 +4586,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
         team2Deficiencies = { deficiencies: [], topThreeDeficiencies: [], strengths: [] };
       }
       
+      // Step 5.5: Get T-side/CT-side round metrics
+      console.log('⚔️ Step 5.5: Fetching T-side/CT-side round metrics...');
+      const { normalizeTeamName } = await import('./roundAnalytics.js');
+      const processedRoundMetrics = await storage.getProcessedRoundMetrics();
+      
+      const normalizedTeam1Name = normalizeTeamName(team1Name);
+      const normalizedTeam2Name = normalizeTeamName(team2Name);
+      
+      const team1RoundMetrics = processedRoundMetrics.get(normalizedTeam1Name);
+      const team2RoundMetrics = processedRoundMetrics.get(normalizedTeam2Name);
+      
+      const team1SideStats = team1RoundMetrics ? {
+        tSideWinRate: Math.round((team1RoundMetrics.overallTWinRate || 0) * 100 * 10) / 10,
+        ctSideWinRate: Math.round((team1RoundMetrics.overallCTWinRate || 0) * 100 * 10) / 10,
+        tRoundsPlayed: team1RoundMetrics.tRoundsPlayed || 0,
+        ctRoundsPlayed: team1RoundMetrics.ctRoundsPlayed || 0,
+        sidePreference: Math.abs(team1RoundMetrics.overallTWinRate - team1RoundMetrics.overallCTWinRate) < 0.03 
+          ? 'Balanced' 
+          : team1RoundMetrics.overallTWinRate > team1RoundMetrics.overallCTWinRate 
+            ? 'T-Side' : 'CT-Side'
+      } : null;
+      
+      const team2SideStats = team2RoundMetrics ? {
+        tSideWinRate: Math.round((team2RoundMetrics.overallTWinRate || 0) * 100 * 10) / 10,
+        ctSideWinRate: Math.round((team2RoundMetrics.overallCTWinRate || 0) * 100 * 10) / 10,
+        tRoundsPlayed: team2RoundMetrics.tRoundsPlayed || 0,
+        ctRoundsPlayed: team2RoundMetrics.ctRoundsPlayed || 0,
+        sidePreference: Math.abs(team2RoundMetrics.overallTWinRate - team2RoundMetrics.overallCTWinRate) < 0.03 
+          ? 'Balanced' 
+          : team2RoundMetrics.overallTWinRate > team2RoundMetrics.overallCTWinRate 
+            ? 'T-Side' : 'CT-Side'
+      } : null;
+      
+      console.log(`   Team 1 side stats: ${team1SideStats ? 'Found' : 'Not found'}`);
+      console.log(`   Team 2 side stats: ${team2SideStats ? 'Found' : 'Not found'}`);
+      
       // Step 6: Use the actual Match Predictor algorithm for consistency
       console.log('📈 Step 6: Running Match Predictor algorithm...');
       const { predictMatch } = await import('./matchPredictor.js');
@@ -4660,7 +4696,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             totalMatches: team1MapPool.totalMatches || 0
           },
           deficiencies: team1Deficiencies.topThreeDeficiencies?.slice(0, 3) || [],
-          strengths: team1Deficiencies.strengths?.slice(0, 3) || []
+          strengths: team1Deficiencies.strengths?.slice(0, 3) || [],
+          sideStats: team1SideStats
         },
         team2: {
           ...team2Data,
@@ -4673,7 +4710,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             totalMatches: team2MapPool.totalMatches || 0
           },
           deficiencies: team2Deficiencies.topThreeDeficiencies?.slice(0, 3) || [],
-          strengths: team2Deficiencies.strengths?.slice(0, 3) || []
+          strengths: team2Deficiencies.strengths?.slice(0, 3) || [],
+          sideStats: team2SideStats
         },
         prediction: {
           team1WinProbability: Math.round(team1WinProbability * 100),
