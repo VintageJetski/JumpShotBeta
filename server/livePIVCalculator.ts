@@ -1162,6 +1162,9 @@ export class LivePIVCalculator {
     }
     console.log(`📊 Stage 3: ${matchedTeams.size}/${teamOpponentsMap.size} opponent map teams have TIR values`);
     
+    // Debug: Log opponent details for key teams
+    const debugTeams = ['team spirit', 'hotu', 'nip', 'vitality'];
+    
     // Calculate OSM for each player based on actual opponents faced
     for (const [steamId, data] of Array.from(stage1Results)) {
       const playerTeamRaw = data.player.teamName;
@@ -1170,7 +1173,17 @@ export class LivePIVCalculator {
       
       // Get actual opponent teams from match data (already normalized)
       const actualOpponents = teamOpponentsMap.get(playerTeam) || new Set();
-      const opponentTeams = Array.from(actualOpponents).filter(team => normalizedTIRValues.has(team));
+      const allOpponents = Array.from(actualOpponents);
+      const opponentTeams = allOpponents.filter(team => normalizedTIRValues.has(team));
+      
+      // Debug logging for key teams (first player only)
+      if (debugTeams.some(t => playerTeam.toLowerCase().includes(t)) && 
+          Array.from(stage1Results.values()).filter(d => normalizeTeamName(d.player.teamName) === playerTeam)[0]?.player.steamId === steamId) {
+        const unmatchedOpponents = allOpponents.filter(team => !normalizedTIRValues.has(team));
+        console.log(`🔍 OSM DEBUG [${playerTeam}]: All opponents=${allOpponents.length}, Matched=${opponentTeams.length}, Unmatched=${unmatchedOpponents.length}`);
+        console.log(`   Matched: ${opponentTeams.slice(0, 5).join(', ')}${opponentTeams.length > 5 ? '...' : ''}`);
+        console.log(`   Unmatched: ${unmatchedOpponents.slice(0, 5).join(', ')}${unmatchedOpponents.length > 5 ? '...' : ''}`);
+      }
       
       if (opponentTeams.length === 0) {
         console.warn(`⚠️ EXCEPTIONAL CASE: No opponents found for ${playerName} (${steamId}) in roundData - using OSM=1.0 (this should not happen with complete dataset)`);
@@ -1216,6 +1229,15 @@ export class LivePIVCalculator {
       const individualWeight = osmComponents.find(c => c.id === 'osm-individual-strength')?.weight || 0.85;
       
       const osm = (opponentTeamStrength * teamWeight) + (opponentIndividualStrength * individualWeight);
+      
+      // Detailed logging for key teams
+      if (debugTeams.some(t => playerTeam.toLowerCase().includes(t)) && 
+          Array.from(stage1Results.values()).filter(d => normalizeTeamName(d.player.teamName) === playerTeam)[0]?.player.steamId === steamId) {
+        console.log(`📊 OSM CALC [${playerTeam}]: avgOpponentTIR=${avgOpponentTIR.toFixed(3)}, avgTournamentTIR=${avgTournamentTIR.toFixed(3)}, ratio=${opponentTeamStrength.toFixed(3)}`);
+        console.log(`📊 OSM CALC [${playerTeam}]: avgOpponentPIV=${avgOpponentPIV.toFixed(3)}, avgTournamentPIV=${avgTournamentPIV.toFixed(3)}, ratio=${opponentIndividualStrength.toFixed(3)}`);
+        console.log(`📊 OSM CALC [${playerTeam}]: FINAL OSM = ${opponentTeamStrength.toFixed(3)} * ${teamWeight} + ${opponentIndividualStrength.toFixed(3)} * ${individualWeight} = ${osm.toFixed(3)}`);
+      }
+      
       console.log(`🎯 Stage 3: ${playerName} faced ${opponentTeams.length} opponents, OSM=${osm.toFixed(3)} (team: ${opponentTeamStrength.toFixed(3)} * ${teamWeight}, indiv: ${opponentIndividualStrength.toFixed(3)} * ${individualWeight})`);
       authenticOSMValues.set(steamId, osm);
     }
