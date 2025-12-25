@@ -809,19 +809,37 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
             </div>
           </div>
 
-          <div className={`${styles.cardBg} rounded-lg p-3 mb-3`}>
-            <div className="text-xs text-gray-400 mb-2 flex items-center gap-1">
-              <Star className="w-3 h-3" />
-              Star Players
-            </div>
-            <div className="flex justify-between">
-              <div className="text-sm">
-                <span className="text-blue-400 font-medium">{team1.starPlayer.name}</span>
-                <div className="text-xs text-gray-400">{team1.starPlayer.piv.toFixed(1)} PIV</div>
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            <div className={`${styles.cardBg} rounded-lg p-2`}>
+              <div className="text-[10px] text-gray-400 mb-1 flex items-center gap-1">
+                <Users className="w-3 h-3" /> {team1.name}
               </div>
-              <div className="text-sm text-right">
-                <span className="text-red-400 font-medium">{team2.starPlayer.name}</span>
-                <div className="text-xs text-gray-400">{team2.starPlayer.piv.toFixed(1)} PIV</div>
+              <div className="space-y-0.5">
+                {team1.players.slice(0, 5).map((player, idx) => (
+                  <div key={idx} className="flex justify-between text-[9px]">
+                    <div className="flex items-center gap-0.5">
+                      <span className={idx === 0 ? 'text-blue-300' : 'text-gray-300'}>{player.name}</span>
+                      <span className="text-gray-500 text-[7px]">({player.role})</span>
+                    </div>
+                    <span className={idx === 0 ? 'text-blue-400 font-bold' : 'text-gray-400'}>{player.piv.toFixed(2)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className={`${styles.cardBg} rounded-lg p-2`}>
+              <div className="text-[10px] text-gray-400 mb-1 flex items-center gap-1">
+                <Users className="w-3 h-3" /> {team2.name}
+              </div>
+              <div className="space-y-0.5">
+                {team2.players.slice(0, 5).map((player, idx) => (
+                  <div key={idx} className="flex justify-between text-[9px]">
+                    <div className="flex items-center gap-0.5">
+                      <span className={idx === 0 ? 'text-red-300' : 'text-gray-300'}>{player.name}</span>
+                      <span className="text-gray-500 text-[7px]">({player.role})</span>
+                    </div>
+                    <span className={idx === 0 ? 'text-red-400 font-bold' : 'text-gray-400'}>{player.piv.toFixed(2)}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -930,14 +948,36 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
 
           <div className="grid grid-cols-2 gap-4">
             <div className={`${styles.cardBg} rounded-lg p-3`}>
-              <div className="text-xs text-gray-400 mb-1">Star Player</div>
-              <div className="font-medium text-blue-300">{team1.starPlayer.name}</div>
-              <div className="text-lg font-bold">{team1.starPlayer.piv.toFixed(1)} PIV</div>
+              <div className="text-xs text-gray-400 mb-2 flex items-center gap-1">
+                <Users className="w-3 h-3" /> Roster
+              </div>
+              <div className="space-y-1">
+                {team1.players.slice(0, 5).map((player, idx) => (
+                  <div key={idx} className="flex justify-between text-xs">
+                    <div className="flex items-center gap-1">
+                      <span className={idx === 0 ? 'text-blue-300 font-medium' : 'text-gray-300'}>{player.name}</span>
+                      <span className="text-gray-500 text-[10px]">({player.role})</span>
+                    </div>
+                    <span className={idx === 0 ? 'text-blue-400 font-bold' : 'text-gray-400'}>{player.piv.toFixed(2)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
             <div className={`${styles.cardBg} rounded-lg p-3`}>
-              <div className="text-xs text-gray-400 mb-1">Star Player</div>
-              <div className="font-medium text-red-300">{team2.starPlayer.name}</div>
-              <div className="text-lg font-bold">{team2.starPlayer.piv.toFixed(1)} PIV</div>
+              <div className="text-xs text-gray-400 mb-2 flex items-center gap-1">
+                <Users className="w-3 h-3" /> Roster
+              </div>
+              <div className="space-y-1">
+                {team2.players.slice(0, 5).map((player, idx) => (
+                  <div key={idx} className="flex justify-between text-xs">
+                    <div className="flex items-center gap-1">
+                      <span className={idx === 0 ? 'text-red-300 font-medium' : 'text-gray-300'}>{player.name}</span>
+                      <span className="text-gray-500 text-[10px]">({player.role})</span>
+                    </div>
+                    <span className={idx === 0 ? 'text-red-400 font-bold' : 'text-gray-400'}>{player.piv.toFixed(2)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -999,20 +1039,22 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
             <div className="flex-1 space-y-2">
               <div className={`${styles.cardBg} rounded-lg p-2`}>
                 <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
-                  <Star className="w-3 h-3" /> Star Player
+                  <Users className="w-3 h-3" /> Roster
                 </div>
-                <div className="flex items-center gap-2">
-                  {team1.starPlayerImage ? (
-                    <img src={team1.starPlayerImage} alt={team1.starPlayer.name} className="w-8 h-8 rounded-full object-cover" />
-                  ) : (
-                    <div className="w-8 h-8 bg-blue-600/50 rounded-full flex items-center justify-center text-xs">
-                      {team1.starPlayer.name.charAt(0)}
+                <div className="space-y-0.5">
+                  {team1.players.slice(0, 5).map((player, idx) => (
+                    <div key={idx} className="flex items-center justify-between text-[10px]">
+                      <div className="flex items-center gap-1 flex-1 min-w-0">
+                        <span className={`font-medium ${idx === 0 ? 'text-blue-300' : 'text-gray-300'} truncate`}>
+                          {player.name}
+                        </span>
+                        <span className="text-gray-500 text-[9px]">({player.role})</span>
+                      </div>
+                      <span className={`${idx === 0 ? 'text-blue-400 font-bold' : 'text-gray-400'} ml-1`}>
+                        {player.piv.toFixed(2)}
+                      </span>
                     </div>
-                  )}
-                  <div>
-                    <div className="font-medium text-blue-300 text-sm">{team1.starPlayer.name}</div>
-                    <div className="text-xs text-gray-400">{team1.starPlayer.piv.toFixed(1)} PIV • {team1.starPlayer.role}</div>
-                  </div>
+                  ))}
                 </div>
               </div>
 
@@ -1146,6 +1188,55 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
                   </div>
                 </div>
               )}
+              
+              {(vetoPrediction.team1Pick || vetoPrediction.team2Pick || vetoPrediction.decider) && (
+                <div className={`${styles.cardBg} rounded-lg p-1.5`}>
+                  <div className="text-[10px] text-gray-400 mb-1 text-center flex items-center justify-center gap-1">
+                    <Map className="w-3 h-3" /> BO3 Prediction
+                  </div>
+                  <div className="space-y-1">
+                    {vetoPrediction.team1Pick && (
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-8 h-5 rounded overflow-hidden bg-gray-700 flex-shrink-0">
+                          {getMapImage(vetoPrediction.team1Pick.mapName) && (
+                            <img src={getMapImage(vetoPrediction.team1Pick.mapName)!} alt={vetoPrediction.team1Pick.mapName} className="w-full h-full object-cover" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[9px] text-blue-400 truncate">{team1.name} Pick</div>
+                          <div className="text-[10px] font-medium truncate">{vetoPrediction.team1Pick.mapName}</div>
+                        </div>
+                      </div>
+                    )}
+                    {vetoPrediction.team2Pick && (
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-8 h-5 rounded overflow-hidden bg-gray-700 flex-shrink-0">
+                          {getMapImage(vetoPrediction.team2Pick.mapName) && (
+                            <img src={getMapImage(vetoPrediction.team2Pick.mapName)!} alt={vetoPrediction.team2Pick.mapName} className="w-full h-full object-cover" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[9px] text-red-400 truncate">{team2.name} Pick</div>
+                          <div className="text-[10px] font-medium truncate">{vetoPrediction.team2Pick.mapName}</div>
+                        </div>
+                      </div>
+                    )}
+                    {vetoPrediction.decider && (
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-8 h-5 rounded overflow-hidden bg-gray-700 flex-shrink-0">
+                          {getMapImage(vetoPrediction.decider.mapName) && (
+                            <img src={getMapImage(vetoPrediction.decider.mapName)!} alt={vetoPrediction.decider.mapName} className="w-full h-full object-cover" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[9px] text-purple-400 truncate">Decider</div>
+                          <div className="text-[10px] font-medium truncate">{vetoPrediction.decider.mapName}</div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1171,20 +1262,22 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
             <div className="flex-1 space-y-2">
               <div className={`${styles.cardBg} rounded-lg p-2`}>
                 <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
-                  <Star className="w-3 h-3" /> Star Player
+                  <Users className="w-3 h-3" /> Roster
                 </div>
-                <div className="flex items-center gap-2">
-                  {team2.starPlayerImage ? (
-                    <img src={team2.starPlayerImage} alt={team2.starPlayer.name} className="w-8 h-8 rounded-full object-cover" />
-                  ) : (
-                    <div className="w-8 h-8 bg-red-600/50 rounded-full flex items-center justify-center text-xs">
-                      {team2.starPlayer.name.charAt(0)}
+                <div className="space-y-0.5">
+                  {team2.players.slice(0, 5).map((player, idx) => (
+                    <div key={idx} className="flex items-center justify-between text-[10px]">
+                      <div className="flex items-center gap-1 flex-1 min-w-0">
+                        <span className={`font-medium ${idx === 0 ? 'text-red-300' : 'text-gray-300'} truncate`}>
+                          {player.name}
+                        </span>
+                        <span className="text-gray-500 text-[9px]">({player.role})</span>
+                      </div>
+                      <span className={`${idx === 0 ? 'text-red-400 font-bold' : 'text-gray-400'} ml-1`}>
+                        {player.piv.toFixed(2)}
+                      </span>
                     </div>
-                  )}
-                  <div>
-                    <div className="font-medium text-red-300 text-sm">{team2.starPlayer.name}</div>
-                    <div className="text-xs text-gray-400">{team2.starPlayer.piv.toFixed(1)} PIV • {team2.starPlayer.role}</div>
-                  </div>
+                  ))}
                 </div>
               </div>
 
