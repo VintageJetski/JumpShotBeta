@@ -4748,34 +4748,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get list of available teams for match preview
   app.get('/api/match-preview/teams', async (req: Request, res: Response) => {
     try {
-      console.log('📋 Fetching teams for match preview...');
+      console.log('📋 Fetching teams for match preview from Supabase...');
       
-      // Use managed_teams directly - this is more reliable than PIV calculations
-      const { db } = await import('./db.js');
-      const { managedTeams, managedPlayers } = await import('@shared/schema.js');
-      const { eq, sql } = await import('drizzle-orm');
+      // Use Supabase data loader - authoritative source per replit.md
+      const { supabaseDataLoader } = await import('./supabaseDataLoader.js');
       
-      // Get all teams with their player counts
-      const teamsWithCounts = await db.execute(sql`
-        SELECT 
-          mt.id,
-          mt.name,
-          mt.region,
-          COUNT(mp.id) as player_count
-        FROM managed_teams mt
-        LEFT JOIN managed_players mp ON mp.team = mt.name AND mp.is_active = true
-        GROUP BY mt.id, mt.name, mt.region
-        HAVING COUNT(mp.id) >= 3
-        ORDER BY mt.name
-      `);
+      // Load managed players from Supabase (with caching)
+      const managedPlayers = await supabaseDataLoader.loadManagedPlayers();
       
-      const teams = teamsWithCounts.rows.map((row: any) => ({
-        name: row.name,
-        playerCount: parseInt(row.player_count) || 0,
-        region: row.region || 'Unknown'
-      }));
+      // Aggregate by team, counting only active players
+      const teamCounts = new Map<string, { count: number; region: string }>();
       
-      console.log(`✅ Found ${teams.length} teams for match preview`);
+      for (const player of managedPlayers) {
+        if (!player.isActive) continue;
+        
+        const teamName = player.team;
+        if (!teamName) continue;
+        
+        if (teamCounts.has(teamName)) {
+          const existing = teamCounts.get(teamName)!;
+          existing.count++;
+        } else {
+          teamCounts.set(teamName, { count: 1, region: 'Unknown' });
+        }
+      }
+      
+      // Convert to array, filter teams with at least 3 players, sort by name
+      const teams = Array.from(teamCounts.entries())
+        .filter(([_, data]) => data.count >= 3)
+        .map(([name, data]) => ({
+          name,
+          playerCount: data.count,
+          region: data.region
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      
+      console.log(`✅ Found ${teams.length} teams for match preview from Supabase`);
       res.json(teams);
       
     } catch (error) {
