@@ -156,6 +156,16 @@ interface TeamOption {
   avgPIV: number;
 }
 
+interface MetricToggles {
+  roster: boolean;
+  mapPool: boolean;
+  strengths: boolean;
+  sideStats: boolean;
+  h2h: boolean;
+  factors: boolean;
+  bo3Prediction: boolean;
+}
+
 export default function MatchPreviewPage() {
   const [team1Name, setTeam1Name] = useState<string | undefined>(undefined);
   const [team2Name, setTeam2Name] = useState<string | undefined>(undefined);
@@ -166,6 +176,19 @@ export default function MatchPreviewPage() {
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [showWatermark, setShowWatermark] = useState(true);
+  const [metricToggles, setMetricToggles] = useState<MetricToggles>({
+    roster: true,
+    mapPool: true,
+    strengths: true,
+    sideStats: true,
+    h2h: true,
+    factors: true,
+    bo3Prediction: true,
+  });
+
+  const toggleMetric = (metric: keyof MetricToggles) => {
+    setMetricToggles(prev => ({ ...prev, [metric]: !prev[metric] }));
+  };
   
   const previewRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -492,6 +515,85 @@ export default function MatchPreviewPage() {
                 </Select>
               </div>
 
+              <div className="space-y-2 pt-2 border-t border-white/10">
+                <label className="text-sm font-medium flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-blue-400" />
+                  Display Metrics
+                </label>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                    <span className="text-gray-300">Roster</span>
+                    <Switch
+                      checked={metricToggles.roster}
+                      onCheckedChange={() => toggleMetric('roster')}
+                      disabled={isGenerated}
+                      data-testid="toggle-roster"
+                      className="h-4 w-7"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                    <span className="text-gray-300">Map Pool</span>
+                    <Switch
+                      checked={metricToggles.mapPool}
+                      onCheckedChange={() => toggleMetric('mapPool')}
+                      disabled={isGenerated}
+                      data-testid="toggle-mappool"
+                      className="h-4 w-7"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                    <span className="text-gray-300">Strengths</span>
+                    <Switch
+                      checked={metricToggles.strengths}
+                      onCheckedChange={() => toggleMetric('strengths')}
+                      disabled={isGenerated}
+                      data-testid="toggle-strengths"
+                      className="h-4 w-7"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                    <span className="text-gray-300">Side Stats</span>
+                    <Switch
+                      checked={metricToggles.sideStats}
+                      onCheckedChange={() => toggleMetric('sideStats')}
+                      disabled={isGenerated}
+                      data-testid="toggle-sidestats"
+                      className="h-4 w-7"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                    <span className="text-gray-300">H2H</span>
+                    <Switch
+                      checked={metricToggles.h2h}
+                      onCheckedChange={() => toggleMetric('h2h')}
+                      disabled={isGenerated}
+                      data-testid="toggle-h2h"
+                      className="h-4 w-7"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                    <span className="text-gray-300">Factors</span>
+                    <Switch
+                      checked={metricToggles.factors}
+                      onCheckedChange={() => toggleMetric('factors')}
+                      disabled={isGenerated}
+                      data-testid="toggle-factors"
+                      className="h-4 w-7"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30 col-span-2">
+                    <span className="text-gray-300">BO3 Prediction</span>
+                    <Switch
+                      checked={metricToggles.bo3Prediction}
+                      onCheckedChange={() => toggleMetric('bo3Prediction')}
+                      disabled={isGenerated}
+                      data-testid="toggle-bo3"
+                      className="h-4 w-7"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="flex items-center justify-between pt-2 border-t border-white/10">
                 <span className="text-sm text-gray-400">Show Watermark</span>
                 <Switch
@@ -635,6 +737,7 @@ export default function MatchPreviewPage() {
                       format={selectedFormat}
                       style={selectedStyle}
                       showWatermark={showWatermark}
+                      metricToggles={metricToggles}
                     />
                   </div>
                 </div>
@@ -716,9 +819,10 @@ interface MatchPreviewTemplateProps {
   format: TemplateFormat;
   style: TemplateStyle;
   showWatermark?: boolean;
+  metricToggles: MetricToggles;
 }
 
-function MatchPreviewTemplate({ data, format, style, showWatermark = true }: MatchPreviewTemplateProps) {
+function MatchPreviewTemplate({ data, format, style, showWatermark = true, metricToggles }: MatchPreviewTemplateProps) {
   const getStyleClasses = () => {
     switch (style) {
       case 'dark':
@@ -809,6 +913,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
             </div>
           </div>
 
+          {metricToggles.roster && (
           <div className="grid grid-cols-2 gap-2 mb-3">
             <div className={`${styles.cardBg} rounded-lg p-2`}>
               <div className="text-[10px] text-gray-400 mb-1 flex items-center gap-1">
@@ -843,8 +948,9 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
               </div>
             </div>
           </div>
+          )}
 
-          {headToHead.totalMatches > 0 && (
+          {metricToggles.h2h && headToHead.totalMatches > 0 && (
             <div className={`${styles.cardBg} rounded-lg p-3 mb-3`}>
               <div className="text-xs text-gray-400 mb-2 flex items-center gap-1">
                 <History className="w-3 h-3" />
@@ -858,7 +964,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
             </div>
           )}
 
-          {vetoPrediction.team1Pick && (
+          {metricToggles.bo3Prediction && vetoPrediction.team1Pick && (
             <div className={`${styles.cardBg} rounded-lg p-3 mb-3`}>
               <div className="text-xs text-gray-400 mb-2 flex items-center gap-1">
                 <Map className="w-3 h-3" />
@@ -946,6 +1052,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
             </div>
           </div>
 
+          {metricToggles.roster && (
           <div className="grid grid-cols-2 gap-4">
             <div className={`${styles.cardBg} rounded-lg p-3`}>
               <div className="text-xs text-gray-400 mb-2 flex items-center gap-1">
@@ -980,8 +1087,9 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
               </div>
             </div>
           </div>
+          )}
 
-          {headToHead.totalMatches > 0 && (
+          {metricToggles.h2h && headToHead.totalMatches > 0 && (
             <div className={`${styles.cardBg} rounded-lg p-3 mt-4 text-center`}>
               <div className="text-xs text-gray-400 mb-1">Head-to-Head Record</div>
               <div className="flex justify-center items-center gap-4">
@@ -1037,6 +1145,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
             </div>
             
             <div className="flex-1 space-y-2">
+              {metricToggles.roster && (
               <div className={`${styles.cardBg} rounded-lg p-2`}>
                 <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                   <Users className="w-3 h-3" /> Roster
@@ -1057,8 +1166,9 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
                   ))}
                 </div>
               </div>
+              )}
 
-              {team1.mapPool.favoriteMaps.length > 0 && (
+              {metricToggles.mapPool && team1.mapPool.favoriteMaps.length > 0 && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Map className="w-3 h-3" /> Best Maps
@@ -1073,7 +1183,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
                 </div>
               )}
 
-              {team1.strengths.length > 0 && (
+              {metricToggles.strengths && team1.strengths.length > 0 && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <CheckCircle className="w-3 h-3" /> Strengths
@@ -1088,7 +1198,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
                 </div>
               )}
 
-              {team1.sideStats && (
+              {metricToggles.sideStats && team1.sideStats && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Swords className="w-3 h-3" /> Side Performance
@@ -1134,7 +1244,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
                 />
               </div>
               
-              {prediction.factors && (
+              {metricToggles.factors && prediction.factors && (
                 <div className={`${styles.cardBg} rounded-lg p-1.5 text-center`}>
                   <div className="text-[10px] text-gray-400 mb-0.5">Factor Breakdown</div>
                   <div className="space-y-0.5 text-[9px]">
@@ -1178,7 +1288,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
                 </div>
               )}
               
-              {headToHead.totalMatches > 0 && (
+              {metricToggles.h2h && headToHead.totalMatches > 0 && (
                 <div className={`${styles.cardBg} rounded-lg p-1.5 text-center`}>
                   <div className="text-[10px] text-gray-400">H2H</div>
                   <div className="flex justify-center items-center gap-1">
@@ -1189,7 +1299,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
                 </div>
               )}
               
-              {(vetoPrediction.team1Pick || vetoPrediction.team2Pick || vetoPrediction.decider) && (
+              {metricToggles.bo3Prediction && (vetoPrediction.team1Pick || vetoPrediction.team2Pick || vetoPrediction.decider) && (
                 <div className={`${styles.cardBg} rounded-lg p-1.5`}>
                   <div className="text-[10px] text-gray-400 mb-1 text-center flex items-center justify-center gap-1">
                     <Map className="w-3 h-3" /> BO3 Prediction
@@ -1260,6 +1370,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
             </div>
             
             <div className="flex-1 space-y-2">
+              {metricToggles.roster && (
               <div className={`${styles.cardBg} rounded-lg p-2`}>
                 <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                   <Users className="w-3 h-3" /> Roster
@@ -1280,8 +1391,9 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
                   ))}
                 </div>
               </div>
+              )}
 
-              {team2.mapPool.favoriteMaps.length > 0 && (
+              {metricToggles.mapPool && team2.mapPool.favoriteMaps.length > 0 && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Map className="w-3 h-3" /> Best Maps
@@ -1296,7 +1408,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
                 </div>
               )}
 
-              {team2.strengths.length > 0 && (
+              {metricToggles.strengths && team2.strengths.length > 0 && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <CheckCircle className="w-3 h-3" /> Strengths
@@ -1311,7 +1423,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
                 </div>
               )}
 
-              {team2.sideStats && (
+              {metricToggles.sideStats && team2.sideStats && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Swords className="w-3 h-3" /> Side Performance
