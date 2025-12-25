@@ -4899,6 +4899,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
+
+  // Odds API Status - Check if market odds are available
+  app.get('/api/odds/status', async (_req: Request, res: Response) => {
+    try {
+      const { getOddsApiStatus } = await import('./hltvService.js');
+      const status = getOddsApiStatus();
+      res.json(status);
+    } catch (error) {
+      console.error('[API] Error checking odds status:', error);
+      res.status(500).json({ 
+        available: false, 
+        error: 'Failed to check odds API status' 
+      });
+    }
+  });
+
+  // Get upcoming matches from HLTV (without odds)
+  app.get('/api/hltv/upcoming-matches', async (_req: Request, res: Response) => {
+    try {
+      const { getUpcomingMatches } = await import('./hltvService.js');
+      console.log('[API] Fetching upcoming matches from HLTV');
+      const matches = await getUpcomingMatches();
+      res.json({ success: true, matches, count: matches.length });
+    } catch (error) {
+      console.error('[API] Error fetching upcoming matches:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to fetch upcoming matches',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get odds for a specific matchup (placeholder - requires API integration)
+  app.get('/api/odds/matchup/:team1/:team2', async (req: Request, res: Response) => {
+    try {
+      const { team1, team2 } = req.params;
+      const { getOddsForMatchup } = await import('./hltvService.js');
+      
+      console.log(`[API] Looking up odds for: ${team1} vs ${team2}`);
+      const odds = await getOddsForMatchup(
+        decodeURIComponent(team1), 
+        decodeURIComponent(team2)
+      );
+      
+      res.json({ 
+        success: true, 
+        team1: decodeURIComponent(team1),
+        team2: decodeURIComponent(team2),
+        ...odds
+      });
+    } catch (error) {
+      console.error('[API] Error fetching matchup odds:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to fetch odds',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
   
   const httpServer = createServer(app);
   return httpServer;

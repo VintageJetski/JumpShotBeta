@@ -79,6 +79,20 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Map Images**: Stored in `public/maps/` directory. Mapping utility at `client/src/lib/mapImages.ts` converts map names (de_dust2, de_mirage, etc.) to image paths.
 - **Future Work - Edge Alert**: Requires real market odds integration (e.g., Pinnacle API) to calculate model edge vs bookmaker prices. The `detectEdge` function is ready to accept implied odds and will display edge badges when |modelProb - marketProb| >= 5%.
 
+## Odds API Infrastructure
+- **Status**: Framework ready, awaiting API integration
+- **Endpoints**:
+  - `GET /api/odds/status` - Check if market odds API is connected
+  - `GET /api/odds/matchup/:team1/:team2` - Get odds for specific matchup
+  - `GET /api/hltv/upcoming-matches` - List upcoming CS2 matches from HLTV
+- **Integration Options** (requires trial signup):
+  - 365 Odds API (14-day free trial) - https://365oddsapi.com/
+  - PandaScore (esports-focused, paid) - https://pandascore.co/
+  - OddsMatrix (1-month trial) - https://oddsmatrix.com/
+  - OpticOdds (trial available) - https://opticodds.com/
+- **Implementation**: `server/hltvService.ts` has `getOddsForMatchup()` placeholder ready for API integration
+- **Note**: HLTV npm package does NOT include betting odds - only match/team/player data
+
 ## ML Training Strategy (Beta)
 - **Objective**: Develop a machine learning predictor to complement the formulaic Match Predictor.
 - **Approach**: Addresses data scarcity through a three-phase solution focusing on raw data baseline, automated roster intelligence, and hybrid features.

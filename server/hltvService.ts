@@ -280,3 +280,146 @@ export const clearCache = () => {
   playerFailureCache.clear();
   console.log('[HLTV] Cache cleared');
 };
+
+// Betting Odds Types - Infrastructure for future API integration
+// Note: The HLTV npm package does NOT include betting odds
+// This structure is ready for integration with:
+// - 365 Odds API (has 14-day free trial)
+// - PandaScore (paid, esports-focused)
+// - OddsMatrix (1-month free trial)
+// - OpticOdds (trial available)
+
+export interface MatchOdds {
+  matchId: number;
+  team1: {
+    name: string;
+    odds: number | null;           // Decimal odds (e.g., 1.85)
+    impliedProbability: number | null;  // Percentage (e.g., 54.05)
+  };
+  team2: {
+    name: string;
+    odds: number | null;
+    impliedProbability: number | null;
+  };
+  matchDate: Date | null;
+  event: string | null;
+  format: string | null;
+  source: string;  // API source identifier
+}
+
+interface UpcomingMatch {
+  id: number;
+  team1: { name: string; id?: number };
+  team2: { name: string; id?: number };
+  date: number | null;
+  event: { name: string } | null;
+  format: string | null;
+}
+
+interface OddsCache {
+  matches: UpcomingMatch[] | null;
+  timestamp: number;
+}
+
+const ODDS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const matchesCache: OddsCache = { matches: null, timestamp: 0 };
+
+const isMatchesCacheValid = (): boolean => {
+  return matchesCache.matches !== null && (Date.now() - matchesCache.timestamp) < ODDS_CACHE_TTL;
+};
+
+// Convert decimal odds to implied probability
+export const oddsToImpliedProbability = (odds: number): number => {
+  if (odds <= 0) return 0;
+  return (1 / odds) * 100;
+};
+
+// Fetch upcoming matches from HLTV (without odds - for match schedule)
+export const getUpcomingMatches = async (): Promise<UpcomingMatch[]> => {
+  try {
+    if (isMatchesCacheValid()) {
+      console.log('[HLTV] Returning cached matches');
+      return matchesCache.matches!;
+    }
+
+    console.log('[HLTV] Fetching upcoming matches...');
+    const matches = await HLTV.getMatches();
+    
+    const upcomingMatches: UpcomingMatch[] = [];
+    
+    for (const match of matches) {
+      if (!match.team1?.name || !match.team2?.name) continue;
+      
+      upcomingMatches.push({
+        id: match.id || 0,
+        team1: { name: match.team1.name, id: match.team1.id },
+        team2: { name: match.team2.name, id: match.team2.id },
+        date: match.date || null,
+        event: match.event ? { name: match.event.name } : null,
+        format: match.format || null
+      });
+    }
+    
+    matchesCache.matches = upcomingMatches;
+    matchesCache.timestamp = Date.now();
+    
+    console.log(`[HLTV] Fetched ${upcomingMatches.length} upcoming matches`);
+    return upcomingMatches;
+    
+  } catch (error) {
+    console.error('[HLTV] Error fetching matches:', error);
+    if (matchesCache.matches) return matchesCache.matches;
+    return [];
+  }
+};
+
+// Placeholder for odds API integration
+// Replace this function body when you have access to an odds API
+export const getOddsForMatchup = async (
+  team1Name: string, 
+  team2Name: string
+): Promise<{ 
+  team1Odds: number | null; 
+  team2Odds: number | null; 
+  team1ImpliedProb: number | null; 
+  team2ImpliedProb: number | null;
+  source: string;
+  available: boolean;
+} | null> => {
+  // TODO: Integrate with 365 Odds API, PandaScore, or OddsMatrix
+  // When API is available, fetch odds and return them here
+  
+  console.log(`[Odds] Odds lookup requested for: ${team1Name} vs ${team2Name}`);
+  console.log('[Odds] Market odds API not yet integrated - see replit.md for options');
+  
+  // Return null to indicate odds not available
+  // The detectEdge function in MatchPreviewPage handles this gracefully
+  return {
+    team1Odds: null,
+    team2Odds: null,
+    team1ImpliedProb: null,
+    team2ImpliedProb: null,
+    source: 'none',
+    available: false
+  };
+};
+
+// Status check for odds API availability
+export const getOddsApiStatus = (): { 
+  available: boolean; 
+  provider: string | null; 
+  message: string;
+  integrationOptions: string[];
+} => {
+  return {
+    available: false,
+    provider: null,
+    message: 'Market odds API not yet integrated. Edge detection requires real bookmaker odds.',
+    integrationOptions: [
+      '365 Odds API (14-day free trial) - https://365oddsapi.com/',
+      'PandaScore (esports-focused, paid) - https://pandascore.co/',
+      'OddsMatrix (1-month trial) - https://oddsmatrix.com/',
+      'OpticOdds (trial available) - https://opticodds.com/'
+    ]
+  };
+};
