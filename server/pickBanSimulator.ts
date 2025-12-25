@@ -303,11 +303,31 @@ export function simulatePickBan(
   
   console.log(`✅ Selected ${selectedMaps.length} maps:`, selectedMaps.map(m => `${m.mapName} (${m.favoredTeam})`).join(', '));
   
-  // Ensure all result fields are non-null with safe fallbacks
-  const team1Favored = selectedMaps.find(m => m.favoredTeam === team1Name) || selectedMaps[0];
-  const team2Favored = selectedMaps.find(m => m.favoredTeam === team2Name) || selectedMaps[Math.min(1, selectedMaps.length - 1)];
-  const neutral = selectedMaps.find(m => m.favoredTeam === 'neutral') || selectedMaps[selectedMaps.length - 1];
+  // Ensure all result fields are non-null with UNIQUE fallbacks
+  // Priority: 1) Find explicitly favored map, 2) Fall back to unused map from selectedMaps
+  const usedForResult = new Set<string>();
   
+  // Team 1's pick - first priority
+  const team1Favored = selectedMaps.find(m => m.favoredTeam === team1Name) || selectedMaps[0];
+  if (team1Favored) usedForResult.add(team1Favored.mapName);
+  
+  // Team 2's pick - must be different from team 1's
+  let team2Favored = selectedMaps.find(m => m.favoredTeam === team2Name && !usedForResult.has(m.mapName));
+  if (!team2Favored) {
+    // Fallback: pick any unused map from selectedMaps
+    team2Favored = selectedMaps.find(m => !usedForResult.has(m.mapName)) || selectedMaps[1];
+  }
+  if (team2Favored) usedForResult.add(team2Favored.mapName);
+  
+  // Neutral/decider - must be different from both picks
+  let neutral = selectedMaps.find(m => m.favoredTeam === 'neutral' && !usedForResult.has(m.mapName));
+  if (!neutral) {
+    // Fallback: pick any remaining unused map
+    neutral = selectedMaps.find(m => !usedForResult.has(m.mapName)) || selectedMaps[2] || selectedMaps[0];
+  }
+
+  console.log(`📋 Final picks: ${team1Name}=${team1Favored?.mapName}, ${team2Name}=${team2Favored?.mapName}, Decider=${neutral?.mapName}`);
+
   return {
     selectedMaps,
     team1FavoredMap: team1Favored,

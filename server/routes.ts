@@ -4622,52 +4622,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`   Team 1 side stats: ${team1SideStats ? 'Found' : 'Not found'}`);
       console.log(`   Team 2 side stats: ${team2SideStats ? 'Found' : 'Not found'}`);
       
-      // Step 6: Use the actual Match Predictor algorithm for consistency
-      console.log('📈 Step 6: Running Match Predictor algorithm...');
+      // Step 6: Use the EXACT same prediction path as Match Predictor endpoint
+      // This ensures consistent odds between Match Preview and Match Predictor
+      console.log('📈 Step 6: Running Match Predictor algorithm (unified path)...');
+      
+      // Use the same player data source as Match Predictor endpoint
+      const predictorPlayers = await calculateFreshPlayerData();
+      const predictorTeam1Players = predictorPlayers.filter((p: any) => p.team === team1Name);
+      const predictorTeam2Players = predictorPlayers.filter((p: any) => p.team === team2Name);
+      
+      // Use the same TIR calculation as Match Predictor endpoint
+      const { calculateTeamTIR } = await import('./authenticTIRCalculator.js');
+      const team1TIRCalc = await calculateTeamTIR(predictorTeam1Players);
+      const team2TIRCalc = await calculateTeamTIR(predictorTeam2Players);
+      
+      const team1ForPredictor = { name: team1Name, ...team1TIRCalc } as any;
+      const team2ForPredictor = { name: team2Name, ...team2TIRCalc } as any;
+      
+      // Call the actual Match Predictor (same call as /api/match-predictor/predict)
       const { predictMatch } = await import('./matchPredictor.js');
-      
-      // Build team objects compatible with predictMatch interface
-      const team1ForPredictor = {
-        name: team1Name,
-        tir: team1Data.tir,
-        players: team1Players.map((p: any) => ({ 
-          name: p.name, 
-          piv: p.finalPIV || p.piv || 0,
-          role: p.role || 'Support'
-        }))
-      };
-      const team2ForPredictor = {
-        name: team2Name,
-        tir: team2Data.tir,
-        players: team2Players.map((p: any) => ({ 
-          name: p.name, 
-          piv: p.finalPIV || p.piv || 0,
-          role: p.role || 'Support'
-        }))
-      };
-      
-      // Convert players to PlayerWithPIV format
-      const team1PlayersForPredictor = team1Players.map((p: any) => ({
-        id: p.id || p.steamId,
-        name: p.name,
-        piv: p.finalPIV || p.piv || 0,
-        role: p.role || 'Support',
-        team: team1Name
-      }));
-      const team2PlayersForPredictor = team2Players.map((p: any) => ({
-        id: p.id || p.steamId,
-        name: p.name,
-        piv: p.finalPIV || p.piv || 0,
-        role: p.role || 'Support',
-        team: team2Name
-      }));
-      
-      // Call the actual Match Predictor
       const predictionResult = await predictMatch(
-        team1ForPredictor as any,
-        team2ForPredictor as any,
-        team1PlayersForPredictor as any,
-        team2PlayersForPredictor as any
+        team1ForPredictor,
+        team2ForPredictor,
+        predictorTeam1Players,
+        predictorTeam2Players
       );
       
       // Extract results from the predictor
