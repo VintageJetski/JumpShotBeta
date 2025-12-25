@@ -4405,122 +4405,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { analyzeTeamDeficiencies } = await import('./deficiencyAnalyzer.js');
       const { getTeamLogo, getPlayerImage } = await import('./hltvService.js');
       
-      // Step 1: Load data from Supabase (same pattern as /api/players POST)
-      console.log('📊 Step 1: Loading data from Supabase...');
-      const { supabaseDataLoader } = await import('./supabaseDataLoader.js');
-      const { SupabaseDataAdapter } = await import('./supabaseDataAdapter.js');
-      const { LivePIVCalculator } = await import('./livePIVCalculator.js');
+      // Step 1: Use CACHED player data (instant, no Supabase calls)
+      console.log('📊 Step 1: Loading cached player/team data...');
+      const { precomputedCache } = await import('./precomputedCache.js');
       
-      // Get active roster data from Supabase
-      const activeRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
+      // Get precomputed PIV data (already calculated at startup, refreshes every 5 min)
+      const cachedPlayers = precomputedCache.getPlayers();
+      const cachedTeams = precomputedCache.getTeams();
       
-      // Transform to RosterPlayer interface format
-      const rosterData = activeRosterData.map(player => ({
-        name: player.name,
-        steam_id: player.steamId || '',
-        team: player.team,
-        t_role: player.tRole,
-        ct_role: player.ctRole,
-        igl: player.igl
-      }));
+      if (!cachedPlayers || cachedPlayers.length === 0) {
+        console.log('⚠️ Cache not ready, waiting for initialization...');
+        return res.status(503).json({ 
+          error: 'Cache warming up, please try again in a few seconds',
+          retryAfter: 5
+        });
+      }
       
-      // Load player stats, clutch data, and round data from Supabase
-      const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
-        supabaseDataLoader.loadPlayerStats('All Events', rosterData, 'All Time'),
-        supabaseDataLoader.loadClutchData('All Events', undefined, 'All Time'),
-        supabaseDataLoader.loadRoundData('All Events', 'All Time')
-      ]);
+      console.log(`✅ Using ${cachedPlayers.length} cached players (instant)`);
+      const activeSteamIds = new Set(cachedPlayers.map(p => p.id || p.steamId));
       
-      // Convert Supabase data to PIV calculator format
-      const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
-      const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
-      const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
-      
-      // Create PIV calculator with loaded data
-      const matchPreviewCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
-      await matchPreviewCalculator.loadRoleAssignments();
-      
-      // Load PIV component weights
-      const { completePivWeightings } = await import('../shared/pivWeightings.js');
-      const componentsToUse: Record<string, any> = {};
-      completePivWeightings.forEach(comp => {
-        componentsToUse[comp.id] = comp;
-      });
-      
-      // Calculate 4-stage PIV
-      const playersWithLivePIV = await matchPreviewCalculator.calculateFourStagePIV(undefined, componentsToUse);
-      console.log(`✅ Calculated PIV for ${playersWithLivePIV.length} players`);
-      const activeSteamIds = new Set(activeRosterData.map(p => p.steamId));
-      
-      // Filter players for each team
-      const team1Players = playersWithLivePIV.filter((p: any) => 
-        p && p.team === team1Name && activeSteamIds.has(p.id || p.steamId)
-      );
-      const team2Players = playersWithLivePIV.filter((p: any) => 
-        p && p.team === team2Name && activeSteamIds.has(p.id || p.steamId)
-      );
+      // Filter players for each team from cached data
+      const team1Players = cachedPlayers.filter((p: any) => p && p.team === team1Name);
+      const team2Players = cachedPlayers.filter((p: any) => p && p.team === team2Name);
       
       console.log(`   Team 1 (${team1Name}): ${team1Players.length} players`);
       console.log(`   Team 2 (${team2Name}): ${team2Players.length} players`);
       
-      // Calculate team TIR using liveTIRCalculator
+      // Build team data using CACHED TIR (no recalculation)
       const buildTeamData = (players: any[], teamName: string) => {
         if (players.length === 0) return null;
         
-        const avgPIV = players.reduce((sum: number, p: any) => sum + (p.finalPIV || p.piv || 0), 0) / players.length;
+        // Get cached TIR for this team
+        const cachedTeam = cachedTeams?.find((t: any) => t.name === teamName);
+        
+        const avgPIV = players.reduce((sum: number, p: any) => sum + (p.piv || 0), 0) / players.length;
         const starPlayer = players.reduce((best: any, p: any) => 
-          (p.finalPIV || p.piv || 0) > (best?.finalPIV || best?.piv || 0) ? p : best
+          (p.piv || 0) > (best?.piv || 0) ? p : best
         , players[0]);
         
         // Sort players by PIV for top players display
         const sortedPlayers = [...players].sort((a: any, b: any) => 
-          (b.finalPIV || b.piv || 0) - (a.finalPIV || a.piv || 0)
+          (b.piv || 0) - (a.piv || 0)
         );
-        
-        // Calculate TIR using the TIR calculator
-        const tirTeamData = {
-          name: teamName,
-          players: players.map((p: any) => ({
-            id: p.id || p.steamId,
-            name: p.name,
-            finalPIV: p.finalPIV || p.piv || 0,
-            role: p.role || 'Support',
-            tradeKills: p.rawStats?.tradeKills || 0,
-            tradeDeaths: p.rawStats?.tradeDeaths || 0,
-            deaths: p.rawStats?.deaths || 0,
-            assistedFlashes: p.rawStats?.assistedFlashes || 0,
-            totalFlashes: p.rawStats?.flashesThrown || 0,
-          })),
-          pistolWins: 0,
-          pistolTotal: 0,
-          fullBuyWins: 0,
-          fullBuyTotal: 0,
-          totalRounds: 0
-        };
-        
-        const tirResult = calculateLiveTeamTIR(tirTeamData);
         
         return {
           name: teamName,
-          tir: tirResult.finalTIRScaled,
+          tir: cachedTeam?.tir || 0,
           avgPIV,
           starPlayer: {
             name: starPlayer?.name || 'Unknown',
-            piv: starPlayer?.finalPIV || starPlayer?.piv || 0,
-            role: starPlayer?.role || 'Support'
+            piv: starPlayer?.piv || 0,
+            role: starPlayer?.tRole || starPlayer?.ctRole || 'Support'
           },
           players: sortedPlayers.map((p: any) => ({
             name: p.name,
-            piv: p.finalPIV || p.piv || 0,
-            role: p.role || 'Support'
+            piv: p.piv || 0,
+            role: p.tRole || p.ctRole || 'Support'
           })),
           tirBreakdown: {
-            baseTIR: tirResult.baseTIR,
-            economicTIR: tirResult.economicTIR,
-            finalTIR: tirResult.finalTIR,
-            roleBalance: tirResult.roleBalance,
-            tradeEfficiency: tirResult.tradeNetworkEfficiency,
-            utilityCoordination: tirResult.utilityCoordination
+            baseTIR: cachedTeam?.baseTIR || 0,
+            economicTIR: cachedTeam?.economicTIR || 0,
+            finalTIR: cachedTeam?.finalTIR || 0,
+            roleBalance: cachedTeam?.roleBalance || 0,
+            tradeEfficiency: cachedTeam?.tradeNetworkEfficiency || 0,
+            utilityCoordination: cachedTeam?.utilityCoordination || 0
           }
         };
       };
@@ -4622,30 +4570,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`   Team 1 side stats: ${team1SideStats ? 'Found' : 'Not found'}`);
       console.log(`   Team 2 side stats: ${team2SideStats ? 'Found' : 'Not found'}`);
       
-      // Step 6: Use the EXACT same prediction path as Match Predictor endpoint
-      // This ensures consistent odds between Match Preview and Match Predictor
-      console.log('📈 Step 6: Running Match Predictor algorithm (unified path)...');
+      // Step 6: Use CACHED team TIR data for prediction (no recalculation)
+      console.log('📈 Step 6: Running Match Predictor algorithm (using cached data)...');
       
-      // Use the same player data source as Match Predictor endpoint
-      const predictorPlayers = await calculateFreshPlayerData();
-      const predictorTeam1Players = predictorPlayers.filter((p: any) => p.team === team1Name);
-      const predictorTeam2Players = predictorPlayers.filter((p: any) => p.team === team2Name);
+      // Get cached TIR for each team (already computed at startup)
+      const cachedTeam1 = cachedTeams?.find((t: any) => t.name === team1Name);
+      const cachedTeam2 = cachedTeams?.find((t: any) => t.name === team2Name);
       
-      // Use the same TIR calculation as Match Predictor endpoint
-      const { calculateTeamTIR } = await import('./authenticTIRCalculator.js');
-      const team1TIRCalc = await calculateTeamTIR(predictorTeam1Players);
-      const team2TIRCalc = await calculateTeamTIR(predictorTeam2Players);
+      // Build team objects for predictor using cached TIR
+      const team1ForPredictor = {
+        name: team1Name,
+        tir: cachedTeam1?.tir || team1Data.tir,
+        baseTIR: cachedTeam1?.baseTIR || team1Data.tirBreakdown?.baseTIR,
+        economicTIR: cachedTeam1?.economicTIR || team1Data.tirBreakdown?.economicTIR,
+        finalTIR: cachedTeam1?.finalTIR || team1Data.tirBreakdown?.finalTIR
+      } as any;
       
-      const team1ForPredictor = { name: team1Name, ...team1TIRCalc } as any;
-      const team2ForPredictor = { name: team2Name, ...team2TIRCalc } as any;
+      const team2ForPredictor = {
+        name: team2Name,
+        tir: cachedTeam2?.tir || team2Data.tir,
+        baseTIR: cachedTeam2?.baseTIR || team2Data.tirBreakdown?.baseTIR,
+        economicTIR: cachedTeam2?.economicTIR || team2Data.tirBreakdown?.economicTIR,
+        finalTIR: cachedTeam2?.finalTIR || team2Data.tirBreakdown?.finalTIR
+      } as any;
       
-      // Call the actual Match Predictor (same call as /api/match-predictor/predict)
+      // Call the Match Predictor with cached data
       const { predictMatch } = await import('./matchPredictor.js');
       const predictionResult = await predictMatch(
         team1ForPredictor,
         team2ForPredictor,
-        predictorTeam1Players,
-        predictorTeam2Players
+        team1Players,
+        team2Players
       );
       
       // Extract results from the predictor
