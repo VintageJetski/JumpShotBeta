@@ -87,7 +87,8 @@ const getTeamIdFromName = (teamName: string): number | undefined => {
   const normalized = normalizeTeamName(teamName);
   
   for (const [key, id] of Object.entries(TEAM_ID_MAP)) {
-    if (key === normalized || normalized.includes(key) || key.includes(normalized)) {
+    const normalizedKey = key.toLowerCase().trim();
+    if (normalizedKey === normalized || normalized.includes(normalizedKey) || normalizedKey.includes(normalized)) {
       return id;
     }
   }
@@ -124,21 +125,35 @@ export const getTeamLogo = async (teamName: string): Promise<string | null> => {
       return null;
     }
     
-    const team = await HLTV.getTeam({ id: teamId });
-    
-    if (team && team.logo) {
-      const result: HLTVTeamResult = {
-        id: teamId,
-        name: team.name,
-        logo: team.logo
-      };
+    try {
+      const team = await HLTV.getTeam({ id: teamId });
       
-      teamCache.set(normalized, { data: result, timestamp: Date.now() });
-      console.log(`[HLTV] Found team logo for ${teamName}: ${team.logo}`);
-      return team.logo;
+      if (team && team.logo) {
+        const result: HLTVTeamResult = {
+          id: teamId,
+          name: team.name,
+          logo: team.logo
+        };
+        
+        teamCache.set(normalized, { data: result, timestamp: Date.now() });
+        console.log(`[HLTV] Found team logo for ${teamName}: ${team.logo}`);
+        return team.logo;
+      }
+    } catch (apiError) {
+      console.log(`[HLTV] API error for ${teamName}, using fallback URL`);
     }
     
-    const fallbackLogo = `https://static.hltv.org/images/team/logo/${teamId}`;
+    // Use static fallback URL with the known team ID
+    const fallbackLogo = `https://img-cdn.hltv.org/teamlogo/${teamId}.png`;
+    console.log(`[HLTV] Using fallback logo for ${teamName}: ${fallbackLogo}`);
+    
+    const result: HLTVTeamResult = {
+      id: teamId,
+      name: teamName,
+      logo: fallbackLogo
+    };
+    teamCache.set(normalized, { data: result, timestamp: Date.now() });
+    
     return fallbackLogo;
     
   } catch (error) {

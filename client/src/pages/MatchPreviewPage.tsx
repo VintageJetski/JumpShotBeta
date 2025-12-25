@@ -975,26 +975,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
         />
       )}
       <div className="relative z-10 h-full flex flex-col">
-        <div className={`${styles.header} p-2 flex items-center justify-between`}>
-          <img src={logoImage} alt="Jumpshot" className="h-8 w-auto" />
-          <div className="flex items-center gap-2">
-            {edgeInfo.hasEdge && (
-              <Badge className="text-xs py-0.5 bg-gradient-to-r from-green-600 to-emerald-600 border-0">
-                <Zap className="w-3 h-3 mr-1" />
-                {edgeInfo.edgePercentage > 0 ? '+' : ''}{edgeInfo.edgePercentage}% Edge
-              </Badge>
-            )}
-            <Badge variant="outline" className={`text-xs py-0.5
-              ${prediction.confidence === 'high' ? 'border-green-500 text-green-400' :
-                prediction.confidence === 'medium' ? 'border-yellow-500 text-yellow-400' :
-                'border-red-500 text-red-400'}
-            `}>
-              {prediction.confidence.toUpperCase()} Confidence
-            </Badge>
-          </div>
-        </div>
-
-      <div className="p-4 h-[calc(100%-48px)]">
+      <div className="p-4 h-full">
         <div className="h-full grid grid-cols-[1fr_auto_1fr] gap-4">
           <div className="flex flex-col">
             <div className="text-center mb-2">
@@ -1094,6 +1075,14 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
           </div>
 
           <div className="flex flex-col items-center justify-center px-2">
+            {showWatermark && (
+              <div className="flex flex-col items-center mb-3">
+                <img src={logoImage} alt="Jumpshot" className="h-6 w-auto mb-1" />
+                <div className="text-[9px] text-gray-400 uppercase tracking-wider">
+                  Match Preview powered by <span className="text-blue-400 font-medium">JumpShot</span>
+                </div>
+              </div>
+            )}
             <div className="text-2xl font-bold text-gray-500 mb-2">VS</div>
             <div className="w-32 space-y-1">
               <div className="w-full h-1.5 bg-gray-700 rounded-full overflow-hidden">
@@ -1258,11 +1247,6 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true }: Mat
           </div>
         </div>
         
-        {showWatermark && (
-          <div className="text-center text-xs text-gray-500 mt-2">
-            <span className="font-medium">Jumpshot</span> • PIV/TIR Analytics • {new Date().toLocaleDateString()}
-          </div>
-        )}
       </div>
       </div>
     </div>
