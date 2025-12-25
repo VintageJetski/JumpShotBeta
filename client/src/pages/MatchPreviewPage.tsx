@@ -83,6 +83,23 @@ interface SideStats {
   sidePreference: 'T-Side' | 'CT-Side' | 'Balanced';
 }
 
+interface PerformanceStats {
+  avgKD: number;
+  clutchRate: number;
+  totalClutchWins: number;
+  totalClutchAttempts: number;
+  tradeEfficiency: number;
+}
+
+interface TeamPlayer {
+  name: string;
+  piv: number;
+  role: string;
+  kd?: number;
+  clutchWins?: number;
+  clutchAttempts?: number;
+}
+
 interface MatchPreviewData {
   team1: {
     name: string;
@@ -91,7 +108,7 @@ interface MatchPreviewData {
     logo: string | null;
     starPlayerImage: string | null;
     starPlayer: { name: string; piv: number; role: string };
-    players: Array<{ name: string; piv: number; role: string }>;
+    players: TeamPlayer[];
     mapPool: {
       favoriteMaps: string[];
       weakMaps: string[];
@@ -101,6 +118,7 @@ interface MatchPreviewData {
     deficiencies: Array<{ name: string; flag: string; severity: string }>;
     strengths: Array<{ name: string; flag: string }>;
     sideStats: SideStats | null;
+    performanceStats?: PerformanceStats;
   };
   team2: {
     name: string;
@@ -109,7 +127,7 @@ interface MatchPreviewData {
     logo: string | null;
     starPlayerImage: string | null;
     starPlayer: { name: string; piv: number; role: string };
-    players: Array<{ name: string; piv: number; role: string }>;
+    players: TeamPlayer[];
     mapPool: {
       favoriteMaps: string[];
       weakMaps: string[];
@@ -119,6 +137,7 @@ interface MatchPreviewData {
     deficiencies: Array<{ name: string; flag: string; severity: string }>;
     strengths: Array<{ name: string; flag: string }>;
     sideStats: SideStats | null;
+    performanceStats?: PerformanceStats;
   };
   prediction: {
     team1WinProbability: number;
@@ -164,6 +183,13 @@ interface MetricToggles {
   h2h: boolean;
   factors: boolean;
   bo3Prediction: boolean;
+  clutchStats: boolean;
+  momentum: boolean;
+  entryKill: boolean;
+  tradeEfficiency: boolean;
+  avgKD: boolean;
+  consistency: boolean;
+  rosterCost: boolean;
 }
 
 export default function MatchPreviewPage() {
@@ -184,6 +210,13 @@ export default function MatchPreviewPage() {
     h2h: true,
     factors: true,
     bo3Prediction: true,
+    clutchStats: false,
+    momentum: false,
+    entryKill: false,
+    tradeEfficiency: false,
+    avgKD: false,
+    consistency: false,
+    rosterCost: false,
   });
 
   const toggleMetric = (metric: keyof MetricToggles) => {
@@ -590,6 +623,88 @@ export default function MatchPreviewPage() {
                       data-testid="toggle-bo3"
                       className="h-4 w-7"
                     />
+                  </div>
+                </div>
+                
+                <div className="pt-2 border-t border-white/5">
+                  <span className="text-xs text-gray-500 mb-1.5 block">Player Performance</span>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                      <span className="text-gray-300">Clutch Stats</span>
+                      <Switch
+                        checked={metricToggles.clutchStats}
+                        onCheckedChange={() => toggleMetric('clutchStats')}
+                        disabled={isGenerated}
+                        data-testid="toggle-clutch"
+                        className="h-4 w-7"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                      <span className="text-gray-300">Entry Kill%</span>
+                      <Switch
+                        checked={metricToggles.entryKill}
+                        onCheckedChange={() => toggleMetric('entryKill')}
+                        disabled={isGenerated}
+                        data-testid="toggle-entry"
+                        className="h-4 w-7"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                      <span className="text-gray-300">Trade Eff.</span>
+                      <Switch
+                        checked={metricToggles.tradeEfficiency}
+                        onCheckedChange={() => toggleMetric('tradeEfficiency')}
+                        disabled={isGenerated}
+                        data-testid="toggle-trade"
+                        className="h-4 w-7"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                      <span className="text-gray-300">Avg K/D</span>
+                      <Switch
+                        checked={metricToggles.avgKD}
+                        onCheckedChange={() => toggleMetric('avgKD')}
+                        disabled={isGenerated}
+                        data-testid="toggle-kd"
+                        className="h-4 w-7"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                      <span className="text-gray-300">Consistency</span>
+                      <Switch
+                        checked={metricToggles.consistency}
+                        onCheckedChange={() => toggleMetric('consistency')}
+                        disabled={isGenerated}
+                        data-testid="toggle-consistency"
+                        className="h-4 w-7"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30">
+                      <span className="text-gray-300">Momentum</span>
+                      <Switch
+                        checked={metricToggles.momentum}
+                        onCheckedChange={() => toggleMetric('momentum')}
+                        disabled={isGenerated}
+                        data-testid="toggle-momentum"
+                        className="h-4 w-7"
+                      />
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="pt-2 border-t border-white/5">
+                  <span className="text-xs text-gray-500 mb-1.5 block">Economic</span>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="flex items-center justify-between p-1.5 rounded bg-gray-900/30 col-span-2">
+                      <span className="text-gray-300">Roster Cost</span>
+                      <Switch
+                        checked={metricToggles.rosterCost}
+                        onCheckedChange={() => toggleMetric('rosterCost')}
+                        disabled={isGenerated}
+                        data-testid="toggle-cost"
+                        className="h-4 w-7"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1223,6 +1338,34 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                   </div>
                 </div>
               )}
+
+              {(metricToggles.clutchStats || metricToggles.avgKD || metricToggles.tradeEfficiency) && team1.performanceStats && (
+                <div className={`${styles.cardBg} rounded-lg p-2`}>
+                  <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
+                    <Target className="w-3 h-3" /> Performance
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 text-center">
+                    {metricToggles.clutchStats && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">Clutch</div>
+                        <div className="text-[10px] font-bold text-blue-300">{team1.performanceStats.clutchRate}%</div>
+                      </div>
+                    )}
+                    {metricToggles.avgKD && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">K/D</div>
+                        <div className="text-[10px] font-bold text-blue-300">{team1.performanceStats.avgKD.toFixed(2)}</div>
+                      </div>
+                    )}
+                    {metricToggles.tradeEfficiency && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">Trade</div>
+                        <div className="text-[10px] font-bold text-blue-300">{Math.round(team1.performanceStats.tradeEfficiency * 100)}%</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1445,6 +1588,34 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                         <span className="text-blue-400">CT {team2.sideStats.ctSideWinRate}%</span>
                       </div>
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {(metricToggles.clutchStats || metricToggles.avgKD || metricToggles.tradeEfficiency) && team2.performanceStats && (
+                <div className={`${styles.cardBg} rounded-lg p-2`}>
+                  <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
+                    <Target className="w-3 h-3" /> Performance
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 text-center">
+                    {metricToggles.clutchStats && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">Clutch</div>
+                        <div className="text-[10px] font-bold text-red-300">{team2.performanceStats.clutchRate}%</div>
+                      </div>
+                    )}
+                    {metricToggles.avgKD && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">K/D</div>
+                        <div className="text-[10px] font-bold text-red-300">{team2.performanceStats.avgKD.toFixed(2)}</div>
+                      </div>
+                    )}
+                    {metricToggles.tradeEfficiency && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">Trade</div>
+                        <div className="text-[10px] font-bold text-red-300">{Math.round(team2.performanceStats.tradeEfficiency * 100)}%</div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

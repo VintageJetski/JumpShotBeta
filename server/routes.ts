@@ -4448,6 +4448,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (b.piv || 0) - (a.piv || 0)
         );
         
+        // Calculate team aggregated performance stats
+        const totalClutchWins = players.reduce((sum: number, p: any) => sum + (p.clutchWins || 0), 0);
+        const totalClutchAttempts = players.reduce((sum: number, p: any) => sum + (p.clutchAttempts || 0), 0);
+        const avgKD = players.length > 0 
+          ? players.reduce((sum: number, p: any) => sum + (p.kd || 0), 0) / players.length 
+          : 0;
+        
         return {
           name: teamName,
           tir: cachedTeam?.tir || 0,
@@ -4460,7 +4467,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           players: sortedPlayers.map((p: any) => ({
             name: p.name,
             piv: p.piv || 0,
-            role: p.tRole || p.ctRole || 'Support'
+            role: p.tRole || p.ctRole || 'Support',
+            kd: p.kd || 0,
+            clutchWins: p.clutchWins || 0,
+            clutchAttempts: p.clutchAttempts || 0
           })),
           tirBreakdown: {
             baseTIR: cachedTeam?.baseTIR || 0,
@@ -4469,6 +4479,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             roleBalance: cachedTeam?.roleBalance || 0,
             tradeEfficiency: cachedTeam?.tradeNetworkEfficiency || 0,
             utilityCoordination: cachedTeam?.utilityCoordination || 0
+          },
+          performanceStats: {
+            avgKD: Math.round(avgKD * 100) / 100,
+            clutchRate: totalClutchAttempts > 0 
+              ? Math.round((totalClutchWins / totalClutchAttempts) * 100) 
+              : 0,
+            totalClutchWins,
+            totalClutchAttempts,
+            tradeEfficiency: cachedTeam?.tradeNetworkEfficiency || 0
           }
         };
       };
