@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { PlayerWithPIV, PlayerRole } from "@shared/schema";
 import type { PlayerMetrics } from "@shared/types";
 import { db } from "./db";
-import { playerStats, teams, managedPlayers } from "@shared/schema";
+import { playerStats, teams } from "@shared/schema";
 import fs from "fs";
 import path from "path";
 import { parse } from "csv-parse";
