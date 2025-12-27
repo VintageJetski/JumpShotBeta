@@ -2108,25 +2108,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Team management endpoints (PostgreSQL)
+  // Team management endpoints (uses Supabase for authoritative data)
   app.get('/api/manage/teams', async (req, res) => {
     try {
-      // Get teams from managed_teams table
-      const storedTeams = await db.select({ name: managedTeams.name })
-        .from(managedTeams)
-        .orderBy(managedTeams.name);
+      // Get teams from Supabase managed_players (authoritative source)
+      const { supabaseDataLoader } = await import('./supabaseDataLoader.js');
+      await supabaseDataLoader.initialize();
+      const supabasePlayers = await supabaseDataLoader.loadManagedPlayers();
       
-      // Get unique teams from managed_players table for backwards compatibility
-      const playerTeams = await db.selectDistinct({ team: managedPlayers.team })
-        .from(managedPlayers)
-        .where(sql`${managedPlayers.team} IS NOT NULL AND ${managedPlayers.team} != ''`)
-        .orderBy(managedPlayers.team);
-      
-      // Combine and deduplicate teams
-      const allTeamNames = new Set([
-        ...storedTeams.map(row => row.name),
-        ...playerTeams.map(row => row.team)
-      ]);
+      // Get unique teams from Supabase managed_players
+      const allTeamNames = new Set(
+        supabasePlayers
+          .filter(p => p.team && p.team.trim() !== '')
+          .map(p => p.team)
+      );
       
       const teams = Array.from(allTeamNames).sort();
       res.json(teams);
@@ -2146,34 +2141,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const teamName = name.trim();
 
-      // Check if team already exists in managed_teams table
-      const existingStoredTeams = await db.select()
-        .from(managedTeams)
-        .where(sql`LOWER(${managedTeams.name}) = LOWER(${teamName})`);
+      // Check if team already exists in Supabase managed_players (authoritative source)
+      const { supabaseDataLoader } = await import('./supabaseDataLoader.js');
+      await supabaseDataLoader.initialize();
+      const supabasePlayers = await supabaseDataLoader.loadManagedPlayers();
+      
+      const existingTeam = supabasePlayers.some(
+        p => p.team && p.team.toLowerCase() === teamName.toLowerCase()
+      );
 
-      if (existingStoredTeams.length > 0) {
-        return res.status(409).json({ error: 'Team already exists' });
+      if (existingTeam) {
+        return res.status(409).json({ error: 'Team already exists in Supabase' });
       }
 
-      // Check if team already exists in managed_players table
-      const existingPlayerTeams = await db.selectDistinct({ team: managedPlayers.team })
-        .from(managedPlayers)
-        .where(sql`LOWER(${managedPlayers.team}) = LOWER(${teamName})`);
-
-      if (existingPlayerTeams.length > 0) {
-        return res.status(409).json({ error: 'Team already exists' });
-      }
-
-      // Insert the new team into managed_teams table
-      const [insertedTeam] = await db.insert(managedTeams)
-        .values({
-          name: teamName,
-          updatedAt: new Date()
-        })
-        .returning();
-
-      console.log(`✅ Team "${teamName}" successfully stored in database`);
-      res.json({ success: true, message: `Team "${teamName}" added successfully`, team: teamName });
+      // Note: Adding teams should be done in Supabase directly
+      // This endpoint now just validates against Supabase
+      console.log(`⚠️ Team "${teamName}" not found in Supabase - add it there first`);
+      res.status(400).json({ 
+        error: 'Teams must be added in Supabase managed_players table first',
+        suggestion: 'Add players with this team name in Supabase'
+      });
     } catch (error) {
       console.error('Error adding team:', error);
       res.status(500).json({ error: 'Failed to add team' });

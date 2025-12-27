@@ -67,27 +67,18 @@ export class ClutchDataProcessor {
 
   private async loadClutchData(): Promise<void> {
     try {
-      // Load roster steamIds from managed_players table
-      const { db } = await import('./db');
-      const { managedPlayers } = await import('../shared/schema');
-      const { eq } = await import('drizzle-orm');
+      // Load roster steamIds from Supabase managed_players (NOT local database)
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      await supabaseDataLoader.initialize();
       
-      const activePlayers = await db
-        .select({
-          steamId: managedPlayers.steamId,
-        })
-        .from(managedPlayers)
-        .where(eq(managedPlayers.isActive, true));
+      const activePlayers = await supabaseDataLoader.loadActiveManagedPlayers();
       
       // Use safeSteamIdArray to prevent JavaScript scientific notation conversion
       const rosterSteamIds = safeSteamIdArray(activePlayers.map(p => p.steamId));
       
-      console.log(`🔍 CLUTCH PROCESSOR: Loaded ${rosterSteamIds.length} valid roster steamIds from ${activePlayers.length} players`);
+      console.log(`🔍 CLUTCH PROCESSOR: Loaded ${rosterSteamIds.length} valid roster steamIds from ${activePlayers.length} players (from Supabase)`);
       console.log(`🔍 CLUTCH PROCESSOR: Sample roster steamIds:`, rosterSteamIds.slice(0, 5));
       
-      // Supabase-only loading - no CSV fallback per replit.md
-      const { supabaseDataLoader } = await import('./supabaseDataLoader');
-      await supabaseDataLoader.initialize();
       console.log(`🔄 Loading clutch data from Supabase database...`);
       
       // Pass roster steamIds to filter clutch data

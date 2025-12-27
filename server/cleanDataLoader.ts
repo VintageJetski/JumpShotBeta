@@ -75,8 +75,10 @@ export class CleanDataLoader {
     
     console.log(`🔍 Deduplicated ${allRawPlayers.length} -> ${rawPlayers.length} players`);
     
-    // Merge PostgreSQL role data into players
-    const managedPlayersData = await db.select().from(managedPlayers);
+    // Merge Supabase managed_players role data into players (NOT local database)
+    const { supabaseDataLoader } = await import('./supabaseDataLoader');
+    await supabaseDataLoader.initialize();
+    const managedPlayersData = await supabaseDataLoader.loadManagedPlayers();
     const roleDataMap = new Map<string, any>();
     managedPlayersData.forEach(mp => {
       roleDataMap.set(mp.steamId, mp);
@@ -325,13 +327,14 @@ export class CleanDataLoader {
   }
 
   /**
-   * Load role assignments from existing managed_players table (since roles are handled in frontend)
-   * TODO: When ready, replace with Supabase role data which has more consistent steam_id allocation
+   * Load role assignments from Supabase managed_players table (authoritative source)
    */
   private async loadRoleAssignments(): Promise<Map<string, any>> {
     try {
-      // For now, load from PostgreSQL managed_players table
-      const managedPlayersData = await db.select().from(managedPlayers);
+      // Load from Supabase managed_players (authoritative source for steamIds and roles)
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      await supabaseDataLoader.initialize();
+      const managedPlayersData = await supabaseDataLoader.loadManagedPlayers();
       const roleMap = new Map<string, any>();
       
       managedPlayersData.forEach(player => {
@@ -345,7 +348,7 @@ export class CleanDataLoader {
         });
       });
       
-      console.log(`👥 Loaded ${roleMap.size} role assignments from managed_players table`);
+      console.log(`👥 Loaded ${roleMap.size} role assignments from Supabase managed_players`);
       return roleMap;
       
     } catch (error) {
