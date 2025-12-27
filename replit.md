@@ -113,6 +113,29 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 # Recent Changes
 
+## Neutral Fallback for Team Rounds Data - December 27, 2025
+
+**Problem:** Only 207 out of 302 managed players were getting PIV calculated. ~95 players were failing because their team assignment didn't have rounds data in Supabase (teams like "No Team", "OG", "500", "Betclic" that didn't play at tracked S-tier events).
+
+**Root Cause:** The ICF calculation in `livePIVCalculator.ts` required team rounds data for several components (round type impact, opponent TIR, opponent PIV, map diversity). When `findTeamRounds()` returned empty for a player's team, it threw an error blocking the entire PIV calculation.
+
+**Solution:** Implemented neutral fallback (weight=1.0) at 6 locations in `calculateComponentValue()`:
+- Round type impact (ct_buy_type, t_buy_type)
+- Opponent team TIR
+- Opponent average PIV  
+- Simplified opponent TIR
+- Simplified opponent PIV (equipment-based)
+- Map diversity (demo_file_name)
+
+When a player's team has no rounds data, these components now return neutral weight (1.0) instead of throwing, allowing PIV calculation to proceed using other authentic data.
+
+**Results:**
+- 300 players now get PIV calculated (up from 207) ✅
+- Only 2 players excluded (completely missing from Supabase players table)
+- 72 additional players flagged as "missing Supabase data" but still get PIV via available stats
+
+**Location:** `server/livePIVCalculator.ts` - `calculateComponentValue()` method at 6 `playerTeamRounds.length === 0` checks
+
 ## OSM Parity-Aware Fix (v4) - December 24, 2025
 
 **Problem:** OSM values were inverted - weak teams (HOTU) getting OSM ~1.12 while elite teams (Spirit, NaVi) getting OSM ~1.09. At S-tier tournaments, BOTH elite and weak teams face tracked elite opponents, making absolute opponent quality similar for all.

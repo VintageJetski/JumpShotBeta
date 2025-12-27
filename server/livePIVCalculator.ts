@@ -2004,7 +2004,9 @@ export class LivePIVCalculator {
         const playerTeamRounds = this.findTeamRounds(player.teamName);
         
         if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+          // Players on teams without rounds data (No Team, OG, 500, etc.) get neutral weight
+          console.log(`⚠️ No rounds data for team "${player.teamName}" (${player.userName}) - using neutral round type weight`);
+          return weight; // Neutral value: 1.0 * weight
         }
         
         // Calculate round type difficulty modifier
@@ -2126,7 +2128,9 @@ export class LivePIVCalculator {
         const playerTeamRounds = this.findTeamRounds(player.teamName);
         
         if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+          // Players without team rounds data get neutral opponent TIR weight
+          console.log(`⚠️ No rounds data for team "${player.teamName}" (${player.userName}) - using neutral opponent TIR weight`);
+          return weight; // Neutral value: 1.0 * weight
         }
         
         // Get opponent teams from rounds data
@@ -2177,7 +2181,9 @@ export class LivePIVCalculator {
         const playerTeamRounds = this.findTeamRounds(player.teamName);
         
         if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+          // Players without team rounds data get neutral opponent PIV weight
+          console.log(`⚠️ No rounds data for team "${player.teamName}" (${player.userName}) - using neutral opponent PIV weight`);
+          return weight; // Neutral value: 1.0 * weight
         }
         
         // Get opponent teams from rounds data
@@ -2220,63 +2226,14 @@ export class LivePIVCalculator {
         
         const avgOpponentPIV = totalOpponentPIV / validOpponents;
         return (avgOpponentPIV / baseline) * weight;
-      } else if (csvDataSource.includes('opponent_team_tir')) {
-        // AUTHENTIC DATA INTEGRATION: Opponent team TIR ratings
-        // TODO: Implement actual opponent TIR calculation once circular dependency is resolved
-        // For now, use a simplified opponent strength based on team performance
-        const playerTeamRounds = this.findTeamRounds(player.teamName);
-        
-        if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No round data found for player ${player.userName} team ${player.teamName} - component ${metricName} requires authentic round data`);
-        }
-        
-        // Calculate basic opponent strength based on round outcomes (simplified TIR proxy)
-        const totalRounds = playerTeamRounds.length;
-        const roundsWon = playerTeamRounds.filter(round => round.winner_clan_name === player.teamName).length;
-        const winRate = roundsWon / totalRounds;
-        
-        // Higher opponent strength if team had lower win rate (faced tougher opponents)
-        const opponentStrength = 0.7 + (0.6 * (1 - winRate)); // Maps 0-1 win rate to 1.3-0.7 multiplier
-        return opponentStrength;
-        
-      } else if (csvDataSource.includes('opponent_average_piv')) {
-        // AUTHENTIC DATA INTEGRATION: Average PIV of opponents faced
-        // TODO: Implement actual opponent PIV calculation once circular dependency is resolved
-        // For now, use team performance as PIV proxy
-        const playerTeamRounds = this.findTeamRounds(player.teamName);
-        
-        if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No round data found for player ${player.userName} team ${player.teamName} - component ${metricName} requires authentic PIV data`);
-        }
-        
-        // Use equipment values as opponent strength proxy
-        let avgOpponentEquipValue = 0;
-        let validRounds = 0;
-        
-        playerTeamRounds.forEach(round => {
-          const opponentEquipValue = round.ct_team_clan_name === player.teamName 
-            ? parseFloat((round.t_team_current_equip_value || '0').replace(/,/g, '')) 
-            : parseFloat((round.ct_team_current_equip_value || '0').replace(/,/g, ''));
-          
-          if (opponentEquipValue > 0) {
-            avgOpponentEquipValue += opponentEquipValue;
-            validRounds++;
-          }
-        });
-        
-        if (validRounds === 0) {
-          throw new Error(`🔴 MISSING DATA: No valid equipment data found for player ${player.userName} - component ${metricName} requires authentic equipment values`);
-        }
-        
-        const avgEquipValue = avgOpponentEquipValue / validRounds;
-        const equipmentStrength = Math.min(1.3, Math.max(0.8, avgEquipValue / 4000)); // Normalize around $4000
-        return equipmentStrength;
       } else if (csvDataSource.includes('demo_file_name')) {
         // AUTHENTIC DATA INTEGRATION: Map context from demo file names in rounds data
         const playerTeamRounds = this.findTeamRounds(player.teamName);
         
         if (playerTeamRounds.length === 0) {
-          throw new Error(`🔴 MISSING DATA: No rounds data found for team ${player.teamName} - component ${metricName} cannot be calculated`);
+          // Players without team rounds data get neutral map diversity weight
+          console.log(`⚠️ No rounds data for team "${player.teamName}" (${player.userName}) - using neutral map diversity weight`);
+          return weight; // Neutral value: 1.0 * weight
         }
         
         // Extract maps from demo file names using authentic rounds data

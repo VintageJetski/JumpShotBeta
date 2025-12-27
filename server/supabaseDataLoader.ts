@@ -477,7 +477,7 @@ export class SupabaseDataLoader {
         return {
           steamId,
           userName: rosterPlayer?.name || 'Unknown Player', // ✅ Use authoritative name from managed_players
-          teamName: rosterPlayer?.team || teamInfo?.team_clan_name || 'Unknown Team', // ✅ Use team from managed_players
+          teamName: teamInfo?.team_clan_name || rosterPlayer?.team || 'Unknown Team', // ✅ Use match data team first, fall back to managed_players
           
           // Kill stats (camelCase for PlayerRawStats interface)
           kills: kills?.kills || 0,
