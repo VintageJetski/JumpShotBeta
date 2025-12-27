@@ -1,5 +1,4 @@
 import { createClient } from '@supabase/supabase-js';
-import { eq } from 'drizzle-orm';
 
 function getSupabaseClient() {
   const supabaseUrl = process.env.SUPABASE_URL || '';
@@ -169,28 +168,28 @@ export async function performSupabaseHealthCheck(): Promise<HealthCheckResult> {
   try {
     console.log('🔍 Validating data freshness for active players...');
     
-    // Import db dynamically to avoid circular dependencies
-    const { db } = await import('./db');
-    const { managedPlayers } = await import('../shared/schema');
+    // CRITICAL: Use Supabase managed_players (authoritative source), NOT local PostgreSQL
+    // Note: Supabase columns use snake_case (steam_id, is_active), cast steam_id to text for precision
+    const { data: activePlayers, error: mpError } = await supabase
+      .from('managed_players')
+      .select('name, steam_id::text')
+      .eq('is_active', true);
     
-    // Get active players from managed_players
-    const activePlayers = await db
-      .select({
-        name: managedPlayers.name,
-        steamId: managedPlayers.steamId,
-      })
-      .from(managedPlayers)
-      .where(eq(managedPlayers.isActive, true));
+    if (mpError) {
+      console.error('❌ Failed to load active players from Supabase managed_players:', mpError.message);
+      result.warnings.push(`Failed to load active players: ${mpError.message}`);
+      return result;
+    }
     
-    console.log(`📊 Found ${activePlayers.length} active players in managed_players`);
+    console.log(`📊 Found ${activePlayers?.length || 0} active players in Supabase managed_players`);
     
-    if (activePlayers.length === 0) {
+    if (!activePlayers || activePlayers.length === 0) {
       result.warnings.push('No active players found in managed_players');
       console.warn('⚠️  No active players found in managed_players');
     } else {
       // Check if these players have data in Supabase rounds table
       // CRITICAL: Ensure steamIds are explicitly strings to prevent JavaScript scientific notation
-      const steamIds = activePlayers.map(p => String(p.steamId)).filter(id => id && id.trim() && id !== 'undefined' && id !== 'null');
+      const steamIds = activePlayers.map(p => String(p.steam_id)).filter(id => id && id.trim() && id !== 'undefined' && id !== 'null');
       
       if (steamIds.length > 0) {
         // Query general_stats table to see which players have performance data
@@ -204,7 +203,7 @@ export async function performSupabaseHealthCheck(): Promise<HealthCheckResult> {
           result.warnings.push(`Error checking general_stats data: ${statsError.message}`);
         } else {
           const uniqueSteamIdsWithData = new Set(playersInStats?.map(r => String(r.steam_id)) || []);
-          const playersWithoutData = activePlayers.filter(p => !uniqueSteamIdsWithData.has(p.steamId));
+          const playersWithoutData = activePlayers.filter(p => !uniqueSteamIdsWithData.has(String(p.steam_id)));
           
           result.checks.dataFreshness = {
             activePlayers: activePlayers.length,
