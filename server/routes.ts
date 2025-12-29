@@ -4442,6 +4442,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ? players.reduce((sum: number, p: any) => sum + (p.kd || 0), 0) / players.length 
           : 0;
         
+        // Calculate entry kill stats from rawStats
+        const totalFirstKills = players.reduce((sum: number, p: any) => {
+          const tFirstKills = p.rawStats?.t_first_kills || 0;
+          const ctFirstKills = p.rawStats?.ct_first_kills || 0;
+          return sum + tFirstKills + ctFirstKills;
+        }, 0);
+        const totalRounds = players.reduce((sum: number, p: any) => {
+          return sum + (p.rawStats?.rounds || p.rawStats?.totalRounds || 100);
+        }, 0);
+        const entryKillRate = totalRounds > 0 ? (totalFirstKills / totalRounds) * 100 : 0;
+        
+        // Calculate consistency (inverse of PIV variance - lower variance = higher consistency)
+        const pivValues = players.map((p: any) => p.piv || 0).filter((v: number) => v > 0);
+        const pivMean = pivValues.length > 0 ? pivValues.reduce((a: number, b: number) => a + b, 0) / pivValues.length : 0;
+        const pivVariance = pivValues.length > 1 
+          ? pivValues.reduce((sum: number, piv: number) => sum + Math.pow(piv - pivMean, 2), 0) / pivValues.length
+          : 0;
+        const consistencyRating = Math.max(0, Math.min(100, 100 - (pivVariance * 50)));
+        
+        // Calculate roster cost (sum of player prices)
+        const totalRosterCost = players.reduce((sum: number, p: any) => sum + (p.price || 0), 0);
+        
         return {
           name: teamName,
           tir: cachedTeam?.tir || 0,
@@ -4457,7 +4479,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             role: p.tRole || p.ctRole || 'Support',
             kd: p.kd || 0,
             clutchWins: p.clutchWins || 0,
-            clutchAttempts: p.clutchAttempts || 0
+            clutchAttempts: p.clutchAttempts || 0,
+            price: p.price || 0,
+            firstKills: (p.rawStats?.t_first_kills || 0) + (p.rawStats?.ct_first_kills || 0)
           })),
           tirBreakdown: {
             baseTIR: cachedTeam?.baseTIR || 0,
@@ -4474,7 +4498,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
               : 0,
             totalClutchWins,
             totalClutchAttempts,
-            tradeEfficiency: cachedTeam?.tradeNetworkEfficiency || 0
+            tradeEfficiency: cachedTeam?.tradeNetworkEfficiency || 0,
+            entryKillRate: Math.round(entryKillRate * 10) / 10,
+            consistency: Math.round(consistencyRating),
+            rosterCost: totalRosterCost
           }
         };
       };
