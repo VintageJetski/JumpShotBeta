@@ -4442,30 +4442,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ? players.reduce((sum: number, p: any) => sum + (p.kd || 0), 0) / players.length 
           : 0;
         
-        // Calculate entry kill stats from rawStats (camelCase format)
-        // Entry kill rate = percentage of rounds where team got first kill
-        // Estimate total rounds from kills + deaths (approx. 2 events per round played)
-        const totalFirstKills = players.reduce((sum: number, p: any) => {
-          const tFirstKills = p.rawStats?.tFirstKills || 0;
-          const ctFirstKills = p.rawStats?.ctFirstKills || 0;
-          return sum + tFirstKills + ctFirstKills;
-        }, 0);
-        // Estimate team rounds from the first player with data (all teammates play same rounds)
-        const firstPlayerWithData = players.find((p: any) => p.rawStats?.kills > 0);
-        const estimatedRounds = firstPlayerWithData 
-          ? Math.round((firstPlayerWithData.rawStats?.kills + firstPlayerWithData.rawStats?.deaths) / 2) 
-          : 1;
-        const entryKillRate = estimatedRounds > 0 
-          ? Math.min(100, Math.round((totalFirstKills / estimatedRounds) * 100) / 100)
+        // Entry Kill Rate: Use existing formula from basicMetrics.ts
+        // openingKillRatio = firstKills / (firstKills + firstDeaths) per player, then average
+        const playerEntryRates = players.map((p: any) => {
+          const firstKills = (p.rawStats?.tFirstKills || 0) + (p.rawStats?.ctFirstKills || 0);
+          const firstDeaths = (p.rawStats?.tFirstDeaths || 0) + (p.rawStats?.ctFirstDeaths || 0);
+          return firstKills / Math.max(firstKills + firstDeaths, 1);
+        });
+        const entryKillRate = playerEntryRates.length > 0 
+          ? (playerEntryRates.reduce((sum, r) => sum + r, 0) / playerEntryRates.length) * 100
           : 0;
         
-        // Calculate consistency (inverse of PIV variance - lower variance = higher consistency)
+        // Consistency: Use existing formula from dashboardCalculations.ts
+        // consistencyScore = 100 - (stdDev / avgPIV) * 100
         const pivValues = players.map((p: any) => p.piv || 0).filter((v: number) => v > 0);
         const pivMean = pivValues.length > 0 ? pivValues.reduce((a: number, b: number) => a + b, 0) / pivValues.length : 0;
         const pivVariance = pivValues.length > 1 
-          ? pivValues.reduce((sum: number, piv: number) => sum + Math.pow(piv - pivMean, 2), 0) / pivValues.length
+          ? pivValues.reduce((sum: number, piv: number) => sum + Math.pow(piv - pivMean, 2), 0) / (pivValues.length - 1)
           : 0;
-        const consistencyRating = Math.max(0, Math.min(100, 100 - (pivVariance * 50)));
+        const pivStdDev = Math.sqrt(pivVariance);
+        const consistencyRating = pivMean > 0 ? Math.max(0, 100 - (pivStdDev / pivMean) * 100) : 0;
         
         // Calculate roster cost (sum of player prices)
         const totalRosterCost = players.reduce((sum: number, p: any) => sum + (p.price || 0), 0);
