@@ -187,6 +187,9 @@ class PrecomputedCache {
     // Map to PlayerWithPIV format
     const playersWithPIV: PlayerWithPIV[] = fourStageResults.map(result => {
       const clutchStats = pivCalculator.getPlayerClutchStats(String(result.id));
+      const osmValue = (result as any).metrics?.osm || 1;
+      const icfValue = (result as any).metrics?.icf || 1;
+      const scValue = (result as any).metrics?.sc || 1;
       
       return {
         id: result.id,
@@ -194,6 +197,7 @@ class PrecomputedCache {
         userName: result.name,
         name: result.name,
         team: result.team,
+        teamName: result.team, // Alias for frontend compatibility
         tRole: result.tRole as PlayerRole,
         ctRole: result.ctRole as PlayerRole,
         isIGL: result.isIGL,
@@ -217,15 +221,20 @@ class PrecomputedCache {
           '1v4+': { wins: 0, attempts: 0, rate: 0 }
         },
         rawStats: result.rawStats as any,
+        modifiers: {
+          osm: osmValue,
+          icf: icfValue,
+          sc: scValue
+        },
         metrics: {
           role: result.role as PlayerRole,
           roleScores: {},
           topMetrics: {},
           roleMetrics: {},
           rcs: { value: (result as any).metrics?.rcs || 0, metrics: {} },
-          icf: { value: (result as any).metrics?.icf || 0, sigma: 0 },
-          sc: { value: (result as any).metrics?.sc || 0, metric: '' },
-          osm: (result as any).metrics?.osm || 0,
+          icf: { value: icfValue, sigma: 0 },
+          sc: { value: scValue, metric: '' },
+          osm: osmValue,
           piv: result.piv
         }
       };

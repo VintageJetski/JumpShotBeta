@@ -2,9 +2,20 @@ import { PlayerRawStats, PlayerRole, PlayerWithPIV, RoundData, TeamRoundMetrics,
 
 /**
  * Normalizes team names for fuzzy matching
+ * Returns null for empty/invalid inputs to prevent empty-string bucket collisions
  */
-export function normalizeTeamName(teamName: string): string {
+export function normalizeTeamName(teamName: string | null | undefined): string | null {
+  // Guard against null, undefined, or empty strings
+  if (!teamName || typeof teamName !== 'string') {
+    return null;
+  }
+  
   const normalized = teamName.toLowerCase().trim();
+  
+  // Empty string after trim should return null
+  if (normalized === '' || normalized.length === 0) {
+    return null;
+  }
   
   const aliases: Record<string, string> = {
     'navi': 'natus vincere',

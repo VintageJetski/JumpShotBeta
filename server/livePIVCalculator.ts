@@ -132,6 +132,11 @@ export class LivePIVCalculator {
   private findTeamRounds(teamName: string): RoundData[] {
     const normalizedPlayerTeam = normalizeTeamName(teamName);
     
+    // If team name normalizes to null, return empty array
+    if (!normalizedPlayerTeam) {
+      return [];
+    }
+    
     // Match using normalized team names
     const teamRounds = this.roundData.filter(round => {
       const ctTeamNorm = normalizeTeamName(round.ct_team_clan_name || '');
@@ -146,8 +151,10 @@ export class LivePIVCalculator {
     // Log available team names for debugging
     const availableTeams = new Set<string>();
     this.roundData.forEach(round => {
-      availableTeams.add(normalizeTeamName(round.ct_team_clan_name || ''));
-      availableTeams.add(normalizeTeamName(round.t_team_clan_name || ''));
+      const ctNorm = normalizeTeamName(round.ct_team_clan_name || '');
+      const tNorm = normalizeTeamName(round.t_team_clan_name || '');
+      if (ctNorm) availableTeams.add(ctNorm);
+      if (tNorm) availableTeams.add(tNorm);
     });
     
     console.log(`🔴 TEAM MISMATCH: No rounds found for "${teamName}" (normalized: "${normalizedPlayerTeam}"). Available normalized teams:`, Array.from(availableTeams).slice(0, 10));
@@ -930,6 +937,8 @@ export class LivePIVCalculator {
     const authenticOSMValues = await this.calculateAuthenticOSM(stage1Results, teamTIRValues, componentWeights);
     console.log(`✅ STAGE 3 Complete: ${authenticOSMValues.size} OSM values calculated`);
     
+    // OSM DEBUG: Logged earlier in Stage 3 and in final summary below
+    
     // STAGE 4: Calculate final PIV using authentic OSM
     console.log('🚀 STAGE 4: Calculating final PIV using authentic OSM');
     const finalResults = [];
@@ -942,6 +951,11 @@ export class LivePIVCalculator {
         console.log(`❌ Stage 4: No OSM found for ${player.userName} (${steamId})`);
         console.log(`🔍 Available OSM keys: ${Array.from(authenticOSMValues.keys()).slice(0, 5).join(', ')}...`);
         throw new Error(`No authentic OSM calculated for ${player.userName}`);
+      }
+      
+      // DEBUG: Log team and OSM for fnatic players at Stage 4 (where it can be captured)
+      if (player.userName === 'blameF' || player.teamName?.toLowerCase() === 'fnatic') {
+        console.log(`🔴 FNATIC STAGE4 DEBUG: ${player.userName} team="${player.teamName}" OSM=${authenticOSM.toFixed(4)}`);
       }
       
       try {
@@ -1057,6 +1071,16 @@ export class LivePIVCalculator {
     
     console.log(`🎯 4-STAGE CALCULATION COMPLETE: ${finalResults.length} players with authentic OSM`);
     
+    // CRITICAL DEBUG: Log fnatic/NIP/Vitality OSM values to verify fallback behavior
+    const debugTeamPlayers = finalResults.filter(p => {
+      const team = p.team?.toLowerCase() || '';
+      return team.includes('fnatic') || team.includes('nip') || team === 'ninjas in pyjamas';
+    });
+    console.log(`\n🚨 OSM DEBUG (fnatic/NIP): Found ${debugTeamPlayers.length} players`);
+    for (const p of debugTeamPlayers.slice(0, 10)) {
+      console.log(`   🔍 ${p.name} (${p.team}): OSM=${p.metrics?.osm?.toFixed(3) || 'N/A'}, PIV=${p.piv?.toFixed(3) || 'N/A'}`);
+    }
+    
     // Log all players with PIV > 3.0 for debugging - include round data
     const highPIVPlayers = finalResults.filter(p => p.piv > 3.0);
     if (highPIVPlayers.length > 0) {
@@ -1147,7 +1171,10 @@ export class LivePIVCalculator {
     const normalizedTIRValues = new Map<string, number>();
     for (const [team, tir] of Object.entries(teamTIRValues)) {
       const normalizedName = normalizeTeamName(team);
-      normalizedTIRValues.set(normalizedName, tir);
+      // Skip null/empty normalized names
+      if (normalizedName) {
+        normalizedTIRValues.set(normalizedName, tir);
+      }
     }
     console.log(`📊 Stage 3: Created normalized TIR lookup for ${normalizedTIRValues.size} teams (avg TIR: ${avgTournamentTIR.toFixed(3)}, avg PIV: ${avgTournamentPIV.toFixed(3)})`);
     console.log(`📊 Stage 3: Sample normalized TIR values: ${Array.from(normalizedTIRValues.entries()).slice(0, 5).map(([k, v]) => `${k}=${v.toFixed(2)}`).join(', ')}`);
@@ -1163,13 +1190,40 @@ export class LivePIVCalculator {
     console.log(`📊 Stage 3: ${matchedTeams.size}/${teamOpponentsMap.size} opponent map teams have TIR values`);
     
     // Debug: Log opponent details for key teams
-    const debugTeams = ['team spirit', 'hotu', 'nip', 'vitality'];
+    const debugTeams = ['team spirit', 'hotu', 'nip', 'vitality', 'fnatic'];
     
     // Calculate OSM for each player based on actual opponents faced
     for (const [steamId, data] of Array.from(stage1Results)) {
       const playerTeamRaw = data.player.teamName;
-      const playerTeam = normalizeTeamName(playerTeamRaw); // Normalize for lookup
+      const playerTeam = normalizeTeamName(playerTeamRaw); // Normalize for lookup (can be null)
       const playerName = data.player.userName;
+      
+      // If player team is null/empty, use neutral OSM=1.0
+      if (!playerTeam) {
+        console.warn(`⚠️ Null team for ${playerName} (${steamId}) - using neutral OSM=1.0`);
+        authenticOSMValues.set(steamId, 1.0);
+        continue;
+      }
+      
+      // FIX: Check if team has sufficient round data before calculating OSM
+      // Teams with minimal round data (appearing only as opponents in a few matches)
+      // should get neutral OSM=1.0 to avoid unreliable calculations
+      const teamRounds = this.findTeamRounds(data.player.teamName);
+      const MIN_ROUNDS_FOR_OSM = 500; // Raised to 500 - need SUBSTANTIAL data for OSM adjustment
+      
+      // Log fnatic/NIP round counts for debugging
+      const teamLower = playerTeam.toLowerCase();
+      if (teamLower === 'fnatic' || teamLower === 'nip') {
+        console.log(`🔵 ROUND CHECK [${playerName}/${playerTeam}]: ${teamRounds.length} rounds (min=${MIN_ROUNDS_FOR_OSM})`);
+      }
+      
+      if (teamRounds.length < MIN_ROUNDS_FOR_OSM) {
+        if (teamLower === 'fnatic' || teamLower === 'nip') {
+          console.log(`🔴 NEUTRAL OSM [${playerName}/${playerTeam}]: Only ${teamRounds.length} rounds (< ${MIN_ROUNDS_FOR_OSM}) - using OSM=1.0`);
+        }
+        authenticOSMValues.set(steamId, 1.0);
+        continue;
+      }
       
       // Get actual opponent teams from match data (already normalized)
       const actualOpponents = teamOpponentsMap.get(playerTeam) || new Set();
@@ -1186,7 +1240,7 @@ export class LivePIVCalculator {
       }
       
       if (opponentTeams.length === 0) {
-        console.warn(`⚠️ EXCEPTIONAL CASE: No opponents found for ${playerName} (${steamId}) in roundData - using OSM=1.0 (this should not happen with complete dataset)`);
+        // Team has no opponents in roundData - use neutral OSM=1.0
         authenticOSMValues.set(steamId, 1.0);
         continue;
       }
@@ -1305,6 +1359,21 @@ export class LivePIVCalculator {
       authenticOSMValues.set(steamId, clampedOSM);
     }
     
+    // CRITICAL DEBUG: Log summary of fnatic/NIP/Vitality OSM values at end of Stage 3
+    const fnaticPlayers = Array.from(stage1Results.entries())
+      .filter(([_, data]) => {
+        const team = normalizeTeamName(data.player.teamName);
+        return team === 'fnatic' || team === 'nip' || team === 'ninjas in pyjamas' || team === 'vitality';
+      });
+    console.log(`\n🚨 STAGE 3 END DEBUG: Found ${fnaticPlayers.length} fnatic/NIP/Vitality players`);
+    for (const [steamId, data] of fnaticPlayers.slice(0, 5)) {
+      const team = normalizeTeamName(data.player.teamName) || 'unknown';
+      const osm = authenticOSMValues.get(steamId);
+      const hasOpponents = team !== 'unknown' && teamOpponentsMap.has(team);
+      const opponentCount = team !== 'unknown' ? (teamOpponentsMap.get(team)?.size || 0) : 0;
+      console.log(`   🔍 ${data.player.userName} (${team}): OSM=${osm?.toFixed(3) || 'N/A'}, hasOpponents=${hasOpponents}, opponentCount=${opponentCount}`);
+    }
+    
     return authenticOSMValues;
   }
   
@@ -1314,6 +1383,7 @@ export class LivePIVCalculator {
    */
   private buildTeamOpponentsMap(): Map<string, Set<string>> {
     const teamOpponentsMap = new Map<string, Set<string>>();
+    let skippedNullTeams = 0;
     
     for (const round of this.roundData) {
       const ctTeamRaw = round.ct_team_clan_name;
@@ -1322,8 +1392,15 @@ export class LivePIVCalculator {
       if (!ctTeamRaw || !tTeamRaw) continue;
       
       // Normalize both team names for consistent matching
+      // normalizeTeamName now returns null for empty/invalid inputs
       const ctTeam = normalizeTeamName(ctTeamRaw);
       const tTeam = normalizeTeamName(tTeamRaw);
+      
+      // Skip if either team name normalized to null (empty/invalid)
+      if (!ctTeam || !tTeam) {
+        skippedNullTeams++;
+        continue;
+      }
       
       // CT team faced T team
       if (!teamOpponentsMap.has(ctTeam)) {
@@ -1336,6 +1413,10 @@ export class LivePIVCalculator {
         teamOpponentsMap.set(tTeam, new Set());
       }
       teamOpponentsMap.get(tTeam)!.add(ctTeam);
+    }
+    
+    if (skippedNullTeams > 0) {
+      console.log(`⚠️ Skipped ${skippedNullTeams} rounds with null/empty team names`);
     }
     
     // Log opponent mapping for debugging (limit to first 5 teams for brevity)
