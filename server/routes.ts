@@ -4442,16 +4442,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ? players.reduce((sum: number, p: any) => sum + (p.kd || 0), 0) / players.length 
           : 0;
         
-        // Calculate entry kill stats from rawStats
+        // Calculate entry kill stats from rawStats (camelCase format)
+        // Entry kill rate = percentage of rounds where team got first kill
+        // Estimate total rounds from kills + deaths (approx. 2 events per round played)
         const totalFirstKills = players.reduce((sum: number, p: any) => {
-          const tFirstKills = p.rawStats?.t_first_kills || 0;
-          const ctFirstKills = p.rawStats?.ct_first_kills || 0;
+          const tFirstKills = p.rawStats?.tFirstKills || 0;
+          const ctFirstKills = p.rawStats?.ctFirstKills || 0;
           return sum + tFirstKills + ctFirstKills;
         }, 0);
-        const totalRounds = players.reduce((sum: number, p: any) => {
-          return sum + (p.rawStats?.rounds || p.rawStats?.totalRounds || 100);
-        }, 0);
-        const entryKillRate = totalRounds > 0 ? (totalFirstKills / totalRounds) * 100 : 0;
+        // Estimate team rounds from the first player with data (all teammates play same rounds)
+        const firstPlayerWithData = players.find((p: any) => p.rawStats?.kills > 0);
+        const estimatedRounds = firstPlayerWithData 
+          ? Math.round((firstPlayerWithData.rawStats?.kills + firstPlayerWithData.rawStats?.deaths) / 2) 
+          : 1;
+        const entryKillRate = estimatedRounds > 0 
+          ? Math.min(100, Math.round((totalFirstKills / estimatedRounds) * 100) / 100)
+          : 0;
         
         // Calculate consistency (inverse of PIV variance - lower variance = higher consistency)
         const pivValues = players.map((p: any) => p.piv || 0).filter((v: number) => v > 0);
@@ -4481,7 +4487,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             clutchWins: p.clutchWins || 0,
             clutchAttempts: p.clutchAttempts || 0,
             price: p.price || 0,
-            firstKills: (p.rawStats?.t_first_kills || 0) + (p.rawStats?.ct_first_kills || 0)
+            firstKills: (p.rawStats?.tFirstKills || 0) + (p.rawStats?.ctFirstKills || 0)
           })),
           tirBreakdown: {
             baseTIR: cachedTeam?.baseTIR || 0,

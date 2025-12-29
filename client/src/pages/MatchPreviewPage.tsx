@@ -89,6 +89,9 @@ interface PerformanceStats {
   totalClutchWins: number;
   totalClutchAttempts: number;
   tradeEfficiency: number;
+  entryKillRate?: number;
+  consistency?: number;
+  rosterCost?: number;
 }
 
 interface TeamPlayer {
@@ -1339,7 +1342,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                 </div>
               )}
 
-              {(metricToggles.clutchStats || metricToggles.avgKD || metricToggles.tradeEfficiency) && team1.performanceStats && (
+              {(metricToggles.clutchStats || metricToggles.avgKD || metricToggles.tradeEfficiency || metricToggles.entryKill || metricToggles.consistency || metricToggles.rosterCost) && team1.performanceStats && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Target className="w-3 h-3" /> Performance
@@ -1361,6 +1364,24 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                       <div>
                         <div className="text-[9px] text-gray-500">Trade</div>
                         <div className="text-[10px] font-bold text-blue-300">{Math.round(team1.performanceStats.tradeEfficiency * 100)}%</div>
+                      </div>
+                    )}
+                    {metricToggles.entryKill && team1.performanceStats.entryKillRate !== undefined && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">Entry</div>
+                        <div className="text-[10px] font-bold text-blue-300">{team1.performanceStats.entryKillRate}%</div>
+                      </div>
+                    )}
+                    {metricToggles.consistency && team1.performanceStats.consistency !== undefined && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">Consist.</div>
+                        <div className="text-[10px] font-bold text-blue-300">{team1.performanceStats.consistency}%</div>
+                      </div>
+                    )}
+                    {metricToggles.rosterCost && team1.performanceStats.rosterCost !== undefined && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">Cost</div>
+                        <div className="text-[10px] font-bold text-blue-300">${(team1.performanceStats.rosterCost / 1000).toFixed(0)}k</div>
                       </div>
                     )}
                   </div>
@@ -1592,7 +1613,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                 </div>
               )}
 
-              {(metricToggles.clutchStats || metricToggles.avgKD || metricToggles.tradeEfficiency) && team2.performanceStats && (
+              {(metricToggles.clutchStats || metricToggles.avgKD || metricToggles.tradeEfficiency || metricToggles.entryKill || metricToggles.consistency || metricToggles.rosterCost) && team2.performanceStats && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Target className="w-3 h-3" /> Performance
@@ -1614,6 +1635,24 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                       <div>
                         <div className="text-[9px] text-gray-500">Trade</div>
                         <div className="text-[10px] font-bold text-red-300">{Math.round(team2.performanceStats.tradeEfficiency * 100)}%</div>
+                      </div>
+                    )}
+                    {metricToggles.entryKill && team2.performanceStats.entryKillRate !== undefined && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">Entry</div>
+                        <div className="text-[10px] font-bold text-red-300">{team2.performanceStats.entryKillRate}%</div>
+                      </div>
+                    )}
+                    {metricToggles.consistency && team2.performanceStats.consistency !== undefined && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">Consist.</div>
+                        <div className="text-[10px] font-bold text-red-300">{team2.performanceStats.consistency}%</div>
+                      </div>
+                    )}
+                    {metricToggles.rosterCost && team2.performanceStats.rosterCost !== undefined && (
+                      <div>
+                        <div className="text-[9px] text-gray-500">Cost</div>
+                        <div className="text-[10px] font-bold text-red-300">${(team2.performanceStats.rosterCost / 1000).toFixed(0)}k</div>
                       </div>
                     )}
                   </div>
