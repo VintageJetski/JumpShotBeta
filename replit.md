@@ -66,18 +66,9 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 ## Match Preview Feature
 - **Purpose**: Generate visually compelling, shareable marketing content for social media to prove model edge publicly.
-- **Capabilities**: 
-  - Manual team selection with TIR-based sorting
-  - Multi-format image templates (Twitter 16:9, Instagram 1:1, Stories 9:16) with map-specific backgrounds
-  - Animated video previews using Remotion (12-second at 30fps)
-  - Formula-based win probability predictions with factor breakdown (TIR, Map Pool, H2H, Momentum, Deficiency)
-  - T-side/CT-side performance indicators for each team
-  - Team statistics display (TIR, player PIV values, role composition)
-  - Decimal odds display and optional watermark toggle
-  - Edge Alert callout (requires market data integration - see Future Work)
+- **Capabilities**: Manual team selection with TIR-based sorting, multi-format image templates (Twitter 16:9, Instagram 1:1, Stories 9:16) with map-specific backgrounds, animated video previews using Remotion (12-second at 30fps), formula-based win probability predictions with factor breakdown (TIR, Map Pool, H2H, Momentum, Deficiency), T-side/CT-side performance indicators, team statistics display, decimal odds display, and optional watermark toggle.
 - **Technical Implementation**: Frontend (`MatchPreviewPage.tsx` with ShadCN UI), video (`MatchPreviewVideo.tsx` using Remotion), map images (`client/src/lib/mapImages.ts`), backend (`hltvService.ts` for image caching synced with `matchPredictor.ts`). Style variants include Dark, Vibrant, Minimal.
 - **Map Images**: Stored in `public/maps/` directory. Mapping utility at `client/src/lib/mapImages.ts` converts map names (de_dust2, de_mirage, etc.) to image paths.
-- **Future Work - Edge Alert**: Requires real market odds integration (e.g., Pinnacle API) to calculate model edge vs bookmaker prices. The `detectEdge` function is ready to accept implied odds and will display edge badges when |modelProb - marketProb| >= 5%.
 
 ## Odds API Infrastructure
 - **Status**: Framework ready, awaiting API integration
@@ -85,13 +76,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
   - `GET /api/odds/status` - Check if market odds API is connected
   - `GET /api/odds/matchup/:team1/:team2` - Get odds for specific matchup
   - `GET /api/hltv/upcoming-matches` - List upcoming CS2 matches from HLTV
-- **Integration Options** (requires trial signup):
-  - 365 Odds API (14-day free trial) - https://365oddsapi.com/
-  - PandaScore (esports-focused, paid) - https://pandascore.co/
-  - OddsMatrix (1-month trial) - https://oddsmatrix.com/
-  - OpticOdds (trial available) - https://opticodds.com/
-- **Implementation**: `server/hltvService.ts` has `getOddsForMatchup()` placeholder ready for API integration
-- **Note**: HLTV npm package does NOT include betting odds - only match/team/player data
+- **Implementation**: `server/hltvService.ts` has `getOddsForMatchup()` placeholder ready for API integration.
 
 ## ML Training Strategy (Beta)
 - **Objective**: Develop a machine learning predictor to complement the formulaic Match Predictor.
@@ -110,65 +95,3 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - `clsx`: Conditional CSS class management.
 - `zod`: Runtime type validation.
 - `nanoid`: Unique ID generation.
-
-# Recent Changes
-
-## Neutral Fallback for Team Rounds Data - December 27, 2025
-
-**Problem:** Only 207 out of 302 managed players were getting PIV calculated. ~95 players were failing because their team assignment didn't have rounds data in Supabase (teams like "No Team", "OG", "500", "Betclic" that didn't play at tracked S-tier events).
-
-**Root Cause:** The ICF calculation in `livePIVCalculator.ts` required team rounds data for several components (round type impact, opponent TIR, opponent PIV, map diversity). When `findTeamRounds()` returned empty for a player's team, it threw an error blocking the entire PIV calculation.
-
-**Solution:** Implemented neutral fallback (weight=1.0) at 6 locations in `calculateComponentValue()`:
-- Round type impact (ct_buy_type, t_buy_type)
-- Opponent team TIR
-- Opponent average PIV  
-- Simplified opponent TIR
-- Simplified opponent PIV (equipment-based)
-- Map diversity (demo_file_name)
-
-When a player's team has no rounds data, these components now return neutral weight (1.0) instead of throwing, allowing PIV calculation to proceed using other authentic data.
-
-**Results:**
-- 300 players now get PIV calculated (up from 207) ✅
-- Only 2 players excluded (completely missing from Supabase players table)
-- 72 additional players flagged as "missing Supabase data" but still get PIV via available stats
-
-**Location:** `server/livePIVCalculator.ts` - `calculateComponentValue()` method at 6 `playerTeamRounds.length === 0` checks
-
-## OSM Parity-Aware Fix (v4) - December 24, 2025
-
-**Problem:** OSM values were inverted - weak teams (HOTU) getting OSM ~1.12 while elite teams (Spirit, NaVi) getting OSM ~1.09. At S-tier tournaments, BOTH elite and weak teams face tracked elite opponents, making absolute opponent quality similar for all.
-
-**Root Cause:**
-1. At S-tier events, weak invitee teams face the same elite opponents as elite teams
-2. Match ratio and opponent quality metrics were similar across all teams (~80% match ratio)
-3. No consideration for team's own strength relative to opponents
-
-**Solution: Parity-Aware OSM Formula**
-Uses team's own TIR to apply a penalty when opponents are stronger than the player's team:
-
-```
-opponentStrength = avgOpponentTIR / maxTIR  (normalized 0-1)
-teamStrength = playerTeamTIR / maxTIR       (normalized 0-1)
-parityGap = max(0, opponentStrength - teamStrength)
-coreStrength = min(1.2, avgOpponentCoreScore) / 1.2
-
-OSM = 0.75 + 0.35×opponentStrength - 0.25×parityGap + 0.15×coreStrength
-Clamped to [0.75, 1.25]
-```
-
-**Results:**
-- Elite teams (Spirit, NaVi, Vitality): OSM ~1.085-1.098 ✅
-- Mid-tier tournament teams (3DMAX, NIP): OSM ~1.12-1.135 ✅
-- Weak teams (Fluxo, 9INE, NRG): OSM ~0.95-0.97 ✅
-- HOTU: OSM 1.01 (neutral, down from 1.12) ✅
-
-**Top 5 PIV Rankings Verified:**
-1. frozen (FaZe) = 1.98
-2. ropz (Vitality) = 1.94
-3. blameF (fnatic) = 1.89
-4. ZywOo (Vitality) = 1.88
-5. donk (Spirit) = 1.87
-
-**Location:** `server/livePIVCalculator.ts` - `calculateAuthenticOSM()` method
