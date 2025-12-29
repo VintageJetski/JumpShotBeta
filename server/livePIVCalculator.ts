@@ -1205,26 +1205,6 @@ export class LivePIVCalculator {
         continue;
       }
       
-      // FIX: Check if team has sufficient round data before calculating OSM
-      // Teams with minimal round data (appearing only as opponents in a few matches)
-      // should get neutral OSM=1.0 to avoid unreliable calculations
-      const teamRounds = this.findTeamRounds(data.player.teamName);
-      const MIN_ROUNDS_FOR_OSM = 500; // Raised to 500 - need SUBSTANTIAL data for OSM adjustment
-      
-      // Log fnatic/NIP round counts for debugging
-      const teamLower = playerTeam.toLowerCase();
-      if (teamLower === 'fnatic' || teamLower === 'nip') {
-        console.log(`🔵 ROUND CHECK [${playerName}/${playerTeam}]: ${teamRounds.length} rounds (min=${MIN_ROUNDS_FOR_OSM})`);
-      }
-      
-      if (teamRounds.length < MIN_ROUNDS_FOR_OSM) {
-        if (teamLower === 'fnatic' || teamLower === 'nip') {
-          console.log(`🔴 NEUTRAL OSM [${playerName}/${playerTeam}]: Only ${teamRounds.length} rounds (< ${MIN_ROUNDS_FOR_OSM}) - using OSM=1.0`);
-        }
-        authenticOSMValues.set(steamId, 1.0);
-        continue;
-      }
-      
       // Get actual opponent teams from match data (already normalized)
       const actualOpponents = teamOpponentsMap.get(playerTeam) || new Set();
       const allOpponents = Array.from(actualOpponents);
