@@ -195,6 +195,74 @@ interface MetricToggles {
   rosterCost: boolean;
 }
 
+type MetricKey = keyof MetricToggles;
+
+interface FormatConfig {
+  maxSections: number;
+  maxPerformanceStats: number;
+  sectionPriority: MetricKey[];
+  performancePriority: MetricKey[];
+}
+
+const FORMAT_CONFIGS: Record<TemplateFormat, FormatConfig> = {
+  twitter: {
+    maxSections: 8,
+    maxPerformanceStats: 6,
+    sectionPriority: ['roster', 'mapPool', 'h2h', 'strengths', 'sideStats', 'factors', 'bo3Prediction', 'momentum'],
+    performancePriority: ['clutchStats', 'avgKD', 'entryKill', 'tradeEfficiency', 'consistency', 'rosterCost'],
+  },
+  square: {
+    maxSections: 6,
+    maxPerformanceStats: 4,
+    sectionPriority: ['roster', 'mapPool', 'h2h', 'strengths', 'sideStats', 'factors', 'bo3Prediction', 'momentum'],
+    performancePriority: ['clutchStats', 'avgKD', 'entryKill', 'tradeEfficiency', 'consistency', 'rosterCost'],
+  },
+  story: {
+    maxSections: 5,
+    maxPerformanceStats: 3,
+    sectionPriority: ['roster', 'h2h', 'mapPool', 'strengths', 'sideStats', 'factors', 'bo3Prediction', 'momentum'],
+    performancePriority: ['clutchStats', 'avgKD', 'entryKill', 'tradeEfficiency', 'consistency', 'rosterCost'],
+  },
+};
+
+function getEffectiveToggles(toggles: MetricToggles, format: TemplateFormat): MetricToggles {
+  const config = FORMAT_CONFIGS[format];
+  const result = { ...toggles };
+  
+  let sectionCount = 0;
+  for (const key of config.sectionPriority) {
+    if (toggles[key]) {
+      if (sectionCount >= config.maxSections) {
+        result[key] = false;
+      } else {
+        sectionCount++;
+      }
+    }
+  }
+  
+  let perfCount = 0;
+  for (const key of config.performancePriority) {
+    if (toggles[key]) {
+      if (perfCount >= config.maxPerformanceStats) {
+        result[key] = false;
+      } else {
+        perfCount++;
+      }
+    }
+  }
+  
+  return result;
+}
+
+function countExceedingMetrics(toggles: MetricToggles, format: TemplateFormat): number {
+  const config = FORMAT_CONFIGS[format];
+  const sectionToggles = config.sectionPriority.filter(k => toggles[k]).length;
+  const perfToggles = config.performancePriority.filter(k => toggles[k]).length;
+  const sectionExcess = Math.max(0, sectionToggles - config.maxSections);
+  const perfExcess = Math.max(0, perfToggles - config.maxPerformanceStats);
+  return sectionExcess + perfExcess;
+}
+
 export default function MatchPreviewPage() {
   const [team1Name, setTeam1Name] = useState<string | undefined>(undefined);
   const [team2Name, setTeam2Name] = useState<string | undefined>(undefined);
@@ -248,6 +316,9 @@ export default function MatchPreviewPage() {
   const hasSelectedTeams = !!team1Name && !!team2Name;
   const hasCompleteData = hasSelectedTeams && previewData;
   const isDataLoading = isLoadingPreview;
+  
+  const effectiveToggles = getEffectiveToggles(metricToggles, selectedFormat);
+  const exceededMetricsCount = countExceedingMetrics(metricToggles, selectedFormat);
 
   const handleGenerate = async () => {
     if (hasSelectedTeams) {
@@ -522,6 +593,17 @@ export default function MatchPreviewPage() {
                       <span className="text-xs">9:16</span>
                     </Button>
                   </div>
+                  {exceededMetricsCount > 0 && (
+                    <div className="mt-2 p-2 bg-yellow-900/30 border border-yellow-500/30 rounded-lg">
+                      <div className="text-xs text-yellow-300 flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3" />
+                        {exceededMetricsCount} metric{exceededMetricsCount > 1 ? 's' : ''} will be hidden in {selectedFormat === 'story' ? '9:16' : selectedFormat === 'square' ? '1:1' : '16:9'} format
+                      </div>
+                      <div className="text-[10px] text-gray-400 mt-1">
+                        Lower priority metrics are automatically omitted to fit the layout
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1031,7 +1113,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
             </div>
           </div>
 
-          {metricToggles.roster && (
+          {effectiveToggles.roster && (
           <div className="grid grid-cols-2 gap-2 mb-3">
             <div className={`${styles.cardBg} rounded-lg p-2`}>
               <div className="text-[10px] text-gray-400 mb-1 flex items-center gap-1">
@@ -1068,7 +1150,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
           </div>
           )}
 
-          {metricToggles.h2h && headToHead.totalMatches > 0 && (
+          {effectiveToggles.h2h && headToHead.totalMatches > 0 && (
             <div className={`${styles.cardBg} rounded-lg p-3 mb-3`}>
               <div className="text-xs text-gray-400 mb-2 flex items-center gap-1">
                 <History className="w-3 h-3" />
@@ -1082,7 +1164,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
             </div>
           )}
 
-          {metricToggles.bo3Prediction && vetoPrediction.team1Pick && (
+          {effectiveToggles.bo3Prediction && vetoPrediction.team1Pick && (
             <div className={`${styles.cardBg} rounded-lg p-3 mb-3`}>
               <div className="text-xs text-gray-400 mb-2 flex items-center gap-1">
                 <Map className="w-3 h-3" />
@@ -1263,7 +1345,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
             </div>
             
             <div className="flex-1 space-y-2">
-              {metricToggles.roster && (
+              {effectiveToggles.roster && (
               <div className={`${styles.cardBg} rounded-lg p-2`}>
                 <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                   <Users className="w-3 h-3" /> Roster
@@ -1286,7 +1368,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
               </div>
               )}
 
-              {metricToggles.mapPool && team1.mapPool.favoriteMaps.length > 0 && (
+              {effectiveToggles.mapPool && team1.mapPool.favoriteMaps.length > 0 && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Map className="w-3 h-3" /> Best Maps
@@ -1301,7 +1383,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                 </div>
               )}
 
-              {metricToggles.strengths && team1.strengths.length > 0 && (
+              {effectiveToggles.strengths && team1.strengths.length > 0 && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <CheckCircle className="w-3 h-3" /> Strengths
@@ -1316,7 +1398,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                 </div>
               )}
 
-              {metricToggles.sideStats && team1.sideStats && (
+              {effectiveToggles.sideStats && team1.sideStats && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Swords className="w-3 h-3" /> Side Performance
@@ -1342,43 +1424,43 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                 </div>
               )}
 
-              {(metricToggles.clutchStats || metricToggles.avgKD || metricToggles.tradeEfficiency || metricToggles.entryKill || metricToggles.consistency || metricToggles.rosterCost) && team1.performanceStats && (
+              {(effectiveToggles.clutchStats || effectiveToggles.avgKD || effectiveToggles.tradeEfficiency || effectiveToggles.entryKill || effectiveToggles.consistency || effectiveToggles.rosterCost) && team1.performanceStats && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Target className="w-3 h-3" /> Performance
                   </div>
                   <div className="grid grid-cols-3 gap-1 text-center">
-                    {metricToggles.clutchStats && (
+                    {effectiveToggles.clutchStats && (
                       <div>
                         <div className="text-[9px] text-gray-500">Clutch</div>
                         <div className="text-[10px] font-bold text-blue-300">{team1.performanceStats.clutchRate}%</div>
                       </div>
                     )}
-                    {metricToggles.avgKD && (
+                    {effectiveToggles.avgKD && (
                       <div>
                         <div className="text-[9px] text-gray-500">K/D</div>
                         <div className="text-[10px] font-bold text-blue-300">{team1.performanceStats.avgKD.toFixed(2)}</div>
                       </div>
                     )}
-                    {metricToggles.tradeEfficiency && (
+                    {effectiveToggles.tradeEfficiency && (
                       <div>
                         <div className="text-[9px] text-gray-500">Trade</div>
                         <div className="text-[10px] font-bold text-blue-300">{Math.round(team1.performanceStats.tradeEfficiency * 100)}%</div>
                       </div>
                     )}
-                    {metricToggles.entryKill && team1.performanceStats.entryKillRate !== undefined && (
+                    {effectiveToggles.entryKill && team1.performanceStats.entryKillRate !== undefined && (
                       <div>
                         <div className="text-[9px] text-gray-500">Entry</div>
                         <div className="text-[10px] font-bold text-blue-300">{team1.performanceStats.entryKillRate}%</div>
                       </div>
                     )}
-                    {metricToggles.consistency && team1.performanceStats.consistency !== undefined && (
+                    {effectiveToggles.consistency && team1.performanceStats.consistency !== undefined && (
                       <div>
                         <div className="text-[9px] text-gray-500">Consist.</div>
                         <div className="text-[10px] font-bold text-blue-300">{team1.performanceStats.consistency}%</div>
                       </div>
                     )}
-                    {metricToggles.rosterCost && team1.performanceStats.rosterCost !== undefined && (
+                    {effectiveToggles.rosterCost && team1.performanceStats.rosterCost !== undefined && (
                       <div>
                         <div className="text-[9px] text-gray-500">Cost</div>
                         <div className="text-[10px] font-bold text-blue-300">${(team1.performanceStats.rosterCost / 1000).toFixed(0)}k</div>
@@ -1408,7 +1490,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                 />
               </div>
               
-              {metricToggles.factors && prediction.factors && (
+              {effectiveToggles.factors && prediction.factors && (
                 <div className={`${styles.cardBg} rounded-lg p-1.5 text-center`}>
                   <div className="text-[10px] text-gray-400 mb-0.5">Factor Breakdown</div>
                   <div className="space-y-0.5 text-[9px]">
@@ -1452,7 +1534,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                 </div>
               )}
               
-              {metricToggles.h2h && headToHead.totalMatches > 0 && (
+              {effectiveToggles.h2h && headToHead.totalMatches > 0 && (
                 <div className={`${styles.cardBg} rounded-lg p-1.5 text-center`}>
                   <div className="text-[10px] text-gray-400">H2H</div>
                   <div className="flex justify-center items-center gap-1">
@@ -1463,7 +1545,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                 </div>
               )}
               
-              {metricToggles.bo3Prediction && (vetoPrediction.team1Pick || vetoPrediction.team2Pick || vetoPrediction.decider) && (
+              {effectiveToggles.bo3Prediction && (vetoPrediction.team1Pick || vetoPrediction.team2Pick || vetoPrediction.decider) && (
                 <div className={`${styles.cardBg} rounded-lg p-1.5`}>
                   <div className="text-[10px] text-gray-400 mb-1 text-center flex items-center justify-center gap-1">
                     <Map className="w-3 h-3" /> BO3 Prediction
@@ -1534,7 +1616,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
             </div>
             
             <div className="flex-1 space-y-2">
-              {metricToggles.roster && (
+              {effectiveToggles.roster && (
               <div className={`${styles.cardBg} rounded-lg p-2`}>
                 <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                   <Users className="w-3 h-3" /> Roster
@@ -1557,7 +1639,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
               </div>
               )}
 
-              {metricToggles.mapPool && team2.mapPool.favoriteMaps.length > 0 && (
+              {effectiveToggles.mapPool && team2.mapPool.favoriteMaps.length > 0 && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Map className="w-3 h-3" /> Best Maps
@@ -1572,7 +1654,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                 </div>
               )}
 
-              {metricToggles.strengths && team2.strengths.length > 0 && (
+              {effectiveToggles.strengths && team2.strengths.length > 0 && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <CheckCircle className="w-3 h-3" /> Strengths
@@ -1587,7 +1669,7 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                 </div>
               )}
 
-              {metricToggles.sideStats && team2.sideStats && (
+              {effectiveToggles.sideStats && team2.sideStats && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Swords className="w-3 h-3" /> Side Performance
@@ -1613,43 +1695,43 @@ function MatchPreviewTemplate({ data, format, style, showWatermark = true, metri
                 </div>
               )}
 
-              {(metricToggles.clutchStats || metricToggles.avgKD || metricToggles.tradeEfficiency || metricToggles.entryKill || metricToggles.consistency || metricToggles.rosterCost) && team2.performanceStats && (
+              {(effectiveToggles.clutchStats || effectiveToggles.avgKD || effectiveToggles.tradeEfficiency || effectiveToggles.entryKill || effectiveToggles.consistency || effectiveToggles.rosterCost) && team2.performanceStats && (
                 <div className={`${styles.cardBg} rounded-lg p-2`}>
                   <div className="text-xs text-gray-400 mb-1 flex items-center gap-1">
                     <Target className="w-3 h-3" /> Performance
                   </div>
                   <div className="grid grid-cols-3 gap-1 text-center">
-                    {metricToggles.clutchStats && (
+                    {effectiveToggles.clutchStats && (
                       <div>
                         <div className="text-[9px] text-gray-500">Clutch</div>
                         <div className="text-[10px] font-bold text-red-300">{team2.performanceStats.clutchRate}%</div>
                       </div>
                     )}
-                    {metricToggles.avgKD && (
+                    {effectiveToggles.avgKD && (
                       <div>
                         <div className="text-[9px] text-gray-500">K/D</div>
                         <div className="text-[10px] font-bold text-red-300">{team2.performanceStats.avgKD.toFixed(2)}</div>
                       </div>
                     )}
-                    {metricToggles.tradeEfficiency && (
+                    {effectiveToggles.tradeEfficiency && (
                       <div>
                         <div className="text-[9px] text-gray-500">Trade</div>
                         <div className="text-[10px] font-bold text-red-300">{Math.round(team2.performanceStats.tradeEfficiency * 100)}%</div>
                       </div>
                     )}
-                    {metricToggles.entryKill && team2.performanceStats.entryKillRate !== undefined && (
+                    {effectiveToggles.entryKill && team2.performanceStats.entryKillRate !== undefined && (
                       <div>
                         <div className="text-[9px] text-gray-500">Entry</div>
                         <div className="text-[10px] font-bold text-red-300">{team2.performanceStats.entryKillRate}%</div>
                       </div>
                     )}
-                    {metricToggles.consistency && team2.performanceStats.consistency !== undefined && (
+                    {effectiveToggles.consistency && team2.performanceStats.consistency !== undefined && (
                       <div>
                         <div className="text-[9px] text-gray-500">Consist.</div>
                         <div className="text-[10px] font-bold text-red-300">{team2.performanceStats.consistency}%</div>
                       </div>
                     )}
-                    {metricToggles.rosterCost && team2.performanceStats.rosterCost !== undefined && (
+                    {effectiveToggles.rosterCost && team2.performanceStats.rosterCost !== undefined && (
                       <div>
                         <div className="text-[9px] text-gray-500">Cost</div>
                         <div className="text-[10px] font-bold text-red-300">${(team2.performanceStats.rosterCost / 1000).toFixed(0)}k</div>
