@@ -41,11 +41,14 @@ function PlayersPageContent() {
   // isWarming is true when cache is still being built
   const { data: players, isLoading, isFetching, error, isWarming } = useCachedPlayers();
 
-  // Refresh handler to invalidate cache and fetch fresh data
+  // Refresh handler to invalidate backend cache and fetch fresh data
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      // Refetch the cached players data
+      // First, trigger backend cache refresh
+      await fetch('/api/precomputed-cache/refresh', { method: 'POST' });
+      
+      // Then refetch the cached players data
       await queryClient.refetchQueries({ 
         queryKey: ['players-cached'],
         type: 'all'
