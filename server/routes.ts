@@ -497,11 +497,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/players-cached', async (req: Request, res: Response) => {
     try {
       const { precomputedCache } = await import('./precomputedCache.js');
+      const stats = precomputedCache.getStats();
       
       if (!precomputedCache.isInitialized()) {
+        // Provide detailed status for debugging
         return res.status(202).json({
           status: 'loading',
-          message: 'Precomputed cache is still initializing. Please retry in a few seconds.',
+          message: stats.isInitializing 
+            ? `Cache initialization in progress (attempt ${stats.initializationAttempts || 1})`
+            : stats.lastError 
+              ? `Cache initialization failed: ${stats.lastError}. Use /api/precomputed-cache/force-init to retry.`
+              : 'Precomputed cache is still initializing. Please retry in a few seconds.',
+          isInitializing: stats.isInitializing,
+          initializationAttempts: stats.initializationAttempts,
+          lastError: stats.lastError,
           timestamp: new Date().toISOString()
         });
       }
@@ -511,6 +520,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!players || players.length === 0) {
         return res.status(503).json({
           error: 'No players available in cache',
+          stats,
           timestamp: new Date().toISOString()
         });
       }
@@ -528,11 +538,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/teams-cached', async (req: Request, res: Response) => {
     try {
       const { precomputedCache } = await import('./precomputedCache.js');
+      const stats = precomputedCache.getStats();
       
       if (!precomputedCache.isInitialized()) {
+        // Provide detailed status for debugging
         return res.status(202).json({
           status: 'loading',
-          message: 'Precomputed cache is still initializing. Please retry in a few seconds.',
+          message: stats.isInitializing 
+            ? `Cache initialization in progress (attempt ${stats.initializationAttempts || 1})`
+            : stats.lastError 
+              ? `Cache initialization failed: ${stats.lastError}. Use /api/precomputed-cache/force-init to retry.`
+              : 'Precomputed cache is still initializing. Please retry in a few seconds.',
+          isInitializing: stats.isInitializing,
+          initializationAttempts: stats.initializationAttempts,
+          lastError: stats.lastError,
           timestamp: new Date().toISOString()
         });
       }
@@ -542,6 +561,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!teams || teams.length === 0) {
         return res.status(503).json({
           error: 'No teams available in cache',
+          stats,
           timestamp: new Date().toISOString()
         });
       }
@@ -595,6 +615,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
     } catch (error) {
       console.error('❌ [/api/precomputed-cache/refresh] Error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  
+  // Force re-initialize precomputed cache (for recovery when initialization failed)
+  app.post('/api/precomputed-cache/force-init', async (req: Request, res: Response) => {
+    try {
+      const { precomputedCache } = await import('./precomputedCache.js');
+      
+      console.log('🔧 [/api/precomputed-cache/force-init] Force re-initialization requested');
+      const startTime = Date.now();
+      
+      const result = await precomputedCache.forceReinitialize();
+      
+      const duration = Date.now() - startTime;
+      const stats = precomputedCache.getStats();
+      
+      if (result.success) {
+        res.json({
+          success: true,
+          message: `Cache force-initialized successfully in ${(duration / 1000).toFixed(1)}s`,
+          stats,
+          timestamp: new Date().toISOString()
+        });
+      } else {
+        res.status(503).json({
+          success: false,
+          message: 'Force initialization failed',
+          error: result.error,
+          stats,
+          timestamp: new Date().toISOString()
+        });
+      }
+      
+    } catch (error) {
+      console.error('❌ [/api/precomputed-cache/force-init] Error:', error);
       res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
     }
   });

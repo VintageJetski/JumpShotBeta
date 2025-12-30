@@ -47,13 +47,17 @@ class PrecomputedCache {
   private refreshInterval: NodeJS.Timeout | null = null;
   private refreshCount = 0;
   private totalRefreshTime = 0;
+  private lastError: string | null = null;
+  private initializationAttempts = 0;
   
   private readonly REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
   private readonly DEFAULT_EVENT_FILTER = 'All Events';
+  private readonly MAX_INIT_RETRIES = 5;
+  private readonly INIT_RETRY_DELAYS = [5000, 10000, 20000, 40000, 60000]; // Exponential backoff
   
   /**
    * Initialize the cache by precomputing all PIV/TIR values
-   * Called during server startup
+   * Called during server startup with automatic retry on failure
    */
   async initialize(): Promise<void> {
     if (this.isInitializing) {
@@ -62,28 +66,97 @@ class PrecomputedCache {
     }
     
     this.isInitializing = true;
+    this.initializationAttempts = 0;
     console.log('🚀 [PrecomputedCache] Starting precomputation of PIV/TIR values...');
     
+    await this.initializeWithRetry();
+  }
+  
+  /**
+   * Initialize with exponential backoff retry logic
+   */
+  private async initializeWithRetry(): Promise<void> {
     const startTime = Date.now();
     
-    try {
-      await this.refreshCache();
+    while (this.initializationAttempts < this.MAX_INIT_RETRIES) {
+      this.initializationAttempts++;
       
-      const duration = Date.now() - startTime;
-      console.log(`✅ [PrecomputedCache] Initial precomputation complete in ${(duration / 1000).toFixed(1)}s`);
-      console.log(`   📊 Players: ${this.playersCache?.data.length || 0}`);
-      console.log(`   📊 Teams: ${this.teamsCache?.data.length || 0}`);
-      
-      this.isReady = true;
-      this.startBackgroundRefresh();
-      
-    } catch (error) {
-      console.error('❌ [PrecomputedCache] Initialization failed:', error);
-      this.isInitializing = false;
-      throw error;
+      try {
+        console.log(`🔄 [PrecomputedCache] Initialization attempt ${this.initializationAttempts}/${this.MAX_INIT_RETRIES}...`);
+        
+        await this.refreshCache();
+        
+        const duration = Date.now() - startTime;
+        console.log(`✅ [PrecomputedCache] Initial precomputation complete in ${(duration / 1000).toFixed(1)}s`);
+        console.log(`   📊 Players: ${this.playersCache?.data.length || 0}`);
+        console.log(`   📊 Teams: ${this.teamsCache?.data.length || 0}`);
+        
+        this.isReady = true;
+        this.lastError = null;
+        this.isInitializing = false;
+        this.startBackgroundRefresh();
+        return;
+        
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        this.lastError = errorMessage;
+        console.error(`❌ [PrecomputedCache] Initialization attempt ${this.initializationAttempts} failed:`, errorMessage);
+        
+        if (this.initializationAttempts < this.MAX_INIT_RETRIES) {
+          const delay = this.INIT_RETRY_DELAYS[this.initializationAttempts - 1] || 60000;
+          console.log(`⏳ [PrecomputedCache] Retrying in ${delay / 1000}s...`);
+          await this.sleep(delay);
+        }
+      }
     }
     
+    // All retries exhausted - log but don't crash, allow manual recovery
+    console.error(`❌ [PrecomputedCache] All ${this.MAX_INIT_RETRIES} initialization attempts failed`);
+    console.error(`   Last error: ${this.lastError}`);
+    console.warn('⚠️ [PrecomputedCache] Cache will remain uninitialized. Use /api/precomputed-cache/force-init to retry.');
     this.isInitializing = false;
+  }
+  
+  /**
+   * Force re-initialization (for manual recovery)
+   */
+  async forceReinitialize(): Promise<{ success: boolean; error?: string }> {
+    console.log('🔧 [PrecomputedCache] Force re-initialization requested...');
+    
+    // Reset state
+    this.isReady = false;
+    this.isInitializing = false;
+    this.lastError = null;
+    this.initializationAttempts = 0;
+    
+    // Stop existing background refresh
+    this.stop();
+    
+    try {
+      await this.initialize();
+      return { success: this.isReady };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      return { success: false, error: errorMessage };
+    }
+  }
+  
+  /**
+   * Get last initialization error
+   */
+  getLastError(): string | null {
+    return this.lastError;
+  }
+  
+  /**
+   * Get initialization attempts count
+   */
+  getInitializationAttempts(): number {
+    return this.initializationAttempts;
+  }
+  
+  private sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
   }
   
   /**
@@ -480,7 +553,7 @@ class PrecomputedCache {
   /**
    * Get cache statistics
    */
-  getStats(): CacheStats {
+  getStats(): CacheStats & { lastError?: string; initializationAttempts?: number; isInitializing?: boolean } {
     return {
       playersCount: this.playersCache?.data.length || 0,
       teamsCount: this.teamsCache?.data.length || 0,
@@ -488,7 +561,10 @@ class PrecomputedCache {
       version: this.playersCache?.version || 'none',
       isReady: this.isReady,
       refreshCount: this.refreshCount,
-      averageRefreshTime: this.refreshCount > 0 ? this.totalRefreshTime / this.refreshCount : 0
+      averageRefreshTime: this.refreshCount > 0 ? this.totalRefreshTime / this.refreshCount : 0,
+      lastError: this.lastError || undefined,
+      initializationAttempts: this.initializationAttempts,
+      isInitializing: this.isInitializing
     };
   }
   

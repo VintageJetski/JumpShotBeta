@@ -23,14 +23,25 @@ function isDefaultFilters(eventFilter: string, timeRange: string): boolean {
          (timeRange === 'All Time' || !timeRange);
 }
 
+interface CacheErrorInfo {
+  lastError: string | null;
+  isInitializing: boolean;
+  initializationAttempts: number;
+}
+
 /**
  * Fetch players data - uses cache for default filters
  * Automatically polls during cache warmup
  */
-export function useCachedPlayers(): UseQueryResult<PlayerWithPIV[]> & { isWarming: boolean } {
+export function useCachedPlayers(): UseQueryResult<PlayerWithPIV[]> & { 
+  isWarming: boolean; 
+  cacheError: string | null;
+  forceRefresh: () => Promise<void>;
+} {
   const { filters } = useDataFilter();
   const useCache = isDefaultFilters(filters.eventFilter, filters.timeRange);
   const [isWarming, setIsWarming] = useState(false);
+  const [cacheError, setCacheError] = useState<string | null>(null);
   
   const query = useQuery<PlayerWithPIV[]>({
     queryKey: useCache 
@@ -42,12 +53,29 @@ export function useCachedPlayers(): UseQueryResult<PlayerWithPIV[]> & { isWarmin
         
         if (response.status === 202) {
           setIsWarming(true);
-          const warmupError = new Error('Cache warming up, please wait...');
+          
+          // Defensive JSON parsing - handle cases where response might not be valid JSON
+          let data: { message?: string; lastError?: string; isInitializing?: boolean } = {};
+          try {
+            data = await response.json();
+          } catch (parseError) {
+            console.warn('[useCachedPlayers] Failed to parse 202 response as JSON');
+            data = { message: 'Cache warming up, please wait...' };
+          }
+          
+          // Check if this is a persistent failure
+          if (data.lastError && !data.isInitializing) {
+            setCacheError(data.lastError);
+          }
+          
+          const warmupError = new Error(data.message || 'Cache warming up, please wait...');
           (warmupError as any).isWarmup = true;
+          (warmupError as any).lastError = data.lastError;
           throw warmupError;
         }
         
         setIsWarming(false);
+        setCacheError(null);
         
         if (!response.ok) {
           throw new Error(`Failed to fetch cached players: ${response.statusText}`);
@@ -100,19 +128,49 @@ export function useCachedPlayers(): UseQueryResult<PlayerWithPIV[]> & { isWarmin
     refetchOnMount: 'always' as const,
     retry: (failureCount, error) => {
       if ((error as any).isWarmup) {
+        // Limit retries if there's a persistent error
+        if ((error as any).lastError && failureCount > 20) {
+          return false;
+        }
         return true;
       }
       return failureCount < 3;
     },
     retryDelay: (attemptIndex, error) => {
       if ((error as any).isWarmup) {
+        // Slower retries if there's a persistent error
+        if ((error as any).lastError) {
+          return Math.min(5000 + (attemptIndex * 2000), 30000);
+        }
         return Math.min(2000 + (attemptIndex * 1000), 5000);
       }
       return Math.min(1000 * 2 ** attemptIndex, 10000);
     }
   });
   
-  return { ...query, isWarming };
+  const forceRefresh = useCallback(async () => {
+    console.log('🔧 [useCachedPlayers] Force refresh requested...');
+    setCacheError(null);
+    setIsWarming(true);
+    
+    try {
+      const response = await fetch('/api/precomputed-cache/force-init', { method: 'POST' });
+      const data = await response.json();
+      
+      if (data.success) {
+        console.log('✅ [useCachedPlayers] Force refresh successful, refetching...');
+        query.refetch();
+      } else {
+        console.error('❌ [useCachedPlayers] Force refresh failed:', data.error);
+        setCacheError(data.error || 'Force refresh failed');
+      }
+    } catch (error) {
+      console.error('❌ [useCachedPlayers] Force refresh error:', error);
+      setCacheError(error instanceof Error ? error.message : String(error));
+    }
+  }, [query]);
+  
+  return { ...query, isWarming, cacheError, forceRefresh };
 }
 
 /**

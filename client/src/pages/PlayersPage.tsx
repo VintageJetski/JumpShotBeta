@@ -39,7 +39,7 @@ function PlayersPageContent() {
   
   // Use cached players data for instant loading (with filter fallback)
   // isWarming is true when cache is still being built
-  const { data: players, isLoading, isFetching, error, isWarming } = useCachedPlayers();
+  const { data: players, isLoading, isFetching, error, isWarming, cacheError, forceRefresh } = useCachedPlayers();
 
   // Refresh handler to invalidate backend cache and fetch fresh data
   const handleRefresh = async () => {
@@ -479,10 +479,30 @@ function PlayersPageContent() {
               transition={{ duration: 0.4, ease: "easeInOut" }}
             >
               <div className="text-center">
-                <div className="h-12 w-12 rounded-full border-4 border-t-blue-500 border-r-blue-500 border-b-blue-500/20 border-l-blue-500/20 animate-spin mx-auto"></div>
-                <p className="mt-4 text-blue-300">
-                  {isWarming ? 'Cache warming up, please wait...' : 'Loading player data...'}
-                </p>
+                {cacheError ? (
+                  <>
+                    <div className="h-12 w-12 rounded-full bg-red-500/20 border-2 border-red-500 flex items-center justify-center mx-auto mb-4">
+                      <span className="text-red-400 text-xl">!</span>
+                    </div>
+                    <p className="text-red-400 font-medium">Cache initialization failed</p>
+                    <p className="mt-2 text-sm text-gray-400 max-w-md">{cacheError}</p>
+                    <Button 
+                      onClick={forceRefresh}
+                      className="mt-4 bg-blue-600 hover:bg-blue-700"
+                      data-testid="button-retry-cache"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Retry Loading Data
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <div className="h-12 w-12 rounded-full border-4 border-t-blue-500 border-r-blue-500 border-b-blue-500/20 border-l-blue-500/20 animate-spin mx-auto"></div>
+                    <p className="mt-4 text-blue-300">
+                      {isWarming ? 'Cache warming up, please wait...' : 'Loading player data...'}
+                    </p>
+                  </>
+                )}
               </div>
             </motion.div>
           ) : error && !players?.length && !isWarming ? (
