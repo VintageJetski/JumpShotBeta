@@ -12,7 +12,7 @@ interface DataFilterContextType {
   resetFilters: () => void;
 }
 
-const DataFilterContext = createContext<DataFilterContextType | undefined>(undefined);
+export const DataFilterContext = createContext<DataFilterContextType | undefined>(undefined);
 
 const DEFAULT_FILTERS: DataFilters = {
   eventFilter: 'All Events',

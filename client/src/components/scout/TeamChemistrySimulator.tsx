@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { DragDropContext, Draggable, Droppable, DropResult } from "react-beautiful-dnd";
 import { useLocation } from "wouter";
-import { usePIVData } from "@/hooks/usePIVData";
+import { useCachedPlayers, useCachedTeams } from "@/hooks/useCachedPIVData";
 import { 
   Card, 
   CardContent, 
@@ -301,19 +301,35 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
   const [deficiencyAnalysis, setDeficiencyAnalysis] = useState<DeficiencyAnalysis | null>(null);
   const [isAnalyzingDeficiencies, setIsAnalyzingDeficiencies] = useState(false);
 
-  // Fetch teams data using shared usePIVData hook for consistent POST-with-weights pattern
-  const { data: teams, isLoading: isLoadingTeams, refetch: refetchTeams } = usePIVData<TeamWithCurrentData[]>({
-    endpoint: '/api/enhanced/teams',
-    queryKeySuffix: 'scout-with-weights',
-    eventFilter: 'All Events'
-  });
-
-  // Fetch players data using shared usePIVData hook for consistent POST-with-weights pattern
-  const { data: players, isLoading: isLoadingPlayers, refetch: refetchPlayers } = usePIVData<PlayerWithCurrentData[]>({
-    endpoint: '/api/players',
-    queryKeySuffix: 'scout-with-weights',
-    eventFilter: 'All Events'
-  });
+  // Fetch teams data using cached endpoint for instant loading
+  // Use alwaysUseCache to bypass DataFilterContext dependency
+  const { data: teamsData, isLoading: isLoadingTeams, refetch: refetchTeams, isWarming: isWarmingTeams } = useCachedTeams({ alwaysUseCache: true });
+  
+  // Fetch players data using cached endpoint for instant loading
+  // Use alwaysUseCache to bypass DataFilterContext dependency
+  const { data: playersData, isLoading: isLoadingPlayers, refetch: refetchPlayers, isWarming: isWarmingPlayers } = useCachedPlayers({ alwaysUseCache: true });
+  
+  // Transform cached data to expected types (TeamWithTIR → TeamWithCurrentData)
+  const teams = useMemo(() => {
+    if (!teamsData) return undefined;
+    return teamsData.map(team => ({
+      ...team,
+      id: team.id || team.name,
+      avgPIV: team.avgPIV || 0,
+      tir: team.tir || 0,
+      synergyFactor: (team as any).synergyFactor || 1.0,
+    })) as unknown as TeamWithCurrentData[];
+  }, [teamsData]);
+  
+  // Transform cached players to expected type
+  const players = useMemo(() => {
+    if (!playersData) return undefined;
+    return playersData.map(player => ({
+      ...player,
+      tPIV: player.tSidePIV || 0,
+      ctPIV: player.ctSidePIV || 0,
+    })) as PlayerWithCurrentData[];
+  }, [playersData]);
 
   // Teams already include PlayerWithPIV data - no separate PIV fetch needed
   
@@ -992,9 +1008,24 @@ export default function TeamChemistrySimulator({ selectedPlayerId = null }: Team
     }
   };
 
-  // Loading state
-  if (isLoadingTeams || isLoadingPlayers) {
-    return <div className="flex justify-center items-center h-64 text-slate-400 text-lg">Loading team data...</div>;
+  // Loading state - includes cache warming and no-data states
+  // Show loading if: actively loading, warming up, or no data yet
+  const hasNoData = !teams || teams.length === 0 || !players || players.length === 0;
+  const isStillLoading = isLoadingTeams || isLoadingPlayers || isWarmingTeams || isWarmingPlayers;
+  
+  if (isStillLoading || hasNoData) {
+    return (
+      <div className="flex flex-col justify-center items-center h-64 text-slate-400 gap-3">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-500"></div>
+        <span className="text-lg">
+          {(isWarmingTeams || isWarmingPlayers) 
+            ? "Initializing data cache... This may take a moment on first load"
+            : hasNoData 
+              ? "Waiting for data... Please wait while cache initializes"
+              : "Loading team data..."}
+        </span>
+      </div>
+    );
   }
 
   // Render team selection page if no team is selected

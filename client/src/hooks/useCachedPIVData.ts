@@ -12,8 +12,27 @@
 
 import { useQuery, UseQueryResult } from '@tanstack/react-query';
 import type { PlayerWithPIV, TeamWithTIR } from '@shared/schema';
-import { useDataFilter } from '@/contexts/DataFilterContext';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useContext, useEffect } from 'react';
+
+// Import DataFilterContext directly - it should always be available
+import { DataFilterContext } from '@/contexts/DataFilterContext';
+
+/**
+ * Safe hook to access DataFilterContext
+ * Always calls useContext (respecting Rules of Hooks) but returns null
+ * if the context value indicates we're outside the provider
+ */
+function useDataFilterSafe(): { filters: { eventFilter: string; timeRange: string } } | null {
+  // Always call useContext unconditionally (Rules of Hooks)
+  const context = useContext(DataFilterContext);
+  
+  // Return null if context is undefined (outside provider) or missing filters
+  if (!context || !context.filters) {
+    return null;
+  }
+  
+  return context;
+}
 
 /**
  * Check if current filters are default (can use cached data)
@@ -29,17 +48,26 @@ interface CacheErrorInfo {
   initializationAttempts: number;
 }
 
+interface CachedHookOptions {
+  // If true, always use cache regardless of DataFilterContext
+  alwaysUseCache?: boolean;
+}
+
 /**
  * Fetch players data - uses cache for default filters
  * Automatically polls during cache warmup
+ * 
+ * @param options.alwaysUseCache - If true, bypasses DataFilterContext and always uses cached data
  */
-export function useCachedPlayers(): UseQueryResult<PlayerWithPIV[]> & { 
+export function useCachedPlayers(options: CachedHookOptions = {}): UseQueryResult<PlayerWithPIV[]> & { 
   isWarming: boolean; 
   cacheError: string | null;
   forceRefresh: () => Promise<void>;
 } {
-  const { filters } = useDataFilter();
-  const useCache = isDefaultFilters(filters.eventFilter, filters.timeRange);
+  // Get filters from context if available, otherwise use defaults
+  const filterContext = useDataFilterSafe();
+  const filters = filterContext?.filters || { eventFilter: 'All Events', timeRange: 'All Time' };
+  const useCache = options.alwaysUseCache || isDefaultFilters(filters.eventFilter, filters.timeRange);
   const [isWarming, setIsWarming] = useState(false);
   const [cacheError, setCacheError] = useState<string | null>(null);
   
@@ -47,6 +75,8 @@ export function useCachedPlayers(): UseQueryResult<PlayerWithPIV[]> & {
     queryKey: useCache 
       ? ['players-cached']
       : ['/api/players', 'with-weights', filters.eventFilter, filters.timeRange],
+    // Poll every 3 seconds while warming (data not yet available)
+    refetchInterval: isWarming ? 3000 : false,
     queryFn: async () => {
       if (useCache) {
         const response = await fetch('/api/players-cached');
@@ -148,6 +178,15 @@ export function useCachedPlayers(): UseQueryResult<PlayerWithPIV[]> & {
     }
   });
   
+  // Sync isWarming state with query success state
+  // When query succeeds (has data), clear warming state (which stops polling)
+  useEffect(() => {
+    if (query.isSuccess && query.data && query.data.length > 0) {
+      setIsWarming(false);
+      setCacheError(null);
+    }
+  }, [query.isSuccess, query.data]);
+  
   const forceRefresh = useCallback(async () => {
     console.log('🔧 [useCachedPlayers] Force refresh requested...');
     setCacheError(null);
@@ -176,16 +215,22 @@ export function useCachedPlayers(): UseQueryResult<PlayerWithPIV[]> & {
 /**
  * Fetch teams data - uses cache for default filters
  * Automatically polls during cache warmup
+ * 
+ * @param options.alwaysUseCache - If true, bypasses DataFilterContext and always uses cached data
  */
-export function useCachedTeams(): UseQueryResult<TeamWithTIR[]> & { isWarming: boolean } {
-  const { filters } = useDataFilter();
-  const useCache = isDefaultFilters(filters.eventFilter, filters.timeRange);
+export function useCachedTeams(options: CachedHookOptions = {}): UseQueryResult<TeamWithTIR[]> & { isWarming: boolean } {
+  // Get filters from context if available, otherwise use defaults
+  const filterContext = useDataFilterSafe();
+  const filters = filterContext?.filters || { eventFilter: 'All Events', timeRange: 'All Time' };
+  const useCache = options.alwaysUseCache || isDefaultFilters(filters.eventFilter, filters.timeRange);
   const [isWarming, setIsWarming] = useState(false);
   
   const query = useQuery<TeamWithTIR[]>({
     queryKey: useCache 
       ? ['teams-cached']
       : ['/api/enhanced/teams', 'with-weights', filters.eventFilter, filters.timeRange],
+    // Poll every 3 seconds while warming (data not yet available)
+    refetchInterval: isWarming ? 3000 : false,
     queryFn: async () => {
       if (useCache) {
         const response = await fetch('/api/teams-cached');
@@ -261,6 +306,14 @@ export function useCachedTeams(): UseQueryResult<TeamWithTIR[]> & { isWarming: b
       return Math.min(1000 * 2 ** attemptIndex, 10000);
     }
   });
+  
+  // Sync isWarming state with query success state
+  // When query succeeds (has data), clear warming state
+  useEffect(() => {
+    if (query.isSuccess && query.data && query.data.length > 0) {
+      setIsWarming(false);
+    }
+  }, [query.isSuccess, query.data]);
   
   return { ...query, isWarming };
 }
