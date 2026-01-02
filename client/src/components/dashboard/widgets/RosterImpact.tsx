@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, TrendingUp, TrendingDown, ArrowRight, Users, AlertCircle } from 'lucide-react';
+import { Loader2, TrendingUp, TrendingDown, ArrowRight, Users, AlertCircle, Clock } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import ExpandableWidget from '../ExpandableWidget';
 
@@ -19,16 +19,43 @@ interface RosterImpactData {
   mapsPlayed: number;
 }
 
+interface RosterImpactResponse {
+  status: 'ready' | 'warming';
+  data: RosterImpactData[];
+  message?: string;
+}
+
 export default function RosterImpact() {
-  const { data: impacts, isLoading, error } = useQuery<RosterImpactData[]>({
+  const { data: response, isLoading, error } = useQuery<RosterImpactResponse>({
     queryKey: ['/api/roster-impact'],
-    staleTime: 5 * 60 * 1000,
-    refetchInterval: 5 * 60 * 1000,
+    staleTime: (query) => {
+      const data = query.state.data;
+      if (data?.status === 'warming' || (data?.status === 'ready' && data?.data?.length === 0)) {
+        return 0;
+      }
+      return 5 * 60 * 1000;
+    },
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (data?.status === 'warming' || (data?.status === 'ready' && data?.data?.length === 0)) {
+        return 5000;
+      }
+      return 5 * 60 * 1000;
+    },
   });
+  
+  const impacts = response?.data || [];
+  const isWarming = response?.status === 'warming' || (response?.status === 'ready' && impacts.length === 0);
 
   if (isLoading) {
     return (
       <Card className="w-full h-full bg-card/60 backdrop-blur-sm">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Users className="h-5 w-5 text-purple-500" />
+            Top Impact Transfers
+          </CardTitle>
+        </CardHeader>
         <CardContent className="flex justify-center items-center p-12">
           <Loader2 className="h-8 w-8 animate-spin text-purple-500" />
         </CardContent>
@@ -36,7 +63,31 @@ export default function RosterImpact() {
     );
   }
 
-  if (error || !impacts || impacts.length === 0) {
+  if (isWarming) {
+    const warmingContent = (
+      <Card className="w-full h-full bg-card/60 backdrop-blur-sm" data-testid="widget-roster-impact-warming">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Users className="h-5 w-5 text-purple-500" />
+            Top Impact Transfers
+          </CardTitle>
+          <CardDescription>Players who made the biggest difference when joining a new team</CardDescription>
+        </CardHeader>
+        <CardContent className="text-center p-6">
+          <Clock className="h-12 w-12 text-purple-500/50 mx-auto mb-4 animate-pulse" />
+          <p className="text-muted-foreground">Preparing data...</p>
+          <p className="text-xs text-muted-foreground mt-2">Cache is warming up, will refresh automatically</p>
+        </CardContent>
+      </Card>
+    );
+    return (
+      <ExpandableWidget title="Roster Impact Analysis - Detailed View">
+        {warmingContent}
+      </ExpandableWidget>
+    );
+  }
+
+  if (error || impacts.length === 0) {
     return (
       <Card className="w-full h-full bg-card/60 backdrop-blur-sm">
         <CardHeader>

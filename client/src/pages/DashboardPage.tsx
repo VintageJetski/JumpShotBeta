@@ -48,6 +48,7 @@ import ValueGapAnalyzer from '@/components/dashboard/widgets/ValueGapAnalyzer';
 import RoleScarcityIndex from '@/components/dashboard/widgets/RoleScarcityIndex';
 import BreakoutPlayerPredictor from '@/components/dashboard/widgets/BreakoutPlayerPredictor';
 import RoleTransitionViability from '@/components/dashboard/widgets/RoleTransitionViability';
+import RosterImpact from '@/components/dashboard/widgets/RosterImpact';
 
 // Widget types
 const WIDGET_TYPES = {
@@ -66,6 +67,7 @@ const WIDGET_TYPES = {
   ROLE_SCARCITY_INDEX: 'role_scarcity_index',
   BREAKOUT_PLAYER_PREDICTOR: 'breakout_player_predictor',
   ROLE_TRANSITION_VIABILITY: 'role_transition_viability',
+  ROSTER_IMPACT: 'roster_impact',
 };
 
 // Widget info for the UI
@@ -127,6 +129,10 @@ const WIDGET_INFO = {
     name: 'Role Transition Viability',
     description: 'Multi-role capability and roster flexibility analysis',
   },
+  [WIDGET_TYPES.ROSTER_IMPACT]: {
+    name: 'Top Impact Transfers',
+    description: 'Players who made the biggest difference when joining a new team',
+  },
 };
 
 // Default dashboard structure
@@ -174,6 +180,15 @@ const DEFAULT_DASHBOARD = {
       type: WIDGET_TYPES.ROSTER_ROI,
       config: { teamName: undefined },
       col: 2,
+      row: 2,
+      colSpan: 1,
+      rowSpan: 1,
+    },
+    {
+      id: 'roster-impact-1',
+      type: WIDGET_TYPES.ROSTER_IMPACT,
+      config: {},
+      col: 3,
       row: 2,
       colSpan: 1,
       rowSpan: 1,
@@ -511,6 +526,10 @@ export default function DashboardPage() {
 
       case WIDGET_TYPES.ROLE_TRANSITION_VIABILITY: {
         return <RoleTransitionViability playerId={config.playerId || null} />;
+      }
+      
+      case WIDGET_TYPES.ROSTER_IMPACT: {
+        return <RosterImpact />;
       }
       
       default:
@@ -873,6 +892,15 @@ export default function DashboardPage() {
                 Leave blank to show top 20 players with transition analysis
               </p>
             </div>
+          </div>
+        );
+      
+      case WIDGET_TYPES.ROSTER_IMPACT:
+        return (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              This widget shows the top 5 most impactful roster transfers, analyzing how players improved their new teams.
+            </p>
           </div>
         );
       

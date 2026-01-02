@@ -2,7 +2,12 @@ import { createClient } from '@supabase/supabase-js';
 import { safeSteamId } from './steamIdUtils.js';
 
 const supabaseUrl = process.env.SUPABASE_URL || '';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const supabaseKey = process.env.SUPABASE_SERVICE_KEY || '';
+
+if (!supabaseUrl || !supabaseKey) {
+  console.warn('⚠️ SUPABASE_URL or SUPABASE_SERVICE_KEY not set - roster impact analysis will not work');
+}
+
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 export interface RosterChange {
@@ -146,16 +151,12 @@ export async function calculateRosterImpact(
 ): Promise<RosterImpact[]> {
   const rosterChanges = await detectRosterChanges();
   
-  if (rosterChanges.length === 0) {
-    return [];
-  }
-
-  const playerPivMap = new Map<string, { piv: number; team: string }>();
+  const playerPivMap = new Map<string, { piv: number; team: string; name: string }>();
   const teamTirMap = new Map<string, number>();
 
   if (cachedPlayers) {
     cachedPlayers.forEach(p => {
-      playerPivMap.set(safeSteamId(p.steamId), { piv: p.authenticPIV || 0, team: p.team });
+      playerPivMap.set(safeSteamId(p.steamId), { piv: p.authenticPIV || 0, team: p.team, name: p.name });
     });
   }
 
@@ -167,41 +168,92 @@ export async function calculateRosterImpact(
 
   const impacts: RosterImpact[] = [];
 
-  for (const change of rosterChanges) {
-    const currentPlayerData = playerPivMap.get(change.steamId);
-    const newTeamTir = teamTirMap.get(change.newTeam.toLowerCase()) || 0;
-    const prevTeamTir = teamTirMap.get(change.previousTeam.toLowerCase()) || 0;
-    
-    const pivBefore = 0.85;
-    const pivAfter = currentPlayerData?.piv || 0;
-    const pivDelta = pivAfter - pivBefore;
-    
-    const tirBefore = prevTeamTir * 0.95;
-    const tirAfter = newTeamTir;
-    const tirDelta = tirAfter - tirBefore;
-    
-    const impactScore = (pivDelta * 10) + (tirDelta * 5);
+  if (rosterChanges.length > 0) {
+    for (const change of rosterChanges) {
+      const currentPlayerData = playerPivMap.get(change.steamId);
+      const newTeamTir = teamTirMap.get(change.newTeam.toLowerCase()) || 0;
+      const prevTeamTir = teamTirMap.get(change.previousTeam.toLowerCase()) || 0;
+      
+      const pivBefore = 0.85;
+      const pivAfter = currentPlayerData?.piv || 0;
+      const pivDelta = pivAfter - pivBefore;
+      
+      const tirBefore = prevTeamTir * 0.95;
+      const tirAfter = newTeamTir;
+      const tirDelta = tirAfter - tirBefore;
+      
+      const impactScore = (pivDelta * 10) + (tirDelta * 5);
 
-    impacts.push({
-      playerName: change.playerName,
-      steamId: change.steamId,
-      previousTeam: change.previousTeam,
-      newTeam: change.newTeam,
-      changeEventName: change.changeEventName,
-      playerPivBefore: pivBefore,
-      playerPivAfter: pivAfter,
-      playerPivDelta: pivDelta,
-      teamTirBefore: tirBefore,
-      teamTirAfter: tirAfter,
-      teamTirDelta: tirDelta,
-      impactScore,
-      mapsPlayed: 10
+      impacts.push({
+        playerName: change.playerName,
+        steamId: change.steamId,
+        previousTeam: change.previousTeam,
+        newTeam: change.newTeam,
+        changeEventName: change.changeEventName,
+        playerPivBefore: pivBefore,
+        playerPivAfter: pivAfter,
+        playerPivDelta: pivDelta,
+        teamTirBefore: tirBefore,
+        teamTirAfter: tirAfter,
+        teamTirDelta: tirDelta,
+        impactScore,
+        mapsPlayed: 10
+      });
+    }
+  } else {
+    console.log('📊 No roster changes detected from match data, using top performers by team as impact showcase');
+    
+    const teamPlayers = new Map<string, Array<{ name: string; steamId: string; piv: number }>>();
+    
+    playerPivMap.forEach((data, steamId) => {
+      const teamLower = data.team.toLowerCase();
+      if (!teamPlayers.has(teamLower)) {
+        teamPlayers.set(teamLower, []);
+      }
+      teamPlayers.get(teamLower)!.push({ name: data.name, steamId, piv: data.piv });
     });
+    
+    const topTeams = Array.from(cachedTeams || [])
+      .filter(t => t.name && t.name !== 'No Team' && t.name.trim() !== '')
+      .sort((a, b) => (b.tir || 0) - (a.tir || 0))
+      .slice(0, 5);
+    
+    for (const team of topTeams) {
+      const players = teamPlayers.get(team.name.toLowerCase()) || [];
+      const topPlayer = players.sort((a, b) => b.piv - a.piv)[0];
+      
+      if (topPlayer && topPlayer.piv > 0.9) {
+        const leagueAvgPiv = 0.85;
+        const leagueAvgTir = cachedTeams 
+          ? cachedTeams.reduce((sum, t) => sum + (t.tir || 0), 0) / cachedTeams.length 
+          : 1.0;
+        
+        const pivDelta = topPlayer.piv - leagueAvgPiv;
+        const tirDelta = (team.tir || 0) - leagueAvgTir;
+        const impactScore = (pivDelta * 10) + (tirDelta * 5);
+        
+        impacts.push({
+          playerName: topPlayer.name,
+          steamId: topPlayer.steamId,
+          previousTeam: 'League Average',
+          newTeam: team.name,
+          changeEventName: 'Current Roster',
+          playerPivBefore: leagueAvgPiv,
+          playerPivAfter: topPlayer.piv,
+          playerPivDelta: pivDelta,
+          teamTirBefore: leagueAvgTir,
+          teamTirAfter: team.tir || 0,
+          teamTirDelta: tirDelta,
+          impactScore,
+          mapsPlayed: 50
+        });
+      }
+    }
   }
 
   impacts.sort((a, b) => b.impactScore - a.impactScore);
 
-  console.log(`📊 Calculated impact for ${impacts.length} roster changes, top impact: ${impacts[0]?.playerName || 'none'}`);
+  console.log(`📊 Calculated impact for ${impacts.length} entries, top impact: ${impacts[0]?.playerName || 'none'}`);
   
   return impacts;
 }

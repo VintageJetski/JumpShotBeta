@@ -583,19 +583,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const limit = parseInt(req.query.limit as string) || 5;
       
-      // Get cached data for PIV/TIR comparison
-      let cachedPlayers: any[] = [];
-      let cachedTeams: any[] = [];
+      // Check cache readiness first
+      if (!precomputedCache.isInitialized()) {
+        console.log('⏳ [/api/roster-impact] Cache warming, returning status');
+        res.json({ 
+          status: 'warming',
+          message: 'Cache is initializing, please retry in a few seconds',
+          data: [] 
+        });
+        return;
+      }
       
-      if (precomputedCache.isInitialized()) {
-        cachedPlayers = precomputedCache.getPlayers() || [];
-        cachedTeams = precomputedCache.getTeams() || [];
+      // Get cached data for PIV/TIR comparison
+      const cachedPlayers = precomputedCache.getPlayers() || [];
+      const cachedTeams = precomputedCache.getTeams() || [];
+      
+      // If cache is initialized but no data, still indicate warming
+      if (cachedPlayers.length === 0 || cachedTeams.length === 0) {
+        console.log('⏳ [/api/roster-impact] Cache initialized but empty, returning status');
+        res.json({ 
+          status: 'warming',
+          message: 'Data is being loaded, please retry in a few seconds',
+          data: [] 
+        });
+        return;
       }
       
       const impacts = await getTopImpactTransfers(limit, cachedPlayers, cachedTeams);
       
       console.log(`📊 [/api/roster-impact] Returning ${impacts.length} top impact transfers`);
-      res.json(impacts);
+      res.json({ status: 'ready', data: impacts });
       
     } catch (error) {
       console.error('❌ [/api/roster-impact] Error:', error);
