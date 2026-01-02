@@ -1023,6 +1023,8 @@ interface MatchPreviewTemplateProps {
 }
 
 function MatchPreviewTemplate({ data, format, style, showWatermark = true, metricToggles }: MatchPreviewTemplateProps) {
+  const effectiveToggles = getEffectiveToggles(metricToggles, format);
+  
   const getStyleClasses = () => {
     switch (style) {
       case 'dark':
