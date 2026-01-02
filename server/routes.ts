@@ -575,6 +575,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Get roster impact transfers (Top Impact Transfers widget)
+  app.get('/api/roster-impact', async (req: Request, res: Response) => {
+    try {
+      const { getTopImpactTransfers } = await import('./rosterImpactAnalyzer.js');
+      const { precomputedCache } = await import('./precomputedCache.js');
+      
+      const limit = parseInt(req.query.limit as string) || 5;
+      
+      // Get cached data for PIV/TIR comparison
+      let cachedPlayers: any[] = [];
+      let cachedTeams: any[] = [];
+      
+      if (precomputedCache.isInitialized()) {
+        cachedPlayers = precomputedCache.getPlayers() || [];
+        cachedTeams = precomputedCache.getTeams() || [];
+      }
+      
+      const impacts = await getTopImpactTransfers(limit, cachedPlayers, cachedTeams);
+      
+      console.log(`📊 [/api/roster-impact] Returning ${impacts.length} top impact transfers`);
+      res.json(impacts);
+      
+    } catch (error) {
+      console.error('❌ [/api/roster-impact] Error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  
   // Get precomputed cache statistics
   app.get('/api/precomputed-cache/stats', async (req: Request, res: Response) => {
     try {
