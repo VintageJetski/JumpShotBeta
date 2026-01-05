@@ -1,0 +1,101 @@
+1. Accuracy vs market
+
+You’re at ~77.5% accuracy vs ~70% market.
+
+Interpretation
+This is real outperformance on this sample. Not huge, not fake. It clears the “are we worse than the market?” bar. Most models fail here.
+
+Caveat
+Sample size is still small and clustered around one event window. Don’t extrapolate.
+
+2. Brier score (this is the more important metric now)
+
+Looking at the per-match Brier values, your average Brier is roughly ~0.20–0.22 by eye.
+
+Interpretation
+• Better than random (0.25)
+• Roughly in line with “has signal but not sharp yet”
+• The model is not wildly miscalibrated
+
+This matters more than accuracy. You are not winning by being recklessly confident.
+
+3. Where Brier is hurting you
+
+Patterns visible directly in the rows:
+
+a. High-confidence misses are expensive
+
+Examples where Predicted Win Prob ≈ 0.67–0.72 and the pick loses produce Brier hits in the 0.4–0.95 range.
+
+This is expected, but it tells you something concrete:
+Your tail confidence is too aggressive for this sample.
+
+That’s not fatal. It’s tunable.
+
+b. Mid-confidence predictions behave well
+
+Predicted Win Prob ≈ 0.50–0.60 tend to land Brier ≈ 0.15–0.25.
+
+That’s healthy. It means the model’s uncertainty region is honest.
+
+This is where most of your edge currently lives.
+
+4. Calibration view (what’s actually true, not what looks pretty)
+
+Buckets 30–60
+• Win rates broadly track predictions
+• Noise is visible but directionally correct
+
+Buckets 70+
+• Sparse data
+• Win rates swing hard
+• Do not trust these yet
+
+Bucket 0
+This bucket exists only because you’re still calibrating Team A probabilities. It’s a structural artifact, not a model flaw.
+
+Important
+Calibration is not broken. It’s just underpowered.
+
+5. Market comparison, properly interpreted
+
+You are currently:
+
+• More accurate than the market
+• Probably similar or slightly worse calibrated at the extremes
+• Not obviously overfit
+
+This is exactly the profile of an early-stage model that will improve with:
+– More data
+– Confidence compression
+– Feature refinement
+
+It is not the profile of a lucky coin flip.
+
+6. The single biggest improvement you should make next
+
+Not new features. Not more matches.
+
+Confidence shaping.
+
+Specifically:
+Your model is too willing to go above ~65–70% in spots where the market is still uncertain.
+
+Two obvious options:
+• Cap probabilities (soft ceiling)
+• Re-map probabilities via isotonic or Platt-style calibration later
+
+Do not do this yet. Just note it.
+
+7. Bottom-line judgment (honest)
+
+What this sheet supports saying publicly:
+
+“On a held-out set, our model modestly but consistently outperformed market favorites, with reasonable probability calibration and no obvious pathological behavior.”
+
+What it does not yet support:
+• Claims of strong edge
+• Claims of profitability
+• Claims of superior calibration to the market
+
+But this is real signal, not noise.
