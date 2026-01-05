@@ -58,6 +58,22 @@ interface TrainingStatus {
   };
 }
 
+interface ModelInfo {
+  cached: boolean;
+  trainedAt?: string;
+  datasetSize?: number;
+  accuracy?: number;
+  logLoss?: number;
+  rocAuc?: number;
+  brierScore?: number;
+  featureCount?: number;
+  eventFilter?: string;
+  hyperparameters?: {
+    learningRate: number;
+    iterations: number;
+  };
+}
+
 export default function BetaPredictorPage() {
   const [team1Id, setTeam1Id] = useState("");
   const [team2Id, setTeam2Id] = useState("");
@@ -71,7 +87,7 @@ export default function BetaPredictorPage() {
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Fetch model cache info
-  const { data: modelInfo, refetch: refetchModelInfo } = useQuery({
+  const { data: modelInfo, refetch: refetchModelInfo } = useQuery<ModelInfo>({
     queryKey: ['/api/ml/model-info'],
     refetchInterval: trainingStatus?.status === 'completed' ? false : 5000,
   });
@@ -338,22 +354,22 @@ export default function BetaPredictorPage() {
                 <div>
                   <span className="text-gray-400">Trained:</span>
                   <div className="font-medium text-gray-200">
-                    {new Date(modelInfo.trainedAt).toLocaleDateString()}
+                    {modelInfo.trainedAt ? new Date(modelInfo.trainedAt).toLocaleDateString() : 'Unknown'}
                   </div>
                 </div>
                 <div>
                   <span className="text-gray-400">Dataset Size:</span>
-                  <div className="font-medium text-gray-200">{modelInfo.datasetSize} matches</div>
+                  <div className="font-medium text-gray-200">{modelInfo.datasetSize ?? 0} matches</div>
                 </div>
                 <div>
                   <span className="text-gray-400">Accuracy:</span>
                   <div className="font-medium text-green-400">
-                    {(modelInfo.accuracy * 100).toFixed(1)}%
+                    {((modelInfo.accuracy ?? 0) * 100).toFixed(1)}%
                   </div>
                 </div>
                 <div>
                   <span className="text-gray-400">Log Loss:</span>
-                  <div className="font-medium text-blue-400">{modelInfo.logLoss.toFixed(3)}</div>
+                  <div className="font-medium text-blue-400">{(modelInfo.logLoss ?? 0).toFixed(3)}</div>
                 </div>
               </div>
             </div>

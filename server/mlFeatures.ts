@@ -619,7 +619,7 @@ async function extractMapStats(
       
       // Filter rounds for this team on this map
       const mapRounds = allRounds.filter(r => 
-        r.mapName === mapName && 
+        r.map === mapName && 
         (r.ctTeam === teamName || r.tTeam === teamName)
       );
       
