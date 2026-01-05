@@ -53,7 +53,7 @@ export default function RosterImpact() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Users className="h-5 w-5 text-purple-500" />
-            Top Impact Transfers
+            Top Performer Impact
           </CardTitle>
         </CardHeader>
         <CardContent className="flex justify-center items-center p-12">
@@ -69,9 +69,9 @@ export default function RosterImpact() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Users className="h-5 w-5 text-purple-500" />
-            Top Impact Transfers
+            Top Performer Impact
           </CardTitle>
-          <CardDescription>Players who made the biggest difference when joining a new team</CardDescription>
+          <CardDescription>Elite players making the biggest impact vs league average</CardDescription>
         </CardHeader>
         <CardContent className="text-center p-6">
           <Clock className="h-12 w-12 text-purple-500/50 mx-auto mb-4 animate-pulse" />
@@ -81,7 +81,7 @@ export default function RosterImpact() {
       </Card>
     );
     return (
-      <ExpandableWidget title="Roster Impact Analysis - Detailed View">
+      <ExpandableWidget title="Top Performer Impact - Detailed View">
         {warmingContent}
       </ExpandableWidget>
     );
@@ -93,9 +93,9 @@ export default function RosterImpact() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Users className="h-5 w-5 text-purple-500" />
-            Top Impact Transfers
+            Top Performer Impact
           </CardTitle>
-          <CardDescription>Players who made the biggest difference when joining a new team</CardDescription>
+          <CardDescription>Elite players making the biggest impact vs league average</CardDescription>
         </CardHeader>
         <CardContent className="text-center p-6">
           <AlertCircle className="h-12 w-12 text-purple-500/30 mx-auto mb-4" />
@@ -131,9 +131,9 @@ export default function RosterImpact() {
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
           <Users className="h-5 w-5 text-purple-500" />
-          Top Impact Transfers
+          Top Performer Impact
         </CardTitle>
-        <CardDescription>Players who made the biggest difference when joining a new team</CardDescription>
+        <CardDescription>Elite players making the biggest impact vs league average</CardDescription>
       </CardHeader>
       <CardContent className="pt-0">
         <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
@@ -208,7 +208,7 @@ export default function RosterImpact() {
   );
 
   return (
-    <ExpandableWidget title="Roster Impact Analysis - Detailed View">
+    <ExpandableWidget title="Top Performer Impact - Detailed View">
       {widgetContent}
     </ExpandableWidget>
   );

@@ -130,8 +130,8 @@ const WIDGET_INFO = {
     description: 'Multi-role capability and roster flexibility analysis',
   },
   [WIDGET_TYPES.ROSTER_IMPACT]: {
-    name: 'Top Impact Transfers',
-    description: 'Players who made the biggest difference when joining a new team',
+    name: 'Top Performer Impact',
+    description: 'Elite players making the biggest impact vs league average',
   },
 };
 

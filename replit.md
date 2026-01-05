@@ -54,15 +54,21 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Pipeline**: Strict 6-step process: Roster management, PIV weight configuration, raw data from Supabase, PIV calculation, TIR calculation, and API distribution.
 - **Authoritative Data**: `managed_players` (player identity), `managed_teams` (team metadata), Supabase (performance data). `steamID` is the unique player identifier.
 
-## Roster Impact Analysis Feature
-- **Purpose**: Track and display the impact of player transfers on team performance.
-- **Detection Logic**: Analyzes match data for roster changes; falls back to showcasing top performers by team when historical roster data unavailable.
-- **Impact Score Formula**: `(PIV delta × 10) + (TIR delta × 5)` - measures player's contribution to team success.
-- **API Endpoint**: `GET /api/roster-impact` returns top 5 impact transfers with status indicator ('warming' or 'ready').
-- **Dashboard Widget**: "Top Impact Transfers" widget included in default dashboard, shows player names, teams, PIV delta, TIR delta, and impact scores.
+## Top Performer Impact Feature
+- **Purpose**: Display the impact of top performers on their team's success, comparing elite players to league average.
+- **Current Mode**: Shows top performers by team compared to league average PIV (0.85) and TIR.
+- **Impact Score Formula**: `(PIV delta × 10) + (TIR delta × 5)` - measures player's contribution above league average.
+- **API Endpoint**: `GET /api/roster-impact` returns top 5 impact performers with status indicator ('warming' or 'ready').
+- **Dashboard Widget**: "Top Performer Impact" widget included in default dashboard.
 - **Cache Handling**: Widget polls every 5s during cache warm-up, auto-refreshes when data becomes available.
-- **Data Displayed**: Player name, previous team vs new team, PIV before/after, TIR before/after, calculated impact score.
+- **Data Displayed**: Player name, team, PIV vs league average, TIR vs league average, calculated impact score.
 - **Implementation Files**: `server/rosterImpactAnalyzer.ts`, `client/src/components/dashboard/widgets/RosterImpact.tsx`.
+
+### Future Enhancement: True Transfer Tracker
+To convert this into a real transfer impact tracker, we'd need:
+1. **Historical roster data** - Track player X was on Team A before date Y, then moved to Team B
+2. **PIV/TIR snapshots** - Store metrics from before and after each move to calculate actual transfer impact
+3. **Data source**: Either HLTV API roster history or manual roster change logging in Supabase
 
 ## Scout Feature
 - **Capabilities**: Derives player roles, calculates FIT/POT scores, includes a budget-constrained player search, provides a team analysis dashboard, identifies undervalued players, and offers deficiency-driven recommendations.
