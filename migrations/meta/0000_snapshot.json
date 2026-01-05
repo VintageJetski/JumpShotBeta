@@ -1,0 +1,857 @@
+{
+  "id": "57badbf1-7442-4ace-a96f-f25b198e4ae9",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.managed_players": {
+      "name": "managed_players",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "team": {
+          "name": "team",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "steam_id": {
+          "name": "steam_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "t_role": {
+          "name": "t_role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ct_role": {
+          "name": "ct_role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "igl": {
+          "name": "igl",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "player_image_url": {
+          "name": "player_image_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "country_code": {
+          "name": "country_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "age": {
+          "name": "age",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "price": {
+          "name": "price",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contract_end": {
+          "name": "contract_end",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "specialist_maps": {
+          "name": "specialist_maps",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.managed_teams": {
+      "name": "managed_teams",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "team_logo_url": {
+          "name": "team_logo_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "primary_color": {
+          "name": "primary_color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secondary_color": {
+          "name": "secondary_color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "founded_year": {
+          "name": "founded_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "region": {
+          "name": "region",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "managed_teams_name_unique": {
+          "name": "managed_teams_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ml_training_jobs": {
+      "name": "ml_training_jobs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "job_id": {
+          "name": "job_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "progress": {
+          "name": "progress",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "current_step": {
+          "name": "current_step",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "processed_matches": {
+          "name": "processed_matches",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "total_matches": {
+          "name": "total_matches",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "current_match_index": {
+          "name": "current_match_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "training_examples": {
+          "name": "training_examples",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "event_filter": {
+          "name": "event_filter",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "force_retrain": {
+          "name": "force_retrain",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "ml_training_jobs_job_id_unique": {
+          "name": "ml_training_jobs_job_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "job_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.player_stats": {
+      "name": "player_stats",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "steam_id": {
+          "name": "steam_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_name": {
+          "name": "user_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "team_clan_name": {
+          "name": "team_clan_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kills": {
+          "name": "kills",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "headshots": {
+          "name": "headshots",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "wallbang_kills": {
+          "name": "wallbang_kills",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assisted_flashes": {
+          "name": "assisted_flashes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "no_scope": {
+          "name": "no_scope",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "through_smoke": {
+          "name": "through_smoke",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "blind_kills": {
+          "name": "blind_kills",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "victim_blind_kills": {
+          "name": "victim_blind_kills",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assists": {
+          "name": "assists",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deaths": {
+          "name": "deaths",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kd": {
+          "name": "kd",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total_rounds_won": {
+          "name": "total_rounds_won",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "t_rounds_won": {
+          "name": "t_rounds_won",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ct_rounds_won": {
+          "name": "ct_rounds_won",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_kills": {
+          "name": "first_kills",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ct_first_kills": {
+          "name": "ct_first_kills",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "t_first_kills": {
+          "name": "t_first_kills",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_deaths": {
+          "name": "first_deaths",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ct_first_deaths": {
+          "name": "ct_first_deaths",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "t_first_deaths": {
+          "name": "t_first_deaths",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "flashes_thrown": {
+          "name": "flashes_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ct_flashes_thrown": {
+          "name": "ct_flashes_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "t_flashes_thrown": {
+          "name": "t_flashes_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "flashes_thrown_in_pistol_round": {
+          "name": "flashes_thrown_in_pistol_round",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "he_thrown": {
+          "name": "he_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ct_he_thrown": {
+          "name": "ct_he_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "t_he_thrown": {
+          "name": "t_he_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "he_thrown_in_pistol_round": {
+          "name": "he_thrown_in_pistol_round",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "infernos_thrown": {
+          "name": "infernos_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ct_infernos_thrown": {
+          "name": "ct_infernos_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "t_infernos_thrown": {
+          "name": "t_infernos_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "infernos_thrown_in_pistol_round": {
+          "name": "infernos_thrown_in_pistol_round",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "smokes_thrown": {
+          "name": "smokes_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ct_smokes_thrown": {
+          "name": "ct_smokes_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "t_smokes_thrown": {
+          "name": "t_smokes_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "smokes_thrown_in_pistol_round": {
+          "name": "smokes_thrown_in_pistol_round",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total_utility_thrown": {
+          "name": "total_utility_thrown",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secondary_role": {
+          "name": "secondary_role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_main_awper": {
+          "name": "is_main_awper",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_igl": {
+          "name": "is_igl",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.prediction_logs": {
+      "name": "prediction_logs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "match_id": {
+          "name": "match_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team1_name": {
+          "name": "team1_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "team2_name": {
+          "name": "team2_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "map_name": {
+          "name": "map_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "match_date": {
+          "name": "match_date",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prediction_date": {
+          "name": "prediction_date",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "formula_team1_prob": {
+          "name": "formula_team1_prob",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "formula_team2_prob": {
+          "name": "formula_team2_prob",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "formula_confidence": {
+          "name": "formula_confidence",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ml_team1_prob": {
+          "name": "ml_team1_prob",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ml_team2_prob": {
+          "name": "ml_team2_prob",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "shaped_team1_prob": {
+          "name": "shaped_team1_prob",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "shaped_team2_prob": {
+          "name": "shaped_team2_prob",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "market_team1_odds": {
+          "name": "market_team1_odds",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "market_team2_odds": {
+          "name": "market_team2_odds",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actual_winner": {
+          "name": "actual_winner",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team1_score": {
+          "name": "team1_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "team2_score": {
+          "name": "team2_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verified": {
+          "name": "verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "verified_at": {
+          "name": "verified_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "event_name": {
+          "name": "event_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "match_format": {
+          "name": "match_format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.teams": {
+      "name": "teams",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tir": {
+          "name": "tir",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sum_piv": {
+          "name": "sum_piv",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "synergy": {
+          "name": "synergy",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avg_piv": {
+          "name": "avg_piv",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "top_player_name": {
+          "name": "top_player_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "top_player_piv": {
+          "name": "top_player_piv",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "teams_name_unique": {
+          "name": "teams_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

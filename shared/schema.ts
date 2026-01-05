@@ -436,4 +436,53 @@ export const insertMLTrainingJobSchema = createInsertSchema(mlTrainingJobs);
 export type InsertMLTrainingJob = z.infer<typeof insertMLTrainingJobSchema>;
 export type MLTrainingJob = typeof mlTrainingJobs.$inferSelect;
 
+// Prediction Logs table - stores predictions for future validation and calibration analysis
+export const predictionLogs = pgTable("prediction_logs", {
+  id: serial("id").primaryKey(),
+  matchId: text("match_id"), // HLTV/external match ID if available
+  team1Name: text("team1_name").notNull(),
+  team2Name: text("team2_name").notNull(),
+  mapName: text("map_name"),
+  matchDate: timestamp("match_date"), // Scheduled match date
+  predictionDate: timestamp("prediction_date").defaultNow().notNull(), // When we made the prediction
+  
+  // Formula predictor results
+  formulaTeam1Prob: real("formula_team1_prob"), // 0.0-1.0
+  formulaTeam2Prob: real("formula_team2_prob"),
+  formulaConfidence: real("formula_confidence"), // Confidence rating 0-100
+  
+  // ML predictor results
+  mlTeam1Prob: real("ml_team1_prob"),
+  mlTeam2Prob: real("ml_team2_prob"),
+  
+  // Confidence-shaped probabilities (capped for calibration)
+  shapedTeam1Prob: real("shaped_team1_prob"),
+  shapedTeam2Prob: real("shaped_team2_prob"),
+  
+  // Market odds for comparison (if available)
+  marketTeam1Odds: real("market_team1_odds"),
+  marketTeam2Odds: real("market_team2_odds"),
+  
+  // Actual outcome (filled in post-match)
+  actualWinner: text("actual_winner"), // 'team1', 'team2', or null if not played yet
+  team1Score: integer("team1_score"),
+  team2Score: integer("team2_score"),
+  verified: boolean("verified").default(false).notNull(), // True when outcome is recorded
+  verifiedAt: timestamp("verified_at"),
+  
+  // Metadata
+  eventName: text("event_name"),
+  matchFormat: text("match_format"), // 'bo1', 'bo3', 'bo5'
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertPredictionLogSchema = createInsertSchema(predictionLogs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertPredictionLog = z.infer<typeof insertPredictionLogSchema>;
+export type PredictionLog = typeof predictionLogs.$inferSelect;
 

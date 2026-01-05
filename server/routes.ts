@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
+import { z } from "zod";
 import { storage } from "./storage";
 import { loadNewPlayerStats } from "./newDataParser";
 // Removed synthetic newPlayerAnalytics - using only authentic calculations
@@ -46,6 +47,8 @@ import { analyzeHeadToHead } from './headToHeadAnalyzer.js';
 import { livePIVCalculator } from './livePIVCalculator.js';
 import { safeSteamId, safeSteamIdArray } from './steamIdUtils.js';
 import { trainingStatusStore } from './trainingStatus.js';
+import { predictionLogger, shapeConfidence } from './predictionLogger.js';
+import { predictionLogs } from '@shared/schema.js';
 
 // Global cache for processed data
 let dataInitialized = false;
@@ -4167,6 +4170,246 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('❌ ML Prediction error:', error);
       res.status(500).json({ 
         message: 'Failed to make prediction',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // ========== PREDICTION LOGGING API ==========
+  
+  // Validation schemas for prediction logging
+  const predictionLogSchema = z.object({
+    team1Name: z.string().min(1, 'team1Name is required'),
+    team2Name: z.string().min(1, 'team2Name is required'),
+    mapName: z.string().optional(),
+    matchDate: z.string().optional(),
+    matchId: z.string().optional(),
+    formulaTeam1Prob: z.number().min(0).max(1).optional(),
+    formulaConfidence: z.number().min(0).max(100).optional(),
+    mlTeam1Prob: z.number().min(0).max(1).optional(),
+    marketTeam1Odds: z.number().min(1).optional(),
+    marketTeam2Odds: z.number().min(1).optional(),
+    eventName: z.string().optional(),
+    matchFormat: z.enum(['bo1', 'bo3', 'bo5', 'BO1', 'BO3', 'BO5']).optional(),
+    notes: z.string().optional()
+  });
+
+  const verifyPredictionSchema = z.object({
+    actualWinner: z.enum(['team1', 'team2']),
+    team1Score: z.number().int().min(0).optional(),
+    team2Score: z.number().int().min(0).optional()
+  });
+  
+  // Log a new prediction
+  app.post('/api/predictions/log', async (req: Request, res: Response) => {
+    try {
+      // Validate input with Zod
+      const validationResult = predictionLogSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: 'Validation failed', 
+          errors: validationResult.error.errors 
+        });
+      }
+      
+      const {
+        team1Name,
+        team2Name,
+        mapName,
+        matchDate,
+        matchId,
+        formulaTeam1Prob,
+        formulaConfidence,
+        mlTeam1Prob,
+        marketTeam1Odds,
+        marketTeam2Odds,
+        eventName,
+        matchFormat,
+        notes
+      } = validationResult.data;
+      
+      const prediction = await predictionLogger.logPrediction({
+        team1Name,
+        team2Name,
+        mapName,
+        matchDate: matchDate ? new Date(matchDate) : undefined,
+        matchId,
+        formulaTeam1Prob,
+        formulaConfidence,
+        mlTeam1Prob,
+        marketTeam1Odds,
+        marketTeam2Odds,
+        eventName,
+        matchFormat,
+        notes
+      });
+      
+      res.json({
+        success: true,
+        prediction,
+        shapedProbability: prediction.shapedTeam1Prob
+      });
+    } catch (error) {
+      console.error('Error logging prediction:', error);
+      res.status(500).json({
+        message: 'Failed to log prediction',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+  
+  // Get all predictions
+  app.get('/api/predictions', async (req: Request, res: Response) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const verifiedOnly = req.query.verifiedOnly === 'true';
+      const pendingOnly = req.query.pendingOnly === 'true';
+      
+      const predictions = await predictionLogger.getPredictions({
+        limit,
+        offset,
+        verifiedOnly,
+        pendingOnly
+      });
+      
+      res.json({ predictions });
+    } catch (error) {
+      console.error('Error fetching predictions:', error);
+      res.status(500).json({
+        message: 'Failed to fetch predictions',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+  
+  // Get calibration statistics
+  app.get('/api/predictions/calibration', async (req: Request, res: Response) => {
+    try {
+      const stats = await predictionLogger.getCalibrationStats();
+      res.json(stats);
+    } catch (error) {
+      console.error('Error calculating calibration stats:', error);
+      res.status(500).json({
+        message: 'Failed to calculate calibration stats',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+  
+  // Test confidence shaping function (must be before :id route)
+  app.get('/api/predictions/test-shaping', (req: Request, res: Response) => {
+    try {
+      const probabilities = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95];
+      const results = probabilities.map(p => ({
+        original: p,
+        shaped: shapeConfidence(p),
+        reduction: (p - shapeConfidence(p)).toFixed(4)
+      }));
+      
+      res.json({
+        description: 'Confidence shaping test - shows how raw probabilities are compressed',
+        maxConfidence: 0.70,
+        examples: results
+      });
+    } catch (error) {
+      res.status(500).json({
+        message: 'Failed to test shaping',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+  
+  // Verify a prediction (record actual outcome)
+  app.post('/api/predictions/:id/verify', async (req: Request, res: Response) => {
+    try {
+      const predictionId = parseInt(req.params.id);
+      if (isNaN(predictionId)) {
+        return res.status(400).json({ message: 'Invalid prediction ID' });
+      }
+      
+      // Validate input with Zod
+      const validationResult = verifyPredictionSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: 'Validation failed', 
+          errors: validationResult.error.errors 
+        });
+      }
+      
+      const { actualWinner, team1Score, team2Score } = validationResult.data;
+      
+      // Check if prediction exists and is not already verified
+      const existingPrediction = await predictionLogger.getPrediction(predictionId);
+      if (!existingPrediction) {
+        return res.status(404).json({ message: 'Prediction not found' });
+      }
+      if (existingPrediction.verified) {
+        return res.status(409).json({ 
+          message: 'Prediction already verified',
+          verifiedAt: existingPrediction.verifiedAt
+        });
+      }
+      
+      const prediction = await predictionLogger.verifyPrediction(
+        predictionId,
+        actualWinner,
+        team1Score,
+        team2Score
+      );
+      
+      if (!prediction) {
+        return res.status(404).json({ message: 'Prediction not found' });
+      }
+      
+      res.json({
+        success: true,
+        prediction
+      });
+    } catch (error) {
+      console.error('Error verifying prediction:', error);
+      res.status(500).json({
+        message: 'Failed to verify prediction',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+  
+  // Get a single prediction
+  app.get('/api/predictions/:id', async (req: Request, res: Response) => {
+    try {
+      const predictionId = parseInt(req.params.id);
+      const prediction = await predictionLogger.getPrediction(predictionId);
+      
+      if (!prediction) {
+        return res.status(404).json({ message: 'Prediction not found' });
+      }
+      
+      res.json(prediction);
+    } catch (error) {
+      console.error('Error fetching prediction:', error);
+      res.status(500).json({
+        message: 'Failed to fetch prediction',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+  
+  // Delete a prediction
+  app.delete('/api/predictions/:id', async (req: Request, res: Response) => {
+    try {
+      const predictionId = parseInt(req.params.id);
+      const deleted = await predictionLogger.deletePrediction(predictionId);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: 'Prediction not found' });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting prediction:', error);
+      res.status(500).json({
+        message: 'Failed to delete prediction',
         error: error instanceof Error ? error.message : 'Unknown error'
       });
     }

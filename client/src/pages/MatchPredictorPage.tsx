@@ -51,7 +51,8 @@ import {
   Eye,
   Trophy,
   RotateCcw,
-  Sparkles
+  Sparkles,
+  History
 } from "lucide-react";
 import { PlayerWithPIV, TeamWithTIR } from "@shared/schema";
 import ConfidenceRatingSystem from "@/components/match-predictor/ConfidenceRatingSystem";
@@ -381,6 +382,16 @@ export default function MatchPredictorPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <Link href="/match-predictor/history">
+            <Button 
+              variant="outline"
+              className="flex items-center gap-2"
+              data-testid="button-prediction-history"
+            >
+              <History className="h-4 w-4" />
+              History
+            </Button>
+          </Link>
           <Link href="/match-predictor/beta">
             <Button 
               className="flex items-center gap-2 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white border-0"

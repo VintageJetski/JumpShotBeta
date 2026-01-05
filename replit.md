@@ -94,6 +94,20 @@ To convert this into a real transfer impact tracker, we'd need:
   - `GET /api/hltv/upcoming-matches` - List upcoming CS2 matches from HLTV
 - **Implementation**: `server/hltvService.ts` has `getOddsForMatchup()` placeholder ready for API integration.
 
+## Prediction Logging & Calibration System
+- **Purpose**: Log all predictions (formula and ML) with market odds for future validation and calibration analysis.
+- **Database Table**: `prediction_logs` in Supabase with 26 fields including formula probabilities, ML probabilities, shaped probabilities, market odds, and verification status.
+- **Confidence Shaping**: Uses tanh-based soft ceiling at 70% to compress extreme probabilities based on the insight that directional accuracy is strong but probability calibration needs work.
+- **API Endpoints**:
+  - `POST /api/predictions/log` - Log new prediction with all probability fields
+  - `POST /api/predictions/:id/verify` - Record actual match outcome
+  - `GET /api/predictions/calibration` - Get calibration stats with buckets
+  - `GET /api/predictions` - List predictions with filters (pending/verified)
+  - `GET /api/predictions/test-shaping` - Test confidence shaping function
+- **Frontend**: PredictionHistoryPage (`/match-predictor/history`) with calibration bucket visualization, accuracy tracking, and manual verification dialog.
+- **Implementation Files**: `server/predictionLogger.ts`, `shared/schema.ts` (prediction_logs table), `client/src/pages/PredictionHistoryPage.tsx`.
+- **Strategy**: Accumulate 100+ predictions before calibration tuning. Current 40-match sample too small for statistically significant adjustments.
+
 ## ML Training Strategy (Beta)
 - **Objective**: Develop a machine learning predictor to complement the formulaic Match Predictor.
 - **Approach**: Addresses data scarcity through a three-phase solution focusing on raw data baseline, automated roster intelligence, and hybrid features.
