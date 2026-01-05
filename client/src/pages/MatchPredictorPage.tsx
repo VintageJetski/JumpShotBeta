@@ -52,7 +52,9 @@ import {
   Trophy,
   RotateCcw,
   Sparkles,
-  History
+  History,
+  Save,
+  Check
 } from "lucide-react";
 import { PlayerWithPIV, TeamWithTIR } from "@shared/schema";
 import ConfidenceRatingSystem from "@/components/match-predictor/ConfidenceRatingSystem";
@@ -298,6 +300,33 @@ export default function MatchPredictorPage() {
       }, 100);
     }
   });
+
+  // Log prediction mutation (manual - user triggered)
+  const [predictionLogged, setPredictionLogged] = useState(false);
+  const logPredictionMutation = useMutation<{ id: number }, Error, {
+    team1Name: string;
+    team2Name: string;
+    formulaTeam1Prob: number;
+    formulaTeam2Prob: number;
+    shapedTeam1Prob?: number;
+    shapedTeam2Prob?: number;
+    seriesFormat?: string;
+    eventName?: string;
+    mapName?: string;
+  }>({
+    mutationFn: async (params) => {
+      const response = await apiRequest('POST', '/api/predictions/log', params);
+      return await response.json();
+    },
+    onSuccess: () => {
+      setPredictionLogged(true);
+    }
+  });
+  
+  // Reset logged state when teams or map changes
+  useEffect(() => {
+    setPredictionLogged(false);
+  }, [team1Id, team2Id, selectedMap, seriesFormat]);
   
   // Filter players for selected teams using team names as identifiers
   const team1 = teams.find(t => t.name === team1Id);
@@ -1094,6 +1123,52 @@ export default function MatchPredictorPage() {
                           );
                         })}
                       </div>
+                    </div>
+                    
+                    {/* Log Prediction Button */}
+                    <div className="pt-4 border-t border-gray-700">
+                      <Button
+                        onClick={() => {
+                          if (team1 && team2 && predictionMutation.data) {
+                            const team1Prob = predictionMutation.data.team1WinProbability / 100;
+                            const team2Prob = predictionMutation.data.team2WinProbability / 100;
+                            logPredictionMutation.mutate({
+                              team1Name: team1.name,
+                              team2Name: team2.name,
+                              formulaTeam1Prob: team1Prob,
+                              formulaTeam2Prob: team2Prob,
+                              shapedTeam1Prob: team1Prob,
+                              shapedTeam2Prob: team2Prob,
+                              seriesFormat: seriesFormat,
+                              mapName: selectedMap || undefined,
+                            });
+                          }
+                        }}
+                        disabled={predictionLogged || logPredictionMutation.isPending}
+                        variant={predictionLogged ? "secondary" : "default"}
+                        className="w-full"
+                        data-testid="button-log-prediction"
+                      >
+                        {predictionLogged ? (
+                          <>
+                            <Check className="h-4 w-4 mr-2" />
+                            Prediction Logged
+                          </>
+                        ) : logPredictionMutation.isPending ? (
+                          <>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                            Logging...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="h-4 w-4 mr-2" />
+                            Log Prediction for Tracking
+                          </>
+                        )}
+                      </Button>
+                      <p className="text-xs text-gray-500 mt-2 text-center">
+                        Logged predictions can be verified after the match to track accuracy
+                      </p>
                     </div>
                   </div>
                 ) : (

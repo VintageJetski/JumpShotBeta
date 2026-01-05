@@ -1,6 +1,6 @@
 import fs from 'fs/promises';
 import path from 'path';
-import type { LogisticRegression } from 'ml-logistic-regression';
+import LogisticRegression from 'ml-logistic-regression';
 
 const CACHE_DIR = path.join(process.cwd(), 'server', 'ml_cache');
 const MODEL_FILE = 'trained_model.json';
@@ -58,8 +58,8 @@ export async function saveModel(
       weights: weightsArray,
       normalization,
       options: {
-        numSteps: model.options?.numSteps || 1000,
-        learningRate: model.options?.learningRate || 0.005
+        numSteps: (model as any).numSteps || 1000,
+        learningRate: (model as any).learningRate || 0.005
       },
       metadata
     };
@@ -106,7 +106,7 @@ export async function loadModel(): Promise<{
 
     if (!modelExists || !metadataExists) {
       console.log('ℹ️  No cached model found');
-      return { model: null, metadata: null };
+      return { model: null, metadata: null, normalization: null };
     }
 
     const modelData = await fs.readFile(modelPath, 'utf-8');
@@ -115,14 +115,15 @@ export async function loadModel(): Promise<{
     const serialized: SerializedModel = JSON.parse(modelData);
     const metadata: ModelMetadata = JSON.parse(metadataData);
 
-    const { LogisticRegression } = await import('ml-logistic-regression');
+    const LRModule = await import('ml-logistic-regression');
+    const LR = LRModule.default;
     const Matrix = (await import('ml-matrix')).Matrix;
 
     // CRITICAL: Create column vector (N×1) not row vector (1×N)
     // ml-logistic-regression expects weights as a column vector
     const weightsMatrix = Matrix.columnVector(serialized.weights);
     
-    const model = new LogisticRegression({
+    const model = new LR({
       numSteps: serialized.options.numSteps,
       learningRate: serialized.options.learningRate
     });

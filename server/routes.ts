@@ -4012,9 +4012,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Step 1: Load trained model from cache
       console.log('📂 Step 1: Loading trained model from cache...');
       const { loadModel: loadCachedModel } = await import('./mlModelCache.js');
-      const { loadModel: loadLegacyModel, predictMatch } = await import('./mlTraining.js');
+      const { predictMatch } = await import('./mlTraining.js');
       
-      // Try cache first, fall back to legacy storage
+      // Load model from cache
       const cached = await loadCachedModel();
       let trainedModel;
       
@@ -4036,8 +4036,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         };
       } else {
-        console.log('   ⚠️  No cached model, trying legacy storage...');
-        trainedModel = await loadLegacyModel();
+        console.log('   ⚠️  No cached model found');
+        trainedModel = null;
       }
       
       if (!trainedModel) {
