@@ -1,0 +1,16 @@
+Overall Accuracy,0.775,
+Market Accuracy,0.7,
+Lift,0.075,
+,,
+Bucket,Avg Predicted,Actual Win Rate
+0,2.08,1.00
+10,#DIV/0!,#DIV/0!
+20,29.90,1.00
+30,34.97,0.30
+40,47.57,0.13
+50,52.88,0.67
+60,64.15,1.00
+70,71.15,1.00
+80,#DIV/0!,#DIV/0!
+90,#DIV/0!,#DIV/0!
+100,#DIV/0!,#DIV/0!
