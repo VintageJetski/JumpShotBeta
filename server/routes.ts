@@ -4108,58 +4108,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`   ✅ Found ${team1Players.length} players for ${team1Name}, ${team2Players.length} for ${team2Name}`);
       
-      // Step 4: Calculate TIR for both teams (uses its own internal cache)
-      console.log('📈 Step 4: Calculating TIR for both teams...');
+      // Step 4: Get TIR from cache (or calculate fresh if needed)
+      console.log('📈 Step 4: Loading TIR data...');
+      let team1WithTIR: TeamWithTIR | undefined;
+      let team2WithTIR: TeamWithTIR | undefined;
+      
+      // Try to use cached teams with TIR
+      if (precomputedCache.isInitialized()) {
+        const cachedTeams = precomputedCache.getTeams();
+        if (cachedTeams && cachedTeams.length > 0) {
+          team1WithTIR = cachedTeams.find(t => t.name === team1Name);
+          team2WithTIR = cachedTeams.find(t => t.name === team2Name);
+          if (team1WithTIR && team2WithTIR) {
+            console.log(`   ✅ Using cached TIR: ${team1Name}=${team1WithTIR.tir.toFixed(2)}, ${team2Name}=${team2WithTIR.tir.toFixed(2)}`);
+          }
+        }
+      }
+      
+      // Fallback: Calculate TIR fresh if not in cache
+      if (!team1WithTIR || !team2WithTIR) {
+        console.log('   📊 Cache miss - calculating TIR fresh...');
+        const { supabaseDataLoader } = await import('./supabaseDataLoader');
+        const roundData = await supabaseDataLoader.loadRoundData(eventFilter);
+        
+        const team1TIRData = transformToTIRTeamData(team1Name, team1Players as any, roundData);
+        const team2TIRData = transformToTIRTeamData(team2Name, team2Players as any, roundData);
+        
+        const team1TIRResult = calculateLiveTeamTIR(team1TIRData, roundData);
+        const team2TIRResult = calculateLiveTeamTIR(team2TIRData, roundData);
+        
+        const team1SumPIV = team1Players.reduce((sum, p) => sum + (p.piv || 0), 0);
+        const team1AvgPIV = team1SumPIV / team1Players.length;
+        const team1TopPlayer = team1Players.reduce((top, p) => (p.piv || 0) > (top.piv || 0) ? p : top, team1Players[0]);
+        
+        const team2SumPIV = team2Players.reduce((sum, p) => sum + (p.piv || 0), 0);
+        const team2AvgPIV = team2SumPIV / team2Players.length;
+        const team2TopPlayer = team2Players.reduce((top, p) => (p.piv || 0) > (top.piv || 0) ? p : top, team2Players[0]);
+        
+        team1WithTIR = {
+          id: String(team1Record.id),
+          name: team1Name,
+          tir: team1TIRResult.finalTIRScaled,
+          sumPIV: team1SumPIV,
+          synergy: team1TIRResult.synergyMultiplier || 1.0,
+          avgPIV: team1AvgPIV,
+          topPlayer: {
+            name: team1TopPlayer.name,
+            piv: team1TopPlayer.piv || 0
+          },
+          players: team1Players as PlayerWithPIV[]
+        };
+        
+        team2WithTIR = {
+          id: String(team2Record.id),
+          name: team2Name,
+          tir: team2TIRResult.finalTIRScaled,
+          sumPIV: team2SumPIV,
+          synergy: team2TIRResult.synergyMultiplier || 1.0,
+          avgPIV: team2AvgPIV,
+          topPlayer: {
+            name: team2TopPlayer.name,
+            piv: team2TopPlayer.piv || 0
+          },
+          players: team2Players as PlayerWithPIV[]
+        };
+        
+        console.log(`   ✅ TIR calculated: ${team1Name}=${team1TIRResult.finalTIRScaled.toFixed(2)}, ${team2Name}=${team2TIRResult.finalTIRScaled.toFixed(2)}`);
+      }
+      
+      // Step 5: Extract features (needs supabaseDataLoader for map pool data)
+      console.log('🧬 Step 5: Extracting features...');
       const { supabaseDataLoader } = await import('./supabaseDataLoader');
       const roundData = await supabaseDataLoader.loadRoundData(eventFilter);
       
-      const team1TIRData = transformToTIRTeamData(team1Name, team1Players as any, roundData);
-      const team2TIRData = transformToTIRTeamData(team2Name, team2Players as any, roundData);
-      
-      const team1TIRResult = calculateLiveTeamTIR(team1TIRData, roundData);
-      const team2TIRResult = calculateLiveTeamTIR(team2TIRData, roundData);
-      
-      // Calculate required TeamWithTIR fields
-      const team1SumPIV = team1Players.reduce((sum, p) => sum + (p.piv || 0), 0);
-      const team1AvgPIV = team1SumPIV / team1Players.length;
-      const team1TopPlayer = team1Players.reduce((top, p) => (p.piv || 0) > (top.piv || 0) ? p : top, team1Players[0]);
-      
-      const team2SumPIV = team2Players.reduce((sum, p) => sum + (p.piv || 0), 0);
-      const team2AvgPIV = team2SumPIV / team2Players.length;
-      const team2TopPlayer = team2Players.reduce((top, p) => (p.piv || 0) > (top.piv || 0) ? p : top, team2Players[0]);
-      
-      const team1WithTIR: TeamWithTIR = {
-        id: String(team1Record.id),
-        name: team1Name,
-        tir: team1TIRResult.finalTIRScaled,
-        sumPIV: team1SumPIV,
-        synergy: team1TIRResult.synergyMultiplier || 1.0,
-        avgPIV: team1AvgPIV,
-        topPlayer: {
-          name: team1TopPlayer.name,
-          piv: team1TopPlayer.piv || 0
-        },
-        players: team1Players as PlayerWithPIV[]
-      };
-      
-      const team2WithTIR: TeamWithTIR = {
-        id: String(team2Record.id),
-        name: team2Name,
-        tir: team2TIRResult.finalTIRScaled,
-        sumPIV: team2SumPIV,
-        synergy: team2TIRResult.synergyMultiplier || 1.0,
-        avgPIV: team2AvgPIV,
-        topPlayer: {
-          name: team2TopPlayer.name,
-          piv: team2TopPlayer.piv || 0
-        },
-        players: team2Players as PlayerWithPIV[]
-      };
-      
-      console.log(`   ✅ TIR calculated: ${team1Name}=${team1TIRResult.finalTIRScaled.toFixed(2)}, ${team2Name}=${team2TIRResult.finalTIRScaled.toFixed(2)}`);
-      
-      // Step 4: Extract features
-      console.log('🧬 Step 4: Extracting features...');
       const { extractFeatures } = await import('./mlFeatures.js');
       const features = await extractFeatures(
         team1WithTIR as any,
