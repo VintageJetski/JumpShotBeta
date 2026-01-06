@@ -645,9 +645,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/precomputed-cache/refresh', async (req: Request, res: Response) => {
     try {
       const { precomputedCache } = await import('./precomputedCache.js');
+      const { dataCache } = await import('./dataCache.js');
       
       console.log('🔄 [/api/precomputed-cache/refresh] Manual refresh requested');
       const startTime = Date.now();
+      
+      // Clear underlying data cache first to force fresh Supabase fetch
+      dataCache.clearAll();
+      console.log('🗑️ [/api/precomputed-cache/refresh] Data cache cleared');
+      
+      // Clear events cache
+      eventsCache = { data: null, timestamp: 0 };
+      console.log('🗑️ [/api/precomputed-cache/refresh] Events cache cleared');
       
       await precomputedCache.invalidate();
       
@@ -671,9 +680,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/precomputed-cache/force-init', async (req: Request, res: Response) => {
     try {
       const { precomputedCache } = await import('./precomputedCache.js');
+      const { dataCache } = await import('./dataCache.js');
       
       console.log('🔧 [/api/precomputed-cache/force-init] Force re-initialization requested');
       const startTime = Date.now();
+      
+      // Clear underlying data cache first to force fresh Supabase fetch
+      dataCache.clearAll();
+      eventsCache = { data: null, timestamp: 0 };
       
       const result = await precomputedCache.forceReinitialize();
       
