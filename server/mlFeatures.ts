@@ -583,6 +583,12 @@ async function extractMapStats(
     const supabase = createClient(supabaseUrl, supabaseKey);
     const teamIdNum = typeof teamId === 'string' ? parseInt(teamId) : teamId;
     
+    // CRITICAL: Validate teamIdNum before using in query - NaN causes bigint parse errors
+    if (teamIdNum === undefined || teamIdNum === null || isNaN(teamIdNum)) {
+      console.warn(`      ⚠️  Invalid teamId for ${teamName} (raw: ${teamId}, parsed: ${teamIdNum}) - returning zeros`);
+      return { winRate: 0, tRoundsAvg: 0, ctRoundsAvg: 0, pickFrequency: 0 };
+    }
+    
     console.log(`      🔍 Querying matches for team ${teamName} (ID=${teamIdNum}) on map "${mapName}"...`);
     
     // Query matches on this specific map where this team played
@@ -759,6 +765,12 @@ async function extractH2HStats(
     
     const team1IdNum = typeof team1Id === 'string' ? parseInt(team1Id) : team1Id;
     const team2IdNum = typeof team2Id === 'string' ? parseInt(team2Id) : team2Id;
+    
+    // CRITICAL: Validate team IDs before using in query - NaN causes bigint parse errors
+    if (isNaN(team1IdNum) || isNaN(team2IdNum) || team1IdNum === undefined || team2IdNum === undefined) {
+      console.warn(`      ⚠️  Invalid teamIds for H2H (team1: ${team1Id}→${team1IdNum}, team2: ${team2Id}→${team2IdNum}) - returning zeros`);
+      return { overallWinRate: 0, mapWinRate: 0, recencyWeightedWR: 0 };
+    }
     
     // Query all H2H matches between these two teams
     const { data: h2hMatches, error } = await supabase
