@@ -54,32 +54,54 @@ export const METADATA_FIELDS = [
 ];
 
 /**
- * CORE FEATURES: Simplified feature set for better generalization with limited data
- * Using only 12 high-signal features instead of 70+ to prevent overfitting
+ * CORE FEATURES: Balanced feature set for ML backup predictor
  * 
- * Rationale: With limited training data, fewer high-quality features perform better
- * than many complex/noisy features that cause overfitting.
+ * Design principles:
+ * 1. Include RAW signals that formula doesn't directly use (clutch, pistol, econ, H2H)
+ * 2. Avoid redundant delta features (if we have team1_X and team2_X, delta is implicit)
+ * 3. Focus on discriminative features that could find patterns formula misses
+ * 4. Keep regularization strong (L2) to prevent overfitting with limited data
+ * 
+ * Total: 24 features (up from 12, still manageable for ~1000 matches)
  */
 export const CORE_FEATURES = [
-  // Team Baseline (4 features)
+  // Team Baseline (4 features) - Foundation metrics
   'team1_tir',
   'team2_tir',
   'team1_avg_piv',
   'team2_avg_piv',
   
+  // Consistency Indicators (4 features) - Variance in player performance
+  'team1_piv_std',
+  'team2_piv_std',
+  'team1_piv_range',
+  'team2_piv_range',
+  
+  // Raw Performance Signals (6 features) - NOT in formula, could find patterns
+  'team1_avg_clutch_rate',
+  'team2_avg_clutch_rate',
+  'team1_avg_kast',
+  'team2_avg_kast',
+  'team1_pistol_round_wr',
+  'team2_pistol_round_wr',
+  
+  // Economic Discipline (4 features) - How teams manage money
+  'team1_econ_efficiency',
+  'team2_econ_efficiency',
+  'team1_force_buy_wr',
+  'team2_force_buy_wr',
+  
   // Map Performance (2 features)
   'team1_map_win_rate',
   'team2_map_win_rate',
   
+  // Head-to-Head History (2 features) - Direct matchup history
+  'h2h_win_rate_team1',
+  'h2h_recency_weighted_team1',
+  
   // Recent Form (2 features)
   'team1_win_rate_last10',
-  'team2_win_rate_last10',
-  
-  // Delta Features - Relative differences (4 features)
-  'delta_tir',
-  'delta_avg_piv',
-  'delta_map_win_rate',
-  'delta_win_rate_last10'
+  'team2_win_rate_last10'
 ];
 
 /**
