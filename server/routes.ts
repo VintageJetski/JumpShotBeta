@@ -4063,13 +4063,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`   ✅ Teams found: ${team1Name} (ID=${team1Record.id}), ${team2Name} (ID=${team2Record.id})`);
       
-      // Step 3: Calculate PIV for all players
-      console.log('📊 Step 3: Calculating PIV for all players...');
-      const allPlayers = await calculateFreshPlayerData('All Events');
+      // Step 3: Get PIV data (wait briefly for precomputed cache, fallback to fresh calculation)
+      console.log('📊 Step 3: Loading PIV data...');
+      const eventFilter = 'All Events';
+      let allPlayers: any[] | null = null;
+      
+      // Wait briefly for precomputed cache to be ready (max 5 seconds)
+      const { precomputedCache } = await import('./precomputedCache.js');
+      const cacheWaitStart = Date.now();
+      const MAX_CACHE_WAIT = 5000; // 5 seconds max wait
+      
+      while (!precomputedCache.isInitialized() && (Date.now() - cacheWaitStart) < MAX_CACHE_WAIT) {
+        await new Promise(resolve => setTimeout(resolve, 250)); // Poll every 250ms
+      }
+      
+      // Use cache if ready
+      if (precomputedCache.isInitialized()) {
+        allPlayers = precomputedCache.getPlayers();
+        if (allPlayers && allPlayers.length > 0) {
+          console.log(`   ✅ Using precomputed cache (${allPlayers.length} players, waited ${Date.now() - cacheWaitStart}ms)`);
+        } else {
+          allPlayers = null;
+        }
+      } else {
+        console.log(`   ⚠️ Cache not ready after ${MAX_CACHE_WAIT}ms wait`);
+      }
+      
+      // Fallback: Calculate fresh if cache unavailable
+      if (!allPlayers) {
+        console.log('   📊 Cache unavailable - calculating fresh PIV data...');
+        allPlayers = await calculateFreshPlayerData(eventFilter);
+        console.log(`   ✅ Calculated ${allPlayers.length} players`);
+      }
       
       // Group players by team
-      const team1Players = allPlayers.filter(p => p.team === team1Name);
-      const team2Players = allPlayers.filter(p => p.team === team2Name);
+      const team1Players = allPlayers.filter((p: any) => p.team === team1Name);
+      const team2Players = allPlayers.filter((p: any) => p.team === team2Name);
       
       if (team1Players.length === 0 || team2Players.length === 0) {
         return res.status(404).json({
@@ -4079,10 +4108,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`   ✅ Found ${team1Players.length} players for ${team1Name}, ${team2Players.length} for ${team2Name}`);
       
-      // Step 4: Calculate TIR for both teams
+      // Step 4: Calculate TIR for both teams (uses its own internal cache)
       console.log('📈 Step 4: Calculating TIR for both teams...');
       const { supabaseDataLoader } = await import('./supabaseDataLoader');
-      const roundData = await supabaseDataLoader.loadRoundData('All Events');
+      const roundData = await supabaseDataLoader.loadRoundData(eventFilter);
       
       const team1TIRData = transformToTIRTeamData(team1Name, team1Players as any, roundData);
       const team2TIRData = transformToTIRTeamData(team2Name, team2Players as any, roundData);
