@@ -72,6 +72,7 @@ interface PredictionLog {
   verifiedAt: string | null;
   eventName: string | null;
   matchFormat: string | null;
+  predictionSource: 'formula' | 'ml' | 'both' | null;
   notes: string | null;
 }
 
@@ -376,6 +377,7 @@ export default function PredictionHistoryPage() {
                 <TableRow>
                   <TableHead>Match</TableHead>
                   <TableHead>Event</TableHead>
+                  <TableHead>Source</TableHead>
                   <TableHead>Formula</TableHead>
                   <TableHead>Shaped</TableHead>
                   <TableHead>Market</TableHead>
@@ -405,6 +407,21 @@ export default function PredictionHistoryPage() {
                         <div className="text-xs text-muted-foreground">
                           {new Date(prediction.predictionDate).toLocaleDateString()}
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge 
+                          variant="outline" 
+                          className={
+                            prediction.predictionSource === 'ml' 
+                              ? "text-purple-500 border-purple-500" 
+                              : prediction.predictionSource === 'both'
+                              ? "text-cyan-500 border-cyan-500"
+                              : "text-blue-500 border-blue-500"
+                          }
+                        >
+                          {prediction.predictionSource === 'ml' ? 'ML' : 
+                           prediction.predictionSource === 'both' ? 'Both' : 'Formula'}
+                        </Badge>
                       </TableCell>
                       <TableCell>
                         <div className={predictedWinner === "team1" ? "font-bold text-blue-500" : ""}>

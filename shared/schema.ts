@@ -473,6 +473,7 @@ export const predictionLogs = pgTable("prediction_logs", {
   // Metadata
   eventName: text("event_name"),
   matchFormat: text("match_format"), // 'bo1', 'bo3', 'bo5'
+  predictionSource: text("prediction_source").default('formula'), // 'formula', 'ml', or 'both'
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
