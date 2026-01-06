@@ -770,6 +770,7 @@ export default function MatchPredictorPage() {
       
       {/* 3. Confidence Rating & Prediction Section */}
       {team1 && team2 && (
+        <>
         <Tabs defaultValue="confidence" className="w-full" value={analysisTab} onValueChange={setAnalysisTab}>
           <TabsList className="grid grid-cols-3 mb-4">
             <TabsTrigger value="confidence" className="flex items-center gap-1" data-testid="tab-confidence">
@@ -792,7 +793,11 @@ export default function MatchPredictorPage() {
               teamB={team2}
               playersA={team1Players}
               playersB={team2Players}
-              predictionResult={seriesPredictionMutation.data ?? predictionMutation.data}
+              predictionResult={predictionMutation.data ? {
+                factors: predictionMutation.data.factors,
+                team1MatchHistory: undefined,
+                team2MatchHistory: undefined
+              } : undefined}
             />
           </TabsContent>
           
@@ -1125,51 +1130,6 @@ export default function MatchPredictorPage() {
                       </div>
                     </div>
                     
-                    {/* Log Prediction Button */}
-                    <div className="pt-4 border-t border-gray-700">
-                      <Button
-                        onClick={() => {
-                          if (team1 && team2 && predictionMutation.data) {
-                            const team1Prob = predictionMutation.data.team1WinProbability / 100;
-                            const team2Prob = predictionMutation.data.team2WinProbability / 100;
-                            logPredictionMutation.mutate({
-                              team1Name: team1.name,
-                              team2Name: team2.name,
-                              formulaTeam1Prob: team1Prob,
-                              formulaTeam2Prob: team2Prob,
-                              shapedTeam1Prob: team1Prob,
-                              shapedTeam2Prob: team2Prob,
-                              seriesFormat: seriesFormat,
-                              mapName: selectedMap || undefined,
-                            });
-                          }
-                        }}
-                        disabled={predictionLogged || logPredictionMutation.isPending}
-                        variant={predictionLogged ? "secondary" : "default"}
-                        className="w-full"
-                        data-testid="button-log-prediction"
-                      >
-                        {predictionLogged ? (
-                          <>
-                            <Check className="h-4 w-4 mr-2" />
-                            Prediction Logged
-                          </>
-                        ) : logPredictionMutation.isPending ? (
-                          <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                            Logging...
-                          </>
-                        ) : (
-                          <>
-                            <Save className="h-4 w-4 mr-2" />
-                            Log Prediction for Tracking
-                          </>
-                        )}
-                      </Button>
-                      <p className="text-xs text-gray-500 mt-2 text-center">
-                        Logged predictions can be verified after the match to track accuracy
-                      </p>
-                    </div>
                   </div>
                 ) : (
                   <div className="text-center py-8 text-gray-400">
@@ -1491,6 +1451,76 @@ export default function MatchPredictorPage() {
             </Card>
           </TabsContent>
         </Tabs>
+        
+        {/* Log Prediction Button - Visible on all tabs when prediction exists */}
+        {(predictionMutation.data || seriesPredictionMutation.data) && (
+          <Card className="border-green-900/30 bg-gradient-to-r from-green-900/10 to-blue-900/10">
+            <CardContent className="pt-4 pb-4">
+              <Button
+                onClick={() => {
+                  if (team1 && team2) {
+                    // Use series prediction if available, otherwise single map prediction
+                    const predData = seriesPredictionMutation.data || predictionMutation.data;
+                    if (!predData) return;
+                    
+                    let team1Prob: number;
+                    let team2Prob: number;
+                    
+                    if (seriesPredictionMutation.data) {
+                      // For series, use the most likely outcome probability
+                      const isTeam1Winner = seriesPredictionMutation.data.mostLikelyOutcome.teamName === team1.name;
+                      team1Prob = isTeam1Winner 
+                        ? seriesPredictionMutation.data.mostLikelyOutcome.probability / 100
+                        : (100 - seriesPredictionMutation.data.mostLikelyOutcome.probability) / 100;
+                      team2Prob = 1 - team1Prob;
+                    } else if (predictionMutation.data) {
+                      team1Prob = predictionMutation.data.team1WinProbability / 100;
+                      team2Prob = predictionMutation.data.team2WinProbability / 100;
+                    } else {
+                      return;
+                    }
+                    
+                    logPredictionMutation.mutate({
+                      team1Name: team1.name,
+                      team2Name: team2.name,
+                      formulaTeam1Prob: team1Prob,
+                      formulaTeam2Prob: team2Prob,
+                      shapedTeam1Prob: team1Prob,
+                      shapedTeam2Prob: team2Prob,
+                      seriesFormat: seriesFormat,
+                      mapName: selectedMap || undefined,
+                    });
+                  }
+                }}
+                disabled={predictionLogged || logPredictionMutation.isPending}
+                variant={predictionLogged ? "secondary" : "default"}
+                className="w-full"
+                data-testid="button-log-prediction"
+              >
+                {predictionLogged ? (
+                  <>
+                    <Check className="h-4 w-4 mr-2" />
+                    Prediction Logged
+                  </>
+                ) : logPredictionMutation.isPending ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                    Logging...
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4 mr-2" />
+                    Log Prediction for Tracking
+                  </>
+                )}
+              </Button>
+              <p className="text-xs text-gray-500 mt-2 text-center">
+                Logged predictions can be verified after the match to track accuracy
+              </p>
+            </CardContent>
+          </Card>
+        )}
+        </>
       )}
       
       {/* Likely Maps Prediction (Veto Analysis) */}
