@@ -108,10 +108,17 @@ To convert this into a real transfer impact tracker, we'd need:
 - **Implementation Files**: `server/predictionLogger.ts`, `shared/schema.ts` (prediction_logs table), `client/src/pages/PredictionHistoryPage.tsx`.
 - **Strategy**: Accumulate 100+ predictions before calibration tuning. Current 40-match sample too small for statistically significant adjustments.
 
-## ML Training Strategy (Beta)
+## ML Training Strategy (DORMANT)
+- **Status**: DORMANT - Infrastructure in place but not actively used. Formula predictor (77.5% accuracy) is the primary system.
 - **Objective**: Develop a machine learning predictor to complement the formulaic Match Predictor.
-- **Approach**: Addresses data scarcity through a three-phase solution focusing on raw data baseline, automated roster intelligence, and hybrid features.
-- **ML System Architecture**: Involves a 6-step training pipeline: Dataset Builder, Feature Extraction, Data Quality Filtering, Model Training, Validation, and Model Caching.
+- **Technical Issues**:
+  - Training takes 30-60+ minutes (1000+ matches × 2 symmetric × 68 features)
+  - Server restarts lose in-memory job state (no checkpoint/resume capability)
+  - Last trained model: ROC-AUC 0.495 (random chance) with old 12-feature set
+  - New 24-feature training (clutch rate, KAST, pistol WR, economic efficiency, H2H, consistency) never completed due to server restarts
+- **Decision**: Keep ML infrastructure dormant rather than delete - may revisit with better architecture (background jobs, checkpointing, or external training)
+- **ML System Architecture**: 6-step training pipeline: Dataset Builder, Feature Extraction, Data Quality Filtering, Model Training, Validation, and Model Caching. Training triggered only via POST `/api/ml/train` (no auto-training).
+- **Implementation Files**: `server/mlTraining.ts`, `server/datasetBuilder.ts`, `server/trainingStatus.ts`
 
 # External Dependencies
 
