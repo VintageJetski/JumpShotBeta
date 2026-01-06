@@ -109,16 +109,96 @@ To convert this into a real transfer impact tracker, we'd need:
 - **Strategy**: Accumulate 100+ predictions before calibration tuning. Current 40-match sample too small for statistically significant adjustments.
 
 ## ML Training Strategy (DORMANT)
-- **Status**: DORMANT - Infrastructure in place but not actively used. Formula predictor (77.5% accuracy) is the primary system.
-- **Objective**: Develop a machine learning predictor to complement the formulaic Match Predictor.
-- **Technical Issues**:
-  - Training takes 30-60+ minutes (1000+ matches × 2 symmetric × 68 features)
-  - Server restarts lose in-memory job state (no checkpoint/resume capability)
-  - Last trained model: ROC-AUC 0.495 (random chance) with old 12-feature set
-  - New 24-feature training (clutch rate, KAST, pistol WR, economic efficiency, H2H, consistency) never completed due to server restarts
-- **Decision**: Keep ML infrastructure dormant rather than delete - may revisit with better architecture (background jobs, checkpointing, or external training)
-- **ML System Architecture**: 6-step training pipeline: Dataset Builder, Feature Extraction, Data Quality Filtering, Model Training, Validation, and Model Caching. Training triggered only via POST `/api/ml/train` (no auto-training).
-- **Implementation Files**: `server/mlTraining.ts`, `server/datasetBuilder.ts`, `server/trainingStatus.ts`
+- **Status**: DORMANT - Infrastructure preserved but not actively used. Formula predictor (77.5% accuracy, 7.5% lift over market odds) is the primary system.
+- **Objective**: Develop a logistic regression ML predictor to complement the formulaic Match Predictor, potentially finding patterns the formula misses.
+
+### What We Tried
+
+**Attempt 1: Initial 12-Feature Model (Original)**
+- Features: Basic TIR, PIV, map win rates, recent form
+- Result: ROC-AUC 0.495 (essentially random chance - 0.5 = coin flip)
+- Problem: Feature set was too simplistic, mostly duplicated what formula already captures
+
+**Attempt 2: Expanded 68-Feature Model**
+- Features: Full FeatureVector from `mlFeatures.ts` including:
+  - Team Baseline (8): TIR, PIV stats, std, range
+  - Player Aggregations (10): AWP count, IGL count, clutch rates, KAST, role diversity
+  - Map-Specific (8): Win rates, T/CT round averages, pick frequency
+  - Economic (6): Efficiency, force buy WR, full buy WR
+  - Momentum (8): Win rate last 5/10, pistol round WR, comeback factor
+  - Head-to-Head (3): H2H win rates, recency-weighted
+  - Contextual (4): Days since last match, match density
+  - Interaction Terms (8): TIR×Form, Econ×Clutch, etc.
+  - Delta Features (13): Relative differences between teams
+- Problem: Training got stuck at 10% during dataset building - 1000+ matches × 2 symmetric examples × 68 features = massive computation
+- Never completed due to server restarts losing job state
+
+**Attempt 3: Curated 24-Feature Model (Final Approach)**
+- Rationale: Include RAW signals formula doesn't directly use, avoid redundant deltas
+- Features in `CORE_FEATURES` array:
+  - Team Baseline (4): team1/2_tir, team1/2_avg_piv
+  - Consistency (4): team1/2_piv_std, team1/2_piv_range
+  - Raw Performance (6): clutch_rate, kast, pistol_round_wr (NOT in formula)
+  - Economic Discipline (4): econ_efficiency, force_buy_wr
+  - Map Performance (2): map_win_rate
+  - Head-to-Head (2): h2h_win_rate, h2h_recency_weighted
+  - Recent Form (2): win_rate_last10
+- Problem: Still stuck at 10% during dataset building, server restarts before completion
+
+### Why Each Attempt Failed
+
+1. **Computational Cost**: Building training dataset requires:
+   - Querying 1000+ historical matches from Supabase
+   - Loading PIV/TIR for all players in each match
+   - Creating symmetric training examples (Team A vs B AND B vs A)
+   - Extracting 24-68 features per example
+   - Total: 30-60+ minutes of continuous computation
+
+2. **No Checkpoint/Resume**: Training runs in-memory with no persistence
+   - Server restarts (common in Replit) = complete loss of progress
+   - Job stuck at 10% means 90% of work lost on every restart
+   - `trainingStatusStore` tracks progress but not actual computed data
+
+3. **Data Quality Issues**: Some matches lack required features
+   - Teams not in `managed_players` roster need fallback PIV calculation
+   - Missing clutch/economic data for older matches
+   - "Team mismatch" warnings in logs (expected for incomplete roster data)
+
+4. **Overfitting Risk**: ~1000 matches is borderline for 24 features
+   - Rule of thumb: Need 10-50 examples per feature
+   - 24 features × 50 = 1200 examples minimum for robust model
+   - Current dataset ~609-1000 matches after filtering
+
+### What We Learned
+
+1. **Formula predictor already captures most signal** - 77.5% accuracy is strong
+2. **ML needs signals formula doesn't use** - Clutch rate, KAST, pistol WR, economic efficiency
+3. **Training infrastructure works** - Just can't complete due to environment constraints
+4. **Fallback PIV/TIR system exists** - Allows training on matches outside managed roster
+
+### Why We're Pausing (Not Abandoning)
+
+1. **ROI not justified**: Formula already achieves 77.5% accuracy with 7.5% edge over market
+2. **Technical barriers solvable but expensive**: Would need background job infrastructure, checkpointing, or external training environment
+3. **Sample size still growing**: More logged predictions = better calibration data = potentially better ML training later
+4. **Infrastructure preserved**: All code remains functional, just not triggered
+
+### To Resume ML Training (Future)
+
+If revisiting, address these blockers:
+1. **Implement checkpointing**: Save intermediate dataset to disk every N matches
+2. **Use external training**: Export features to CSV, train in Colab/local Python
+3. **Reduce feature set**: Start with just 8-12 most discriminative features
+4. **Longer-running environment**: Use a VM or dedicated server that doesn't restart
+5. **Accumulate more data**: Wait until 2000+ matches available for robust training
+
+### Implementation Files
+- `server/mlTraining.ts` - Model training, normalization, feature extraction
+- `server/datasetBuilder.ts` - Dataset construction from Supabase matches
+- `server/mlFeatures.ts` - Full 68-feature extraction logic
+- `server/trainingStatus.ts` - Training job progress tracking
+- `server/mlModelCache.ts` - Model persistence and loading
+- **API**: POST `/api/ml/train` triggers training (manual only, no auto-training)
 
 # External Dependencies
 
