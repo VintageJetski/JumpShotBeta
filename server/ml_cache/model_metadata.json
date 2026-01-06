@@ -1,0 +1,15 @@
+{
+  "trainedAt": "2026-01-06T10:23:27.202Z",
+  "datasetSize": 1962,
+  "accuracy": 0.7040816326530612,
+  "logLoss": 10.220775268866417,
+  "rocAuc": 0.4957193761858489,
+  "brierScore": 0.29591836734693877,
+  "eventFilter": "All Events",
+  "hyperparameters": {
+    "learningRate": 0.001,
+    "iterations": 500
+  },
+  "featureCount": 12,
+  "crossValidationFolds": 5
+}
