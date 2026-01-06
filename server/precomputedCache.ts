@@ -7,7 +7,7 @@
  * Key features:
  * - Calculates PIV for all 300+ players at startup
  * - Calculates TIR for all 35+ teams at startup  
- * - Background refresh every 5 minutes
+ * - Manual refresh only (via "Refresh Data" button) - no automatic background refresh
  * - Cache invalidation when weights change
  * - Version tracking for cache coherency
  */
@@ -50,7 +50,8 @@ class PrecomputedCache {
   private lastError: string | null = null;
   private initializationAttempts = 0;
   
-  private readonly REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
+  // DISABLED: Automatic refresh removed - cache persists until manual refresh
+  // private readonly REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
   private readonly DEFAULT_EVENT_FILTER = 'All Events';
   private readonly MAX_INIT_RETRIES = 5;
   private readonly INIT_RETRY_DELAYS = [5000, 10000, 20000, 40000, 60000]; // Exponential backoff
@@ -161,23 +162,12 @@ class PrecomputedCache {
   
   /**
    * Start background refresh worker
+   * DISABLED: Automatic refresh removed to reduce Supabase/Replit costs
+   * Cache now persists indefinitely until manual refresh via "Refresh Data" button
    */
   private startBackgroundRefresh(): void {
-    if (this.refreshInterval) {
-      clearInterval(this.refreshInterval);
-    }
-    
-    this.refreshInterval = setInterval(async () => {
-      console.log('🔄 [PrecomputedCache] Background refresh starting...');
-      try {
-        await this.refreshCache();
-        console.log('✅ [PrecomputedCache] Background refresh complete');
-      } catch (error) {
-        console.error('❌ [PrecomputedCache] Background refresh failed:', error);
-      }
-    }, this.REFRESH_INTERVAL);
-    
-    console.log(`⏰ [PrecomputedCache] Background refresh scheduled every ${this.REFRESH_INTERVAL / 1000}s`);
+    // Background refresh disabled - manual refresh only
+    console.log('ℹ️ [PrecomputedCache] Automatic background refresh disabled - use "Refresh Data" button for manual refresh');
   }
   
   /**

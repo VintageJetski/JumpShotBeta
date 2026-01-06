@@ -62,7 +62,7 @@ interface EventsCache {
   timestamp: number;
 }
 let eventsCache: EventsCache = { data: null, timestamp: 0 };
-const EVENTS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes in milliseconds
+const EVENTS_CACHE_TTL = 30 * 24 * 60 * 60 * 1000; // 30 days - cache persists until manual refresh
 
 /**
  * Calculate fresh PIV data for all players with event filtering

@@ -50,8 +50,8 @@ class DataCache {
   private managedPlayersCache: { data: ManagedPlayerData[]; timestamp: number } | null = null;
   private activeManagedPlayersCache: { data: ManagedPlayerData[]; timestamp: number } | null = null;
   
-  private readonly TTL = 60 * 60 * 1000; // 1 hour
-  private readonly MANAGED_PLAYERS_TTL = 5 * 60 * 1000; // 5 minutes for managed players (shorter for fresher data)
+  private readonly TTL = 30 * 24 * 60 * 60 * 1000; // 30 days - cache persists until manual refresh
+  private readonly MANAGED_PLAYERS_TTL = 30 * 24 * 60 * 60 * 1000; // 30 days - cache persists until manual refresh
   private readonly ROSTER_VERSION_MEMO_TTL = 2000; // 2 seconds - request-scoped memoization
   
   // Request-scoped memoization for roster version (avoids redundant DB queries)
