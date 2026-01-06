@@ -39,7 +39,7 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Runtime**: Node.js with Express.js and TypeScript (ES modules).
 - **Data Processing**: Live calculation from raw Supabase data; no stored metrics.
 - **API Design**: RESTful with JSON responses; critical endpoints support both GET (default weights) and POST (custom weights).
-- **Cache-First Architecture**: Hybrid caching system for precomputed PIV/TIR data with a 5-minute refresh, falling back to on-demand calculation for custom filters. Raw Supabase data has a 1-hour TTL, and PIV/TIR weights are loaded at startup. Cache invalidation occurs on weight updates.
+- **Cache-First Architecture**: Manual-only cache refresh system (no automatic background refresh) for precomputed PIV/TIR data to minimize Replit and Supabase costs. Cache persists for 30 days and is refreshed only via the "Refresh Data" button on the Players page, which triggers `POST /api/precomputed-cache/refresh`. This endpoint clears all caches (precomputed, data, events) before rebuilding. Falls back to on-demand calculation for custom filters. PIV/TIR weights are loaded at startup and cache invalidation occurs on weight updates.
 
 ## Core Analytics
 - **Player Impact Value (PIV)**: Calculated dynamically from authentic match data with frontend-configurable weights. Includes piecewise K/D function, soft-capped RCS components, and role-based league average for Score-Context.
