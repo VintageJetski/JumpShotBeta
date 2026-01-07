@@ -1244,6 +1244,70 @@ export class SupabaseDataLoader {
   }
 
   /**
+   * Load player → file_ids mapping from player_match_summary
+   * This shows which matches each player actually participated in
+   * Used for precise round-type weighting in PIV calculations
+   * 
+   * @param eventFilter - Filter by specific event or 'All Events'
+   * @returns Map of steamId → Set of file_ids (matches participated in)
+   */
+  async loadPlayerFileIds(eventFilter?: string): Promise<Map<string, Set<string>>> {
+    console.log(`🔄 Loading player → file_ids mapping from player_match_summary...`);
+    
+    try {
+      // Get event IDs (same logic as loadPlayerStats)
+      const eventFilterKey = eventFilter || 'All Events';
+      
+      let eventsQuery = supabase.from('events').select('event_id, event_name');
+      if (eventFilterKey !== 'All Events') {
+        eventsQuery = eventsQuery.eq('event_name', eventFilterKey);
+      }
+      
+      const { data: events, error: eventsError } = await eventsQuery.order('event_id', { ascending: false });
+      if (eventsError) throw eventsError;
+      if (!events || events.length === 0) {
+        console.log('⚠️ No events found for player file_ids lookup');
+        return new Map();
+      }
+      
+      const eventIds = events.map(e => e.event_id);
+      
+      // Get player → file_ids from player_match_summary
+      const { data: playerMatchData, error: playerMatchError } = await supabase
+        .from('player_match_summary')
+        .select('steam_id, file_id')
+        .in('event_id', eventIds);
+      
+      if (playerMatchError) throw playerMatchError;
+      
+      if (!playerMatchData || playerMatchData.length === 0) {
+        console.log('⚠️ No player match data found');
+        return new Map();
+      }
+      
+      // Build player → Set of file_ids (matches they actually played)
+      const playerFileIds = new Map<string, Set<string>>();
+      playerMatchData.forEach(entry => {
+        const steamId = safeSteamId(entry.steam_id);
+        if (!playerFileIds.has(steamId)) {
+          playerFileIds.set(steamId, new Set());
+        }
+        if (entry.file_id) {
+          playerFileIds.get(steamId)!.add(entry.file_id);
+        }
+      });
+      
+      console.log(`✅ Loaded file_ids for ${playerFileIds.size} players (${playerMatchData.length} player-match entries)`);
+      
+      return playerFileIds;
+      
+    } catch (error) {
+      console.error('❌ Failed to load player file_ids:', error);
+      return new Map();
+    }
+  }
+
+  /**
    * Load exact total rounds per player from matches table
    * Uses player_match_summary.file_id to join directly to matches 
    * This ensures we only count rounds from matches the player actually participated in

@@ -104,6 +104,7 @@ export class LivePIVCalculator {
   private exactTotalRounds: Map<string, number> = new Map(); // Exact total rounds from matches table
   private teamSideRounds: Map<string, { tRounds: number; ctRounds: number }> = new Map(); // Exact T/CT rounds per team
   private roleLeagueAverages: Map<string, number> = new Map(); // League average BasicScore by role
+  private playerFileIds: Map<string, Set<string>> = new Map(); // Player → file_ids for match-level round filtering
   
   // No default weightings - system must use provided weights or fail gracefully
   
@@ -160,6 +161,43 @@ export class LivePIVCalculator {
     
     console.log(`🔴 TEAM MISMATCH: No rounds found for "${teamName}" (normalized: "${normalizedPlayerTeam}"). Available normalized teams:`, Array.from(availableTeams).slice(0, 10));
     return [];
+  }
+
+  /**
+   * Set player → file_ids mapping for match-level round filtering
+   * This must be called before PIV calculations to enable findPlayerRounds
+   */
+  setPlayerFileIds(playerFileIds: Map<string, Set<string>>): void {
+    this.playerFileIds = playerFileIds;
+    console.log(`🎯 Loaded player file_ids for ${playerFileIds.size} players (for match-level round filtering)`);
+  }
+
+  /**
+   * Find rounds from matches the player actually participated in
+   * Uses player_match_summary.file_id to filter rounds to only those from matches
+   * where this specific player appeared
+   * 
+   * This replaces findTeamRounds() for accurate historical team data
+   */
+  private findPlayerRounds(steamId: string): RoundData[] {
+    const playerFiles = this.playerFileIds.get(steamId);
+    
+    if (!playerFiles || playerFiles.size === 0) {
+      console.log(`⚠️ No file_ids found for player ${steamId} - cannot determine match participation`);
+      return [];
+    }
+    
+    // Filter rounds to only those from matches this player participated in
+    const playerRounds = this.roundData.filter(round => {
+      const roundFileId = round.file_id;
+      return roundFileId && playerFiles.has(roundFileId);
+    });
+    
+    if (playerRounds.length === 0) {
+      console.log(`⚠️ No rounds matched for player ${steamId} (has ${playerFiles.size} file_ids, but no matching rounds)`);
+    }
+    
+    return playerRounds;
   }
 
   /**
