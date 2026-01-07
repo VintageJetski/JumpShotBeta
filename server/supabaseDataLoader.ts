@@ -678,7 +678,8 @@ export class SupabaseDataLoader {
               .select(`
                 *,
                 matches!inner (
-                  map_name
+                  map_name,
+                  file_id
                 )
               `)
               .in('event_id', filteredEventIds)
@@ -728,6 +729,7 @@ export class SupabaseDataLoader {
         ctBuyType: round.ct_buy_type || '',
         tBuyType: round.t_buy_type || '',
         demoFileName: round.demo_file_name || '',
+        fileId: round.matches?.file_id || round.file_id || '', // Match file_id for linking to player_match_summary
         map: round.matches?.map_name || '',
         winner: round.winner,
         reason: 'ct_killed',  // Default values for required fields

@@ -79,6 +79,7 @@ export interface RoundData {
   t_buy_type: string;
   demo_file_name: string;
   winner: string;
+  file_id?: string; // Match file_id for linking to player_match_summary
 }
 
 export interface RoleAssignment {
