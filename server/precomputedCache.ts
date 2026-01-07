@@ -235,6 +235,17 @@ class PrecomputedCache {
       supabaseDataLoader.loadPlayerFileIds(this.DEFAULT_EVENT_FILTER)
     ]);
     
+    // DEBUG: Log playerFileIds state for computeAllPlayers
+    console.log(`📊 [computeAllPlayers] Player file_ids loaded: ${playerFileIds.size} players`);
+    if (playerFileIds.size > 0) {
+      const sampleEntries = Array.from(playerFileIds.entries()).slice(0, 3);
+      sampleEntries.forEach(([steamId, fileIds]) => {
+        console.log(`📊 [computeAllPlayers] Sample: steamId=${steamId}, files=${fileIds.size}`);
+      });
+    } else {
+      console.log(`❌ [computeAllPlayers] WARNING: playerFileIds is EMPTY!`);
+    }
+    
     // Convert data formats
     const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
     const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);

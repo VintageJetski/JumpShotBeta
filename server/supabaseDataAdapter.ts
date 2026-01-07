@@ -157,7 +157,8 @@ export class SupabaseDataAdapter {
       ct_buy_type: round.ct_buy_type ?? round.ctBuyType ?? '',
       t_buy_type: round.t_buy_type ?? round.tBuyType ?? '',
       demo_file_name: round.demo_file_name ?? round.demoFileName ?? '',
-      winner: round.winner ?? ''
+      winner: round.winner ?? '',
+      file_id: round.file_id ?? round.fileId ?? '' // Match file_id for linking to player_match_summary
     }));
   }
   

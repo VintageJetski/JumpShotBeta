@@ -1272,22 +1272,38 @@ export class SupabaseDataLoader {
       
       const eventIds = events.map(e => e.event_id);
       
-      // Get player → file_ids from player_match_summary
-      const { data: playerMatchData, error: playerMatchError } = await supabase
-        .from('player_match_summary')
-        .select('steam_id, file_id')
-        .in('event_id', eventIds);
+      // Get player → file_ids from player_match_summary with pagination
+      const BATCH_SIZE = 1000;
+      const allPlayerMatchData: Array<{ steam_id: string; file_id: string }> = [];
+      let offset = 0;
+      let hasMore = true;
       
-      if (playerMatchError) throw playerMatchError;
+      while (hasMore) {
+        const { data: batchData, error: batchError } = await supabase
+          .from('player_match_summary')
+          .select('steam_id, file_id')
+          .in('event_id', eventIds)
+          .range(offset, offset + BATCH_SIZE - 1);
+        
+        if (batchError) throw batchError;
+        
+        if (batchData && batchData.length > 0) {
+          allPlayerMatchData.push(...batchData);
+          offset += BATCH_SIZE;
+          hasMore = batchData.length === BATCH_SIZE; // Continue if we got a full batch
+        } else {
+          hasMore = false;
+        }
+      }
       
-      if (!playerMatchData || playerMatchData.length === 0) {
+      if (allPlayerMatchData.length === 0) {
         console.log('⚠️ No player match data found');
         return new Map();
       }
       
       // Build player → Set of file_ids (matches they actually played)
       const playerFileIds = new Map<string, Set<string>>();
-      playerMatchData.forEach(entry => {
+      allPlayerMatchData.forEach(entry => {
         const steamId = safeSteamId(entry.steam_id);
         if (!playerFileIds.has(steamId)) {
           playerFileIds.set(steamId, new Set());
@@ -1297,7 +1313,7 @@ export class SupabaseDataLoader {
         }
       });
       
-      console.log(`✅ Loaded file_ids for ${playerFileIds.size} players (${playerMatchData.length} player-match entries)`);
+      console.log(`✅ Loaded file_ids for ${playerFileIds.size} players (${allPlayerMatchData.length} player-match entries)`);
       
       return playerFileIds;
       
