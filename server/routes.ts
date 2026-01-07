@@ -128,9 +128,10 @@ async function calculateFreshPlayerData(eventFilter?: string, components?: Recor
   const { LivePIVCalculator } = await import('./livePIVCalculator');
   
   const supabasePlayerData = await supabaseDataLoader.loadPlayerStats(filterToUse, rosterData);
-  const [supabaseClutchData, supabaseRoundData] = await Promise.all([
+  const [supabaseClutchData, supabaseRoundData, playerFileIds] = await Promise.all([
     supabaseDataLoader.loadClutchData(filterToUse, rosterSteamIds),
-    supabaseDataLoader.loadRoundData(filterToUse)
+    supabaseDataLoader.loadRoundData(filterToUse),
+    supabaseDataLoader.loadPlayerFileIds(filterToUse)
   ]);
   
   // DIAGNOSTIC: Check clutch data loaded for specific teams
@@ -160,6 +161,7 @@ async function calculateFreshPlayerData(eventFilter?: string, components?: Recor
   const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
   
   const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+  pivCalculator.setPlayerFileIds(playerFileIds); // Enable player-level round filtering
   await pivCalculator.loadRoleAssignments();
   
   const fourStageResults = await pivCalculator.calculateFourStagePIV(undefined, componentsToUse);
@@ -1331,6 +1333,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`✅ TOTAL DATA LOADED from Supabase: ${supabasePlayerData.length} players, ${(supabaseClutchData as any[]).length} clutches, ${(supabaseRoundData as any[]).length} rounds (${Date.now() - requestStartTime}ms total)`);
       
+      // Load player file_ids for player-level round filtering
+      const playerFileIds = await supabaseDataLoader.loadPlayerFileIds(eventFilter);
+      
       // Convert Supabase data to PIV calculator format using adapter
       const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
       const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
@@ -1342,6 +1347,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Create new PIV calculator instance with Supabase data
       const eventFilteredPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+      eventFilteredPIVCalculator.setPlayerFileIds(playerFileIds); // Enable player-level round filtering
       
       // Role assignments are loaded by livePIVCalculator.loadRoleAssignments() from managed_players table
       
@@ -2348,10 +2354,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`📋 Filters received - Event: ${eventFilter || 'All Events'}, Time: ${timeRange || 'All Time'}`);
       
-      const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+      const [supabasePlayerData, supabaseClutchData, supabaseRoundData, playerFileIds] = await Promise.all([
         supabaseDataLoader.loadPlayerStats(eventFilter, rosterData, timeRange),
         supabaseDataLoader.loadClutchData(eventFilter, undefined, timeRange),
-        supabaseDataLoader.loadRoundData(eventFilter, timeRange)
+        supabaseDataLoader.loadRoundData(eventFilter, timeRange),
+        supabaseDataLoader.loadPlayerFileIds(eventFilter)
       ]);
       
       // Adapt data for PIV calculator
@@ -2361,6 +2368,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Create fresh calculator instance
       const freshPIVCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+      freshPIVCalculator.setPlayerFileIds(playerFileIds); // Enable player-level round filtering
       await freshPIVCalculator.loadRoleAssignments();
       
       // Calculate PIV using 4-stage system WITH component weights AND custom formula weights

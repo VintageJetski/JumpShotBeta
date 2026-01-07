@@ -228,10 +228,11 @@ class PrecomputedCache {
     const rosterSteamIds = safeSteamIdArray(rosterData.map(p => p.steam_id));
     
     // Load all data from Supabase
-    const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+    const [supabasePlayerData, supabaseClutchData, supabaseRoundData, playerFileIds] = await Promise.all([
       supabaseDataLoader.loadPlayerStats(this.DEFAULT_EVENT_FILTER, rosterData),
       supabaseDataLoader.loadClutchData(this.DEFAULT_EVENT_FILTER, rosterSteamIds),
-      supabaseDataLoader.loadRoundData(this.DEFAULT_EVENT_FILTER)
+      supabaseDataLoader.loadRoundData(this.DEFAULT_EVENT_FILTER),
+      supabaseDataLoader.loadPlayerFileIds(this.DEFAULT_EVENT_FILTER)
     ]);
     
     // Convert data formats
@@ -242,6 +243,7 @@ class PrecomputedCache {
     // Calculate PIV using current weights
     const pivWeightings = weightingsCache.getPIVWeightings();
     const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+    pivCalculator.setPlayerFileIds(playerFileIds); // Enable player-level round filtering
     await pivCalculator.loadRoleAssignments();
     await pivCalculator.loadExactTotalRounds(); // Load exact rounds via steam_id → team history
     
@@ -347,10 +349,11 @@ class PrecomputedCache {
     const rosterSteamIds = safeSteamIdArray(rosterData.map(p => p.steam_id));
     
     // Load all data from Supabase
-    const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+    const [supabasePlayerData, supabaseClutchData, supabaseRoundData, playerFileIds] = await Promise.all([
       supabaseDataLoader.loadPlayerStats(this.DEFAULT_EVENT_FILTER, rosterData),
       supabaseDataLoader.loadClutchData(this.DEFAULT_EVENT_FILTER, rosterSteamIds),
-      supabaseDataLoader.loadRoundData(this.DEFAULT_EVENT_FILTER)
+      supabaseDataLoader.loadRoundData(this.DEFAULT_EVENT_FILTER),
+      supabaseDataLoader.loadPlayerFileIds(this.DEFAULT_EVENT_FILTER)
     ]);
     
     // Convert data formats
@@ -361,6 +364,7 @@ class PrecomputedCache {
     // Calculate PIV using current weights
     const pivWeightings = weightingsCache.getPIVWeightings();
     const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+    pivCalculator.setPlayerFileIds(playerFileIds); // Enable player-level round filtering for TIR
     await pivCalculator.loadRoleAssignments();
     await pivCalculator.loadExactTotalRounds(); // Load exact rounds via steam_id → team history
     

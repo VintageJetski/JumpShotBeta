@@ -2100,19 +2100,26 @@ export class LivePIVCalculator {
       
       // ICF/SC/OSM authentic data sources - IMPLEMENT AUTHENTIC DATA INTEGRATION
       else if (csvDataSource.toLowerCase().includes('ct_buy_type, t_buy_type')) {
-        // Round type impact from authentic rounds data
-        const playerTeamRounds = this.findTeamRounds(player.teamName);
+        // Round type impact from authentic rounds data - using player-level match filtering
+        const playerRounds = this.findPlayerRounds(player.steamId);
         
-        if (playerTeamRounds.length === 0) {
-          // Players on teams without rounds data (No Team, OG, 500, etc.) get neutral weight
-          console.log(`⚠️ No rounds data for team "${player.teamName}" (${player.userName}) - using neutral round type weight`);
-          return weight; // Neutral value: 1.0 * weight
+        if (playerRounds.length === 0) {
+          // No rounds found for this player's actual match participation
+          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (${player.steamId}) - ICF round type component requires match participation data`);
         }
         
-        // Calculate round type difficulty modifier
+        // Calculate round type difficulty modifier using teams from actual rounds
         let roundTypeScore = 0;
-        playerTeamRounds.forEach(round => {
-          const buyType = round.ct_team_clan_name === player.teamName ? round.ct_buy_type : round.t_buy_type;
+        playerRounds.forEach(round => {
+          // Determine which team the player was on in this round by checking if their team matches CT or T side
+          const playerTeamNorm = normalizeTeamName(player.teamName);
+          const ctTeamNorm = normalizeTeamName(round.ct_team_clan_name || '');
+          const tTeamNorm = normalizeTeamName(round.t_team_clan_name || '');
+          const wasOnCT = ctTeamNorm === playerTeamNorm;
+          const wasOnT = tTeamNorm === playerTeamNorm;
+          
+          // Fallback: if team name doesn't match (free agent scenario), use CT side buy type as default
+          const buyType = wasOnCT ? round.ct_buy_type : wasOnT ? round.t_buy_type : round.ct_buy_type;
           
           // Round type impact: Pistol=0.8, Full Eco=0.6, Semi-Buy=0.9, Full Buy=1.0
           switch (buyType) {
@@ -2124,7 +2131,7 @@ export class LivePIVCalculator {
           }
         });
         
-        const avgRoundTypeModifier = roundTypeScore / playerTeamRounds.length;
+        const avgRoundTypeModifier = roundTypeScore / playerRounds.length;
         return (avgRoundTypeModifier / baseline) * weight;
       } else if (csvDataSource.includes('player_rcs_basic_vs_team_avg')) {
         // Score differential calculation using ROLE-BASED LEAGUE AVERAGE comparison
@@ -2225,19 +2232,30 @@ export class LivePIVCalculator {
         return (clutchSuccessRate / baseline) * weight;
       } else if (csvDataSource.includes('opponent_team_tir')) {
         // AUTHENTIC DATA INTEGRATION: Opponent team TIR from rounds data and team calculations
-        const playerTeamRounds = this.findTeamRounds(player.teamName);
+        const playerRounds = this.findPlayerRounds(player.steamId);
         
-        if (playerTeamRounds.length === 0) {
-          // Players without team rounds data get neutral opponent TIR weight
-          console.log(`⚠️ No rounds data for team "${player.teamName}" (${player.userName}) - using neutral opponent TIR weight`);
-          return weight; // Neutral value: 1.0 * weight
+        if (playerRounds.length === 0) {
+          // No rounds found for this player's actual match participation
+          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (${player.steamId}) - OSM opponent TIR component requires match participation data`);
         }
         
-        // Get opponent teams from rounds data
+        // Get opponent teams from rounds data - use team normalization to handle free agents
         const opponentTeams = new Set<string>();
-        playerTeamRounds.forEach(round => {
-          const opponent = round.ct_team_clan_name === player.teamName ? round.t_team_clan_name : round.ct_team_clan_name;
-          opponentTeams.add(opponent);
+        const playerTeamNorm = normalizeTeamName(player.teamName);
+        playerRounds.forEach(round => {
+          const ctTeamNorm = normalizeTeamName(round.ct_team_clan_name || '');
+          const tTeamNorm = normalizeTeamName(round.t_team_clan_name || '');
+          
+          // Determine which side the player was on and get the opponent
+          if (ctTeamNorm === playerTeamNorm) {
+            opponentTeams.add(round.t_team_clan_name);
+          } else if (tTeamNorm === playerTeamNorm) {
+            opponentTeams.add(round.ct_team_clan_name);
+          } else {
+            // For free agents, add both teams as potential opponents (fallback)
+            opponentTeams.add(round.ct_team_clan_name);
+            opponentTeams.add(round.t_team_clan_name);
+          }
         });
         
         // Fetch authentic TIR values from existing TIR API
@@ -2278,19 +2296,30 @@ export class LivePIVCalculator {
         return (avgOpponentTIR / baseline) * weight;
       } else if (csvDataSource.includes('opponent_average_piv')) {
         // AUTHENTIC DATA INTEGRATION: Opponent average PIV from team player performance
-        const playerTeamRounds = this.findTeamRounds(player.teamName);
+        const playerRounds = this.findPlayerRounds(player.steamId);
         
-        if (playerTeamRounds.length === 0) {
-          // Players without team rounds data get neutral opponent PIV weight
-          console.log(`⚠️ No rounds data for team "${player.teamName}" (${player.userName}) - using neutral opponent PIV weight`);
-          return weight; // Neutral value: 1.0 * weight
+        if (playerRounds.length === 0) {
+          // No rounds found for this player's actual match participation
+          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (${player.steamId}) - OSM opponent PIV component requires match participation data`);
         }
         
-        // Get opponent teams from rounds data
+        // Get opponent teams from rounds data - use team normalization to handle free agents
         const opponentTeams = new Set<string>();
-        playerTeamRounds.forEach(round => {
-          const opponent = round.ct_team_clan_name === player.teamName ? round.t_team_clan_name : round.ct_team_clan_name;
-          opponentTeams.add(opponent);
+        const playerTeamNorm = normalizeTeamName(player.teamName);
+        playerRounds.forEach(round => {
+          const ctTeamNorm = normalizeTeamName(round.ct_team_clan_name || '');
+          const tTeamNorm = normalizeTeamName(round.t_team_clan_name || '');
+          
+          // Determine which side the player was on and get the opponent
+          if (ctTeamNorm === playerTeamNorm) {
+            opponentTeams.add(round.t_team_clan_name);
+          } else if (tTeamNorm === playerTeamNorm) {
+            opponentTeams.add(round.ct_team_clan_name);
+          } else {
+            // For free agents, add both teams as potential opponents (fallback)
+            opponentTeams.add(round.ct_team_clan_name);
+            opponentTeams.add(round.t_team_clan_name);
+          }
         });
         
         // Fetch authentic PIV values from existing Players API
@@ -2328,19 +2357,18 @@ export class LivePIVCalculator {
         return (avgOpponentPIV / baseline) * weight;
       } else if (csvDataSource.includes('demo_file_name')) {
         // AUTHENTIC DATA INTEGRATION: Map context from demo file names in rounds data
-        const playerTeamRounds = this.findTeamRounds(player.teamName);
+        const playerRounds = this.findPlayerRounds(player.steamId);
         
-        if (playerTeamRounds.length === 0) {
-          // Players without team rounds data get neutral map diversity weight
-          console.log(`⚠️ No rounds data for team "${player.teamName}" (${player.userName}) - using neutral map diversity weight`);
-          return weight; // Neutral value: 1.0 * weight
+        if (playerRounds.length === 0) {
+          // No rounds found for this player's actual match participation
+          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (${player.steamId}) - map diversity component requires match participation data`);
         }
         
         // Extract maps from demo file names using authentic rounds data
         const mapCounts = new Map<string, number>();
         let validDemoFiles = 0;
         
-        playerTeamRounds.forEach(round => {
+        playerRounds.forEach(round => {
           const demoFile = round.demo_file_name;
           if (demoFile && typeof demoFile === 'string') {
             validDemoFiles++;

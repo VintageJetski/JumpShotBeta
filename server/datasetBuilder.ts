@@ -242,10 +242,11 @@ export async function buildTrainingDataset(options: {
   
   // Load authentic Supabase data for PIV calculation
   console.log('\n📦 Loading authentic Supabase data for PIV calculation...');
-  const [supabasePlayerData, supabaseClutchData, supabaseRoundData] = await Promise.all([
+  const [supabasePlayerData, supabaseClutchData, supabaseRoundData, playerFileIds] = await Promise.all([
     loader.loadPlayerStats(options.eventFilter),
     loader.loadClutchData(options.eventFilter),
-    loader.loadRoundData(options.eventFilter)
+    loader.loadRoundData(options.eventFilter),
+    loader.loadPlayerFileIds(options.eventFilter)
   ]);
   
   // Adapt data to PIV calculator format
@@ -257,6 +258,7 @@ export async function buildTrainingDataset(options: {
   
   // Create PIV calculator with authentic data
   const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+  pivCalculator.setPlayerFileIds(playerFileIds); // Enable player-level round filtering
   await pivCalculator.loadRoleAssignments();
   
   // STEP 1: Query all matches from Supabase
