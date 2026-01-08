@@ -158,7 +158,7 @@ export class SupabaseDataAdapter {
       t_buy_type: round.t_buy_type ?? round.tBuyType ?? '',
       demo_file_name: round.demo_file_name ?? round.demoFileName ?? '',
       winner: round.winner ?? '',
-      file_id: round.file_id ?? round.fileId ?? '' // Match file_id for linking to player_match_summary
+      file_id: String(round.file_id ?? round.fileId ?? '') // Match file_id for linking to player_match_summary (ensure string type for Set comparison)
     }));
   }
   

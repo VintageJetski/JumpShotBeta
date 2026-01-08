@@ -717,6 +717,18 @@ export class SupabaseDataLoader {
       const elapsedMs = Date.now() - startTime;
       console.log(`✅ Parallel loading complete: ${allRounds.length} rounds in ${elapsedMs}ms (~${Math.round(elapsedMs / totalBatches)}ms per batch avg)`);
       const roundsData = allRounds;
+      
+      // Debug: Log sample round structure to verify join is working
+      if (roundsData.length > 0) {
+        const sample = roundsData[0];
+        console.log(`🔍 [DEBUG] Sample round structure:`, {
+          hasMatches: !!sample.matches,
+          matchesFileId: sample.matches?.file_id,
+          directFileId: sample.file_id,
+          hasDemoFileName: !!sample.demo_file_name,
+          sampleKeys: Object.keys(sample).slice(0, 10)
+        });
+      }
 
       // Convert to camelCase for internal consistency (following platform naming standard)
       const mappedRounds = roundsData.map(round => ({
@@ -1252,25 +1264,11 @@ export class SupabaseDataLoader {
    * @returns Map of steamId → Set of file_ids (matches participated in)
    */
   async loadPlayerFileIds(eventFilter?: string): Promise<Map<string, Set<string>>> {
-    console.log(`🔄 Loading player → file_ids mapping from player_match_summary...`);
+    const eventFilterKey = eventFilter || 'All Events';
+    console.log(`🔄 Loading player → file_ids mapping from player_match_summary (filter: ${eventFilterKey})...`);
+    console.log(`   📊 When 'All Events': NO event filtering applied - loading ALL player_match_summary records`);
     
     try {
-      // Get event IDs (same logic as loadPlayerStats)
-      const eventFilterKey = eventFilter || 'All Events';
-      
-      let eventsQuery = supabase.from('events').select('event_id, event_name');
-      if (eventFilterKey !== 'All Events') {
-        eventsQuery = eventsQuery.eq('event_name', eventFilterKey);
-      }
-      
-      const { data: events, error: eventsError } = await eventsQuery.order('event_id', { ascending: false });
-      if (eventsError) throw eventsError;
-      if (!events || events.length === 0) {
-        console.log('⚠️ No events found for player file_ids lookup');
-        return new Map();
-      }
-      
-      const eventIds = events.map(e => e.event_id);
       
       // Get player → file_ids from player_match_summary with pagination
       const BATCH_SIZE = 1000;
@@ -1279,11 +1277,27 @@ export class SupabaseDataLoader {
       let hasMore = true;
       
       while (hasMore) {
-        const { data: batchData, error: batchError } = await supabase
+        let query = supabase
           .from('player_match_summary')
-          .select('steam_id, file_id')
-          .in('event_id', eventIds)
-          .range(offset, offset + BATCH_SIZE - 1);
+          .select('steam_id, file_id');
+        
+        // Only apply event filtering when a specific event is requested
+        if (eventFilterKey !== 'All Events') {
+          // Get event IDs for the specific event
+          const { data: events, error: eventsError } = await supabase
+            .from('events')
+            .select('event_id')
+            .eq('event_name', eventFilterKey);
+          
+          if (eventsError) throw eventsError;
+          if (events && events.length > 0) {
+            const eventIds = events.map(e => e.event_id);
+            query = query.in('event_id', eventIds);
+          }
+        }
+        // When 'All Events', NO event filtering - load ALL records from player_match_summary
+        
+        const { data: batchData, error: batchError } = await query.range(offset, offset + BATCH_SIZE - 1);
         
         if (batchError) throw batchError;
         
@@ -1309,7 +1323,8 @@ export class SupabaseDataLoader {
           playerFileIds.set(steamId, new Set());
         }
         if (entry.file_id) {
-          playerFileIds.get(steamId)!.add(entry.file_id);
+          // Ensure file_id is string for consistent Set comparison (Supabase returns numbers)
+          playerFileIds.get(steamId)!.add(String(entry.file_id));
         }
       });
       
@@ -1377,7 +1392,8 @@ export class SupabaseDataLoader {
           playerFileIds.set(steamId, new Set());
         }
         if (entry.file_id) {
-          playerFileIds.get(steamId)!.add(entry.file_id);
+          // Ensure file_id is string for consistent Set comparison (Supabase returns numbers)
+          playerFileIds.get(steamId)!.add(String(entry.file_id));
         }
       });
       

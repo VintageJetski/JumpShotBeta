@@ -251,6 +251,16 @@ class PrecomputedCache {
     const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
     const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
     
+    // DEBUG: Log round data file_id status for computeAllPlayers
+    const roundsWithFileIdPlayers = adaptedRoundData.filter(r => r.file_id && r.file_id.length > 0).length;
+    console.log(`📊 [computeAllPlayers] Round data: ${adaptedRoundData.length} total, ${roundsWithFileIdPlayers} with file_id`);
+    if (adaptedRoundData.length > 0) {
+      const sampleRoundsPlayers = adaptedRoundData.slice(0, 3);
+      sampleRoundsPlayers.forEach((r, i) => {
+        console.log(`📊 [computeAllPlayers] Round sample ${i+1}: file_id="${r.file_id || 'EMPTY'}", ct=${r.ct_team_clan_name}`);
+      });
+    }
+    
     // Calculate PIV using current weights
     const pivWeightings = weightingsCache.getPIVWeightings();
     const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);

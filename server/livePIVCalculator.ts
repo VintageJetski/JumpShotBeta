@@ -1,6 +1,7 @@
 // CSV dependencies removed - Supabase-first architecture only
 import { PIVFormulaWeights, PIVComponent } from '@shared/pivWeightingTypes';
 import { normalizeTeamName } from './roundAnalytics';
+import { safeSteamId } from './steamIdUtils.js';
 
 // Authentic player data structure from CSV
 export interface AuthenticPlayerData {
@@ -180,10 +181,12 @@ export class LivePIVCalculator {
    * This replaces findTeamRounds() for accurate historical team data
    */
   private findPlayerRounds(steamId: string): RoundData[] {
-    const playerFiles = this.playerFileIds.get(steamId);
+    // Normalize steamId to ensure consistent lookup (handles BigInt/string inconsistencies)
+    const normalizedSteamId = safeSteamId(steamId);
+    const playerFiles = this.playerFileIds.get(normalizedSteamId);
     
     if (!playerFiles || playerFiles.size === 0) {
-      console.log(`⚠️ No file_ids found for player ${steamId} - cannot determine match participation`);
+      // Don't log warning - fallback to team-based filtering will handle it
       return [];
     }
     
@@ -2100,17 +2103,19 @@ export class LivePIVCalculator {
       
       // ICF/SC/OSM authentic data sources - IMPLEMENT AUTHENTIC DATA INTEGRATION
       else if (csvDataSource.toLowerCase().includes('ct_buy_type, t_buy_type')) {
-        // Round type impact from authentic rounds data - using team-based match filtering
-        const teamRounds = this.findTeamRounds(player.teamName);
+        // Round type impact from authentic rounds data - using player-based match filtering (historical team accumulation)
+        const playerRounds = this.findPlayerRounds(player.steamId);
         
-        if (teamRounds.length === 0) {
-          // No rounds found for this player's team
-          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (team: ${player.teamName}) - ICF round type component requires team round data`);
+        // Fallback to team-based filtering if no player file_ids available
+        const roundsToUse = playerRounds.length > 0 ? playerRounds : this.findTeamRounds(player.teamName);
+        
+        if (roundsToUse.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (steamId: ${player.steamId}, team: ${player.teamName}) - ICF round type component requires round data`);
         }
         
         // Calculate round type difficulty modifier using teams from actual rounds
         let roundTypeScore = 0;
-        teamRounds.forEach(round => {
+        roundsToUse.forEach(round => {
           // Determine which team the player was on in this round by checking if their team matches CT or T side
           const playerTeamNorm = normalizeTeamName(player.teamName);
           const ctTeamNorm = normalizeTeamName(round.ct_team_clan_name || '');
@@ -2131,7 +2136,7 @@ export class LivePIVCalculator {
           }
         });
         
-        const avgRoundTypeModifier = roundTypeScore / teamRounds.length;
+        const avgRoundTypeModifier = roundTypeScore / roundsToUse.length;
         return (avgRoundTypeModifier / baseline) * weight;
       } else if (csvDataSource.includes('player_rcs_basic_vs_team_avg')) {
         // Score differential calculation using ROLE-BASED LEAGUE AVERAGE comparison
@@ -2232,17 +2237,18 @@ export class LivePIVCalculator {
         return (clutchSuccessRate / baseline) * weight;
       } else if (csvDataSource.includes('opponent_team_tir')) {
         // AUTHENTIC DATA INTEGRATION: Opponent team TIR from rounds data and team calculations
-        const teamRounds = this.findTeamRounds(player.teamName);
+        // Using player-based match filtering for historical team accumulation
+        const playerRounds = this.findPlayerRounds(player.steamId);
+        const roundsToUse = playerRounds.length > 0 ? playerRounds : this.findTeamRounds(player.teamName);
         
-        if (teamRounds.length === 0) {
-          // No rounds found for this player's team
-          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (team: ${player.teamName}) - OSM opponent TIR component requires team round data`);
+        if (roundsToUse.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (steamId: ${player.steamId}, team: ${player.teamName}) - OSM opponent TIR component requires round data`);
         }
         
         // Get opponent teams from rounds data - use team normalization to handle free agents
         const opponentTeams = new Set<string>();
         const playerTeamNorm = normalizeTeamName(player.teamName);
-        teamRounds.forEach(round => {
+        roundsToUse.forEach(round => {
           const ctTeamNorm = normalizeTeamName(round.ct_team_clan_name || '');
           const tTeamNorm = normalizeTeamName(round.t_team_clan_name || '');
           
@@ -2296,17 +2302,18 @@ export class LivePIVCalculator {
         return (avgOpponentTIR / baseline) * weight;
       } else if (csvDataSource.includes('opponent_average_piv')) {
         // AUTHENTIC DATA INTEGRATION: Opponent average PIV from team player performance
-        const teamRounds = this.findTeamRounds(player.teamName);
+        // Using player-based match filtering for historical team accumulation
+        const playerRounds = this.findPlayerRounds(player.steamId);
+        const roundsToUse = playerRounds.length > 0 ? playerRounds : this.findTeamRounds(player.teamName);
         
-        if (teamRounds.length === 0) {
-          // No rounds found for this player's team
-          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (team: ${player.teamName}) - OSM opponent PIV component requires team round data`);
+        if (roundsToUse.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (steamId: ${player.steamId}, team: ${player.teamName}) - OSM opponent PIV component requires round data`);
         }
         
         // Get opponent teams from rounds data - use team normalization to handle free agents
         const opponentTeams = new Set<string>();
         const playerTeamNorm = normalizeTeamName(player.teamName);
-        teamRounds.forEach(round => {
+        roundsToUse.forEach(round => {
           const ctTeamNorm = normalizeTeamName(round.ct_team_clan_name || '');
           const tTeamNorm = normalizeTeamName(round.t_team_clan_name || '');
           
@@ -2357,18 +2364,19 @@ export class LivePIVCalculator {
         return (avgOpponentPIV / baseline) * weight;
       } else if (csvDataSource.includes('demo_file_name')) {
         // AUTHENTIC DATA INTEGRATION: Map context from demo file names in rounds data
-        const teamRounds = this.findTeamRounds(player.teamName);
+        // Using player-based match filtering for historical team accumulation
+        const playerRounds = this.findPlayerRounds(player.steamId);
+        const roundsToUse = playerRounds.length > 0 ? playerRounds : this.findTeamRounds(player.teamName);
         
-        if (teamRounds.length === 0) {
-          // No rounds found for this player's team
-          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (team: ${player.teamName}) - map diversity component requires team round data`);
+        if (roundsToUse.length === 0) {
+          throw new Error(`🔴 MISSING DATA: No rounds data found for player ${player.userName} (steamId: ${player.steamId}, team: ${player.teamName}) - map diversity component requires round data`);
         }
         
         // Extract maps from demo file names using authentic rounds data
         const mapCounts = new Map<string, number>();
         let validDemoFiles = 0;
         
-        teamRounds.forEach(round => {
+        roundsToUse.forEach(round => {
           const demoFile = round.demo_file_name;
           if (demoFile && typeof demoFile === 'string') {
             validDemoFiles++;
