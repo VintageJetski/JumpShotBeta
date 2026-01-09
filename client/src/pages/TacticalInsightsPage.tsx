@@ -4,8 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { Shield, Zap, Activity, MapPin, Target, TrendingUp, Flame } from 'lucide-react';
+import { Shield, Zap, Activity, MapPin, Flame } from 'lucide-react';
 
 import infernoRadarPath from '@assets/CS2_inferno_radar_1749672397531.webp';
 
@@ -45,13 +44,6 @@ interface PlayerData {
   piv: number;
 }
 
-interface TacticalInsight {
-  type: 'engagement' | 'rotation' | 'utility' | 'positioning' | 'economic';
-  description: string;
-  confidence: number;
-  impact: 'high' | 'medium' | 'low';
-  recommendation?: string;
-}
 
 interface RoundStory {
   tSide: string[];
@@ -84,227 +76,6 @@ function getSideSpecificRole(playerName: string, side: 't' | 'ct', rawRolesData:
 function getPlayerZoneFromManual(x: number, y: number, zones: Zone[]): string {
   const zone = findPlayerZone(x, y, zones);
   return zone?.name || 'UNKNOWN';
-}
-
-function generateTacticalInsights(data: XYZPlayerData[], manualZones: Zone[]): TacticalInsight[] {
-  const insights: TacticalInsight[] = [];
-  
-  if (data.length === 0) return insights;
-
-  // Group data by player to count UNIQUE player events, not tick counts
-  const playerData = new Map<string, XYZPlayerData[]>();
-  data.forEach(d => {
-    const key = d.user_steamid || d.name;
-    if (!playerData.has(key)) playerData.set(key, []);
-    playerData.get(key)!.push(d);
-  });
-
-  // Count UNIQUE deaths (players whose health went from >0 to 0)
-  const deadPlayerNames = new Set<string>();
-  const woundedPlayerNames = new Set<string>();
-  
-  playerData.forEach((ticks, playerKey) => {
-    const sortedTicks = ticks.sort((a, b) => a.tick - b.tick);
-    let wasAlive = true;
-    let wasHealthy = true;
-    
-    for (const tick of sortedTicks) {
-      if (wasAlive && tick.health <= 0) {
-        deadPlayerNames.add(tick.name);
-        wasAlive = false;
-      }
-      if (wasHealthy && tick.health > 0 && tick.health < 50) {
-        woundedPlayerNames.add(tick.name);
-        wasHealthy = false;
-      }
-    }
-  });
-  
-  if (deadPlayerNames.size > 0 || woundedPlayerNames.size > 0) {
-    insights.push({
-      type: 'engagement',
-      description: `Combat casualties: ${deadPlayerNames.size} players eliminated, ${woundedPlayerNames.size} wounded`,
-      confidence: 0.98,
-      impact: 'high',
-      recommendation: deadPlayerNames.size > 2 ? 'Critical player disadvantage - consider saving weapons' : 'Manageable casualties - maintain aggression'
-    });
-  }
-  
-  // Count UNIQUE flashed players
-  const flashedPlayerNames = new Set<string>();
-  playerData.forEach((ticks, playerKey) => {
-    if (ticks.some(t => t.flash_duration > 0)) {
-      flashedPlayerNames.add(ticks[0].name);
-    }
-  });
-  
-  if (flashedPlayerNames.size > 0) {
-    const flashTicks = data.filter(d => d.flash_duration > 0);
-    const avgFlash = flashTicks.length > 0 ? flashTicks.reduce((sum, p) => sum + p.flash_duration, 0) / flashTicks.length : 0;
-    insights.push({
-      type: 'utility',
-      description: `Flash warfare: ${flashedPlayerNames.size} players affected, ${avgFlash.toFixed(1)}s avg duration`,
-      confidence: 0.90,
-      impact: 'high',
-      recommendation: avgFlash > 2.5 ? 'Excellent flash usage - capitalize on blind enemies' : 'Quick flash recovery detected'
-    });
-  }
-  
-  // Count UNIQUE rotating players (velocity > 150 at any point)
-  const rotatingPlayerNames = new Set<string>();
-  playerData.forEach((ticks, playerKey) => {
-    if (ticks.some(t => Math.sqrt(t.velocity_X ** 2 + t.velocity_Y ** 2) > 150)) {
-      rotatingPlayerNames.add(ticks[0].name);
-    }
-  });
-  
-  if (rotatingPlayerNames.size > 2) {
-    insights.push({
-      type: 'rotation',
-      description: `High mobility detected: ${rotatingPlayerNames.size} players in active rotation`,
-      confidence: 0.82,
-      impact: 'medium',
-      recommendation: 'Expect aggressive site executes or rapid rotations'
-    });
-  }
-
-  // Entry efficiency - count UNIQUE T players pushing through choke points
-  const entryPlayerNames = new Set<string>();
-  const chokePointPushes = new Set<string>();
-  
-  playerData.forEach((ticks, playerKey) => {
-    const tTicks = ticks.filter(t => t.side === 't' && (t.velocity_X !== 0 || t.velocity_Y !== 0));
-    if (tTicks.length > 0) {
-      entryPlayerNames.add(tTicks[0].name);
-      const zones = tTicks.map(t => getPlayerZoneFromManual(t.X, t.Y, manualZones));
-      if (zones.some(z => ['BANANA', 'APARTMENTS', 'MIDDLE', 'T_RAMP'].includes(z))) {
-        chokePointPushes.add(tTicks[0].name);
-      }
-    }
-  });
-  
-  if (entryPlayerNames.size > 0) {
-    const entryEfficiency = chokePointPushes.size / entryPlayerNames.size;
-    insights.push({
-      type: 'engagement',
-      description: `Entry fraggers targeting key choke points: ${(entryEfficiency * 100).toFixed(1)}% efficiency`,
-      confidence: 0.82,
-      impact: 'high',
-      recommendation: entryEfficiency > 0.4 ? 
-        'Strong entry coordination through primary choke points' : 
-        'Focus T-side entries through Banana, Apartments, and Mid control'
-    });
-  }
-
-  // Support utility - count UNIQUE players using utility in strategic zones
-  const utilityPlayerNames = new Set<string>();
-  const strategicUtilityPlayers = new Set<string>();
-  
-  playerData.forEach((ticks, playerKey) => {
-    const utilityTicks = ticks.filter(t => t.flash_duration > 0);
-    if (utilityTicks.length > 0) {
-      utilityPlayerNames.add(utilityTicks[0].name);
-      const zones = utilityTicks.map(t => getPlayerZoneFromManual(t.X, t.Y, manualZones));
-      if (zones.some(z => ['ARCH', 'SPEEDWAY', 'LIBRARY', 'BANANA', 'APARTMENTS'].includes(z))) {
-        strategicUtilityPlayers.add(utilityTicks[0].name);
-      }
-    }
-  });
-  
-  if (utilityPlayerNames.size > 0) {
-    const supportEfficiency = strategicUtilityPlayers.size / utilityPlayerNames.size;
-    insights.push({
-      type: 'utility',
-      description: `Support utility deployed in strategic positions: ${(supportEfficiency * 100).toFixed(1)}%`,
-      confidence: 0.75,
-      impact: 'medium',
-      recommendation: 'Support players should focus utility usage around connector areas and site approaches'
-    });
-  }
-
-  // Lurker detection - UNIQUE T players with low average velocity
-  const lurkerPlayerNames = new Set<string>();
-  playerData.forEach((ticks, playerKey) => {
-    const tTicks = ticks.filter(t => t.side === 't');
-    if (tTicks.length > 0) {
-      const avgVelocity = tTicks.reduce((sum, t) => sum + Math.sqrt(t.velocity_X ** 2 + t.velocity_Y ** 2), 0) / tTicks.length;
-      if (avgVelocity < 50) {
-        lurkerPlayerNames.add(tTicks[0].name);
-      }
-    }
-  });
-  
-  if (lurkerPlayerNames.size > 0) {
-    insights.push({
-      type: 'positioning',
-      description: `Lurker positioning detected: ${lurkerPlayerNames.size} players with minimal movement`,
-      confidence: 0.70,
-      impact: 'medium',
-      recommendation: 'Lurkers maintaining good positional discipline for late-round impact'
-    });
-  }
-
-  // Zone analysis - use unique player presence per zone
-  const zonePresence = new Map<string, { t: Set<string>; ct: Set<string> }>();
-  data.forEach(point => {
-    const zone = getPlayerZoneFromManual(point.X, point.Y, manualZones);
-    if (zone !== 'UNKNOWN') {
-      if (!zonePresence.has(zone)) {
-        zonePresence.set(zone, { t: new Set(), ct: new Set() });
-      }
-      const presence = zonePresence.get(zone)!;
-      const playerKey = point.user_steamid || point.name;
-      if (point.side === 't') presence.t.add(playerKey);
-      else presence.ct.add(playerKey);
-    }
-  });
-
-  const topZone = Array.from(zonePresence.entries())
-    .sort((a, b) => (b[1].t.size + b[1].ct.size) - (a[1].t.size + a[1].ct.size))[0];
-  
-  if (topZone) {
-    const tactical = topZone[1].t.size > topZone[1].ct.size ? 'T-sided' : 'CT-sided';
-    insights.push({
-      type: 'positioning',
-      description: `${tactical} tactical focus in ${topZone[0].replace('_', ' ')}`,
-      confidence: 0.85,
-      impact: 'high',
-      recommendation: `IGL should adapt strategy based on ${tactical} dominance patterns`
-    });
-  }
-
-  // Anchor efficiency - UNIQUE CT players holding sites
-  const anchorPlayerNames = new Set<string>();
-  const siteAnchorPlayers = new Set<string>();
-  
-  playerData.forEach((ticks, playerKey) => {
-    const ctTicks = ticks.filter(t => t.side === 'ct');
-    if (ctTicks.length > 0) {
-      const avgVelocity = ctTicks.reduce((sum, t) => sum + Math.sqrt(t.velocity_X ** 2 + t.velocity_Y ** 2), 0) / ctTicks.length;
-      if (avgVelocity < 30) {
-        anchorPlayerNames.add(ctTicks[0].name);
-        const zones = ctTicks.map(t => getPlayerZoneFromManual(t.X, t.Y, manualZones));
-        if (zones.some(z => ['A_SITE', 'B_SITE'].includes(z))) {
-          siteAnchorPlayers.add(ctTicks[0].name);
-        }
-      }
-    }
-  });
-  
-  if (anchorPlayerNames.size > 0) {
-    const anchorEfficiency = siteAnchorPlayers.size / anchorPlayerNames.size;
-    insights.push({
-      type: 'positioning',
-      description: `Site anchoring efficiency: ${(anchorEfficiency * 100).toFixed(1)}% on bomb sites`,
-      confidence: 0.83,
-      impact: 'high',
-      recommendation: anchorEfficiency > 0.5 ? 
-        'Strong site anchoring maintaining defensive control' : 
-        'Anchor players should prioritize direct site positions over rotational areas'
-    });
-  }
-  
-  return insights;
 }
 
 function generateRoundStory(data: XYZPlayerData[], manualZones: Zone[]): RoundStory {
@@ -423,10 +194,6 @@ export default function TacticalInsightsPage() {
     return filteredData.filter(d => d.tick === targetTick);
   }, [filteredData, currentTick, uniqueTicks]);
 
-  const tacticalInsights = useMemo(() => {
-    return generateTacticalInsights(filteredData, manualZones);
-  }, [filteredData, manualZones]);
-
   const roundStory = useMemo(() => {
     return generateRoundStory(filteredData, manualZones);
   }, [filteredData, manualZones]);
@@ -520,17 +287,6 @@ export default function TacticalInsightsPage() {
     img.src = infernoRadarPath;
   }, [currentTickData, manualZones, showZones, rawRolesData]);
 
-  const getInsightIcon = (type: string) => {
-    switch (type) {
-      case 'positioning': return <MapPin className="h-4 w-4 text-blue-500" />;
-      case 'engagement': return <Target className="h-4 w-4 text-red-500" />;
-      case 'utility': return <Zap className="h-4 w-4 text-yellow-500" />;
-      case 'rotation': return <Activity className="h-4 w-4 text-green-500" />;
-      case 'economic': return <TrendingUp className="h-4 w-4 text-purple-500" />;
-      default: return <Shield className="h-4 w-4" />;
-    }
-  };
-
   const getActivityColor = (activity: string) => {
     if (activity === 'Active combat') return 'text-red-500';
     if (activity === 'T control') return 'text-orange-500';
@@ -556,39 +312,6 @@ export default function TacticalInsightsPage() {
         <p className="text-muted-foreground">
           AI-driven tactical analysis from 2D replay with core CS2 game understanding
         </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {tacticalInsights.map((insight, index) => (
-          <Card key={index} className="p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="flex items-center gap-2">
-                {getInsightIcon(insight.type)}
-                <Badge 
-                  variant={insight.impact === 'high' ? 'destructive' : insight.impact === 'medium' ? 'default' : 'secondary'}
-                  className="text-xs"
-                >
-                  {insight.type.toUpperCase()}
-                </Badge>
-              </div>
-              <div className="flex items-center gap-2 ml-auto">
-                <span className="text-xs text-muted-foreground">
-                  {(insight.confidence * 100).toFixed(0)}% confidence
-                </span>
-                <Badge variant="outline" className="text-xs">
-                  {insight.impact} impact
-                </Badge>
-              </div>
-            </div>
-            <h4 className="font-medium text-sm">{insight.description}</h4>
-          </Card>
-        ))}
-        
-        {tacticalInsights.length === 0 && (
-          <div className="col-span-2 text-center text-muted-foreground py-8">
-            Processing tactical patterns from {filteredData.length.toLocaleString()} position records...
-          </div>
-        )}
       </div>
 
       {roundStory.primaryZone !== 'UNKNOWN' && (
@@ -782,12 +505,6 @@ export default function TacticalInsightsPage() {
                   <span>Active Zones:</span>
                   <Badge variant="default">
                     {zoneControlData.size}
-                  </Badge>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span>Insights Generated:</span>
-                  <Badge variant="outline">
-                    {tacticalInsights.length}
                   </Badge>
                 </div>
                 <div className="flex justify-between text-sm">
