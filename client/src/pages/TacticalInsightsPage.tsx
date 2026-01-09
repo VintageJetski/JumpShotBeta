@@ -91,48 +91,100 @@ function generateTacticalInsights(data: XYZPlayerData[], manualZones: Zone[]): T
   
   if (data.length === 0) return insights;
 
-  const lowHealthPlayers = data.filter(d => d.health > 0 && d.health < 50);
-  const deadPlayers = data.filter(d => d.health <= 0);
+  // Group data by player to count UNIQUE player events, not tick counts
+  const playerData = new Map<string, XYZPlayerData[]>();
+  data.forEach(d => {
+    const key = d.user_steamid || d.name;
+    if (!playerData.has(key)) playerData.set(key, []);
+    playerData.get(key)!.push(d);
+  });
+
+  // Count UNIQUE deaths (players whose health went from >0 to 0)
+  const deadPlayerNames = new Set<string>();
+  const woundedPlayerNames = new Set<string>();
   
-  if (deadPlayers.length > 0 || lowHealthPlayers.length > 0) {
+  playerData.forEach((ticks, playerKey) => {
+    const sortedTicks = ticks.sort((a, b) => a.tick - b.tick);
+    let wasAlive = true;
+    let wasHealthy = true;
+    
+    for (const tick of sortedTicks) {
+      if (wasAlive && tick.health <= 0) {
+        deadPlayerNames.add(tick.name);
+        wasAlive = false;
+      }
+      if (wasHealthy && tick.health > 0 && tick.health < 50) {
+        woundedPlayerNames.add(tick.name);
+        wasHealthy = false;
+      }
+    }
+  });
+  
+  if (deadPlayerNames.size > 0 || woundedPlayerNames.size > 0) {
     insights.push({
       type: 'engagement',
-      description: `Combat casualties: ${deadPlayers.length} players eliminated, ${lowHealthPlayers.length} wounded`,
+      description: `Combat casualties: ${deadPlayerNames.size} players eliminated, ${woundedPlayerNames.size} wounded`,
       confidence: 0.98,
       impact: 'high',
-      recommendation: deadPlayers.length > 2 ? 'Critical player disadvantage - consider saving weapons' : 'Manageable casualties - maintain aggression'
+      recommendation: deadPlayerNames.size > 2 ? 'Critical player disadvantage - consider saving weapons' : 'Manageable casualties - maintain aggression'
     });
   }
   
-  const flashedPlayers = data.filter(d => d.flash_duration > 0);
-  if (flashedPlayers.length > 0) {
-    const avgFlash = flashedPlayers.reduce((sum, p) => sum + p.flash_duration, 0) / flashedPlayers.length;
+  // Count UNIQUE flashed players
+  const flashedPlayerNames = new Set<string>();
+  playerData.forEach((ticks, playerKey) => {
+    if (ticks.some(t => t.flash_duration > 0)) {
+      flashedPlayerNames.add(ticks[0].name);
+    }
+  });
+  
+  if (flashedPlayerNames.size > 0) {
+    const flashTicks = data.filter(d => d.flash_duration > 0);
+    const avgFlash = flashTicks.length > 0 ? flashTicks.reduce((sum, p) => sum + p.flash_duration, 0) / flashTicks.length : 0;
     insights.push({
       type: 'utility',
-      description: `Flash warfare: ${flashedPlayers.length} players affected, ${avgFlash.toFixed(1)}s avg duration`,
+      description: `Flash warfare: ${flashedPlayerNames.size} players affected, ${avgFlash.toFixed(1)}s avg duration`,
       confidence: 0.90,
       impact: 'high',
       recommendation: avgFlash > 2.5 ? 'Excellent flash usage - capitalize on blind enemies' : 'Quick flash recovery detected'
     });
   }
   
-  const activePlayers = data.filter(d => Math.sqrt(d.velocity_X ** 2 + d.velocity_Y ** 2) > 150);
-  if (activePlayers.length > 2) {
+  // Count UNIQUE rotating players (velocity > 150 at any point)
+  const rotatingPlayerNames = new Set<string>();
+  playerData.forEach((ticks, playerKey) => {
+    if (ticks.some(t => Math.sqrt(t.velocity_X ** 2 + t.velocity_Y ** 2) > 150)) {
+      rotatingPlayerNames.add(ticks[0].name);
+    }
+  });
+  
+  if (rotatingPlayerNames.size > 2) {
     insights.push({
       type: 'rotation',
-      description: `High mobility detected: ${activePlayers.length} players in active rotation`,
+      description: `High mobility detected: ${rotatingPlayerNames.size} players in active rotation`,
       confidence: 0.82,
       impact: 'medium',
       recommendation: 'Expect aggressive site executes or rapid rotations'
     });
   }
 
-  const entryPlayers = data.filter(d => d.side === 't' && d.velocity_X !== 0 && d.velocity_Y !== 0);
-  const entryZones = entryPlayers.map(p => getPlayerZoneFromManual(p.X, p.Y, manualZones));
-  const chokePoints = entryZones.filter(z => ['BANANA', 'APARTMENTS', 'MIDDLE', 'T_RAMP'].includes(z));
+  // Entry efficiency - count UNIQUE T players pushing through choke points
+  const entryPlayerNames = new Set<string>();
+  const chokePointPushes = new Set<string>();
   
-  if (entryPlayers.length > 0) {
-    const entryEfficiency = entryZones.length > 0 ? chokePoints.length / entryZones.length : 0;
+  playerData.forEach((ticks, playerKey) => {
+    const tTicks = ticks.filter(t => t.side === 't' && (t.velocity_X !== 0 || t.velocity_Y !== 0));
+    if (tTicks.length > 0) {
+      entryPlayerNames.add(tTicks[0].name);
+      const zones = tTicks.map(t => getPlayerZoneFromManual(t.X, t.Y, manualZones));
+      if (zones.some(z => ['BANANA', 'APARTMENTS', 'MIDDLE', 'T_RAMP'].includes(z))) {
+        chokePointPushes.add(tTicks[0].name);
+      }
+    }
+  });
+  
+  if (entryPlayerNames.size > 0) {
+    const entryEfficiency = chokePointPushes.size / entryPlayerNames.size;
     insights.push({
       type: 'engagement',
       description: `Entry fraggers targeting key choke points: ${(entryEfficiency * 100).toFixed(1)}% efficiency`,
@@ -144,12 +196,23 @@ function generateTacticalInsights(data: XYZPlayerData[], manualZones: Zone[]): T
     });
   }
 
-  const supportUtility = data.filter(d => d.flash_duration > 0 || d.armor > 0);
-  const utilityZones = supportUtility.map(p => getPlayerZoneFromManual(p.X, p.Y, manualZones));
-  const supportZones = utilityZones.filter(z => ['ARCH', 'SPEEDWAY', 'LIBRARY'].includes(z));
+  // Support utility - count UNIQUE players using utility in strategic zones
+  const utilityPlayerNames = new Set<string>();
+  const strategicUtilityPlayers = new Set<string>();
   
-  if (supportUtility.length > 0) {
-    const supportEfficiency = utilityZones.length > 0 ? supportZones.length / utilityZones.length : 0;
+  playerData.forEach((ticks, playerKey) => {
+    const utilityTicks = ticks.filter(t => t.flash_duration > 0);
+    if (utilityTicks.length > 0) {
+      utilityPlayerNames.add(utilityTicks[0].name);
+      const zones = utilityTicks.map(t => getPlayerZoneFromManual(t.X, t.Y, manualZones));
+      if (zones.some(z => ['ARCH', 'SPEEDWAY', 'LIBRARY', 'BANANA', 'APARTMENTS'].includes(z))) {
+        strategicUtilityPlayers.add(utilityTicks[0].name);
+      }
+    }
+  });
+  
+  if (utilityPlayerNames.size > 0) {
+    const supportEfficiency = strategicUtilityPlayers.size / utilityPlayerNames.size;
     insights.push({
       type: 'utility',
       description: `Support utility deployed in strategic positions: ${(supportEfficiency * 100).toFixed(1)}%`,
@@ -159,37 +222,48 @@ function generateTacticalInsights(data: XYZPlayerData[], manualZones: Zone[]): T
     });
   }
 
-  const stationaryPlayers = data.filter(d => Math.sqrt(d.velocity_X ** 2 + d.velocity_Y ** 2) < 10);
-  const lurkerCandidates = stationaryPlayers.filter(d => d.side === 't');
-  if (lurkerCandidates.length > 0) {
-    const avgMovement = lurkerCandidates.reduce((sum, p) => sum + Math.sqrt(p.velocity_X ** 2 + p.velocity_Y ** 2), 0) / lurkerCandidates.length;
+  // Lurker detection - UNIQUE T players with low average velocity
+  const lurkerPlayerNames = new Set<string>();
+  playerData.forEach((ticks, playerKey) => {
+    const tTicks = ticks.filter(t => t.side === 't');
+    if (tTicks.length > 0) {
+      const avgVelocity = tTicks.reduce((sum, t) => sum + Math.sqrt(t.velocity_X ** 2 + t.velocity_Y ** 2), 0) / tTicks.length;
+      if (avgVelocity < 50) {
+        lurkerPlayerNames.add(tTicks[0].name);
+      }
+    }
+  });
+  
+  if (lurkerPlayerNames.size > 0) {
     insights.push({
       type: 'positioning',
-      description: `Lurker positioning detected: ${avgMovement.toFixed(0)} units average movement`,
+      description: `Lurker positioning detected: ${lurkerPlayerNames.size} players with minimal movement`,
       confidence: 0.70,
       impact: 'medium',
       recommendation: 'Lurkers maintaining good positional discipline for late-round impact'
     });
   }
 
-  const zoneOccupancy = new Map<string, { t: number; ct: number }>();
+  // Zone analysis - use unique player presence per zone
+  const zonePresence = new Map<string, { t: Set<string>; ct: Set<string> }>();
   data.forEach(point => {
     const zone = getPlayerZoneFromManual(point.X, point.Y, manualZones);
     if (zone !== 'UNKNOWN') {
-      if (!zoneOccupancy.has(zone)) {
-        zoneOccupancy.set(zone, { t: 0, ct: 0 });
+      if (!zonePresence.has(zone)) {
+        zonePresence.set(zone, { t: new Set(), ct: new Set() });
       }
-      const occ = zoneOccupancy.get(zone)!;
-      if (point.side === 't') occ.t++;
-      else occ.ct++;
+      const presence = zonePresence.get(zone)!;
+      const playerKey = point.user_steamid || point.name;
+      if (point.side === 't') presence.t.add(playerKey);
+      else presence.ct.add(playerKey);
     }
   });
 
-  const topZone = Array.from(zoneOccupancy.entries())
-    .sort((a, b) => (b[1].t + b[1].ct) - (a[1].t + a[1].ct))[0];
+  const topZone = Array.from(zonePresence.entries())
+    .sort((a, b) => (b[1].t.size + b[1].ct.size) - (a[1].t.size + a[1].ct.size))[0];
   
   if (topZone) {
-    const tactical = topZone[1].t > topZone[1].ct ? 'T-sided' : 'CT-sided';
+    const tactical = topZone[1].t.size > topZone[1].ct.size ? 'T-sided' : 'CT-sided';
     insights.push({
       type: 'positioning',
       description: `${tactical} tactical focus in ${topZone[0].replace('_', ' ')}`,
@@ -199,12 +273,26 @@ function generateTacticalInsights(data: XYZPlayerData[], manualZones: Zone[]): T
     });
   }
 
-  const defensivePositions = data.filter(d => d.side === 'ct' && d.velocity_X === 0 && d.velocity_Y === 0);
-  const anchorZones = defensivePositions.map(p => getPlayerZoneFromManual(p.X, p.Y, manualZones));
-  const siteAnchors = anchorZones.filter(z => ['A_SITE', 'B_SITE'].includes(z));
+  // Anchor efficiency - UNIQUE CT players holding sites
+  const anchorPlayerNames = new Set<string>();
+  const siteAnchorPlayers = new Set<string>();
   
-  if (defensivePositions.length > 0) {
-    const anchorEfficiency = anchorZones.length > 0 ? siteAnchors.length / anchorZones.length : 0;
+  playerData.forEach((ticks, playerKey) => {
+    const ctTicks = ticks.filter(t => t.side === 'ct');
+    if (ctTicks.length > 0) {
+      const avgVelocity = ctTicks.reduce((sum, t) => sum + Math.sqrt(t.velocity_X ** 2 + t.velocity_Y ** 2), 0) / ctTicks.length;
+      if (avgVelocity < 30) {
+        anchorPlayerNames.add(ctTicks[0].name);
+        const zones = ctTicks.map(t => getPlayerZoneFromManual(t.X, t.Y, manualZones));
+        if (zones.some(z => ['A_SITE', 'B_SITE'].includes(z))) {
+          siteAnchorPlayers.add(ctTicks[0].name);
+        }
+      }
+    }
+  });
+  
+  if (anchorPlayerNames.size > 0) {
+    const anchorEfficiency = siteAnchorPlayers.size / anchorPlayerNames.size;
     insights.push({
       type: 'positioning',
       description: `Site anchoring efficiency: ${(anchorEfficiency * 100).toFixed(1)}% on bomb sites`,
@@ -282,6 +370,13 @@ export default function TacticalInsightsPage() {
   
   const { data: xyzData = [] } = useQuery<XYZPlayerData[]>({
     queryKey: ['/api/xyz/raw'],
+    refetchInterval: (query) => {
+      // Refetch every 3 seconds while data is empty (server may still be loading)
+      // Stop refetching after data loads or if there's an error
+      if (query.state.error || query.state.fetchFailureCount > 5) return false;
+      return query.state.data && query.state.data.length > 0 ? false : 3000;
+    },
+    retry: 3, // Limit retries on error
   });
 
   const { data: playersData = [] } = useQuery<PlayerData[]>({
@@ -463,6 +558,39 @@ export default function TacticalInsightsPage() {
         </p>
       </div>
 
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {tacticalInsights.map((insight, index) => (
+          <Card key={index} className="p-4">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="flex items-center gap-2">
+                {getInsightIcon(insight.type)}
+                <Badge 
+                  variant={insight.impact === 'high' ? 'destructive' : insight.impact === 'medium' ? 'default' : 'secondary'}
+                  className="text-xs"
+                >
+                  {insight.type.toUpperCase()}
+                </Badge>
+              </div>
+              <div className="flex items-center gap-2 ml-auto">
+                <span className="text-xs text-muted-foreground">
+                  {(insight.confidence * 100).toFixed(0)}% confidence
+                </span>
+                <Badge variant="outline" className="text-xs">
+                  {insight.impact} impact
+                </Badge>
+              </div>
+            </div>
+            <h4 className="font-medium text-sm">{insight.description}</h4>
+          </Card>
+        ))}
+        
+        {tacticalInsights.length === 0 && (
+          <div className="col-span-2 text-center text-muted-foreground py-8">
+            Processing tactical patterns from {filteredData.length.toLocaleString()} position records...
+          </div>
+        )}
+      </div>
+
       {roundStory.primaryZone !== 'UNKNOWN' && (
         <Card className="border-orange-500/50 bg-gradient-to-r from-orange-950/20 to-transparent">
           <CardHeader className="pb-3">
@@ -534,39 +662,6 @@ export default function TacticalInsightsPage() {
           </CardContent>
         </Card>
       )}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {tacticalInsights.map((insight, index) => (
-          <Card key={index} className="p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="flex items-center gap-2">
-                {getInsightIcon(insight.type)}
-                <Badge 
-                  variant={insight.impact === 'high' ? 'destructive' : insight.impact === 'medium' ? 'default' : 'secondary'}
-                  className="text-xs"
-                >
-                  {insight.type.toUpperCase()}
-                </Badge>
-              </div>
-              <div className="flex items-center gap-2 ml-auto">
-                <span className="text-xs text-muted-foreground">
-                  {(insight.confidence * 100).toFixed(0)}% confidence
-                </span>
-                <Badge variant="outline" className="text-xs">
-                  {insight.impact} impact
-                </Badge>
-              </div>
-            </div>
-            <h4 className="font-medium text-sm">{insight.description}</h4>
-          </Card>
-        ))}
-        
-        {tacticalInsights.length === 0 && (
-          <div className="col-span-2 text-center text-muted-foreground py-8">
-            Processing tactical patterns from {filteredData.length.toLocaleString()} position records...
-          </div>
-        )}
-      </div>
 
       <Card className="p-4">
         <h4 className="font-medium text-sm mb-3 flex items-center gap-2">
