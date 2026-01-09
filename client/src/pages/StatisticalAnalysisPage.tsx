@@ -69,14 +69,14 @@ export default function StatisticalAnalysisPage() {
   // Ensure players is always an array (handle loading/error object responses)
   const players: PlayerWithPIV[] = Array.isArray(rawPlayers) ? rawPlayers : [];
   
-  // Extract unique teams and roles for filters
+  // Extract unique teams and roles for filters (filter out empty/undefined values)
   const uniqueTeams = useMemo(() => {
-    const teams = players.map(p => p.team);
+    const teams = players.map(p => p.team).filter(t => t && t.trim() !== '');
     return ["all", ...Array.from(new Set(teams))];
   }, [players]);
   
   const uniqueRoles = useMemo(() => {
-    const roles = players.map(p => p.tRole);
+    const roles = players.map(p => p.tRole).filter(r => r && r.trim() !== '');
     return ["all", ...Array.from(new Set(roles))];
   }, [players]);
   
