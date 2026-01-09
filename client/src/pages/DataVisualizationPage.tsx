@@ -57,14 +57,20 @@ export default function DataVisualizationPage() {
   const [comparisonTeams, setComparisonTeams] = useState<string[]>([]);
   
   // Fetch players from cache to avoid PIV weight requirement
-  const { data: players = [], isLoading: isLoadingPlayers } = useQuery<PlayerWithPIV[]>({
+  const { data: rawPlayers = [], isLoading: isLoadingPlayers } = useQuery<PlayerWithPIV[] | { status?: string }>({
     queryKey: ['/api/players-cached'],
   });
   
+  // Ensure players is always an array (handle loading/error object responses)
+  const players: PlayerWithPIV[] = Array.isArray(rawPlayers) ? rawPlayers : [];
+  
   // Fetch teams from cache
-  const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
+  const { data: rawTeams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[] | { status?: string }>({
     queryKey: ['/api/teams-cached'],
   });
+  
+  // Ensure teams is always an array
+  const teams: TeamWithTIR[] = Array.isArray(rawTeams) ? rawTeams : [];
   
   // Fetch round metrics for selected team
   const { data: roundMetrics, isLoading: isLoadingRoundMetrics } = useQuery<TeamRoundMetrics>({
