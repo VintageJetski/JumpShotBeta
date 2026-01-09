@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PlayerWithPIV, PlayerRole } from "@shared/schema";
-import { RawStats } from "@shared/types";
 import {
   Card,
   CardContent,
@@ -63,9 +62,12 @@ export default function StatisticalAnalysisPage() {
   const [selectedMetric, setSelectedMetric] = useState<string>("piv");
   const [selectedSecondaryMetric, setSelectedSecondaryMetric] = useState<string>("kd");
   
-  const { data: players = [], isLoading } = useQuery<PlayerWithPIV[]>({
-    queryKey: ["/api/players"],
+  const { data: rawPlayers = [], isLoading } = useQuery<PlayerWithPIV[] | { status?: string }>({
+    queryKey: ["/api/players-cached"],
   });
+  
+  // Ensure players is always an array (handle loading/error object responses)
+  const players: PlayerWithPIV[] = Array.isArray(rawPlayers) ? rawPlayers : [];
   
   // Extract unique teams and roles for filters
   const uniqueTeams = useMemo(() => {
@@ -74,14 +76,14 @@ export default function StatisticalAnalysisPage() {
   }, [players]);
   
   const uniqueRoles = useMemo(() => {
-    const roles = players.map(p => p.role);
+    const roles = players.map(p => p.tRole);
     return ["all", ...Array.from(new Set(roles))];
   }, [players]);
   
   // Filter players based on selected role and team
   const filteredPlayers = useMemo(() => {
     return players.filter(player => 
-      (filterRole === "all" || player.role === filterRole) && 
+      (filterRole === "all" || player.tRole === filterRole) && 
       (filterTeam === "all" || player.team === filterTeam)
     );
   }, [players, filterRole, filterTeam]);
@@ -213,7 +215,7 @@ export default function StatisticalAnalysisPage() {
     return filteredPlayers.map(player => ({
       name: player.name,
       team: player.team,
-      role: player.role,
+      role: player.tRole,
       x: getMetricValue(player, selectedMetric),
       y: getMetricValue(player, selectedSecondaryMetric),
       id: player.id
@@ -245,10 +247,10 @@ export default function StatisticalAnalysisPage() {
     const roleGroups = {} as Record<string, PlayerWithPIV[]>;
     
     filteredPlayers.forEach(player => {
-      if (!roleGroups[player.role]) {
-        roleGroups[player.role] = [];
+      if (!roleGroups[player.tRole]) {
+        roleGroups[player.tRole] = [];
       }
-      roleGroups[player.role].push(player);
+      roleGroups[player.tRole].push(player);
     });
     
     return Object.entries(roleGroups).map(([role, players]) => {
@@ -296,7 +298,7 @@ export default function StatisticalAnalysisPage() {
     // Only use roles with multiple players
     const significantRoles = Object.entries(
       players.reduce((acc, player) => {
-        acc[player.role] = (acc[player.role] || 0) + 1;
+        acc[player.tRole] = (acc[player.tRole] || 0) + 1;
         return acc;
       }, {} as Record<string, number>)
     )
@@ -305,7 +307,7 @@ export default function StatisticalAnalysisPage() {
     
     // Create distributions for each significant role
     significantRoles.forEach(role => {
-      const rolePlayers = players.filter(p => p.role === role);
+      const rolePlayers = players.filter(p => p.tRole === role);
       
       // Create 5 bins for simplified distribution
       const values = rolePlayers.map(p => getMetricValue(p, selectedMetric));

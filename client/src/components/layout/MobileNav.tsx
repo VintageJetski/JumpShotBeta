@@ -94,7 +94,6 @@ export default function MobileNav() {
           <SheetTrigger className={`flex flex-col items-center px-3 py-2 relative ${
             isActive("/player-comparisons") || 
             isActive("/match-predictor") || 
-            isActive("/match-infographic") || 
             isActive("/scout") || 
             isActive("/statistical-analysis") || 
             isActive("/data-visualization") || 
@@ -104,7 +103,6 @@ export default function MobileNav() {
             <div className="relative">
               {(isActive("/player-comparisons") || 
                 isActive("/match-predictor") || 
-                isActive("/match-infographic") || 
                 isActive("/scout") || 
                 isActive("/statistical-analysis") || 
                 isActive("/data-visualization") || 
@@ -142,13 +140,6 @@ export default function MobileNav() {
                   icon={<Percent />} 
                   label="Match Predictor" 
                   isActive={isActive("/match-predictor")} 
-                />
-                
-                <SheetNavItem 
-                  href="/match-infographic" 
-                  icon={<Image />} 
-                  label="Match Infographic" 
-                  isActive={isActive("/match-infographic")} 
                 />
                 
                 <SheetNavItem 

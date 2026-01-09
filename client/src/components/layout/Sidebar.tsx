@@ -141,8 +141,8 @@ export default function Sidebar() {
 
   // Group paths for checking active status
   const analyticsRoutes = ['/players', '/teams', '/player-comparisons', '/advanced-analytics'];
-  const adminRoutes = ['/admin', '/piv-weightings', '/tir-weightings', '/teams-players', '/statistical-analysis', '/data-visualization', '/match-infographic', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights', '/documentation', '/vention-mockup', '/flamez-calculation', '/tir-documentation'];
-  const visualizationRoutes = ['/statistical-analysis', '/data-visualization', '/match-infographic', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights'];
+  const adminRoutes = ['/admin', '/piv-weightings', '/tir-weightings', '/teams-players', '/statistical-analysis', '/data-visualization', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights', '/documentation', '/vention-mockup', '/flamez-calculation', '/tir-documentation'];
+  const visualizationRoutes = ['/statistical-analysis', '/data-visualization', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights'];
   const documentationRoutes = ['/documentation', '/vention-mockup', '/flamez-calculation', '/tir-documentation'];
 
   return (
@@ -315,14 +315,6 @@ export default function Sidebar() {
                     icon={<PieChart />} 
                     label="Data Visualization" 
                     isActive={isActive("/data-visualization")}
-                    indent
-                  />
-                  
-                  <MenuItem 
-                    href="/match-infographic" 
-                    icon={<Image />} 
-                    label="Match Infographic" 
-                    isActive={isActive("/match-infographic")}
                     indent
                   />
                   
