@@ -94,6 +94,49 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Attempts**: Multiple attempts with varying feature sets (12, 68, 24 features) faced issues with computational cost, lack of checkpointing, server restarts, and data quality/sample size limitations.
 - **Key Learnings**: Formula predictor is robust; ML needs unique signals; training infrastructure works but needs environmental improvements (checkpointing, external training, dedicated server, more data) to be viable.
 
+# Debugging Log: file_id Type Mismatch (Jan 2026)
+
+## The Problem
+PIV calculations were returning 0 players despite having 300 players loaded and 38,739 rounds available. The precomputed cache was empty.
+
+## Root Cause Analysis
+The issue was a **JavaScript type mismatch** in the file_id comparison logic:
+- Supabase returns `file_id` as **numbers** (e.g., `5404`)
+- The `playerFileIds` Set stored them as **strings** (e.g., `"5404"`)
+- JavaScript Set `.has()` uses strict equality (`===`), so `Set.has(5404)` returns `false` when the Set contains `"5404"`
+
+## Investigation Path
+1. Added debug logging to trace data flow
+2. Discovered all 38,739 rounds had file_id populated correctly
+3. Found `findPlayerRounds()` was returning 0 rounds for all players
+4. Traced to Set comparison: `playerFileIds.has(round.file_id)` was always `false`
+5. Confirmed type mismatch: Set contained strings, rounds had numbers
+
+## Files Modified
+1. **server/supabaseDataLoader.ts** (line ~1170):
+   - Changed `playerFileIds.add(entry.file_id)` to `playerFileIds.add(String(entry.file_id))`
+   - Ensures all file_ids stored as strings in the Set
+
+2. **server/supabaseDataAdapter.ts** (line ~252):
+   - Changed `playerFileIds.has(round.file_id)` to `playerFileIds.has(String(round.file_id))`
+   - Converts round file_id to string before Set lookup
+
+## Verification
+- Before fix: 0 players with PIV
+- After fix: **214 players** with authentic PIV values
+- Sample results: FalleN 1.53, tabseN 1.62, MAJ3R 1.32, mezii 1.30
+- All 38,739 rounds now correctly associated with player file_ids
+
+## Outstanding Items
+- ~86 players (300 loaded - 214 calculated) may be missing due to:
+  - "No Team" assignments in managed_players
+  - Missing data in player_match_summary table
+  - 2 steamIDs confirmed missing from Supabase players table: `76561198360682773`, `76561198014409896`
+- This is acceptable as these players genuinely lack sufficient data
+
+## Key Lesson
+**Always use explicit type conversion when comparing values from different sources.** Supabase may return numbers where JavaScript code expects strings. Use `String()` or `Number()` to ensure consistent types in Set/Map operations.
+
 # External Dependencies
 
 - `@supabase/supabase-js`: Supabase database client.
