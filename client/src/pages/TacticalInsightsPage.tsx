@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Shield, Zap, Activity, Users, MapPin, Target, TrendingUp, Flame } from 'lucide-react';
+import { Shield, Zap, Activity, MapPin, Target, TrendingUp, Flame } from 'lucide-react';
 
 import infernoRadarPath from '@assets/CS2_inferno_radar_1749672397531.webp';
 
@@ -662,31 +662,6 @@ export default function TacticalInsightsPage() {
           </CardContent>
         </Card>
       )}
-
-      <Card className="p-4">
-        <h4 className="font-medium text-sm mb-3 flex items-center gap-2">
-          <Users className="h-4 w-4" />
-          Role-Based Performance Summary
-        </h4>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-          <div className="text-center">
-            <div className="font-medium text-blue-500">AWPers</div>
-            <div className="text-muted-foreground">Long-range positioning</div>
-          </div>
-          <div className="text-center">
-            <div className="font-medium text-red-500">Entry Fraggers</div>
-            <div className="text-muted-foreground">Choke point control</div>
-          </div>
-          <div className="text-center">
-            <div className="font-medium text-green-500">Support Players</div>
-            <div className="text-muted-foreground">Utility deployment</div>
-          </div>
-          <div className="text-center">
-            <div className="font-medium text-purple-500">Anchors</div>
-            <div className="text-muted-foreground">Site defense</div>
-          </div>
-        </div>
-      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <div className="space-y-4">
