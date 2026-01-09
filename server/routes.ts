@@ -64,6 +64,15 @@ interface EventsCache {
 let eventsCache: EventsCache = { data: null, timestamp: 0 };
 const EVENTS_CACHE_TTL = 30 * 24 * 60 * 60 * 1000; // 30 days - cache persists until manual refresh
 
+// Zone mappings cache - stores manual zone definitions for Territory Control feature
+interface ZoneMapping {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+const zoneMappingsCache = new Map<string, Record<string, ZoneMapping>>();
+
 /**
  * Calculate fresh PIV data for all players with event filtering
  * Used by dashboard endpoints - no caching, always fresh calculation
@@ -5349,6 +5358,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         error: 'Failed to fetch odds',
         details: error instanceof Error ? error.message : 'Unknown error'
       });
+    }
+  });
+
+  // Zone Mappings API - Territory Control feature
+  // GET: Load zone mappings for a specific map
+  app.get('/api/zone-mappings/:mapName', (req: Request, res: Response) => {
+    try {
+      const { mapName } = req.params;
+      const zones = zoneMappingsCache.get(mapName.toLowerCase()) || {};
+      console.log(`[ZoneMappings] GET ${mapName}: ${Object.keys(zones).length} zones`);
+      res.json({ success: true, mapName, zones });
+    } catch (error) {
+      console.error('[ZoneMappings] Error loading zones:', error);
+      res.status(500).json({ success: false, error: 'Failed to load zone mappings' });
+    }
+  });
+
+  // POST: Save zone mappings for a specific map
+  app.post('/api/zone-mappings/:mapName', (req: Request, res: Response) => {
+    try {
+      const { mapName } = req.params;
+      const { zones } = req.body;
+      
+      if (!zones || typeof zones !== 'object') {
+        return res.status(400).json({ success: false, error: 'Invalid zones data' });
+      }
+      
+      zoneMappingsCache.set(mapName.toLowerCase(), zones);
+      console.log(`[ZoneMappings] POST ${mapName}: Saved ${Object.keys(zones).length} zones`);
+      res.json({ success: true, mapName, zonesCount: Object.keys(zones).length });
+    } catch (error) {
+      console.error('[ZoneMappings] Error saving zones:', error);
+      res.status(500).json({ success: false, error: 'Failed to save zone mappings' });
     }
   });
   

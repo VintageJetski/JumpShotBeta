@@ -137,6 +137,19 @@ The issue was a **JavaScript type mismatch** in the file_id comparison logic:
 ## Key Lesson
 **Always use explicit type conversion when comparing values from different sources.** Supabase may return numbers where JavaScript code expects strings. Use `String()` or `Number()` to ensure consistent types in Set/Map operations.
 
+## Territory Control Analysis Feature
+- **Purpose**: Manual zone mapping and territorial control analysis using authentic Round 4 position data from XYZ CSV files.
+- **Current State**: Zone mappings are stored in localStorage and server-side cache. Analytics show round totals (cumulative kills, contest intensity, presence times).
+- **Zone Storage**: Dual storage system - localStorage for immediate persistence, server cache for cross-session and cross-device access.
+- **API Endpoints**: `GET /api/zone-mappings/:mapName` (load zones), `POST /api/zone-mappings/:mapName` (save zones).
+
+### Future Work: Dynamic Zone Analytics
+The following enhancements are planned to make zone analytics respond to tick slider position:
+1. **Current Tick Section**: Show which players are in each zone RIGHT NOW at the current tick
+2. **Progressive Kill Display**: Show kills that have happened UP TO the current tick (not all round kills)
+3. **Dynamic Contest Intensity**: Update contest intensity to reflect state at current tick rather than round totals
+4. **Time-Aware Presence**: Show cumulative T/CT presence up to current tick
+
 # External Dependencies
 
 - `@supabase/supabase-js`: Supabase database client.

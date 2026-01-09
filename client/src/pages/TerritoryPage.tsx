@@ -129,33 +129,78 @@ export default function TerritoryPage() {
     'T_APPS', 'COFFINS', 'UNDERPASS', 'CT'
   ];
 
-  // Load only manually mapped zones from localStorage
+  // Load zones from server cache first, fallback to localStorage
   useEffect(() => {
-    const saved = localStorage.getItem('infernoZoneMapping');
-    if (saved) {
+    const loadZones = async () => {
       try {
-        const zonesObject = JSON.parse(saved);
-        const manualZones = new Map(Object.entries(zonesObject)) as Map<string, {x: number, y: number, w: number, h: number}>;
-        setMappedZones(manualZones);
-        console.log('✅ LOADED MANUAL ZONES:', manualZones.size, 'zones');
+        const response = await fetch('/api/zone-mappings/inferno');
+        const data = await response.json();
+        
+        if (data.success && Object.keys(data.zones).length > 0) {
+          const serverZones = new Map(Object.entries(data.zones)) as Map<string, {x: number, y: number, w: number, h: number}>;
+          setMappedZones(serverZones);
+          localStorage.setItem('infernoZoneMapping', JSON.stringify(data.zones));
+          console.log('✅ LOADED ZONES FROM SERVER CACHE:', serverZones.size, 'zones');
+          return;
+        }
       } catch (error) {
-        console.error('Error loading manual zones:', error);
+        console.log('⚠️ Server cache unavailable, checking localStorage');
+      }
+      
+      const saved = localStorage.getItem('infernoZoneMapping');
+      if (saved) {
+        try {
+          const zonesObject = JSON.parse(saved);
+          const manualZones = new Map(Object.entries(zonesObject)) as Map<string, {x: number, y: number, w: number, h: number}>;
+          setMappedZones(manualZones);
+          console.log('✅ LOADED MANUAL ZONES FROM LOCALSTORAGE:', manualZones.size, 'zones');
+          
+          fetch('/api/zone-mappings/inferno', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ zones: zonesObject })
+          }).then(() => console.log('✅ Synced localStorage zones to server cache')).catch(() => {});
+        } catch (error) {
+          console.error('Error loading manual zones:', error);
+          setMappedZones(new Map());
+        }
+      } else {
         setMappedZones(new Map());
       }
-    } else {
-      setMappedZones(new Map());
-    }
+    };
+    loadZones();
   }, []);
 
-  // Save zones to localStorage (exact copy from original)
+  // Save zones to BOTH localStorage and server cache
   const saveMappedZones = () => {
     const zonesObject = Object.fromEntries(mappedZones);
     localStorage.setItem('infernoZoneMapping', JSON.stringify(zonesObject));
     console.log('✅ SAVED', mappedZones.size, 'ZONES TO LOCALSTORAGE');
+    
+    fetch('/api/zone-mappings/inferno', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ zones: zonesObject })
+    }).then(() => console.log('✅ SAVED ZONES TO SERVER CACHE'))
+      .catch(err => console.error('❌ Failed to save to server cache:', err));
   };
 
-  // Load zones from localStorage (exact copy from original)  
-  const loadMappedZones = () => {
+  // Load zones from server cache, fallback to localStorage
+  const loadMappedZones = async () => {
+    try {
+      const response = await fetch('/api/zone-mappings/inferno');
+      const data = await response.json();
+      
+      if (data.success && Object.keys(data.zones).length > 0) {
+        setMappedZones(new Map(Object.entries(data.zones)));
+        localStorage.setItem('infernoZoneMapping', JSON.stringify(data.zones));
+        console.log('✅ LOADED', Object.keys(data.zones).length, 'ZONES FROM SERVER CACHE');
+        return;
+      }
+    } catch (error) {
+      console.log('⚠️ Server cache unavailable, trying localStorage');
+    }
+    
     const saved = localStorage.getItem('infernoZoneMapping');
     if (saved) {
       try {
@@ -776,11 +821,18 @@ export default function TerritoryPage() {
     setResizingZone(null);
     setResizeHandle(null);
     
-    // Auto-save zones after any modification
+    // Auto-save zones after any modification to BOTH localStorage and server cache
     setTimeout(() => {
       const zonesObject = Object.fromEntries(mappedZones);
       localStorage.setItem('infernoZoneMapping', JSON.stringify(zonesObject));
       console.log('✅ AUTO-SAVED', mappedZones.size, 'ZONES TO LOCALSTORAGE');
+      
+      fetch('/api/zone-mappings/inferno', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ zones: zonesObject })
+      }).then(() => console.log('✅ AUTO-SAVED ZONES TO SERVER CACHE'))
+        .catch(() => {});
     }, 100);
   };
 
