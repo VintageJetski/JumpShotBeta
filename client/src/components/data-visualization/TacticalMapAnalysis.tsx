@@ -72,7 +72,7 @@ function getPlayerZone(x: number, y: number, mappedZones?: Map<string, {x: numbe
     // Convert game coordinates to map percentage for zone checking
     const mapPos = coordToMapPercent(x, y);
     
-    for (const [zoneKey, zoneRect] of mappedZones) {
+    for (const [zoneKey, zoneRect] of Array.from(mappedZones.entries())) {
       // Check if player position (as percentage) is within zone rectangle (as percentage)
       if (mapPos.x >= zoneRect.x && 
           mapPos.x <= (zoneRect.x + zoneRect.w) &&
@@ -113,11 +113,10 @@ function getAuthenticTacticalEvents(zoneName: string, data: XYZPlayerData[]): Ar
 
   // DEBUG: Only log zones with significant activity, with special focus on CONSTRUCTION and APARTMENTS
   if (zoneData.length > 50 || zoneData.filter(p => p.health <= 0).length > 0 || zoneName === 'CONSTRUCTION' || zoneName === 'APARTMENTS') {
-    const uniquePlayers = [...new Set(zoneData.map(p => p.name || p.steamId))];
+    const uniquePlayers = Array.from(new Set(zoneData.map(p => p.name || p.user_steamid)));
     console.log(`🔍 ZONE ANALYSIS ${zoneName}:`, {
       dataPoints: zoneData.length,
       playerNames: uniquePlayers,
-      zoneBounds: INFERNO_MAP_CONFIG.zones[zoneName],
       tPresence: zoneData.filter(p => p.side === 't').length,
       ctPresence: zoneData.filter(p => p.side === 'ct').length,
       sampleCoordinates: zoneData.slice(0, 3).map(p => [p.X, p.Y])
@@ -131,7 +130,7 @@ function getAuthenticTacticalEvents(zoneName: string, data: XYZPlayerData[]): Ar
   const playerHealthMap = new Map<string, Array<{tick: number, health: number}>>();
   
   zoneData.forEach(point => {
-    const key = point.steamId || point.name;
+    const key = point.user_steamid || point.name;
     if (!playerHealthMap.has(key)) {
       playerHealthMap.set(key, []);
     }
@@ -151,7 +150,7 @@ function getAuthenticTacticalEvents(zoneName: string, data: XYZPlayerData[]): Ar
       
       // Death occurred if health dropped from >0 to 0
       if (prev.health > 0 && curr.health === 0) {
-        const playerData = zoneData.find(p => (p.steamId || p.name) === player);
+        const playerData = zoneData.find(p => (p.user_steamid || p.name) === player);
         if (playerData) {
           actualDeathEvents.push({
             player,
@@ -217,66 +216,13 @@ function getAuthenticTacticalEvents(zoneName: string, data: XYZPlayerData[]): Ar
   
   // Analyze lurker patterns (T players alone in advanced zones)
   const tPlayers = zoneData.filter(p => p.side === 't');
-  const uniqueTPlayers = [...new Set(tPlayers.map(p => p.steamId))];
+  const uniqueTPlayers = Array.from(new Set(tPlayers.map(p => p.user_steamid)));
   
   // For each T player in this zone, check if they're isolated from teammates
   uniqueTPlayers.forEach(playerId => {
-    const playerPoints = tPlayers.filter(p => p.steamId === playerId);
+    const playerPoints = tPlayers.filter(p => p.user_steamid === playerId);
     if (playerPoints.length > 50) { // Significant presence duration
-      
-      // DEBUG: Show detailed coordinate analysis for specific players
       const playerName = playerPoints[0]?.name || 'Unknown';
-      if (playerName === 'ropz' && zoneName === 'CONSTRUCTION') {
-        console.log(`🚨 CONSTRUCTION ZONE ISSUE - ropz coordinates:`, {
-          totalPoints: playerPoints.length,
-          actualCoordinates: playerPoints.slice(0, 10).map(p => ({
-            tick: p.tick,
-            coordinates: [p.X, p.Y],
-            recalculatedZone: getPlayerZone(p.X, p.Y)
-          })),
-          constructionZoneBounds: INFERNO_MAP_CONFIG.zones.CONSTRUCTION,
-          allZoneDefinitions: INFERNO_MAP_CONFIG.zones,
-          playerShouldBeInApartments: 'ropz should be lurking in APARTMENTS according to heatmap'
-        });
-        
-        // Test coordinate against all zones to see which ones claim these coordinates
-        const testCoord = playerPoints[0];
-        const zoneMatches = Object.keys(INFERNO_MAP_CONFIG.zones).filter(zoneName => {
-          const zone = INFERNO_MAP_CONFIG.zones[zoneName];
-          return testCoord.X >= zone.bounds.minX && 
-                 testCoord.X <= zone.bounds.maxX && 
-                 testCoord.Y >= zone.bounds.minY && 
-                 testCoord.Y <= zone.bounds.maxY;
-        });
-        
-        console.log(`🔍 COORDINATE ZONE OVERLAP TEST:`, {
-          testCoordinate: [testCoord.X, testCoord.Y],
-          matchingZones: zoneMatches,
-          shouldBeInApartments: 'Based on heatmap visual'
-        });
-        
-        // Extract actual coordinate values for zone boundary reconstruction
-        const actualCoords = playerPoints.slice(0, 20).map(p => [p.X, p.Y]);
-        const coordRange = {
-          minX: Math.min(...playerPoints.map(p => p.X)),
-          maxX: Math.max(...playerPoints.map(p => p.X)),
-          minY: Math.min(...playerPoints.map(p => p.Y)),
-          maxY: Math.max(...playerPoints.map(p => p.Y))
-        };
-        
-        console.log(`🔧 ZONE BOUNDARY RECONSTRUCTION DATA:`, {
-          ropzCoordinates: actualCoords,
-          currentConstructionBounds: INFERNO_MAP_CONFIG.zones.CONSTRUCTION.bounds,
-          currentApartmentsBounds: INFERNO_MAP_CONFIG.zones.APARTMENTS.bounds,
-          coordinateRange: coordRange
-        });
-        
-        // Show the actual values for immediate debugging
-        console.log(`📍 ACTUAL COORDINATES (first 5):`, actualCoords.slice(0, 5));
-        console.log(`📏 COORDINATE RANGE:`, coordRange);
-        console.log(`🏗️ CONSTRUCTION BOUNDS:`, INFERNO_MAP_CONFIG.zones.CONSTRUCTION.bounds);
-        console.log(`🏠 APARTMENTS BOUNDS:`, INFERNO_MAP_CONFIG.zones.APARTMENTS.bounds);
-      }
       
       // Check if player is alone by sampling ticks and checking teammate distances
       const sampleTicks = playerPoints.filter((_, i) => i % 10 === 0); // Sample every 10th point
@@ -287,7 +233,7 @@ function getAuthenticTacticalEvents(zoneName: string, data: XYZPlayerData[]): Ar
         const teammates = data.filter(d => 
           d.tick === point.tick && 
           d.side === 't' && 
-          d.steamId !== playerId
+          d.user_steamid !== playerId
         );
         
         // Calculate distances to teammates
@@ -435,7 +381,7 @@ function generateEnhancedTacticalInsights(
   
   if (deadPlayers.length > 0) {
     insights.push({
-      type: 'tactical',
+      type: 'engagement',
       description: `Combat casualties: ${deadPlayers.length} players eliminated, ${lowHealthPlayers.length} wounded`,
       confidence: 0.98,
       impact: 'high',
@@ -608,21 +554,9 @@ function calculateAdvancedZoneAnalytics(data: XYZPlayerData[], mappedZones: Map<
     }
   }
   
-  // If still no manual zones, create basic fallback zones for interface functionality
+  // If still no manual zones, return empty analytics
   if (!actualMappedZones || actualMappedZones.size === 0) {
-    actualMappedZones = new Map();
-    // Add basic zones so the interface works while user sets up manual zones
-    Object.entries(INFERNO_MAP_CONFIG.zones).forEach(([zoneName, zone]) => {
-      const bounds = zone.bounds;
-      const pos1 = coordToMapPercent(bounds.minX, bounds.minY);
-      const pos2 = coordToMapPercent(bounds.maxX, bounds.maxY);
-      actualMappedZones.set(zoneName, {
-        x: (pos1.x / 100) * 800,
-        y: (pos1.y / 100) * 600,
-        w: Math.abs((pos2.x - pos1.x) / 100) * 800,
-        h: Math.abs((pos2.y - pos1.y) / 100) * 600
-      });
-    });
+    return new Map();
   }
   const zoneAnalytics = new Map<string, {
     // Real-time occupation
@@ -956,7 +890,7 @@ export function TacticalMapAnalysis({ xyzData }: TacticalMapAnalysisProps) {
     console.log('📊 DATA FILTERING:', {
       selectedRound,
       totalPoints: xyzData.length,
-      uniqueRounds: [...new Set(xyzData.map(d => d.round_num))]
+      uniqueRounds: Array.from(new Set(xyzData.map(d => d.round_num)))
     });
     
     // Filter by selected round
@@ -967,7 +901,7 @@ export function TacticalMapAnalysis({ xyzData }: TacticalMapAnalysisProps) {
       console.log(`DEBUG ROUND FILTER - Round ${roundNum}:`, {
         beforeFilter,
         afterFilter: filtered.length,
-        matchingRounds: filtered.length > 0 ? [...new Set(filtered.map(d => d.round_num))] : []
+        matchingRounds: filtered.length > 0 ? Array.from(new Set(filtered.map(d => d.round_num))) : []
       });
     }
     
@@ -1050,7 +984,7 @@ export function TacticalMapAnalysis({ xyzData }: TacticalMapAnalysisProps) {
 
   // Check if mouse is over a zone
   const getZoneAtPosition = (mouseX: number, mouseY: number) => {
-    for (const [zoneKey, zone] of mappedZones) {
+    for (const [zoneKey, zone] of Array.from(mappedZones.entries())) {
       if (mouseX >= zone.x && mouseX <= zone.x + zone.w &&
           mouseY >= zone.y && mouseY <= zone.y + zone.h) {
         return zoneKey;
@@ -1066,7 +1000,7 @@ export function TacticalMapAnalysis({ xyzData }: TacticalMapAnalysisProps) {
     const mousePos = getMousePos(event);
     
     // Check for resize handles first
-    for (const [zoneKey, zone] of mappedZones) {
+    for (const [zoneKey, zone] of Array.from(mappedZones.entries())) {
       const handle = getResizeHandle(mousePos.x, mousePos.y, zone);
       if (handle) {
         setResizingZone(zoneKey);
@@ -1257,7 +1191,7 @@ export function TacticalMapAnalysis({ xyzData }: TacticalMapAnalysisProps) {
       } else {
         // Normal territory display with mapped zones
         // Find highest contest intensity zone for marker
-        let highestContestZone = null;
+        let highestContestZone: string | null = null;
         let highestContestIntensity = 0;
         if (analysisData?.tacticalValues) {
           Array.from(analysisData.tacticalValues.entries()).forEach(([zoneName, values]) => {

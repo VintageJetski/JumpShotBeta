@@ -96,7 +96,7 @@ export default function HeatmapsPage() {
 
   // Get unique ticks for timeline
   const uniqueTicks = useMemo(() => {
-    const ticks = [...new Set(filteredData.map(d => d.tick))].sort((a, b) => a - b);
+    const ticks = Array.from(new Set(filteredData.map(d => d.tick))).sort((a, b) => a - b);
     return ticks;
   }, [filteredData]);
 
@@ -212,7 +212,7 @@ export default function HeatmapsPage() {
 
   // Get unique players for dropdown
   const uniquePlayers = useMemo(() => {
-    return [...new Set(xyzData.map(d => d.name))].sort();
+    return Array.from(new Set(xyzData.map(d => d.name))).sort();
   }, [xyzData]);
 
   // Calculate statistics

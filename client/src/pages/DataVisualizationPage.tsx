@@ -56,14 +56,14 @@ export default function DataVisualizationPage() {
   const [comparisonPlayers, setComparisonPlayers] = useState<string[]>([]);
   const [comparisonTeams, setComparisonTeams] = useState<string[]>([]);
   
-  // Fetch players
+  // Fetch players from cache to avoid PIV weight requirement
   const { data: players = [], isLoading: isLoadingPlayers } = useQuery<PlayerWithPIV[]>({
-    queryKey: ['/api/players'],
+    queryKey: ['/api/players-cached'],
   });
   
-  // Fetch teams
+  // Fetch teams from cache
   const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/teams'],
+    queryKey: ['/api/teams-cached'],
   });
   
   // Fetch round metrics for selected team
@@ -83,8 +83,7 @@ export default function DataVisualizationPage() {
     }
     
     if (filters.playerRole !== 'ALL') {
-      if (player.role !== filters.playerRole && 
-          player.tRole !== filters.playerRole && 
+      if (player.tRole !== filters.playerRole && 
           player.ctRole !== filters.playerRole) {
         return false;
       }
@@ -300,7 +299,7 @@ export default function DataVisualizationPage() {
                               <span className="font-medium">{player.name}</span>
                               <div className="flex items-center gap-1 text-sm text-muted-foreground">
                                 <span>{player.team}</span>
-                                <RoleBadge role={player.role} size="xs" />
+                                <RoleBadge role={player.tRole} size="xs" />
                               </div>
                             </div>
                             <div className="flex flex-col items-end">
@@ -353,7 +352,7 @@ export default function DataVisualizationPage() {
                     <h2 className="text-2xl font-bold">{selectedPlayer.name}</h2>
                     <div className="flex items-center gap-2">
                       <span className="text-muted-foreground">{selectedPlayer.team}</span>
-                      <RoleBadge role={selectedPlayer.role} />
+                      <RoleBadge role={selectedPlayer.tRole} />
                       <Button 
                         variant="outline" 
                         size="sm" 
@@ -496,8 +495,7 @@ export default function DataVisualizationPage() {
                     <h2 className="text-2xl font-bold">{selectedTeam.name}</h2>
                     <div className="flex items-center gap-2">
                       <span className="text-muted-foreground">
-                        TIR: {selectedTeam.tir.toFixed(2)} | 
-                        W/L: {selectedTeam.matchesWon}/{selectedTeam.matchesLost}
+                        TIR: {selectedTeam.tir?.toFixed(2) ?? 'N/A'}
                       </span>
                       <Button 
                         variant="outline" 
@@ -566,7 +564,7 @@ export default function DataVisualizationPage() {
                           >
                             <div className="flex items-center gap-2">
                               <span className="font-medium">{player.name}</span>
-                              <RoleBadge role={player.role} size="xs" />
+                              <RoleBadge role={player.tRole} size="xs" />
                             </div>
                             <div className="flex items-center gap-2">
                               <span>PIV: {player.piv.toFixed(2)}</span>
