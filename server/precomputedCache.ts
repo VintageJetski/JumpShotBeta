@@ -53,8 +53,10 @@ class PrecomputedCache {
   // DISABLED: Automatic refresh removed - cache persists until manual refresh
   // private readonly REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
   private readonly DEFAULT_EVENT_FILTER = 'All Events';
-  private readonly MAX_INIT_RETRIES = 5;
-  private readonly INIT_RETRY_DELAYS = [5000, 10000, 20000, 40000, 60000]; // Exponential backoff
+  private readonly MAX_INIT_RETRIES = 8;
+  private readonly INIT_RETRY_DELAYS = [10000, 20000, 30000, 45000, 60000, 90000, 120000, 180000]; // Extended backoff for cold starts (total ~9 minutes)
+  private healthCheckInterval: NodeJS.Timeout | null = null;
+  private readonly HEALTH_CHECK_INTERVAL = 60000; // Check cache health every 60 seconds
   
   /**
    * Initialize the cache by precomputing all PIV/TIR values
@@ -168,6 +170,47 @@ class PrecomputedCache {
   private startBackgroundRefresh(): void {
     // Background refresh disabled - manual refresh only
     console.log('ℹ️ [PrecomputedCache] Automatic background refresh disabled - use "Refresh Data" button for manual refresh');
+    
+    // Start health check to auto-recover if cache becomes empty/stale
+    this.startHealthCheck();
+  }
+  
+  /**
+   * Start background health check that auto-retries if cache is empty/failed
+   * This ensures production deployments recover from cold start failures
+   */
+  private startHealthCheck(): void {
+    if (this.healthCheckInterval) {
+      clearInterval(this.healthCheckInterval);
+    }
+    
+    console.log('🏥 [PrecomputedCache] Starting health check (every 60s)...');
+    
+    this.healthCheckInterval = setInterval(async () => {
+      // If cache is not ready or empty, try to reinitialize
+      if (!this.isReady || !this.playersCache?.data.length) {
+        if (!this.isInitializing) {
+          console.log('🔄 [PrecomputedCache] Health check: Cache empty or not ready, attempting recovery...');
+          try {
+            this.isInitializing = true;
+            this.initializationAttempts = 0;
+            await this.initializeWithRetry();
+          } catch (error) {
+            console.error('❌ [PrecomputedCache] Health check recovery failed:', error);
+          }
+        }
+      }
+    }, this.HEALTH_CHECK_INTERVAL);
+  }
+  
+  /**
+   * Stop health check
+   */
+  private stopHealthCheck(): void {
+    if (this.healthCheckInterval) {
+      clearInterval(this.healthCheckInterval);
+      this.healthCheckInterval = null;
+    }
   }
   
   /**
@@ -584,7 +627,7 @@ class PrecomputedCache {
   }
   
   /**
-   * Stop background refresh (for cleanup)
+   * Stop background refresh and health check (for cleanup)
    */
   stop(): void {
     if (this.refreshInterval) {
@@ -592,6 +635,7 @@ class PrecomputedCache {
       this.refreshInterval = null;
       console.log('⏹️ [PrecomputedCache] Background refresh stopped');
     }
+    this.stopHealthCheck();
   }
 }
 

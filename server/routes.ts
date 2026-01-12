@@ -367,17 +367,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Initialize precomputed cache in background after data is ready
   // This enables instant data serving for all features
+  // INCREASED DELAY: Production deployments need 15s+ for Supabase connections to warm up
   setTimeout(async () => {
     try {
       console.log('🚀 Initializing precomputed cache for instant data serving...');
+      console.log('   ⏳ Note: In production, this may take 30-60 seconds for cold starts...');
       const { precomputedCache } = await import('./precomputedCache.js');
       await precomputedCache.initialize();
       console.log('✅ Precomputed cache ready - instant API responses enabled');
     } catch (error) {
       console.error('❌ Precomputed cache initialization failed:', error);
+      console.error('   Stack:', error instanceof Error ? error.stack : 'No stack');
       console.warn('⚠️ Falling back to on-demand calculations');
+      console.warn('⚠️ Use /api/precomputed-cache/force-init to retry, or cache will auto-retry via health check');
     }
-  }, 3000); // Wait 3s for data initialization to start
+  }, 15000); // Wait 15s for cold start Supabase connection warmup
   
   // Simple status endpoint to verify server is working
   app.get('/api/status', (req: Request, res: Response) => {
