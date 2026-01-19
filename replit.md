@@ -35,6 +35,17 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **State Management**: TanStack Query for server state.
 - **UI/UX**: Configurable dashboard with expandable widgets, Role Effectiveness panels, Team Analysis cards, dynamic map order selectors, and budget-constrained player search. Player images and team logos are lazy-loaded site-wide from the HLTV API.
 
+## Navigation System
+- **Section-Based Navigation**: Features organized into 3 purpose-driven sections to reduce cognitive load:
+  - **PREDICTOR**: Match Predictor, Match Preview, Advanced Analytics, ML (coming soon)
+  - **TEAM MANAGEMENT**: Dashboard, Scout, Transfer Market, Positional Analysis, Live View, Heatmap, Territory, Tactical Insights
+  - **STATS**: Players, Teams, Player Comparisons, Statistical Analysis, Data Visualization
+- **HomePage** (`/`): Videogame-style section cards with hover animations revealing feature lists
+- **Header**: Logo links to home, section links for quick navigation between sections
+- **Dynamic Sidebar**: Populates based on active section from route detection
+- **Admin Routes**: Handled separately with own sidebar when `VITE_HIDE_ADMIN=false`
+- **Environment Variable**: `VITE_HIDE_ADMIN=true` hides admin section in production
+
 ## Backend
 - **Runtime**: Node.js with Express.js and TypeScript (ES modules).
 - **Data Processing**: Live calculation from raw Supabase data; no stored metrics.
