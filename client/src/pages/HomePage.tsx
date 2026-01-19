@@ -157,33 +157,38 @@ export default function HomePage() {
                   <p className="text-gray-500 text-sm mt-1 text-center">{section.subtitle}</p>
                 </div>
 
-                <div className="flex items-center justify-center py-8 h-32">
-                  <div className="w-40 h-24">
-                    {getIllustration(section.id)}
-                  </div>
-                </div>
-
-                <AnimatePresence>
-                  {hoveredCard === section.id && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="border-t border-white/5 bg-black/30"
-                    >
-                      <div className="p-4">
-                        <p className={`text-xs font-semibold uppercase tracking-wider mb-3 ${section.iconColor}`}>
-                          Features
-                        </p>
-                        <div className="space-y-1 max-h-48 overflow-y-auto">
+                <div className="relative h-40 overflow-hidden">
+                  <AnimatePresence mode="wait">
+                    {hoveredCard !== section.id ? (
+                      <motion.div
+                        key="illustration"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="absolute inset-0 flex items-center justify-center"
+                      >
+                        <div className="w-40 h-24">
+                          {getIllustration(section.id)}
+                        </div>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="features"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="absolute inset-0 px-4 py-2 overflow-y-auto"
+                      >
+                        <div className="space-y-1">
                           {section.features.map((feature) => (
                             <button
                               key={feature.path}
                               onClick={(e) => handleFeatureClick(e, feature.path, feature.comingSoon)}
                               disabled={feature.comingSoon}
                               className={`
-                                w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-sm
+                                w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-left text-sm
                                 transition-colors
                                 ${feature.comingSoon 
                                   ? 'text-gray-600 cursor-not-allowed' 
@@ -195,17 +200,17 @@ export default function HomePage() {
                               </span>
                               <span>{feature.name}</span>
                               {feature.comingSoon && (
-                                <span className="ml-auto text-[10px] uppercase tracking-wider text-gray-600 bg-gray-800 px-2 py-0.5 rounded">
+                                <span className="ml-auto text-[10px] uppercase tracking-wider text-gray-600 bg-gray-800 px-1.5 py-0.5 rounded">
                                   Soon
                                 </span>
                               )}
                             </button>
                           ))}
                         </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
 
                 <div className="p-4 pt-0">
                   <div className={`
