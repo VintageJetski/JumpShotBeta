@@ -116,7 +116,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0d0d0d] flex flex-col">
+    <div className="min-h-screen bg-[#0a1628] flex flex-col">
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-12">
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
@@ -127,7 +127,7 @@ export default function HomePage() {
           <p className="text-gray-500 text-sm tracking-widest uppercase">Select your destination</p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl w-full">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl w-full">
           {sections.map((section, index) => (
             <motion.div
               key={section.id}
@@ -140,18 +140,21 @@ export default function HomePage() {
               className="relative cursor-pointer group"
             >
               <div className={`
-                relative overflow-hidden rounded-2xl border border-white/10 bg-[#141414]
+                relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f1d32]
                 transition-all duration-300 ease-out
                 ${hoveredCard === section.id ? 'border-white/20 shadow-2xl scale-[1.02]' : ''}
               `}>
                 <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${section.accentColor}`} />
+                <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${section.accentColor}`} />
                 
                 <div className="p-6 pb-4">
-                  <img src={logoImage} alt="JumpShot" className="h-6 mb-4 opacity-60" />
-                  <h2 className="text-2xl font-bold text-white tracking-tight">
-                    JUMPSHOT <span className={`bg-gradient-to-r ${section.accentColor} bg-clip-text text-transparent`}>{section.title}</span>
+                  <div className="flex justify-center mb-4">
+                    <img src={logoImage} alt="JumpShot" className="h-6 opacity-60" />
+                  </div>
+                  <h2 className="text-xl font-bold text-white tracking-tight text-center min-h-[56px] flex items-center justify-center">
+                    <span>JUMPSHOT <span className={`bg-gradient-to-r ${section.accentColor} bg-clip-text text-transparent`}>{section.title}</span></span>
                   </h2>
-                  <p className="text-gray-500 text-sm mt-1">{section.subtitle}</p>
+                  <p className="text-gray-500 text-sm mt-1 text-center">{section.subtitle}</p>
                 </div>
 
                 <div className="flex items-center justify-center py-8 h-32">
