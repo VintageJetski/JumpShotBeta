@@ -27,6 +27,7 @@ import DataVisualizationPage from "@/pages/DataVisualizationPage";
 import AdvancedAnalyticsPage from "@/pages/AdvancedAnalyticsPage";
 import DashboardPage from "@/pages/DashboardPage";
 
+import UIMockup from "@/pages/UIMockup";
 import PositionalAnalysisPage from "@/pages/PositionalAnalysisPage";
 import LiveViewPage from "@/pages/LiveViewPage";
 import HeatmapPage from "@/pages/HeatmapPage";
@@ -66,7 +67,7 @@ function Router() {
         <Route path="/tactical-insights" component={TacticalInsightsPage} />
         <Route path="/advanced-analytics" component={AdvancedAnalyticsPage} />
         <Route path="/dashboard" component={DashboardPage} />
-
+        <Route path="/ui-mockup" component={UIMockup} />
         <Route path="/players/:id" component={PlayerDetailPageEnhanced} />
         <Route path="/teams/:name" component={TeamDetailPage} />
         <Route path="/admin/import-data" component={AdminImportPage} />

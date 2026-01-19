@@ -383,10 +383,10 @@ export default function Sidebar() {
                   />
                   
                   <MenuItem 
-                    href="/vention-mockup" 
+                    href="/ui-mockup" 
                     icon={<Layers />} 
-                    label="Vention UI Style" 
-                    isActive={isActive("/vention-mockup")}
+                    label="UI Mockup" 
+                    isActive={isActive("/ui-mockup")}
                     indent
                   />
                   
