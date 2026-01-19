@@ -370,54 +370,40 @@ function PlayersPageContent() {
           </motion.div>
           
           {/* View Mode Selector */}
-          <div className="glassmorphism rounded-md flex p-0.5 relative overflow-hidden">
-            {/* Animated background highlight */}
-            <motion.div 
-              className="absolute h-6 rounded bg-blue-600 z-0"
-              layoutId="viewModeHighlight"
-              transition={{
-                type: "spring",
-                stiffness: 300,
-                damping: 30
-              }}
-              style={{
-                width: viewMode === "cards" ? "56px" : viewMode === "teams" ? "60px" : "52px",
-                left: viewMode === "cards" ? "2px" : viewMode === "teams" ? "60px" : "122px",
-                top: "2px"
-              }}
-            />
-            
-            {/* Buttons */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`px-2 py-1 h-6 text-xs relative z-10 ${viewMode === "cards" ? "text-white" : "text-blue-300 hover:text-blue-100"}`}
+          <div className="flex gap-1 bg-slate-800/50 rounded-lg p-1">
+            <button
               onClick={() => setViewMode("cards")}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                viewMode === "cards" 
+                  ? "bg-blue-600 text-white" 
+                  : "text-blue-300 hover:text-white hover:bg-slate-700/50"
+              }`}
             >
-              <motion.span className="flex items-center" animate={{ scale: viewMode === "cards" ? 1.05 : 1 }}>
-                <Filter className="h-3 w-3 mr-1" /> Cards
-              </motion.span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`px-2 py-1 h-6 text-xs relative z-10 ${viewMode === "teams" ? "text-white" : "text-blue-300 hover:text-blue-100"}`}
+              <Filter className="h-3.5 w-3.5" />
+              Cards
+            </button>
+            <button
               onClick={() => setViewMode("teams")}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                viewMode === "teams" 
+                  ? "bg-blue-600 text-white" 
+                  : "text-blue-300 hover:text-white hover:bg-slate-700/50"
+              }`}
             >
-              <motion.span className="flex items-center" animate={{ scale: viewMode === "teams" ? 1.05 : 1 }}>
-                <Users className="h-3 w-3 mr-1" /> Teams
-              </motion.span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`px-2 py-1 h-6 text-xs relative z-10 ${viewMode === "table" ? "text-white" : "text-blue-300 hover:text-blue-100"}`}
+              <Users className="h-3.5 w-3.5" />
+              Teams
+            </button>
+            <button
               onClick={() => setViewMode("table")}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                viewMode === "table" 
+                  ? "bg-blue-600 text-white" 
+                  : "text-blue-300 hover:text-white hover:bg-slate-700/50"
+              }`}
             >
-              <motion.span className="flex items-center" animate={{ scale: viewMode === "table" ? 1.05 : 1 }}>
-                <Medal className="h-3 w-3 mr-1" /> Table
-              </motion.span>
-            </Button>
+              <Medal className="h-3.5 w-3.5" />
+              Table
+            </button>
           </div>
           
           {/* Refresh Button */}
