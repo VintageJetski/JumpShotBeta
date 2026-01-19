@@ -52,3 +52,11 @@ waitForPort = 5000
 
 [agent]
 integrations = ["javascript_supabase:1.0.0"]
+
+[userenv]
+
+[userenv.development]
+VITE_HIDE_ADMIN = "false"
+
+[userenv.production]
+VITE_HIDE_ADMIN = "true"

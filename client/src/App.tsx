@@ -4,9 +4,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { CoreDataProvider } from "@/contexts/CoreDataContext";
 import NotFound from "@/pages/not-found";
+import HomePage from "@/pages/HomePage";
 import PlayersPage from "@/pages/PlayersPage";
 import TeamsPage from "@/pages/TeamsPage";
-import PlayerDetailPage from "@/pages/PlayerDetailPage";
 import PlayerDetailPageEnhanced from "@/pages/PlayerDetailPageEnhanced";
 import TeamDetailPage from "@/pages/TeamDetailPage";
 import PIVWeightingSystemPage from "@/pages/PIVWeightingSystemPage";
@@ -34,16 +34,14 @@ import HeatmapPage from "@/pages/HeatmapPage";
 import TerritoryPage from "@/pages/TerritoryPage";
 import TacticalInsightsPage from "@/pages/TacticalInsightsPage";
 import Layout from "@/components/layout/Layout";
-import TeamsPlayersPage from "@/pages/TeamsPlayersPage";
 import AdminImportPage from "@/pages/AdminImportPage";
 
 function Router() {
   return (
     <Layout>
       <Switch>
-        <Route path="/" component={PlayersPage} />
+        <Route path="/" component={HomePage} />
         <Route path="/players" component={PlayersPage} />
-        <Route path="/teams-players" component={TeamsPlayersPage} />
         <Route path="/teams" component={TeamsPage} />
         <Route path="/piv-weightings" component={PIVWeightingSystemPage} />
         <Route path="/tir-weightings" component={TIRWeightingSystemPage} />

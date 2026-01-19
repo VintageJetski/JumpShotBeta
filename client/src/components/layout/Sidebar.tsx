@@ -2,8 +2,6 @@ import { Link, useLocation } from "wouter";
 import { 
   Users, 
   UsersRound, 
-  BarChart2, 
-  LineChart, 
   FileText, 
   ArrowRightLeft,
   Percent,
@@ -11,420 +9,252 @@ import {
   Search,
   PieChart,
   Sigma,
-  Sparkles,
-  Trophy,
   Layers,
-  ShieldCheck,
   ChevronDown,
   ChevronRight,
   AreaChart,
   Network,
-  FolderOpen,
   Grid,
   MapPin,
   Play,
   Flame,
   Map,
   Lightbulb,
-  Share2
+  ShoppingCart,
+  Brain,
+  BarChart3,
+  Lock
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
+const HIDE_ADMIN = import.meta.env.VITE_HIDE_ADMIN === 'true';
+
+interface Feature {
+  name: string;
+  path: string;
+  icon: React.ReactNode;
+  comingSoon?: boolean;
+}
+
+interface Section {
+  id: string;
+  name: string;
+  accentColor: string;
+  iconColor: string;
+  routes: string[];
+  features: Feature[];
+}
+
+const sections: Section[] = [
+  {
+    id: 'predictor',
+    name: 'PREDICTOR',
+    accentColor: 'from-cyan-400 to-teal-400',
+    iconColor: 'text-cyan-400',
+    routes: ['/match-predictor', '/match-predictor/beta', '/match-predictor/history', '/match-preview', '/advanced-analytics'],
+    features: [
+      { name: 'Match Predictor', path: '/match-predictor', icon: <Percent className="w-4 h-4" /> },
+      { name: 'Match Preview', path: '/match-preview', icon: <Image className="w-4 h-4" /> },
+      { name: 'Advanced Analytics', path: '/advanced-analytics', icon: <AreaChart className="w-4 h-4" /> },
+      { name: 'Machine Learning', path: '/match-predictor/beta', icon: <Brain className="w-4 h-4" />, comingSoon: true },
+    ]
+  },
+  {
+    id: 'team-management',
+    name: 'TEAM MANAGEMENT',
+    accentColor: 'from-purple-400 to-violet-500',
+    iconColor: 'text-purple-400',
+    routes: ['/dashboard', '/scout', '/scout/search-players', '/transfer-market', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights'],
+    features: [
+      { name: 'Dashboard', path: '/dashboard', icon: <Grid className="w-4 h-4" /> },
+      { name: 'Scout', path: '/scout', icon: <Search className="w-4 h-4" /> },
+      { name: 'Transfer Market', path: '/transfer-market', icon: <ShoppingCart className="w-4 h-4" /> },
+      { name: 'Positional Analysis', path: '/positional-analysis', icon: <MapPin className="w-4 h-4" /> },
+      { name: 'Live Round Analytics', path: '/live-view', icon: <Play className="w-4 h-4" /> },
+      { name: 'Movement Heatmaps', path: '/heatmap', icon: <Flame className="w-4 h-4" /> },
+      { name: 'Territory Control', path: '/territory', icon: <Map className="w-4 h-4" /> },
+      { name: 'Tactical Insights', path: '/tactical-insights', icon: <Lightbulb className="w-4 h-4" /> },
+    ]
+  },
+  {
+    id: 'stats',
+    name: 'STATS',
+    accentColor: 'from-lime-400 to-green-400',
+    iconColor: 'text-lime-400',
+    routes: ['/players', '/teams', '/player-comparisons', '/statistical-analysis', '/data-visualization'],
+    features: [
+      { name: 'Players', path: '/players', icon: <Users className="w-4 h-4" /> },
+      { name: 'Teams', path: '/teams', icon: <UsersRound className="w-4 h-4" /> },
+      { name: 'Player Comparisons', path: '/player-comparisons', icon: <ArrowRightLeft className="w-4 h-4" /> },
+      { name: 'Advanced Analytics', path: '/advanced-analytics', icon: <AreaChart className="w-4 h-4" /> },
+      { name: 'Statistical Analysis', path: '/statistical-analysis', icon: <PieChart className="w-4 h-4" /> },
+      { name: 'Data Visualization', path: '/data-visualization', icon: <BarChart3 className="w-4 h-4" /> },
+    ]
+  }
+];
+
+const adminFeatures: Feature[] = [
+  { name: 'PIV Weighting System', path: '/piv-weightings', icon: <Sigma className="w-4 h-4" /> },
+  { name: 'TIR Weighting System', path: '/tir-weightings', icon: <Network className="w-4 h-4" /> },
+  { name: 'Documentation', path: '/documentation', icon: <FileText className="w-4 h-4" /> },
+  { name: 'UI Mockup', path: '/ui-mockup', icon: <Layers className="w-4 h-4" /> },
+  { name: 'PIV Framework Analysis', path: '/flamez-calculation', icon: <Sigma className="w-4 h-4" /> },
+  { name: 'TIR Team Analysis', path: '/tir-documentation', icon: <Network className="w-4 h-4" /> },
+];
+
+const adminRoutes = ['/admin', '/piv-weightings', '/tir-weightings', '/documentation', '/ui-mockup', '/flamez-calculation', '/tir-documentation'];
+
 export default function Sidebar() {
   const [location] = useLocation();
-  
-  // Track which sections are expanded
-  const [expandedSections, setExpandedSections] = useState<{
-    analytics: boolean;
-    admin: boolean;
-    adminVisualization: boolean;
-    adminDocumentation: boolean;
-  }>({
-    analytics: false,
-    admin: false,
-    adminVisualization: false,
-    adminDocumentation: false
-  });
+  const [adminExpanded, setAdminExpanded] = useState(false);
 
-  const isActive = (path: string) => {
-    return location === path;
-  };
+  const isAdminRoute = adminRoutes.some(route => location.startsWith(route));
 
-  // Determine if any child path in a section is active
-  const isAnySectionActive = (paths: string[]) => {
-    return paths.some(path => isActive(path));
-  };
-
-  // Animation variants for menu items
-  const menuItemVariants = {
-    hover: { 
-      x: 5, 
-      transition: { duration: 0.2 } 
+  const getCurrentSection = (): Section | null => {
+    for (const section of sections) {
+      if (section.routes.some(route => location.startsWith(route))) {
+        return section;
+      }
     }
+    if (location.startsWith('/players/') || location.startsWith('/teams/')) {
+      return sections.find(s => s.id === 'stats') || null;
+    }
+    return null;
   };
 
-  const MenuItem = ({ href, icon, label, isActive, indent = false }: { 
-    href: string; 
-    icon: React.ReactNode; 
-    label: string; 
-    isActive: boolean;
-    indent?: boolean;
-  }) => (
+  const currentSection = getCurrentSection();
+  const isActive = (path: string) => location === path || location.startsWith(path + '/');
+
+  const menuItemVariants = {
+    hover: { x: 4, transition: { duration: 0.15 } }
+  };
+
+  const MenuItem = ({ feature, iconColor }: { feature: Feature; iconColor: string }) => (
     <motion.div whileHover="hover" variants={menuItemVariants}>
-      <Link href={href}
-        className={`w-full flex items-center justify-start px-4 py-2.5 rounded-md font-medium transition-all duration-200 ${
-          indent ? "ml-3" : ""
-        } ${isActive ? 
-          "bg-gradient border-glow text-white shadow-md shadow-blue-500/20" : 
-          "text-blue-50/80 hover:text-blue-100 hover:bg-black/30"
-        }`}
+      <Link 
+        href={feature.path}
+        className={`
+          w-full flex items-center gap-3 px-4 py-2.5 rounded-lg font-medium text-sm
+          transition-all duration-200
+          ${feature.comingSoon 
+            ? 'text-gray-600 cursor-not-allowed opacity-50' 
+            : isActive(feature.path) 
+              ? 'bg-white/10 text-white shadow-lg' 
+              : 'text-gray-300 hover:text-white hover:bg-white/5'}
+        `}
+        onClick={(e) => feature.comingSoon && e.preventDefault()}
       >
-        <div className={`h-5 w-5 mr-3 flex-shrink-0 ${isActive ? "text-white" : "text-blue-300"}`}>
-          {icon}
-        </div>
-        <span className="truncate">{label}</span>
-        {isActive && (
-          <div className="ml-auto w-1.5 h-6 rounded-full bg-blue-300/80"></div>
+        <span className={isActive(feature.path) ? iconColor : 'text-gray-500'}>
+          {feature.icon}
+        </span>
+        <span className="truncate">{feature.name}</span>
+        {feature.comingSoon && (
+          <span className="ml-auto text-[9px] uppercase tracking-wider text-gray-600 bg-gray-800 px-1.5 py-0.5 rounded">
+            Soon
+          </span>
+        )}
+        {isActive(feature.path) && !feature.comingSoon && (
+          <div className={`ml-auto w-1 h-5 rounded-full bg-gradient-to-b ${currentSection?.accentColor || 'from-blue-400 to-blue-600'}`} />
         )}
       </Link>
     </motion.div>
   );
 
-  const SectionHeader = ({ 
-    title, 
-    icon, 
-    expanded, 
-    onToggle, 
-    isAnyChildActive,
-    indent = false
-  }: { 
-    title: string; 
-    icon: React.ReactNode; 
-    expanded: boolean; 
-    onToggle: () => void;
-    isAnyChildActive: boolean;
-    indent?: boolean;
-  }) => (
-    <CollapsibleTrigger asChild>
-      <button 
-        onClick={onToggle}
-        className={`w-full flex items-center px-4 py-2.5 rounded-md transition-all duration-200 ${
-          indent ? "ml-3" : ""
-        } ${
-          isAnyChildActive ? "text-blue-200" : "text-blue-100/80"
-        } hover:text-blue-100 hover:bg-black/30`}
-      >
-        <div className="h-5 w-5 mr-3 text-blue-300">
-          {icon}
-        </div>
-        <span className="font-medium">{title}</span>
-        <div className="ml-auto h-5 w-5 text-blue-300">
-          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-        </div>
-      </button>
-    </CollapsibleTrigger>
-  );
+  if (!currentSection && !isAdminRoute) {
+    return null;
+  }
 
-  const dividerVariants = {
-    hidden: { opacity: 0, y: -5 },
-    visible: { 
-      opacity: 1, 
-      y: 0,
-      transition: { 
-        delay: 0.2,
-        duration: 0.3
-      } 
-    }
-  };
+  if (isAdminRoute && !HIDE_ADMIN) {
+    return (
+      <aside className="hidden md:block w-64 bg-[#0f0f0f] border-r border-white/5 h-full overflow-y-auto">
+        <nav className="h-full flex flex-col p-4">
+          <div className="mb-4 px-2">
+            <div className="text-xs font-bold uppercase tracking-widest text-gray-400">
+              ADMIN
+            </div>
+          </div>
+          
+          <div className="flex-1 space-y-1">
+            {adminFeatures.map((feature) => (
+              <Link
+                key={feature.path}
+                href={feature.path}
+                className={`
+                  flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium
+                  transition-colors
+                  ${isActive(feature.path) 
+                    ? 'text-white bg-white/10' 
+                    : 'text-gray-400 hover:text-white hover:bg-white/5'}
+                `}
+              >
+                <span className={isActive(feature.path) ? 'text-gray-300' : 'text-gray-600'}>
+                  {feature.icon}
+                </span>
+                <span>{feature.name}</span>
+              </Link>
+            ))}
+          </div>
+        </nav>
+      </aside>
+    );
+  }
 
-  // Group paths for checking active status
-  const analyticsRoutes = ['/players', '/teams', '/player-comparisons', '/advanced-analytics'];
-  const adminRoutes = ['/admin', '/piv-weightings', '/tir-weightings', '/teams-players', '/statistical-analysis', '/data-visualization', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights', '/documentation', '/vention-mockup', '/flamez-calculation', '/tir-documentation'];
-  const visualizationRoutes = ['/statistical-analysis', '/data-visualization', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights'];
-  const documentationRoutes = ['/documentation', '/vention-mockup', '/flamez-calculation', '/tir-documentation'];
+  if (!currentSection) {
+    return null;
+  }
 
   return (
-    <aside className="hidden md:block w-64 glassmorphism border-r border-white/5 p-5 h-full overflow-y-auto">
-      <nav className="h-full flex flex-col justify-between">
-        <div className="space-y-1">
-          {/* Main Navigation - Always visible */}
-          <motion.div 
-            className="mb-3 px-4"
-            initial="hidden"
-            animate="visible"
-            variants={dividerVariants}
-          >
-            <div className="flex items-center">
-              <FolderOpen className="h-4 w-4 text-blue-400 mr-2" />
-              <h3 className="text-xs font-semibold text-blue-300 uppercase tracking-wider">Core</h3>
-              <div className="ml-2 h-px flex-grow bg-gradient-to-r from-blue-500/50 to-transparent"></div>
-            </div>
-          </motion.div>
-          
-          <MenuItem 
-            href="/scout" 
-            icon={<Search />} 
-            label="Scout" 
-            isActive={isActive("/scout")}
-          />
-          
-          <MenuItem 
-            href="/match-predictor" 
-            icon={<Percent />} 
-            label="Match Predictor" 
-            isActive={isActive("/match-predictor")}
-          />
-          
-          <MenuItem 
-            href="/dashboard" 
-            icon={<Grid />} 
-            label="Custom Dashboard" 
-            isActive={isActive("/dashboard")} 
-          />
-          
-          <MenuItem 
-            href="/match-preview" 
-            icon={<Share2 />} 
-            label="Match Preview" 
-            isActive={isActive("/match-preview")} 
-          />
-          
-          {/* Analytics Section - Collapsible */}
-          <motion.div 
-            className="mt-6 mb-2 px-4"
-            initial="hidden"
-            animate="visible"
-            variants={dividerVariants}
-          >
-            <div className="flex items-center">
-              <Sparkles className="h-4 w-4 text-blue-400 mr-2" />
-              <h3 className="text-xs font-semibold text-blue-300 uppercase tracking-wider">Tools</h3>
-              <div className="ml-2 h-px flex-grow bg-gradient-to-r from-blue-500/50 to-transparent"></div>
-            </div>
-          </motion.div>
-          
-          <Collapsible
-            open={expandedSections.analytics || isAnySectionActive(analyticsRoutes)}
-            className="mb-1"
-          >
-            <SectionHeader
-              title="Analytics & Predictions"
-              icon={<AreaChart />}
-              expanded={expandedSections.analytics || isAnySectionActive(analyticsRoutes)}
-              onToggle={() => setExpandedSections(prev => ({ ...prev, analytics: !prev.analytics }))}
-              isAnyChildActive={isAnySectionActive(analyticsRoutes)}
-            />
-            <CollapsibleContent className="mt-1 space-y-1">
-              <MenuItem 
-                href="/players" 
-                icon={<Users />} 
-                label="Players" 
-                isActive={isActive("/") || isActive("/players")}
-                indent
-              />
-              
-              <MenuItem 
-                href="/teams" 
-                icon={<UsersRound />} 
-                label="Teams" 
-                isActive={isActive("/teams")}
-                indent
-              />
-              
-              <MenuItem 
-                href="/player-comparisons" 
-                icon={<ArrowRightLeft />} 
-                label="Player Comparisons" 
-                isActive={isActive("/player-comparisons")}
-                indent
-              />
-              
-              <MenuItem 
-                href="/advanced-analytics" 
-                icon={<Sigma />} 
-                label="Advanced Analytics" 
-                isActive={isActive("/advanced-analytics")}
-                indent
-              />
-            </CollapsibleContent>
-          </Collapsible>
-          
-          {/* Admin Dashboard Section - Collapsible */}
-          <Collapsible
-            open={expandedSections.admin || isAnySectionActive(adminRoutes)}
-            className="mb-1"
-          >
-            <SectionHeader
-              title="Admin Dashboard"
-              icon={<ShieldCheck />}
-              expanded={expandedSections.admin || isAnySectionActive(adminRoutes)}
-              onToggle={() => setExpandedSections(prev => ({ ...prev, admin: !prev.admin }))}
-              isAnyChildActive={isAnySectionActive(adminRoutes)}
-            />
-            <CollapsibleContent className="mt-1 space-y-1">
-              <MenuItem 
-                href="/piv-weightings" 
-                icon={<BarChart2 />} 
-                label="PIV Weighting System" 
-                isActive={isActive("/piv-weightings")}
-                indent
-              />
-              
-              <MenuItem 
-                href="/tir-weightings" 
-                icon={<Network />} 
-                label="TIR Weighting System" 
-                isActive={isActive("/tir-weightings")}
-                indent
-              />
-              
-              <MenuItem 
-                href="/teams-players" 
-                icon={<FolderOpen />} 
-                label="Teams & Players" 
-                isActive={isActive("/teams-players")}
-                indent
-              />
-              
-              {/* Nested Data Visualization Section */}
-              <Collapsible
-                open={expandedSections.adminVisualization || isAnySectionActive(visualizationRoutes)}
-                className="mb-1"
-              >
-                <SectionHeader
-                  title="Data Visualization"
-                  icon={<Network />}
-                  expanded={expandedSections.adminVisualization || isAnySectionActive(visualizationRoutes)}
-                  onToggle={() => setExpandedSections(prev => ({ ...prev, adminVisualization: !prev.adminVisualization }))}
-                  isAnyChildActive={isAnySectionActive(visualizationRoutes)}
-                  indent
-                />
-                <CollapsibleContent className="mt-1 space-y-1 ml-3">
-                  <MenuItem 
-                    href="/statistical-analysis" 
-                    icon={<BarChart2 />} 
-                    label="Statistical Analysis" 
-                    isActive={isActive("/statistical-analysis")}
-                    indent
-                  />
-
-                  <MenuItem 
-                    href="/data-visualization" 
-                    icon={<PieChart />} 
-                    label="Data Visualization" 
-                    isActive={isActive("/data-visualization")}
-                    indent
-                  />
-                  
-                  <MenuItem 
-                    href="/positional-analysis" 
-                    icon={<MapPin />} 
-                    label="Positional Analysis (Overview)" 
-                    isActive={isActive("/positional-analysis")}
-                    indent
-                  />
-                  
-                  <MenuItem 
-                    href="/live-view" 
-                    icon={<Play />} 
-                    label="Live Round Analysis" 
-                    isActive={isActive("/live-view")}
-                    indent
-                  />
-                  
-                  <MenuItem 
-                    href="/heatmap" 
-                    icon={<Flame />} 
-                    label="Movement Heatmaps" 
-                    isActive={isActive("/heatmap")}
-                    indent
-                  />
-                  
-                  <MenuItem 
-                    href="/territory" 
-                    icon={<Map />} 
-                    label="Territory Control" 
-                    isActive={isActive("/territory")}
-                    indent
-                  />
-                  
-                  <MenuItem 
-                    href="/tactical-insights" 
-                    icon={<Lightbulb />} 
-                    label="Tactical Insights" 
-                    isActive={isActive("/tactical-insights")}
-                    indent
-                  />
-                </CollapsibleContent>
-              </Collapsible>
-              
-              {/* Nested Documentation Section */}
-              <Collapsible
-                open={expandedSections.adminDocumentation || isAnySectionActive(documentationRoutes)}
-                className="mb-1"
-              >
-                <SectionHeader
-                  title="Documentation"
-                  icon={<FileText />}
-                  expanded={expandedSections.adminDocumentation || isAnySectionActive(documentationRoutes)}
-                  onToggle={() => setExpandedSections(prev => ({ ...prev, adminDocumentation: !prev.adminDocumentation }))}
-                  isAnyChildActive={isAnySectionActive(documentationRoutes)}
-                  indent
-                />
-                <CollapsibleContent className="mt-1 space-y-1 ml-3">
-                  <MenuItem 
-                    href="/documentation" 
-                    icon={<FileText />} 
-                    label="Documentation" 
-                    isActive={isActive("/documentation")}
-                    indent
-                  />
-                  
-                  <MenuItem 
-                    href="/ui-mockup" 
-                    icon={<Layers />} 
-                    label="UI Mockup" 
-                    isActive={isActive("/ui-mockup")}
-                    indent
-                  />
-                  
-                  <MenuItem 
-                    href="/flamez-calculation" 
-                    icon={<Sigma />} 
-                    label="PIV Framework Analysis" 
-                    isActive={isActive("/flamez-calculation")}
-                    indent
-                  />
-                  
-                  <MenuItem 
-                    href="/tir-documentation" 
-                    icon={<Network />} 
-                    label="TIR Team Analysis" 
-                    isActive={isActive("/tir-documentation")}
-                    indent
-                  />
-                </CollapsibleContent>
-              </Collapsible>
-            </CollapsibleContent>
-          </Collapsible>
+    <aside className="hidden md:block w-64 bg-[#0f0f0f] border-r border-white/5 h-full overflow-y-auto">
+      <nav className="h-full flex flex-col p-4">
+        <div className="mb-4 px-2">
+          <div className={`text-xs font-bold uppercase tracking-widest bg-gradient-to-r ${currentSection.accentColor} bg-clip-text text-transparent`}>
+            {currentSection.name}
+          </div>
         </div>
         
-        <div className="mt-8 pt-6 border-t border-white/5">
-          <div className="flex items-center px-4 mb-2">
-            <Trophy className="h-4 w-4 text-blue-400 mr-2" />
-            <h3 className="text-xs font-semibold text-blue-300 uppercase tracking-wider">About</h3>
-          </div>
-          <div className="mt-2 space-y-1 px-4">
-            <div className="text-blue-200/80 text-sm font-medium">
-              JumpShot v1.4
-            </div>
-            <div className="text-blue-100/50 text-xs">
-              Updated: May 5, 2025
-            </div>
-          </div>
+        <div className="flex-1 space-y-1">
+          {currentSection.features.map((feature) => (
+            <MenuItem 
+              key={feature.path} 
+              feature={feature} 
+              iconColor={currentSection.iconColor}
+            />
+          ))}
         </div>
+
+        {!HIDE_ADMIN && (
+          <div className="mt-4 pt-4 border-t border-white/5">
+            <Collapsible open={adminExpanded} onOpenChange={setAdminExpanded}>
+              <CollapsibleTrigger asChild>
+                <button className="w-full flex items-center gap-2 px-2 py-2 text-gray-600 hover:text-gray-400 text-xs uppercase tracking-widest transition-colors">
+                  <Lock className="w-3 h-3" />
+                  <span>Admin</span>
+                  {adminExpanded ? <ChevronDown className="w-3 h-3 ml-auto" /> : <ChevronRight className="w-3 h-3 ml-auto" />}
+                </button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="mt-2 space-y-1">
+                {adminFeatures.map((feature) => (
+                  <Link
+                    key={feature.path}
+                    href={feature.path}
+                    className={`
+                      flex items-center gap-2 px-4 py-2 rounded-md text-xs
+                      transition-colors
+                      ${isActive(feature.path) 
+                        ? 'text-gray-300 bg-white/5' 
+                        : 'text-gray-600 hover:text-gray-400 hover:bg-white/5'}
+                    `}
+                  >
+                    <span className="text-gray-600">{feature.icon}</span>
+                    <span>{feature.name}</span>
+                  </Link>
+                ))}
+              </CollapsibleContent>
+            </Collapsible>
+          </div>
+        )}
       </nav>
     </aside>
   );
