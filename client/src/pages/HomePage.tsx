@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  TrendingUp, 
-  Users, 
   BarChart3,
   Percent,
   Image,
@@ -24,6 +22,7 @@ import {
   Lock
 } from 'lucide-react';
 import logoImage from "@assets/freepik__background__55629_1759681985167.png";
+import { PredictorIllustration, TeamManagementIllustration, StatsIllustration } from '@/components/home/SectionIllustrations';
 
 const HIDE_ADMIN = import.meta.env.VITE_HIDE_ADMIN === 'true';
 
@@ -88,54 +87,6 @@ const sections: SectionCard[] = [
   }
 ];
 
-const PredictorIcon = () => (
-  <svg viewBox="0 0 120 120" className="w-32 h-32">
-    <path 
-      d="M20 80 Q40 40 60 60 Q80 80 100 30" 
-      stroke="currentColor" 
-      strokeWidth="4" 
-      fill="none"
-      strokeLinecap="round"
-    />
-    <path 
-      d="M90 25 L100 30 L95 40" 
-      stroke="currentColor" 
-      strokeWidth="4" 
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <circle cx="20" cy="80" r="4" fill="currentColor" />
-  </svg>
-);
-
-const TeamManagementIcon = () => (
-  <svg viewBox="0 0 120 120" className="w-32 h-32">
-    <circle cx="30" cy="30" r="8" stroke="currentColor" strokeWidth="3" fill="none" />
-    <circle cx="90" cy="30" r="8" stroke="currentColor" strokeWidth="3" fill="none" />
-    <circle cx="30" cy="90" r="8" stroke="currentColor" strokeWidth="3" fill="none" />
-    <circle cx="90" cy="90" r="8" stroke="currentColor" strokeWidth="3" fill="none" />
-    <circle cx="60" cy="60" r="6" stroke="currentColor" strokeWidth="3" fill="none" />
-    <line x1="38" y1="30" x2="82" y2="30" stroke="currentColor" strokeWidth="2" />
-    <line x1="38" y1="90" x2="82" y2="90" stroke="currentColor" strokeWidth="2" />
-    <line x1="30" y1="38" x2="30" y2="82" stroke="currentColor" strokeWidth="2" />
-    <line x1="90" y1="38" x2="90" y2="82" stroke="currentColor" strokeWidth="2" />
-    <line x1="36" y1="36" x2="54" y2="54" stroke="currentColor" strokeWidth="2" />
-    <line x1="84" y1="36" x2="66" y2="54" stroke="currentColor" strokeWidth="2" />
-    <line x1="36" y1="84" x2="54" y2="66" stroke="currentColor" strokeWidth="2" />
-    <line x1="84" y1="84" x2="66" y2="66" stroke="currentColor" strokeWidth="2" />
-  </svg>
-);
-
-const StatsIcon = () => (
-  <svg viewBox="0 0 120 100" className="w-36 h-28">
-    <rect x="10" y="60" width="18" height="35" fill="currentColor" rx="2" />
-    <rect x="35" y="40" width="18" height="55" fill="currentColor" rx="2" />
-    <rect x="60" y="50" width="18" height="45" fill="currentColor" rx="2" />
-    <rect x="85" y="20" width="18" height="75" fill="currentColor" rx="2" />
-  </svg>
-);
-
 export default function HomePage() {
   const [, navigate] = useLocation();
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
@@ -151,14 +102,14 @@ export default function HomePage() {
     }
   };
 
-  const getIcon = (id: string) => {
+  const getIllustration = (id: string) => {
     switch (id) {
       case 'predictor':
-        return <PredictorIcon />;
+        return <PredictorIllustration />;
       case 'team-management':
-        return <TeamManagementIcon />;
+        return <TeamManagementIllustration />;
       case 'stats':
-        return <StatsIcon />;
+        return <StatsIllustration />;
       default:
         return null;
     }
@@ -203,8 +154,10 @@ export default function HomePage() {
                   <p className="text-gray-500 text-sm mt-1">{section.subtitle}</p>
                 </div>
 
-                <div className={`flex items-center justify-center py-8 ${section.iconColor}`}>
-                  {getIcon(section.id)}
+                <div className="flex items-center justify-center py-8 h-32">
+                  <div className="w-40 h-24">
+                    {getIllustration(section.id)}
+                  </div>
                 </div>
 
                 <AnimatePresence>

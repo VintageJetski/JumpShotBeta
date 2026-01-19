@@ -9,15 +9,34 @@ interface LayoutProps {
 }
 
 const sectionLinks = [
-  { name: 'PREDICTOR', path: '/match-predictor', color: 'text-cyan-400 hover:text-cyan-300' },
-  { name: 'TEAM MANAGEMENT', path: '/dashboard', color: 'text-purple-400 hover:text-purple-300' },
-  { name: 'STATS', path: '/players', color: 'text-lime-400 hover:text-lime-300' },
+  { 
+    name: 'PREDICTOR', 
+    path: '/match-predictor', 
+    activeColor: 'text-cyan-400',
+    routes: ['/match-predictor', '/match-preview', '/advanced-analytics']
+  },
+  { 
+    name: 'TEAM MANAGEMENT', 
+    path: '/dashboard', 
+    activeColor: 'text-purple-400',
+    routes: ['/dashboard', '/scout', '/transfer-market', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights']
+  },
+  { 
+    name: 'STATS', 
+    path: '/players', 
+    activeColor: 'text-lime-400',
+    routes: ['/players', '/teams', '/player-comparisons', '/statistical-analysis', '/data-visualization']
+  },
 ];
 
 export default function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
   
   const isHomePage = location === '/';
+  
+  const isActiveSection = (routes: string[]) => {
+    return routes.some(route => location.startsWith(route));
+  };
   
   useEffect(() => {
     const contentArea = document.getElementById('content-area');
@@ -43,7 +62,11 @@ export default function Layout({ children }: LayoutProps) {
               <Link 
                 key={link.path} 
                 href={link.path}
-                className={`text-xs font-bold tracking-wider transition-colors ${link.color}`}
+                className={`text-xs font-bold tracking-wider transition-colors ${
+                  isActiveSection(link.routes) 
+                    ? link.activeColor 
+                    : 'text-gray-300 hover:text-white'
+                }`}
               >
                 {link.name}
               </Link>
