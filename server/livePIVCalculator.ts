@@ -1369,8 +1369,8 @@ export class LivePIVCalculator {
     for (const [steamId, data] of fnaticPlayers.slice(0, 5)) {
       const team = normalizeTeamName(data.player.teamName) || 'unknown';
       const osm = authenticOSMValues.get(steamId);
-      const hasOpponents = team !== 'unknown' && teamOpponentsMap.has(team);
-      const opponentCount = team !== 'unknown' ? (teamOpponentsMap.get(team)?.size || 0) : 0;
+      const hasOpponents = team !== 'unknown' && teamOpponentsMapWithCounts.has(team);
+      const opponentCount = team !== 'unknown' ? (teamOpponentsMapWithCounts.get(team)?.size || 0) : 0;
       console.log(`   🔍 ${data.player.userName} (${team}): OSM=${osm?.toFixed(3) || 'N/A'}, hasOpponents=${hasOpponents}, opponentCount=${opponentCount}`);
     }
     
