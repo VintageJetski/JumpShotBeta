@@ -56,7 +56,11 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Player Impact Value (PIV)**: Dynamically calculated with frontend-configurable weights, including a piecewise K/D function, soft-capped RCS components, and role-based league average for Score-Context.
 - **Team Impact Rating (TIR)**: Multi-step calculation incorporating Base TIR, Economic TIR, Anti-Synergy Penalties, and Synergy Multipliers.
 - **Automated Features**: Player role detection and map-based positional analysis.
-- **OSM (Opponent Strength Modifier)**: Uses a parity-aware formula.
+- **OSM (Opponent Strength Modifier)**: Uses round-weighted opponent averaging with a parity-aware formula.
+  - **Round-Weighted Calculation**: `avgOpponentTIR = Σ(opponentTIR × roundsVsOpponent) / totalRounds`
+  - **Why Round-Weighting**: Prevents schedule manipulation where 2 rounds vs elite teams counted equally to 100+ rounds vs weak teams
+  - **Implementation**: `buildTeamOpponentsMapWithRoundCounts()` tracks rounds per opponent, `calculateAuthenticOSM()` applies weighted averaging
+  - **Result**: Teams facing elite opponents in more rounds get higher OSM (e.g., Vitality OSM=1.120 > Astralis OSM=1.097)
 - **Sample Damping System**: Implements ICF damping, SC penalty multiplier, and holistic significance damping for small-sample players.
 - **Data Integrity**: Uses only authentic data from Supabase, filtered by `managed_players` steamIDs. PIV and TIR are calculated on-demand.
 - **Universal Filtering**: Supports event and time range filters.
@@ -108,6 +112,17 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 ## Tactical Insights Feature
 - **Purpose**: AI-driven tactical analysis from 2D replay with core CS2 game understanding.
 - **Features**: Execute Detection Banner, Insight Cards with type badges, confidence, and impact levels, Role-Based Performance Summary, Zone Control Sidebar, Strategic Metrics, and a canvas-based Tactical Analysis Map with player positions, roles, and health indicators.
+
+# Recent Changes
+
+## January 21, 2026 - OSM Round-Weighted Calculation Fix
+- **Problem**: OSM used unweighted averaging of unique opponents, treating all opponents equally regardless of rounds played. This caused Astralis (who played 191 rounds vs Tyloo TIR=0.70) to have higher OSM than Vitality (who played 760 rounds vs MOUZ, 382 vs FaZe).
+- **Solution**: Implemented round-weighted averaging where opponent TIR is multiplied by rounds played against them.
+- **Key Changes**:
+  1. Created `buildTeamOpponentsMapWithRoundCounts()` to return `Map<string, Map<string, number>>` (team → opponent → round count)
+  2. Modified `calculateAuthenticOSM()` to compute weighted average: `avgOpponentTIR = Σ(opponentTIR × rounds) / totalRounds`
+- **Result**: Vitality OSM=1.120 > Astralis OSM=1.097 (previously Astralis was incorrectly higher)
+- **Debug Endpoints**: `/api/debug/osm-opponents`, `/api/debug/osm-trace`
 
 # External Dependencies
 
