@@ -1207,8 +1207,8 @@ export class LivePIVCalculator {
       }
     }
     
-    // Build actual opponent map from roundData (uses normalized team names)
-    const teamOpponentsMap = this.buildTeamOpponentsMap();
+    // Build actual opponent map from roundData WITH ROUND COUNTS for weighted averaging
+    const teamOpponentsMapWithCounts = this.buildTeamOpponentsMapWithRoundCounts();
     
     // Create normalized TIR lookup for consistent matching
     const normalizedTIRValues = new Map<string, number>();
@@ -1221,16 +1221,16 @@ export class LivePIVCalculator {
     }
     console.log(`📊 Stage 3: Created normalized TIR lookup for ${normalizedTIRValues.size} teams (avg TIR: ${avgTournamentTIR.toFixed(3)}, avg PIV: ${avgTournamentPIV.toFixed(3)})`);
     console.log(`📊 Stage 3: Sample normalized TIR values: ${Array.from(normalizedTIRValues.entries()).slice(0, 5).map(([k, v]) => `${k}=${v.toFixed(2)}`).join(', ')}`);
-    console.log(`📊 Stage 3: Sample opponent map teams: ${Array.from(teamOpponentsMap.keys()).slice(0, 5).join(', ')}`);
+    console.log(`📊 Stage 3: Sample opponent map teams: ${Array.from(teamOpponentsMapWithCounts.keys()).slice(0, 5).join(', ')}`);
     
     // Verify we can match opponent teams to TIR values
     const matchedTeams = new Set<string>();
-    for (const team of teamOpponentsMap.keys()) {
+    for (const team of teamOpponentsMapWithCounts.keys()) {
       if (normalizedTIRValues.has(team)) {
         matchedTeams.add(team);
       }
     }
-    console.log(`📊 Stage 3: ${matchedTeams.size}/${teamOpponentsMap.size} opponent map teams have TIR values`);
+    console.log(`📊 Stage 3: ${matchedTeams.size}/${teamOpponentsMapWithCounts.size} opponent map teams have TIR values`);
     
     // Debug: Log opponent details for key teams
     const debugTeams = ['team spirit', 'hotu', 'nip', 'vitality', 'fnatic', 'astralis'];
@@ -1248,16 +1248,17 @@ export class LivePIVCalculator {
         continue;
       }
       
-      // Get actual opponent teams from match data (already normalized)
-      const actualOpponents = teamOpponentsMap.get(playerTeam) || new Set();
-      const allOpponents = Array.from(actualOpponents);
+      // Get actual opponent teams from match data WITH ROUND COUNTS (already normalized)
+      const actualOpponentsWithCounts = teamOpponentsMapWithCounts.get(playerTeam) || new Map<string, number>();
+      const allOpponents = Array.from(actualOpponentsWithCounts.keys());
       const opponentTeams = allOpponents.filter(team => normalizedTIRValues.has(team));
       
       // Debug logging for key teams (first player only)
       if (debugTeams.some(t => playerTeam.toLowerCase().includes(t)) && 
           Array.from(stage1Results.values()).filter(d => normalizeTeamName(d.player.teamName) === playerTeam)[0]?.player.steamId === steamId) {
         const unmatchedOpponents = allOpponents.filter(team => !normalizedTIRValues.has(team));
-        console.log(`🔍 OSM DEBUG [${playerTeam}]: All opponents=${allOpponents.length}, Matched=${opponentTeams.length}, Unmatched=${unmatchedOpponents.length}`);
+        const totalRounds = Array.from(actualOpponentsWithCounts.values()).reduce((a, b) => a + b, 0);
+        console.log(`🔍 OSM DEBUG [${playerTeam}]: All opponents=${allOpponents.length}, Matched=${opponentTeams.length}, Unmatched=${unmatchedOpponents.length}, TotalRounds=${totalRounds}`);
         console.log(`   Matched: ${opponentTeams.slice(0, 5).join(', ')}${opponentTeams.length > 5 ? '...' : ''}`);
         console.log(`   Unmatched: ${unmatchedOpponents.slice(0, 5).join(', ')}${unmatchedOpponents.length > 5 ? '...' : ''}`);
       }
@@ -1268,13 +1269,20 @@ export class LivePIVCalculator {
         continue;
       }
       
-      // Calculate average opponent TIR from actual opponents (use normalized lookup)
-      // Filter out NaN/invalid TIR values to prevent contamination
-      const validOpponentTIRs = opponentTeams
-        .map(team => normalizedTIRValues.get(team) || 0)
-        .filter(tir => !isNaN(tir) && isFinite(tir) && tir > 0);
-      const avgOpponentTIR = validOpponentTIRs.length > 0
-        ? validOpponentTIRs.reduce((sum, tir) => sum + tir, 0) / validOpponentTIRs.length
+      // ROUND-WEIGHTED avgOpponentTIR: Weight each opponent's TIR by rounds played against them
+      // This ensures 127 rounds vs Tyloo has more impact than 2 rounds vs Vitality
+      let weightedTIRSum = 0;
+      let totalRoundsWithTIR = 0;
+      for (const team of opponentTeams) {
+        const tir = normalizedTIRValues.get(team) || 0;
+        const rounds = actualOpponentsWithCounts.get(team) || 0;
+        if (!isNaN(tir) && isFinite(tir) && tir > 0 && rounds > 0) {
+          weightedTIRSum += tir * rounds;
+          totalRoundsWithTIR += rounds;
+        }
+      }
+      const avgOpponentTIR = totalRoundsWithTIR > 0
+        ? weightedTIRSum / totalRoundsWithTIR
         : avgTournamentTIR; // Fallback to tournament average if no valid TIR values
       
       // OSM FORMULA (January 2026 v5): SIMPLE OPPONENT-QUALITY-BASED
@@ -1314,42 +1322,33 @@ export class LivePIVCalculator {
         
         if (firstPlayerForTeam) {
           console.log(`\n${'='.repeat(80)}`);
-          console.log(`🔬 DETAILED OSM TRACE: ${playerTeam.toUpperCase()}`);
+          console.log(`🔬 DETAILED OSM TRACE: ${playerTeam.toUpperCase()} (ROUND-WEIGHTED)`);
           console.log(`${'='.repeat(80)}`);
           
-          // Step 1: Show raw opponent list from teamOpponentsMap
-          const rawOpponents = actualOpponents;
-          console.log(`📋 STEP 1 - Raw opponents from teamOpponentsMap (${rawOpponents.size} unique):`);
-          console.log(`   ${Array.from(rawOpponents).join(', ')}`);
-          
-          // Step 2: Show which opponents matched TIR lookup
-          console.log(`📋 STEP 2 - Opponents with TIR values (${opponentTeams.length}/${rawOpponents.size}):`);
-          for (const opp of opponentTeams) {
-            const tirVal = normalizedTIRValues.get(opp);
-            console.log(`   ✓ ${opp}: TIR=${tirVal?.toFixed(2) || 'MISSING'}`);
+          // Step 1: Show raw opponent list with round counts
+          console.log(`📋 STEP 1 - Opponents from roundData (${allOpponents.length} unique):`);
+          const sortedOpps = Array.from(actualOpponentsWithCounts.entries()).sort((a, b) => b[1] - a[1]);
+          for (const [opp, rounds] of sortedOpps.slice(0, 10)) {
+            const tir = normalizedTIRValues.get(opp);
+            console.log(`   ${opp}: ${rounds} rounds, TIR=${tir?.toFixed(2) || 'NO MATCH'}`);
+          }
+          if (sortedOpps.length > 10) {
+            console.log(`   ... and ${sortedOpps.length - 10} more opponents`);
           }
           
-          // Step 3: Show unmatched opponents
-          const unmatchedOpps = Array.from(rawOpponents).filter(o => !normalizedTIRValues.has(o));
-          if (unmatchedOpps.length > 0) {
-            console.log(`📋 STEP 3 - Opponents WITHOUT TIR values (${unmatchedOpps.length}):`);
-            console.log(`   ✗ ${unmatchedOpps.join(', ')}`);
-          }
+          // Step 2: Show round-weighted calculation
+          console.log(`📋 STEP 2 - ROUND-WEIGHTED avgOpponentTIR calculation:`);
+          console.log(`   weightedTIRSum = ${weightedTIRSum.toFixed(2)}`);
+          console.log(`   totalRoundsWithTIR = ${totalRoundsWithTIR}`);
+          console.log(`   avgOpponentTIR = ${weightedTIRSum.toFixed(2)} / ${totalRoundsWithTIR} = ${avgOpponentTIR.toFixed(4)}`);
           
-          // Step 4: Show valid TIR values used
-          console.log(`📋 STEP 4 - Valid opponent TIRs used in calculation:`);
-          console.log(`   Values: [${validOpponentTIRs.map(t => t.toFixed(2)).join(', ')}]`);
-          console.log(`   Sum: ${validOpponentTIRs.reduce((a, b) => a + b, 0).toFixed(2)}`);
-          console.log(`   Count: ${validOpponentTIRs.length}`);
-          console.log(`   Average (avgOpponentTIR): ${avgOpponentTIR.toFixed(4)}`);
-          
-          // Step 5: Show normalization
-          console.log(`📋 STEP 5 - Normalization:`);
+          // Step 3: Show normalization
+          console.log(`📋 STEP 3 - Normalization:`);
           console.log(`   maxTIR (highest team TIR in tournament): ${maxTIR.toFixed(4)}`);
           console.log(`   opponentStrength = avgOpponentTIR / maxTIR = ${avgOpponentTIR.toFixed(4)} / ${maxTIR.toFixed(4)} = ${opponentStrength.toFixed(4)}`);
           
-          // Step 6: Show OSM calculation
-          console.log(`📋 STEP 6 - OSM Formula:`);
+          // Step 4: Show OSM calculation
+          console.log(`📋 STEP 4 - OSM Formula:`);
           console.log(`   rawOSM = 0.80 + (0.40 × ${opponentStrength.toFixed(4)}) = ${rawOSM.toFixed(4)}`);
           console.log(`   clampedOSM = ${clampedOSM.toFixed(4)} (clamped to [0.80, 1.20])`);
           
@@ -1379,11 +1378,12 @@ export class LivePIVCalculator {
   }
   
   /**
-   * Build map of actual opponents each team faced from roundData
+   * Build map of actual opponents each team faced from roundData WITH ROUND COUNTS
+   * Returns Map of team -> Map of opponent -> roundCount
    * Uses normalizeTeamName for consistent team name matching
    */
-  private buildTeamOpponentsMap(): Map<string, Set<string>> {
-    const teamOpponentsMap = new Map<string, Set<string>>();
+  private buildTeamOpponentsMapWithRoundCounts(): Map<string, Map<string, number>> {
+    const teamOpponentsMap = new Map<string, Map<string, number>>();
     let skippedNullTeams = 0;
     
     for (const round of this.roundData) {
@@ -1393,7 +1393,6 @@ export class LivePIVCalculator {
       if (!ctTeamRaw || !tTeamRaw) continue;
       
       // Normalize both team names for consistent matching
-      // normalizeTeamName now returns null for empty/invalid inputs
       const ctTeam = normalizeTeamName(ctTeamRaw);
       const tTeam = normalizeTeamName(tTeamRaw);
       
@@ -1403,17 +1402,19 @@ export class LivePIVCalculator {
         continue;
       }
       
-      // CT team faced T team
+      // CT team faced T team - increment round count
       if (!teamOpponentsMap.has(ctTeam)) {
-        teamOpponentsMap.set(ctTeam, new Set());
+        teamOpponentsMap.set(ctTeam, new Map());
       }
-      teamOpponentsMap.get(ctTeam)!.add(tTeam);
+      const ctOpponents = teamOpponentsMap.get(ctTeam)!;
+      ctOpponents.set(tTeam, (ctOpponents.get(tTeam) || 0) + 1);
       
-      // T team faced CT team
+      // T team faced CT team - increment round count
       if (!teamOpponentsMap.has(tTeam)) {
-        teamOpponentsMap.set(tTeam, new Set());
+        teamOpponentsMap.set(tTeam, new Map());
       }
-      teamOpponentsMap.get(tTeam)!.add(ctTeam);
+      const tOpponents = teamOpponentsMap.get(tTeam)!;
+      tOpponents.set(ctTeam, (tOpponents.get(ctTeam) || 0) + 1);
     }
     
     if (skippedNullTeams > 0) {
@@ -1424,19 +1425,39 @@ export class LivePIVCalculator {
     let logCount = 0;
     for (const [team, opponents] of teamOpponentsMap) {
       if (logCount < 5) {
-        console.log(`🎯 Team "${team}" faced ${opponents.size} opponents: ${Array.from(opponents).slice(0, 5).join(', ')}${opponents.size > 5 ? '...' : ''}`);
+        const totalRounds = Array.from(opponents.values()).reduce((a, b) => a + b, 0);
+        console.log(`🎯 Team "${team}" faced ${opponents.size} opponents over ${totalRounds} rounds`);
         logCount++;
       }
     }
-    console.log(`📊 Built opponent map for ${teamOpponentsMap.size} normalized teams`);
+    console.log(`📊 Built opponent map (with round counts) for ${teamOpponentsMap.size} normalized teams`);
     
-    // DEBUG: Compare Astralis vs Vitality opponent lists
+    // DEBUG: Compare Astralis vs Vitality opponent round distributions
     const astralisOpponents = teamOpponentsMap.get('astralis');
     const vitalityOpponents = teamOpponentsMap.get('team vitality');
-    console.log(`🔍 ASTRALIS OPPONENTS (${astralisOpponents?.size || 0}): ${astralisOpponents ? Array.from(astralisOpponents).join(', ') : 'NONE'}`);
-    console.log(`🔍 VITALITY OPPONENTS (${vitalityOpponents?.size || 0}): ${vitalityOpponents ? Array.from(vitalityOpponents).join(', ') : 'NONE'}`);
+    if (astralisOpponents) {
+      const sorted = Array.from(astralisOpponents.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      console.log(`🔍 ASTRALIS TOP OPPONENTS: ${sorted.map(([opp, rounds]) => `${opp}(${rounds})`).join(', ')}`);
+    }
+    if (vitalityOpponents) {
+      const sorted = Array.from(vitalityOpponents.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      console.log(`🔍 VITALITY TOP OPPONENTS: ${sorted.map(([opp, rounds]) => `${opp}(${rounds})`).join(', ')}`);
+    }
     
     return teamOpponentsMap;
+  }
+  
+  /**
+   * Build map of actual opponents each team faced from roundData (legacy - unique only)
+   * Uses normalizeTeamName for consistent team name matching
+   */
+  private buildTeamOpponentsMap(): Map<string, Set<string>> {
+    const withCounts = this.buildTeamOpponentsMapWithRoundCounts();
+    const result = new Map<string, Set<string>>();
+    for (const [team, opponents] of withCounts) {
+      result.set(team, new Set(opponents.keys()));
+    }
+    return result;
   }
   
   /**
