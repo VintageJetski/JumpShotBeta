@@ -1005,6 +1005,134 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Debug endpoint: Full OSM calculation trace for Astralis vs Vitality
+  app.get('/api/debug/osm-trace', async (req: Request, res: Response) => {
+    try {
+      // Get cached player and team data from precomputed cache
+      const { precomputedCache } = await import('./precomputedCache.js');
+      
+      if (!precomputedCache.isInitialized()) {
+        return res.status(503).json({ error: 'Cache not ready' });
+      }
+      
+      const cachedPlayers = precomputedCache.getPlayers() || [];
+      const cachedTeams = precomputedCache.getTeams() || [];
+      
+      if (cachedPlayers.length === 0 || cachedTeams.length === 0) {
+        return res.status(503).json({ error: 'Cache empty' });
+      }
+      
+      // Find Astralis and Vitality teams
+      const astralisTeam = cachedTeams.find((t: any) => t.name?.toLowerCase() === 'astralis');
+      const vitalityTeam = cachedTeams.find((t: any) => t.name?.toLowerCase().includes('vitality'));
+      
+      // Find players from each team
+      const astralisPlayers = cachedPlayers.filter((p: any) => 
+        p.teamName?.toLowerCase() === 'astralis'
+      );
+      const vitalityPlayers = cachedPlayers.filter((p: any) => 
+        p.teamName?.toLowerCase().includes('vitality')
+      );
+      
+      // Get all team TIR values (field is lowercase 'tir')
+      const allTeamTIRs = cachedTeams.map((t: any) => ({
+        name: t.name,
+        tir: t.tir || 0
+      })).sort((a: any, b: any) => b.tir - a.tir);
+      
+      const maxTIR = Math.max(...allTeamTIRs.map((t: any) => t.tir), 1);
+      
+      // Get the OSM values from players
+      const astralisOSM = astralisPlayers.length > 0 ? astralisPlayers[0].metrics?.osm : null;
+      const vitalityOSM = vitalityPlayers.length > 0 ? vitalityPlayers[0].metrics?.osm : null;
+      
+      // Calculate what the OSM SHOULD be based on opponents
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const roundData = await supabaseDataLoader.loadRoundData('All Events', 'All Time');
+      
+      // Build opponent TIR for each team
+      const teamOpponentTIRs: Record<string, {opponents: string[], tirValues: number[], avgTIR: number}> = {};
+      
+      for (const targetTeam of ['astralis', 'vitality', 'team vitality']) {
+        const opponents = new Set<string>();
+        for (const round of roundData) {
+          const ctTeam = (round.ctTeam || '').toLowerCase();
+          const tTeam = (round.tTeam || '').toLowerCase();
+          
+          if (ctTeam.includes(targetTeam)) {
+            opponents.add(round.tTeam || '');
+          } else if (tTeam.includes(targetTeam)) {
+            opponents.add(round.ctTeam || '');
+          }
+        }
+        
+        const oppList = Array.from(opponents);
+        const tirValues = oppList.map(opp => {
+          const team = cachedTeams.find((t: any) => 
+            t.name?.toLowerCase() === opp.toLowerCase() ||
+            t.name?.toLowerCase().includes(opp.toLowerCase()) ||
+            opp.toLowerCase().includes(t.name?.toLowerCase() || '')
+          );
+          return { opp, tir: team?.tir || 0 };
+        }).filter(x => x.tir > 0);
+        
+        const avgTIR = tirValues.length > 0 
+          ? tirValues.reduce((sum, x) => sum + x.tir, 0) / tirValues.length 
+          : 0;
+        
+        teamOpponentTIRs[targetTeam] = {
+          opponents: oppList,
+          tirValues: tirValues.map(x => x.tir),
+          avgTIR
+        };
+      }
+      
+      // Calculate expected OSM using the formula
+      const calculateExpectedOSM = (avgOppTIR: number) => {
+        const opponentStrength = avgOppTIR / maxTIR;
+        const rawOSM = 0.80 + (0.40 * opponentStrength);
+        return Math.max(0.80, Math.min(1.20, rawOSM));
+      };
+      
+      res.json({
+        summary: {
+          maxTIR,
+          astralis: {
+            actualOSM: astralisOSM,
+            teamTIR: astralisTeam?.tir,
+            playerCount: astralisPlayers.length,
+            samplePlayer: astralisPlayers[0]?.userName
+          },
+          vitality: {
+            actualOSM: vitalityOSM,
+            teamTIR: vitalityTeam?.tir,
+            playerCount: vitalityPlayers.length,
+            samplePlayer: vitalityPlayers[0]?.userName
+          }
+        },
+        opponentAnalysis: {
+          astralis: {
+            ...teamOpponentTIRs['astralis'],
+            expectedOSM: calculateExpectedOSM(teamOpponentTIRs['astralis']?.avgTIR || 0)
+          },
+          vitality: {
+            ...teamOpponentTIRs['vitality'],
+            expectedOSM: calculateExpectedOSM(teamOpponentTIRs['vitality']?.avgTIR || 0)
+          },
+          teamVitality: {
+            ...teamOpponentTIRs['team vitality'],
+            expectedOSM: calculateExpectedOSM(teamOpponentTIRs['team vitality']?.avgTIR || 0)
+          }
+        },
+        top10Teams: allTeamTIRs.slice(0, 10),
+        formula: 'OSM = 0.80 + 0.40 × (avgOpponentTIR / maxTIR)'
+      });
+    } catch (error) {
+      console.error('❌ OSM trace endpoint error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
   // TIR Weighting System API Routes
   app.get('/api/tir-weightings', async (req: Request, res: Response) => {
     try {

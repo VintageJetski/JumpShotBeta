@@ -1306,14 +1306,55 @@ export class LivePIVCalculator {
         console.log(`📊 OSM CALC [${playerTeam}]: rawOSM=${rawOSM.toFixed(3)} → clamped=${clampedOSM.toFixed(3)}`);
       }
       
-      // Special verbose logging for Astralis and Vitality
-      if (playerTeam === 'astralis' || playerTeam === 'team vitality') {
-        const oppList = opponentTeams.map(opp => {
-          const tirVal = normalizedTIRValues.get(opp);
-          return `${opp}(TIR=${tirVal?.toFixed(1) || 'N/A'})`;
-        }).join(', ');
-        console.log(`🔎 ${playerTeam.toUpperCase()} ${playerName}: opponents=${oppList}`);
-        console.log(`🔎 ${playerTeam.toUpperCase()} ${playerName}: avgOppTIR=${avgOpponentTIR.toFixed(2)}, OSM=${clampedOSM.toFixed(3)}`);
+      // COMPREHENSIVE DEBUG for Astralis and Vitality - trace every calculation step
+      const isAstralisOrVitality = playerTeam === 'astralis' || playerTeam === 'team vitality' || playerTeam === 'vitality';
+      if (isAstralisOrVitality) {
+        const firstPlayerForTeam = Array.from(stage1Results.values())
+          .filter(d => normalizeTeamName(d.player.teamName) === playerTeam)[0]?.player.steamId === steamId;
+        
+        if (firstPlayerForTeam) {
+          console.log(`\n${'='.repeat(80)}`);
+          console.log(`🔬 DETAILED OSM TRACE: ${playerTeam.toUpperCase()}`);
+          console.log(`${'='.repeat(80)}`);
+          
+          // Step 1: Show raw opponent list from teamOpponentsMap
+          const rawOpponents = actualOpponents;
+          console.log(`📋 STEP 1 - Raw opponents from teamOpponentsMap (${rawOpponents.size} unique):`);
+          console.log(`   ${Array.from(rawOpponents).join(', ')}`);
+          
+          // Step 2: Show which opponents matched TIR lookup
+          console.log(`📋 STEP 2 - Opponents with TIR values (${opponentTeams.length}/${rawOpponents.size}):`);
+          for (const opp of opponentTeams) {
+            const tirVal = normalizedTIRValues.get(opp);
+            console.log(`   ✓ ${opp}: TIR=${tirVal?.toFixed(2) || 'MISSING'}`);
+          }
+          
+          // Step 3: Show unmatched opponents
+          const unmatchedOpps = Array.from(rawOpponents).filter(o => !normalizedTIRValues.has(o));
+          if (unmatchedOpps.length > 0) {
+            console.log(`📋 STEP 3 - Opponents WITHOUT TIR values (${unmatchedOpps.length}):`);
+            console.log(`   ✗ ${unmatchedOpps.join(', ')}`);
+          }
+          
+          // Step 4: Show valid TIR values used
+          console.log(`📋 STEP 4 - Valid opponent TIRs used in calculation:`);
+          console.log(`   Values: [${validOpponentTIRs.map(t => t.toFixed(2)).join(', ')}]`);
+          console.log(`   Sum: ${validOpponentTIRs.reduce((a, b) => a + b, 0).toFixed(2)}`);
+          console.log(`   Count: ${validOpponentTIRs.length}`);
+          console.log(`   Average (avgOpponentTIR): ${avgOpponentTIR.toFixed(4)}`);
+          
+          // Step 5: Show normalization
+          console.log(`📋 STEP 5 - Normalization:`);
+          console.log(`   maxTIR (highest team TIR in tournament): ${maxTIR.toFixed(4)}`);
+          console.log(`   opponentStrength = avgOpponentTIR / maxTIR = ${avgOpponentTIR.toFixed(4)} / ${maxTIR.toFixed(4)} = ${opponentStrength.toFixed(4)}`);
+          
+          // Step 6: Show OSM calculation
+          console.log(`📋 STEP 6 - OSM Formula:`);
+          console.log(`   rawOSM = 0.80 + (0.40 × ${opponentStrength.toFixed(4)}) = ${rawOSM.toFixed(4)}`);
+          console.log(`   clampedOSM = ${clampedOSM.toFixed(4)} (clamped to [0.80, 1.20])`);
+          
+          console.log(`${'='.repeat(80)}\n`);
+        }
       }
       
       authenticOSMValues.set(steamId, clampedOSM);
