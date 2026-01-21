@@ -1176,6 +1176,7 @@ export class LivePIVCalculator {
     teamTIRValues: Record<string, number>,
     componentWeights: Record<string, PIVComponent>
   ): Promise<Map<string, number>> {
+    console.log(`🚨🚨🚨 STAGE 3 START: calculateAuthenticOSM called with ${stage1Results.size} players, ${Object.keys(teamTIRValues).length} teams`);
     const authenticOSMValues = new Map<string, number>();
     
     // Calculate tournament averages - filter out NaN values
@@ -1305,7 +1306,16 @@ export class LivePIVCalculator {
         console.log(`📊 OSM CALC [${playerTeam}]: rawOSM=${rawOSM.toFixed(3)} → clamped=${clampedOSM.toFixed(3)}`);
       }
       
-      console.log(`🎯 Stage 3: ${playerName} OSM=${clampedOSM.toFixed(3)} (avgOppTIR=${avgOpponentTIR.toFixed(1)}, oppStr=${opponentStrength.toFixed(2)})`);
+      // Special verbose logging for Astralis and Vitality
+      if (playerTeam === 'astralis' || playerTeam === 'team vitality') {
+        const oppList = opponentTeams.map(opp => {
+          const tirVal = normalizedTIRValues.get(opp);
+          return `${opp}(TIR=${tirVal?.toFixed(1) || 'N/A'})`;
+        }).join(', ');
+        console.log(`🔎 ${playerTeam.toUpperCase()} ${playerName}: opponents=${oppList}`);
+        console.log(`🔎 ${playerTeam.toUpperCase()} ${playerName}: avgOppTIR=${avgOpponentTIR.toFixed(2)}, OSM=${clampedOSM.toFixed(3)}`);
+      }
+      
       authenticOSMValues.set(steamId, clampedOSM);
     }
     
@@ -1378,6 +1388,12 @@ export class LivePIVCalculator {
       }
     }
     console.log(`📊 Built opponent map for ${teamOpponentsMap.size} normalized teams`);
+    
+    // DEBUG: Compare Astralis vs Vitality opponent lists
+    const astralisOpponents = teamOpponentsMap.get('astralis');
+    const vitalityOpponents = teamOpponentsMap.get('team vitality');
+    console.log(`🔍 ASTRALIS OPPONENTS (${astralisOpponents?.size || 0}): ${astralisOpponents ? Array.from(astralisOpponents).join(', ') : 'NONE'}`);
+    console.log(`🔍 VITALITY OPPONENTS (${vitalityOpponents?.size || 0}): ${vitalityOpponents ? Array.from(vitalityOpponents).join(', ') : 'NONE'}`);
     
     return teamOpponentsMap;
   }

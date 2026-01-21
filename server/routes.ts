@@ -924,6 +924,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Debug OSM opponent investigation
+  app.get('/api/debug/osm-opponents', async (req: Request, res: Response) => {
+    try {
+      // Get round data directly from Supabase
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const roundData = await supabaseDataLoader.loadRoundData('All Events', 'All Time');
+      
+      // Build opponent maps for Astralis and Vitality
+      const astralisOpponents = new Map<string, number>();
+      const vitalityOpponents = new Map<string, number>();
+      
+      // Also track round-level events for debugging
+      const astralisEvents = new Map<string, Set<string>>();
+      const vitalityEvents = new Map<string, Set<string>>();
+      
+      for (const round of roundData) {
+        const ctTeam = (round.ctTeam || '').toLowerCase();
+        const tTeam = (round.tTeam || '').toLowerCase();
+        const ctTeamRaw = round.ctTeam || '';
+        const tTeamRaw = round.tTeam || '';
+        const eventId = round.demoFileName?.split('/')[0] || 'Unknown';
+        
+        // Track Astralis opponents
+        if (ctTeam.includes('astralis')) {
+          astralisOpponents.set(tTeamRaw, (astralisOpponents.get(tTeamRaw) || 0) + 1);
+          if (!astralisEvents.has(tTeamRaw)) astralisEvents.set(tTeamRaw, new Set());
+          astralisEvents.get(tTeamRaw)!.add(eventId);
+        } else if (tTeam.includes('astralis')) {
+          astralisOpponents.set(ctTeamRaw, (astralisOpponents.get(ctTeamRaw) || 0) + 1);
+          if (!astralisEvents.has(ctTeamRaw)) astralisEvents.set(ctTeamRaw, new Set());
+          astralisEvents.get(ctTeamRaw)!.add(eventId);
+        }
+        
+        // Track Vitality opponents (including variations)
+        if (ctTeam.includes('vitality')) {
+          vitalityOpponents.set(tTeamRaw, (vitalityOpponents.get(tTeamRaw) || 0) + 1);
+          if (!vitalityEvents.has(tTeamRaw)) vitalityEvents.set(tTeamRaw, new Set());
+          vitalityEvents.get(tTeamRaw)!.add(eventId);
+        } else if (tTeam.includes('vitality')) {
+          vitalityOpponents.set(ctTeamRaw, (vitalityOpponents.get(ctTeamRaw) || 0) + 1);
+          if (!vitalityEvents.has(ctTeamRaw)) vitalityEvents.set(ctTeamRaw, new Set());
+          vitalityEvents.get(ctTeamRaw)!.add(eventId);
+        }
+      }
+      
+      // Convert to sorted arrays with event counts
+      const astralisList = Array.from(astralisOpponents.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([team, rounds]) => ({ 
+          team, 
+          rounds,
+          events: Array.from(astralisEvents.get(team) || [])
+        }));
+      const vitalityList = Array.from(vitalityOpponents.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([team, rounds]) => ({ 
+          team, 
+          rounds,
+          events: Array.from(vitalityEvents.get(team) || [])
+        }));
+      
+      // Compare the opponent quality 
+      res.json({
+        totalRounds: roundData.length,
+        astralis: {
+          uniqueOpponents: astralisOpponents.size,
+          totalRoundsVsOpponents: Array.from(astralisOpponents.values()).reduce((a, b) => a + b, 0),
+          opponents: astralisList
+        },
+        vitality: {
+          uniqueOpponents: vitalityOpponents.size,
+          totalRoundsVsOpponents: Array.from(vitalityOpponents.values()).reduce((a, b) => a + b, 0),
+          opponents: vitalityList
+        }
+      });
+    } catch (error) {
+      console.error('❌ OSM debug endpoint error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
   // TIR Weighting System API Routes
   app.get('/api/tir-weightings', async (req: Request, res: Response) => {
     try {
