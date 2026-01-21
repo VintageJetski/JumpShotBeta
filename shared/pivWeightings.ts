@@ -15,16 +15,16 @@ export const pivFormulaWeights = {
 // Role-specific weights - dynamically loaded from saved user data
 export let roleSpecificWeights: any = {
   "AWP": {
-    "rcsWeight": 0.35,
-    "basicScoreWeight": 0.65
+    "rcsWeight": 0.5,
+    "basicScoreWeight": 0.5
   },
   "Spacetaker": {
     "rcsWeight": 0.5,
     "basicScoreWeight": 0.5
   },
   "Lurker": {
-    "rcsWeight": 0.35,
-    "basicScoreWeight": 0.65
+    "rcsWeight": 0.25,
+    "basicScoreWeight": 0.75
   },
   "Support": {
     "rcsWeight": 0.65,
@@ -53,11 +53,11 @@ export const rcsComponents: PIVComponent[] = [
   { id: 'support-rcs-kast', role: 'Support', component: 'RCS', metricName: 'KAST Support Foundation', weight: 0.3000000000, baseline: 0.7000000000, description: 'kast_t_side baseline', csvDataSource: 'kast_t_side', side: 't' },
 
   // AWP RCS Components - T-Side (CORRECTED to match PIV Framework)
-  { id: 'awp-t-adr-sniper', role: 'AWP', component: 'RCS', metricName: 'ADR Sniper Performance', weight: 0.1229729730, baseline: 60.0000000000, description: 'adr_t_side / 85 (high baseline for AWP)', csvDataSource: 'adr_t_side', side: 't' },
-  { id: 'awp-t-opening-pick', role: 'AWP', component: 'RCS', metricName: 'Opening Pick Success', weight: 0.2918918919, baseline: 0.5500000000, description: 't_first_kills / (t_first_kills + t_first_deaths)', csvDataSource: 't_first_kills, t_first_deaths', side: 't' },
-  { id: 'awp-t-multi-context', role: 'AWP', component: 'RCS', metricName: 'Multi-kill Context', weight: 0.1500000000, baseline: 0.1000000000, description: '2k × 1.4 + 3k × 1.8 + 4k × 2.2 + 5k × 2.6', csvDataSource: '2k, 3k, 4k, 5k', side: 't' },
-  { id: 'awp-t-trade-avoidance', role: 'AWP', component: 'RCS', metricName: 'Trade Avoidance', weight: 0.1229729730, baseline: 0.7000000000, description: '1 - (trade_deaths / deaths)', csvDataSource: 'trade_deaths, deaths', side: 't' },
-  { id: 'awp-t-economic-efficiency', role: 'AWP', component: 'RCS', metricName: 'Economic Efficiency', weight: 0.3121621621, baseline: 0.7000000000, description: 'kast_t_side (position preservation)', csvDataSource: 'kast_t_side', side: 't' },
+  { id: 'awp-t-adr-sniper', role: 'AWP', component: 'RCS', metricName: 'ADR Sniper Performance', weight: 0.3396162528, baseline: 60.0000000000, description: 'adr_t_side / 85 (high baseline for AWP)', csvDataSource: 'adr_t_side', side: 't' },
+  { id: 'awp-t-opening-pick', role: 'AWP', component: 'RCS', metricName: 'Opening Pick Success', weight: 0.2637389698, baseline: 0.5500000000, description: 't_first_kills / (t_first_kills + t_first_deaths)', csvDataSource: 't_first_kills, t_first_deaths', side: 't' },
+  { id: 'awp-t-multi-context', role: 'AWP', component: 'RCS', metricName: 'Multi-kill Context', weight: 0.1355325261, baseline: 0.1000000000, description: '2k × 1.4 + 3k × 1.8 + 4k × 2.2 + 5k × 2.6', csvDataSource: '2k, 3k, 4k, 5k', side: 't' },
+  { id: 'awp-t-trade-avoidance', role: 'AWP', component: 'RCS', metricName: 'Trade Avoidance', weight: 0.1111122513, baseline: 0.7000000000, description: '1 - (trade_deaths / deaths)', csvDataSource: 'trade_deaths, deaths', side: 't' },
+  { id: 'awp-t-economic-efficiency', role: 'AWP', component: 'RCS', metricName: 'Economic Efficiency', weight: 0.1500000000, baseline: 0.8000000000, description: 'kast_t_side (position preservation)', csvDataSource: 'kast_t_side', side: 't' },
   
   // AWP RCS Components - CT-Side (CORRECTED to match PIV Framework)
   { id: 'awp-ct-adr-impact', role: 'AWP', component: 'RCS', metricName: 'ADR Impact Baseline', weight: 0.1500000000, baseline: 75.0000000000, description: 'adr_ct_side / 75 (defensive positioning)', csvDataSource: 'adr_ct_side', side: 'ct' },
@@ -67,16 +67,16 @@ export const rcsComponents: PIVComponent[] = [
   { id: 'awp-ct-kast-consistency', role: 'AWP', component: 'RCS', metricName: 'KAST Consistency', weight: 0.0959247649, baseline: 0.7000000000, description: 'kast_ct_side (foundation metric)', csvDataSource: 'kast_ct_side', side: 'ct' },
 
   // Spacetaker RCS Components - T-Side Only
-  { id: 'spacetaker-rcs-adr', role: 'Spacetaker', component: 'RCS', metricName: 'T-Side ADR', weight: 0.0642086331, baseline: 80.0000000000, description: 'adr_t_side / baseline', csvDataSource: 'adr_t_side', side: 't' },
-  { id: 'spacetaker-rcs-entry', role: 'Spacetaker', component: 'RCS', metricName: 'Entry Success', weight: 0.6500000000, baseline: 0.5000000000, description: 't_first_kills / (t_first_kills + t_first_deaths)', csvDataSource: 't_first_kills, t_first_deaths', side: 't' },
-  { id: 'spacetaker-rcs-multi', role: 'Spacetaker', component: 'RCS', metricName: 'Multi-kill Context', weight: 0.2366906475, baseline: 0.1500000000, description: 'Multi-kill with Spacetaker multipliers', csvDataSource: '2k, 3k, 4k, 5k', side: 't' },
-  { id: 'spacetaker-rcs-kast', role: 'Spacetaker', component: 'RCS', metricName: 'KAST T-Side', weight: 0.0491007194, baseline: 0.7000000000, description: 'kast_t_side baseline', csvDataSource: 'kast_t_side', side: 't' },
+  { id: 'spacetaker-rcs-adr', role: 'Spacetaker', component: 'RCS', metricName: 'T-Side ADR', weight: 0.1500000000, baseline: 70.0000000000, description: 'adr_t_side / baseline', csvDataSource: 'adr_t_side', side: 't' },
+  { id: 'spacetaker-rcs-entry', role: 'Spacetaker', component: 'RCS', metricName: 'Entry Success', weight: 0.5904093792, baseline: 0.4000000000, description: 't_first_kills / (t_first_kills + t_first_deaths)', csvDataSource: 't_first_kills, t_first_deaths', side: 't' },
+  { id: 'spacetaker-rcs-multi', role: 'Spacetaker', component: 'RCS', metricName: 'Multi-kill Context', weight: 0.2149913512, baseline: 0.1500000000, description: 'Multi-kill with Spacetaker multipliers', csvDataSource: '2k, 3k, 4k, 5k', side: 't' },
+  { id: 'spacetaker-rcs-kast', role: 'Spacetaker', component: 'RCS', metricName: 'KAST T-Side', weight: 0.0445992696, baseline: 0.7000000000, description: 'kast_t_side baseline', csvDataSource: 'kast_t_side', side: 't' },
 
   // Lurker RCS Components - T-Side Only
-  { id: 'lurker-rcs-adr', role: 'Lurker', component: 'RCS', metricName: 'T-Side ADR', weight: 0.2925549915, baseline: 75.0000000000, description: 'adr_t_side / baseline', csvDataSource: 'adr_t_side', side: 't' },
-  { id: 'lurker-rcs-multi-rate', role: 'Lurker', component: 'RCS', metricName: 'Multi-kill Rate', weight: 0.3517766497, baseline: 0.2000000000, description: 'Multi-kill with Lurker multipliers', csvDataSource: '2k, 3k, 4k, 5k', side: 't' },
-  { id: 'lurker-rcs-trade-efficiency', role: 'Lurker', component: 'RCS', metricName: 'Trade Efficiency', weight: 0.3000000000, baseline: 0.3000000000, description: 'trade_kills / kills', csvDataSource: 'trade_kills, kills', side: 't' },
-  { id: 'lurker-rcs-economic', role: 'Lurker', component: 'RCS', metricName: 'Economic Impact', weight: 0.0556683587, baseline: 0.1000000000, description: 'pistol_kills / kills', csvDataSource: 'pistol_kills, kills', side: 't' },
+  { id: 'lurker-rcs-adr', role: 'Lurker', component: 'RCS', metricName: 'T-Side ADR', weight: 0.1937992676, baseline: 82.0000000000, description: 'adr_t_side / baseline', csvDataSource: 'adr_t_side', side: 't' },
+  { id: 'lurker-rcs-multi-rate', role: 'Lurker', component: 'RCS', metricName: 'Multi-kill Rate', weight: 0.4801988387, baseline: 0.3000000000, description: 'Multi-kill with Lurker multipliers', csvDataSource: '2k, 3k, 4k, 5k', side: 't' },
+  { id: 'lurker-rcs-trade-efficiency', role: 'Lurker', component: 'RCS', metricName: 'Trade Efficiency', weight: 0.2500000000, baseline: 0.5500000000, description: 'trade_kills / kills', csvDataSource: 'trade_kills, kills', side: 't' },
+  { id: 'lurker-rcs-economic', role: 'Lurker', component: 'RCS', metricName: 'Economic Impact', weight: 0.0760018936, baseline: 0.1000000000, description: 'pistol_kills / kills', csvDataSource: 'pistol_kills, kills', side: 't' },
 
   // Anchor RCS Components - CT-Side Only
   { id: 'anchor-rcs-adr', role: 'Anchor', component: 'RCS', metricName: 'CT-Side ADR', weight: 0.0861850607, baseline: 75.0000000000, description: 'adr_ct_side / baseline', csvDataSource: 'adr_ct_side', side: 'ct' },

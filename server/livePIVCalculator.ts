@@ -1232,7 +1232,7 @@ export class LivePIVCalculator {
     console.log(`📊 Stage 3: ${matchedTeams.size}/${teamOpponentsMap.size} opponent map teams have TIR values`);
     
     // Debug: Log opponent details for key teams
-    const debugTeams = ['team spirit', 'hotu', 'nip', 'vitality', 'fnatic'];
+    const debugTeams = ['team spirit', 'hotu', 'nip', 'vitality', 'fnatic', 'astralis'];
     
     // Calculate OSM for each player based on actual opponents faced
     for (const [steamId, data] of Array.from(stage1Results)) {
@@ -1276,108 +1276,36 @@ export class LivePIVCalculator {
         ? validOpponentTIRs.reduce((sum, tir) => sum + tir, 0) / validOpponentTIRs.length
         : avgTournamentTIR; // Fallback to tournament average if no valid TIR values
       
-      // Calculate average opponent PIV from actual opponent teams using UNDAMPED core scores
-      // CRITICAL: Use undamped metrics to avoid sample size bias in OSM calculation
-      // The Stage 1 pivData.overall is already damped by roundSignificance, which incorrectly
-      // reduces elite team opponent quality estimates
-      const opponentCoreScores: number[] = [];
-      const debugOpponentDetails: string[] = []; // For debugging specific teams
-      
-      for (const opponentTeam of opponentTeams) {
-        const opponentPlayers = Array.from(stage1Results.values())
-          .filter(d => normalizeTeamName(d.player.teamName) === opponentTeam)
-          .filter(d => !isNaN(d.pivData.basicScore || 0) && !isNaN(d.pivData.rcs || 0)); // Exclude invalid data
-        if (opponentPlayers.length > 0) {
-          // Use UNDAMPED core score: (RCS + BasicScore) / 2 as proxy for opponent quality
-          // This avoids the sample damping bias that's causing inverted OSM values
-          const avgOpponentCoreScore = opponentPlayers.reduce((sum, p) => {
-            const rcs = p.pivData.rcs || 0;
-            const basicScore = p.pivData.basicScore || 0;
-            return sum + (rcs + basicScore) / 2; // Simple average of RCS and BasicScore
-          }, 0) / opponentPlayers.length;
-          
-          if (!isNaN(avgOpponentCoreScore) && isFinite(avgOpponentCoreScore)) {
-            opponentCoreScores.push(avgOpponentCoreScore);
-            debugOpponentDetails.push(`${opponentTeam}(${opponentPlayers.length}p,core=${avgOpponentCoreScore.toFixed(2)})`);
-          }
-        } else {
-          debugOpponentDetails.push(`${opponentTeam}(0p,NO_MATCH)`);
-        }
-      }
-      
-      // Debug logging for key teams (first player only)
-      if (debugTeams.some(t => playerTeam.toLowerCase().includes(t)) && 
-          Array.from(stage1Results.values()).filter(d => normalizeTeamName(d.player.teamName) === playerTeam)[0]?.player.steamId === steamId) {
-        console.log(`📊 OSM OPPONENTS [${playerTeam}]: ${debugOpponentDetails.join(', ')}`);
-      }
-      
-      // Calculate average opponent core score (undamped)
-      // Use 0.85 as fallback baseline for when no opponents are matched
-      const avgOpponentCoreScore = opponentCoreScores.length > 0 
-        ? opponentCoreScores.reduce((sum, score) => sum + score, 0) / opponentCoreScores.length
-        : 0.85; // Fallback to average core score baseline
-      
-      // OSM FORMULA (December 2025 FIX v4): PARITY-AWARE opponent strength adjustment
+      // OSM FORMULA (January 2026 v5): SIMPLE OPPONENT-QUALITY-BASED
       //
-      // Problem with v1-v3: At S-tier tournaments, BOTH elite teams and weak invitees face
-      // tracked elite opponents. So match ratio and opponent quality are similar for all teams.
-      // This creates inverted results where HOTU (TIR 2.3) gets OSM 1.12 while Spirit (TIR 29.1) gets 1.09.
+      // First principles approach: OSM should only measure opponent quality, not team relativity.
+      // If two players face the same opponents, they should get the same OSM regardless of
+      // their own team's strength. The player's team quality is already reflected in their stats.
       //
-      // Solution: Use a PARITY-AWARE formula that compares opponent strength to player's own
-      // team strength. If opponents are much stronger than the player's team, apply a PENALTY
-      // (the player is an underdog at a tournament above their level). If opponents are peers
-      // or slightly stronger, apply a BONUS (elite vs elite competition).
-      //
-      // Formula components:
-      // - opponentStrength: avgOpponentTIR / maxTIR (normalized to 0-1 range)
-      // - teamStrength: playerTeamTIR / maxTIR (normalized to 0-1 range)  
-      // - parityGap: max(0, opponentStrength - teamStrength) - how much stronger opponents are
-      //
-      // OSM = 0.75 + 0.35×opponentStrength - 0.25×parityGap + 0.15×coreStrength
-      // This rewards facing strong opponents, but penalizes when you're an underdog
+      // Formula: OSM = 0.80 + 0.40 × opponentStrength
+      // Range: 0.80 (weakest opponents) to 1.20 (strongest opponents)
       
-      // Get player's own team TIR for parity comparison
-      const playerTeamTIR = normalizedTIRValues.get(playerTeam) || avgTournamentTIR;
+      // Find max TIR for normalization
+      const allTIRValuesForMax = Array.from(normalizedTIRValues.values()).filter(v => !isNaN(v) && isFinite(v) && v > 0);
+      const maxTIR = Math.max(...allTIRValuesForMax, 1); // Prevent division by zero
       
-      // Find min/max TIR for normalization
-      const allTIRValues = Array.from(normalizedTIRValues.values()).filter(v => !isNaN(v) && isFinite(v) && v > 0);
-      const maxTIR = Math.max(...allTIRValues, 1); // Prevent division by zero
-      const minTIR = Math.min(...allTIRValues, 0.1);
-      
-      // Normalize opponent and team strength to 0-1 range
+      // Normalize opponent strength to 0-1 range
       const opponentStrength = avgOpponentTIR / maxTIR;
-      const teamStrength = playerTeamTIR / maxTIR;
       
-      // Calculate parity gap: how much stronger are opponents than player's team?
-      // Only applies penalty when opponents are stronger (gap > 0)
-      const parityGap = Math.max(0, opponentStrength - teamStrength);
+      // Simple opponent-quality-based OSM
+      const rawOSM = 0.80 + (0.40 * opponentStrength);
       
-      // Core strength from undamped metrics (0.5-1.1 range typically)
-      // Normalize to approximately 0-1 range
-      const coreStrength = Math.min(1.2, avgOpponentCoreScore) / 1.2;
-      
-      // Parity-aware OSM formula:
-      // - Base: 0.75
-      // - Opponent strength bonus: up to +0.35 for facing elite opponents
-      // - Parity penalty: up to -0.25 for being a weak team at elite event
-      // - Core calibration: up to +0.15 for opponent core quality
-      const rawOSM = 0.75 + 
-                     (0.35 * opponentStrength) - 
-                     (0.25 * parityGap) + 
-                     (0.15 * coreStrength);
-      
-      // Clamp to reasonable range [0.75, 1.25]
-      const clampedOSM = Math.max(0.75, Math.min(1.25, rawOSM));
+      // Clamp to reasonable range [0.80, 1.20]
+      const clampedOSM = Math.max(0.80, Math.min(1.20, rawOSM));
       
       // Detailed logging for key teams
       if (debugTeams.some(t => playerTeam.toLowerCase().includes(t)) && 
           Array.from(stage1Results.values()).filter(d => normalizeTeamName(d.player.teamName) === playerTeam)[0]?.player.steamId === steamId) {
-        console.log(`📊 OSM CALC [${playerTeam}]: teamTIR=${playerTeamTIR.toFixed(2)}, avgOppTIR=${avgOpponentTIR.toFixed(2)}, maxTIR=${maxTIR.toFixed(2)}`);
-        console.log(`📊 OSM CALC [${playerTeam}]: opponentStrength=${opponentStrength.toFixed(3)}, teamStrength=${teamStrength.toFixed(3)}, parityGap=${parityGap.toFixed(3)}`);
-        console.log(`📊 OSM CALC [${playerTeam}]: coreStrength=${coreStrength.toFixed(3)}, rawOSM=${rawOSM.toFixed(3)} → clamped=${clampedOSM.toFixed(3)}`);
+        console.log(`📊 OSM CALC [${playerTeam}]: avgOppTIR=${avgOpponentTIR.toFixed(2)}, maxTIR=${maxTIR.toFixed(2)}, oppStr=${opponentStrength.toFixed(3)}`);
+        console.log(`📊 OSM CALC [${playerTeam}]: rawOSM=${rawOSM.toFixed(3)} → clamped=${clampedOSM.toFixed(3)}`);
       }
       
-      console.log(`🎯 Stage 3: ${playerName} OSM=${clampedOSM.toFixed(3)} (oppStr=${opponentStrength.toFixed(2)}, teamStr=${teamStrength.toFixed(2)}, gap=${parityGap.toFixed(2)})`);
+      console.log(`🎯 Stage 3: ${playerName} OSM=${clampedOSM.toFixed(3)} (avgOppTIR=${avgOpponentTIR.toFixed(1)}, oppStr=${opponentStrength.toFixed(2)})`);
       authenticOSMValues.set(steamId, clampedOSM);
     }
     
