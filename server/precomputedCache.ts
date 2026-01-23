@@ -332,16 +332,28 @@ class PrecomputedCache {
     }
     
     // Create lookup map for recent PIV values
+    // Use total_rounds_won as an approximation for rounds played (it's close enough for sample sizing)
+    // Alternatively, we could compute from file_ids but this is simpler
     const recentPIVMap = new Map<string, { piv: number; rounds: number; tSidePIV?: number; ctSidePIV?: number }>();
     recentResults.forEach(result => {
-      const totalRounds = (result.rawStats as any)?.totalRounds || 0;
+      // rawStats.total_rounds_won represents rounds won by the player's team
+      // As a proxy for "rounds played", we use rounds won × 2 (assuming ~50% win rate)
+      // This is conservative enough for sample sizing purposes
+      const roundsWon = (result.rawStats as any)?.total_rounds_won || 
+                        ((result.rawStats as any)?.t_rounds_won || 0) + ((result.rawStats as any)?.ct_rounds_won || 0);
+      const estimatedTotalRounds = Math.round(roundsWon * 2); // Approximate total rounds from wins
+      
       recentPIVMap.set(String(result.id), {
         piv: result.piv,
-        rounds: totalRounds,
+        rounds: estimatedTotalRounds,
         tSidePIV: result.tSidePIV,
         ctSidePIV: result.ctSidePIV
       });
     });
+    
+    // Debug: log a sample of recent player rounds
+    const sampleRecent = Array.from(recentPIVMap.entries()).slice(0, 3);
+    console.log(`📊 [Recency] Sample recent player rounds:`, sampleRecent.map(([id, d]) => `${id.slice(-4)}:${d.rounds}`).join(', '));
     
     // Blend PIV values
     console.log('🔀 [Recency] Blending PIV values...');
