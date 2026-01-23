@@ -115,6 +115,13 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 # Recent Changes
 
+## January 23, 2026 - Steam ID Precision Loss Fix
+- **Problem**: Only 214/302 managed players had PIV values. Players from teams like OG, degster, and others were missing.
+- **Root Cause**: `loadPlayerFileIds()` in `supabaseDataLoader.ts` queried `player_match_summary.steam_id` without `::text` cast. JavaScript's BigInt precision loss corrupted 64-bit steam IDs (e.g., `76561197973757802` → `76561197973757810`), breaking the player → rounds matching via file_id.
+- **Solution**: Added `::text` cast to both `steam_id` selects in `loadPlayerFileIds()` (lines 1285, 1378).
+- **Result**: Player count increased from 214 to 300. All OG players and degster now have PIV values.
+- **Key Learning**: ALL Supabase queries returning `steam_id` must use `::text` cast to prevent JavaScript precision loss.
+
 ## January 21, 2026 - OSM Round-Weighted Calculation Fix
 - **Problem**: OSM used unweighted averaging of unique opponents, treating all opponents equally regardless of rounds played. This caused Astralis (who played 191 rounds vs Tyloo TIR=0.70) to have higher OSM than Vitality (who played 760 rounds vs MOUZ, 382 vs FaZe).
 - **Solution**: Implemented round-weighted averaging where opponent TIR is multiplied by rounds played against them.

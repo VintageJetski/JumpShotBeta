@@ -1279,7 +1279,7 @@ export class SupabaseDataLoader {
       while (hasMore) {
         let query = supabase
           .from('player_match_summary')
-          .select('steam_id, file_id');
+          .select('steam_id::text, file_id');
         
         // Only apply event filtering when a specific event is requested
         if (eventFilterKey !== 'All Events') {
@@ -1372,7 +1372,7 @@ export class SupabaseDataLoader {
       // Each row = one player's participation in one match (file_id)
       const { data: playerMatchData, error: playerMatchError } = await supabase
         .from('player_match_summary')
-        .select('steam_id, file_id')
+        .select('steam_id::text, file_id')
         .in('event_id', eventIds);
       
       if (playerMatchError) throw playerMatchError;
