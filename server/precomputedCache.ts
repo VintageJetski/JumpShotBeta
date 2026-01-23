@@ -239,31 +239,20 @@ class PrecomputedCache {
   }
   
   /**
-   * Recency blending configuration
-   * blendedPIV = (RECENT_WEIGHT × recentPIV) + (ALL_TIME_WEIGHT × allTimePIV)
-   */
-  private readonly RECENCY_BLEND = {
-    recentWeight: 0.6,      // 60% weight for recent performance
-    allTimeWeight: 0.4,     // 40% weight for all-time performance
-    recentTimeRange: 'Last 3 Months',
-    minRecentRounds: 30     // Minimum rounds required for blending (otherwise use allTime only)
-  };
-
-  /**
-   * Compute PIV for all players with recency blending
-   * Uses 60/40 blend of recent (last 3 months) and all-time performance
+   * Compute PIV for all players
    */
   private async computeAllPlayers(version: string): Promise<PrecomputedPlayers> {
-    console.log('🧮 [PrecomputedCache] Computing PIV for all players with recency blending...');
-    console.log(`   📊 Blend: ${this.RECENCY_BLEND.recentWeight * 100}% recent + ${this.RECENCY_BLEND.allTimeWeight * 100}% all-time`);
+    console.log('🧮 [PrecomputedCache] Computing PIV for all players...');
     
     const { supabaseDataLoader } = await import('./supabaseDataLoader.js');
     const { SupabaseDataAdapter } = await import('./supabaseDataAdapter.js');
     const { LivePIVCalculator } = await import('./livePIVCalculator.js');
     const { weightingsCache } = await import('./weightingsCache.js');
     
+    // Load managed players from Supabase
     const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
     
+    // Create price lookup map
     const priceMap = new Map<string, number>();
     rawRosterData.forEach(player => {
       priceMap.set(player.steamId || '', player.price || 0);
@@ -281,128 +270,52 @@ class PrecomputedCache {
     
     const rosterSteamIds = safeSteamIdArray(rosterData.map(p => p.steam_id));
     
-    // Load ALL TIME data
-    console.log('📊 [Recency] Loading All Time data...');
-    const [allTimePlayerData, allTimeClutchData, allTimeRoundData, playerFileIds] = await Promise.all([
-      supabaseDataLoader.loadPlayerStats(this.DEFAULT_EVENT_FILTER, rosterData, 'All Time'),
-      supabaseDataLoader.loadClutchData(this.DEFAULT_EVENT_FILTER, rosterSteamIds, 'All Time'),
-      supabaseDataLoader.loadRoundData(this.DEFAULT_EVENT_FILTER, 'All Time'),
+    // Load all data from Supabase
+    const [supabasePlayerData, supabaseClutchData, supabaseRoundData, playerFileIds] = await Promise.all([
+      supabaseDataLoader.loadPlayerStats(this.DEFAULT_EVENT_FILTER, rosterData),
+      supabaseDataLoader.loadClutchData(this.DEFAULT_EVENT_FILTER, rosterSteamIds),
+      supabaseDataLoader.loadRoundData(this.DEFAULT_EVENT_FILTER),
       supabaseDataLoader.loadPlayerFileIds(this.DEFAULT_EVENT_FILTER)
     ]);
     
-    // Load RECENT data (Last 3 Months)
-    console.log(`📊 [Recency] Loading ${this.RECENCY_BLEND.recentTimeRange} data...`);
-    const [recentPlayerData, recentClutchData, recentRoundData] = await Promise.all([
-      supabaseDataLoader.loadPlayerStats(this.DEFAULT_EVENT_FILTER, rosterData, this.RECENCY_BLEND.recentTimeRange),
-      supabaseDataLoader.loadClutchData(this.DEFAULT_EVENT_FILTER, rosterSteamIds, this.RECENCY_BLEND.recentTimeRange),
-      supabaseDataLoader.loadRoundData(this.DEFAULT_EVENT_FILTER, this.RECENCY_BLEND.recentTimeRange)
-    ]);
-    
-    console.log(`📊 [Recency] All Time: ${allTimePlayerData.length} players, ${allTimeRoundData.length} rounds`);
-    console.log(`📊 [Recency] Recent: ${recentPlayerData.length} players, ${recentRoundData.length} rounds`);
-    
-    // Convert data formats for both time ranges
-    const adaptedAllTimePlayerData = SupabaseDataAdapter.convertPlayerDataBatch(allTimePlayerData);
-    const adaptedAllTimeClutchData = SupabaseDataAdapter.convertClutchData(allTimeClutchData as any[]);
-    const adaptedAllTimeRoundData = SupabaseDataAdapter.convertRoundData(allTimeRoundData as any[]);
-    
-    const adaptedRecentPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(recentPlayerData);
-    const adaptedRecentClutchData = SupabaseDataAdapter.convertClutchData(recentClutchData as any[]);
-    const adaptedRecentRoundData = SupabaseDataAdapter.convertRoundData(recentRoundData as any[]);
-    
-    const pivWeightings = weightingsCache.getPIVWeightings();
-    
-    // Calculate ALL TIME PIV
-    console.log('🧮 [Recency] Calculating All Time PIV...');
-    const allTimeCalculator = new LivePIVCalculator(adaptedAllTimePlayerData, adaptedAllTimeClutchData, adaptedAllTimeRoundData);
-    allTimeCalculator.setPlayerFileIds(playerFileIds);
-    await allTimeCalculator.loadRoleAssignments();
-    await allTimeCalculator.loadExactTotalRounds();
-    const allTimeResults = await allTimeCalculator.calculateFourStagePIV(undefined, pivWeightings.componentWeights);
-    
-    // Calculate RECENT PIV (only if we have recent data)
-    let recentResults: any[] = [];
-    if (adaptedRecentPlayerData.length > 0) {
-      console.log('🧮 [Recency] Calculating Recent PIV...');
-      const recentCalculator = new LivePIVCalculator(adaptedRecentPlayerData, adaptedRecentClutchData, adaptedRecentRoundData);
-      recentCalculator.setPlayerFileIds(playerFileIds);
-      await recentCalculator.loadRoleAssignments();
-      await recentCalculator.loadExactTotalRounds();
-      recentResults = await recentCalculator.calculateFourStagePIV(undefined, pivWeightings.componentWeights);
+    // DEBUG: Log playerFileIds state for computeAllPlayers
+    console.log(`📊 [computeAllPlayers] Player file_ids loaded: ${playerFileIds.size} players`);
+    if (playerFileIds.size > 0) {
+      const sampleEntries = Array.from(playerFileIds.entries()).slice(0, 3);
+      sampleEntries.forEach(([steamId, fileIds]) => {
+        console.log(`📊 [computeAllPlayers] Sample: steamId=${steamId}, files=${fileIds.size}`);
+      });
+    } else {
+      console.log(`❌ [computeAllPlayers] WARNING: playerFileIds is EMPTY!`);
     }
     
-    // Create lookup map for recent PIV values
-    // Use total_rounds_won as an approximation for rounds played (it's close enough for sample sizing)
-    // Alternatively, we could compute from file_ids but this is simpler
-    const recentPIVMap = new Map<string, { piv: number; rounds: number; tSidePIV?: number; ctSidePIV?: number }>();
-    recentResults.forEach(result => {
-      // rawStats.total_rounds_won represents rounds won by the player's team
-      // As a proxy for "rounds played", we use rounds won × 2 (assuming ~50% win rate)
-      // This is conservative enough for sample sizing purposes
-      const roundsWon = (result.rawStats as any)?.total_rounds_won || 
-                        ((result.rawStats as any)?.t_rounds_won || 0) + ((result.rawStats as any)?.ct_rounds_won || 0);
-      const estimatedTotalRounds = Math.round(roundsWon * 2); // Approximate total rounds from wins
-      
-      recentPIVMap.set(String(result.id), {
-        piv: result.piv,
-        rounds: estimatedTotalRounds,
-        tSidePIV: result.tSidePIV,
-        ctSidePIV: result.ctSidePIV
+    // Convert data formats
+    const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
+    const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+    const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
+    
+    // DEBUG: Log round data file_id status for computeAllPlayers
+    const roundsWithFileIdPlayers = adaptedRoundData.filter(r => r.file_id && r.file_id.length > 0).length;
+    console.log(`📊 [computeAllPlayers] Round data: ${adaptedRoundData.length} total, ${roundsWithFileIdPlayers} with file_id`);
+    if (adaptedRoundData.length > 0) {
+      const sampleRoundsPlayers = adaptedRoundData.slice(0, 3);
+      sampleRoundsPlayers.forEach((r, i) => {
+        console.log(`📊 [computeAllPlayers] Round sample ${i+1}: file_id="${r.file_id || 'EMPTY'}", ct=${r.ct_team_clan_name}`);
       });
-    });
+    }
     
-    // Debug: log a sample of recent player rounds
-    const sampleRecent = Array.from(recentPIVMap.entries()).slice(0, 3);
-    console.log(`📊 [Recency] Sample recent player rounds:`, sampleRecent.map(([id, d]) => `${id.slice(-4)}:${d.rounds}`).join(', '));
+    // Calculate PIV using current weights
+    const pivWeightings = weightingsCache.getPIVWeightings();
+    const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+    pivCalculator.setPlayerFileIds(playerFileIds); // Enable player-level round filtering
+    await pivCalculator.loadRoleAssignments();
+    await pivCalculator.loadExactTotalRounds(); // Load exact rounds via steam_id → team history
     
-    // Blend PIV values
-    console.log('🔀 [Recency] Blending PIV values...');
-    let blendedCount = 0;
-    let allTimeOnlyCount = 0;
-    
-    const fourStageResults = allTimeResults.map(result => {
-      const steamId = String(result.id);
-      const recentData = recentPIVMap.get(steamId);
-      
-      // Check if player has sufficient recent data for blending
-      if (recentData && recentData.rounds >= this.RECENCY_BLEND.minRecentRounds) {
-        blendedCount++;
-        const blendedPIV = (this.RECENCY_BLEND.recentWeight * recentData.piv) + 
-                          (this.RECENCY_BLEND.allTimeWeight * result.piv);
-        const blendedTSidePIV = recentData.tSidePIV !== undefined && result.tSidePIV !== undefined
-          ? (this.RECENCY_BLEND.recentWeight * recentData.tSidePIV) + (this.RECENCY_BLEND.allTimeWeight * result.tSidePIV)
-          : result.tSidePIV;
-        const blendedCtSidePIV = recentData.ctSidePIV !== undefined && result.ctSidePIV !== undefined
-          ? (this.RECENCY_BLEND.recentWeight * recentData.ctSidePIV) + (this.RECENCY_BLEND.allTimeWeight * result.ctSidePIV)
-          : result.ctSidePIV;
-        
-        return {
-          ...result,
-          piv: blendedPIV,
-          tSidePIV: blendedTSidePIV,
-          ctSidePIV: blendedCtSidePIV,
-          _recencyBlended: true,
-          _allTimePIV: result.piv,
-          _recentPIV: recentData.piv,
-          _recentRounds: recentData.rounds
-        };
-      } else {
-        allTimeOnlyCount++;
-        return {
-          ...result,
-          _recencyBlended: false,
-          _allTimePIV: result.piv,
-          _recentRounds: recentData?.rounds || 0
-        };
-      }
-    });
-    
-    console.log(`✅ [Recency] Blended: ${blendedCount} players | All-time only: ${allTimeOnlyCount} players (insufficient recent data)`);
-    console.log(`   📊 Min rounds threshold: ${this.RECENCY_BLEND.minRecentRounds}`);
+    const fourStageResults = await pivCalculator.calculateFourStagePIV(undefined, pivWeightings.componentWeights);
     
     // Map to PlayerWithPIV format
     const playersWithPIV: PlayerWithPIV[] = fourStageResults.map(result => {
-      const clutchStats = allTimeCalculator.getPlayerClutchStats(String(result.id));
+      const clutchStats = pivCalculator.getPlayerClutchStats(String(result.id));
       const osmValue = (result as any).metrics?.osm || 1;
       const icfValue = (result as any).metrics?.icf || 1;
       const scValue = (result as any).metrics?.sc || 1;
