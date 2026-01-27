@@ -261,21 +261,6 @@ export default function CorrelationAnalysis({ players }: CorrelationAnalysisProp
     return color;
   }
   
-  // Custom shape for scatter points that isn't null
-  const renderShape = (props: any) => {
-    const { cx, cy, fill, r } = props;
-    return (
-      <circle 
-        cx={cx} 
-        cy={cy} 
-        r={r} 
-        fill={fill} 
-        opacity={0.8}
-        stroke="#fff"
-        strokeWidth={1}
-      />
-    );
-  };
   
   return (
     <div className="space-y-4">
@@ -462,7 +447,6 @@ export default function CorrelationAnalysis({ players }: CorrelationAnalysisProp
                     name={colorBy === 'role' ? 'Player by Role' : 'Player by Team'} 
                     data={scatterData} 
                     fill="#8884d8"
-                    shape={renderShape}
                   />
                 </ScatterChart>
               </ResponsiveContainer>
