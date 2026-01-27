@@ -30,37 +30,43 @@ interface CorrelationAnalysisProps {
 const CORRELATION_METRICS = {
   offensive: [
     { key: 'kills', label: 'Kills' },
-    { key: 'headshots', label: 'Headshots' },
     { key: 'kd', label: 'K/D Ratio' },
-    { key: 'firstKills', label: 'First Kills' },
+    { key: 'firstKills', label: 'First Kills (Total)', accessor: (player: PlayerWithPIV) => (player.rawStats.tFirstKills || 0) + (player.rawStats.ctFirstKills || 0) },
     { key: 'tFirstKills', label: 'T Side First Kills' },
     { key: 'ctFirstKills', label: 'CT Side First Kills' },
-    { key: 'throughSmoke', label: 'Through Smoke Kills' },
     { key: 'blindKills', label: 'Blind Kills' },
-    { key: 'wallbangKills', label: 'Wallbang Kills' },
+    { key: 'awpKills', label: 'AWP Kills' },
+    { key: 'tradeKills', label: 'Trade Kills' },
+    { key: '2k', label: '2K Rounds' },
+    { key: '3k', label: '3K Rounds' },
+    { key: '4k', label: '4K Rounds' },
   ],
   defensive: [
     { key: 'deaths', label: 'Deaths' },
-    { key: 'firstDeaths', label: 'First Deaths' },
+    { key: 'firstDeaths', label: 'First Deaths (Total)', accessor: (player: PlayerWithPIV) => (player.rawStats.tFirstDeaths || 0) + (player.rawStats.ctFirstDeaths || 0) },
     { key: 'tFirstDeaths', label: 'T Side First Deaths' },
     { key: 'ctFirstDeaths', label: 'CT Side First Deaths' },
     { key: 'victimBlindKills', label: 'Died While Blinded' },
+    { key: 'tradeDeaths', label: 'Trade Deaths' },
   ],
   utility: [
     { key: 'flashesThrown', label: 'Flashes Thrown' },
-    { key: 'smokesThrown', label: 'Smokes Thrown' },
-    { key: 'heThrown', label: 'HE Grenades Thrown' },
-    { key: 'infernosThrown', label: 'Molotovs Thrown' },
+    { key: 'tFlashesThrown', label: 'T Side Flashes' },
+    { key: 'ctFlashesThrown', label: 'CT Side Flashes' },
     { key: 'assistedFlashes', label: 'Flash Assists' },
-    { key: 'totalUtilityThrown', label: 'Total Utility Thrown' },
+    { key: 'totalUtilDmg', label: 'Total Utility Damage' },
   ],
   performance: [
     { key: 'piv', label: 'PIV (Overall)' },
-    { key: 'ctPIV', label: 'CT Side PIV' },
-    { key: 'tPIV', label: 'T Side PIV' },
+    { key: 'ctPIV', label: 'CT Side PIV', accessor: (player: PlayerWithPIV) => (player as any).ctSidePIV || 0 },
+    { key: 'tPIV', label: 'T Side PIV', accessor: (player: PlayerWithPIV) => (player as any).tSidePIV || 0 },
     { key: 'metrics.rcs.value', label: 'RCS', accessor: (player: PlayerWithPIV) => player.metrics.rcs.value },
     { key: 'metrics.icf.value', label: 'ICF', accessor: (player: PlayerWithPIV) => player.metrics.icf.value },
     { key: 'metrics.sc.value', label: 'SC', accessor: (player: PlayerWithPIV) => player.metrics.sc.value },
+    { key: 'adrTSide', label: 'ADR (T Side)', accessor: (player: PlayerWithPIV) => player.rawStats.adrTSide || 0 },
+    { key: 'adrCtSide', label: 'ADR (CT Side)', accessor: (player: PlayerWithPIV) => player.rawStats.adrCtSide || 0 },
+    { key: 'kastTSide', label: 'KAST (T Side)', accessor: (player: PlayerWithPIV) => player.rawStats.kastTSide || 0 },
+    { key: 'kastCtSide', label: 'KAST (CT Side)', accessor: (player: PlayerWithPIV) => player.rawStats.kastCtSide || 0 },
   ],
 };
 
@@ -146,7 +152,7 @@ export default function CorrelationAnalysis({ players }: CorrelationAnalysisProp
   
   // Calculate correlation coefficient
   const correlationData = useMemo(() => {
-    if (players.length < 3) return { r: 0, equation: 'N/A', r2: 0 };
+    if (players.length < 3) return { r: 0, equation: 'N/A', r2: 0, noData: true };
     
     const xValues = players.map(p => getPlayerValue(p, xMetric));
     const yValues = players.map(p => getPlayerValue(p, yMetric));
@@ -169,35 +175,46 @@ export default function CorrelationAnalysis({ players }: CorrelationAnalysisProp
       denominatorY += yDiff * yDiff;
     }
     
-    const r = numerator / (Math.sqrt(denominatorX) * Math.sqrt(denominatorY));
+    // Handle zero variance edge cases (all values identical)
+    const sqrtDenomX = Math.sqrt(denominatorX);
+    const sqrtDenomY = Math.sqrt(denominatorY);
+    
+    if (sqrtDenomX === 0 || sqrtDenomY === 0) {
+      return { r: 0, r2: 0, equation: 'Insufficient variance', noData: true };
+    }
+    
+    const r = numerator / (sqrtDenomX * sqrtDenomY);
     const r2 = r * r;
     
     // Calculate regression line (y = mx + b)
-    const m = numerator / denominatorX;
+    const m = denominatorX !== 0 ? numerator / denominatorX : 0;
     const b = yMean - m * xMean;
     
     // Format the equation
     const equation = `y = ${m.toFixed(3)}x ${b >= 0 ? '+ ' + b.toFixed(3) : '- ' + Math.abs(b).toFixed(3)}`;
     
-    return { r, r2, equation };
+    return { r, r2, equation, noData: false };
   }, [players, xMetric, yMetric]);
   
   // Correlation strength text
   const correlationStrength = useMemo(() => {
+    if (correlationData.noData) return 'No variance in data';
     const absR = Math.abs(correlationData.r);
+    if (isNaN(absR)) return 'Insufficient data';
     if (absR < 0.2) return 'Very weak';
     if (absR < 0.4) return 'Weak';
     if (absR < 0.6) return 'Moderate';
     if (absR < 0.8) return 'Strong';
     return 'Very strong';
-  }, [correlationData.r]);
+  }, [correlationData.r, correlationData.noData]);
   
   // Correlation direction
   const correlationDirection = useMemo(() => {
+    if (correlationData.noData || isNaN(correlationData.r)) return 'none';
     if (correlationData.r > 0) return 'positive';
     if (correlationData.r < 0) return 'negative';
     return 'neutral';
-  }, [correlationData.r]);
+  }, [correlationData.r, correlationData.noData]);
   
   // Custom tooltip for scatter points
   const CustomTooltip = ({ active, payload }: any) => {
@@ -382,18 +399,24 @@ export default function CorrelationAnalysis({ players }: CorrelationAnalysisProp
               </div>
               
               <div className="text-right">
-                <div className="font-medium">Correlation: {correlationData.r.toFixed(3)}</div>
+                <div className="font-medium">
+                  Correlation: {correlationData.noData || isNaN(correlationData.r) ? 'N/A' : correlationData.r.toFixed(3)}
+                </div>
                 <div className={`text-sm ${
                   correlationDirection === 'positive' 
                     ? 'text-green-500' 
                     : correlationDirection === 'negative' 
                       ? 'text-red-500' 
-                      : 'text-yellow-500'
+                      : correlationDirection === 'none'
+                        ? 'text-gray-400'
+                        : 'text-yellow-500'
                 }`}>
-                  {correlationStrength} {correlationDirection} correlation
+                  {correlationStrength}{correlationDirection !== 'none' ? ` ${correlationDirection} correlation` : ''}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  R² = {correlationData.r2.toFixed(3)} • {correlationData.equation}
+                  {!correlationData.noData && !isNaN(correlationData.r2) 
+                    ? `R² = ${correlationData.r2.toFixed(3)} • ${correlationData.equation}`
+                    : 'Select metrics with variance'}
                 </div>
               </div>
             </div>
