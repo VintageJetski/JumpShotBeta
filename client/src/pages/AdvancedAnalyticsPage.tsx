@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useLocation } from 'wouter';
 import { useCachedPlayers, useCachedTeams } from '@/hooks/useCachedPIVData';
 import { 
@@ -15,6 +15,7 @@ import {
   TabsTrigger 
 } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { 
   Select,
   SelectContent,
@@ -24,25 +25,23 @@ import {
 } from '@/components/ui/select';
 import { 
   ArrowLeft, 
-  BarChart4,
   Calculator, 
   Sigma,
   TrendingUp,
-  TrendingDown
+  Search,
+  X
 } from 'lucide-react';
-import { PlayerWithPIV, TeamWithTIR, PlayerRole, RawStats } from '@shared/types';
+import { PlayerWithPIV, TeamWithTIR, PlayerRole } from '@shared/types';
 import AdvancedStatsTable from '@/components/data-visualization/AdvancedStatsTable';
 import CorrelationAnalysis from '@/components/data-visualization/CorrelationAnalysis';
 import TrendAnalysis from '@/components/data-visualization/TrendAnalysis';
-import PositionalHeatmap from '@/components/data-visualization/PositionalHeatmap';
 import { Separator } from '@/components/ui/separator';
 
 // Define tabs for the advanced analytics page
 enum AnalyticsTab {
   AdvancedStats = "advanced-stats",
   Correlation = "correlation",
-  Trends = "trends",
-  Positioning = "positioning"
+  Trends = "trends"
 }
 
 export default function AdvancedAnalyticsPage() {
@@ -52,6 +51,7 @@ export default function AdvancedAnalyticsPage() {
   const [selectedPlayers, setSelectedPlayers] = useState<string[]>([]);
   const [statFilter, setStatFilter] = useState<'all' | 'offense' | 'defense' | 'utility'>('all');
   const [roleFilter, setRoleFilter] = useState<PlayerRole | 'ALL'>('ALL');
+  const [playerSearch, setPlayerSearch] = useState('');
 
   // Fetch players data from precomputed cache using same pattern as PlayersPage
   const { data: players = [], isLoading: isLoadingPlayers, isWarming } = useCachedPlayers();
@@ -59,22 +59,32 @@ export default function AdvancedAnalyticsPage() {
   // Fetch teams data from precomputed cache using same pattern as TeamsPage
   const { data: teams = [], isLoading: isLoadingTeams, isWarming: isWarmingTeams } = useCachedTeams();
 
-  // Filter players based on selected team and role
-  const filteredPlayers = players.filter(player => {
-    if (selectedTeam && player.team !== selectedTeam) {
-      return false;
-    }
-
-    if (roleFilter !== 'ALL') {
-      if (player.role !== roleFilter && 
-          player.tRole !== roleFilter && 
-          player.ctRole !== roleFilter) {
+  // Filter players based on selected team, role, and search
+  const filteredPlayers = useMemo(() => {
+    return players.filter(player => {
+      if (selectedTeam && player.team !== selectedTeam) {
         return false;
       }
-    }
 
-    return true;
-  });
+      if (roleFilter !== 'ALL') {
+        if (player.tRole !== roleFilter && 
+            player.ctRole !== roleFilter) {
+          return false;
+        }
+      }
+
+      if (playerSearch.trim()) {
+        const search = playerSearch.toLowerCase().trim();
+        const matchesName = player.name?.toLowerCase().includes(search);
+        const matchesTeam = player.team?.toLowerCase().includes(search);
+        if (!matchesName && !matchesTeam) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [players, selectedTeam, roleFilter, playerSearch]);
 
   // Get selected players for analysis
   const selectedPlayerData = players.filter(player => selectedPlayers.includes(player.id));
@@ -190,7 +200,7 @@ export default function AdvancedAnalyticsPage() {
               
               <Separator className="bg-blue-500/30" />
               
-              {/* Player Selection */}
+              {/* Player Selection with Search */}
               <div className="data-appear" style={{ animationDelay: '400ms' }}>
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-medium text-blue-300 flex items-center">
@@ -211,20 +221,64 @@ export default function AdvancedAnalyticsPage() {
                   )}
                 </div>
                 
-                <div className="max-h-[300px] overflow-y-auto pr-1.5 pb-2">
+                {/* Search Input */}
+                <div className="relative mb-3">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-400" />
+                  <Input
+                    placeholder="Search players..."
+                    value={playerSearch}
+                    onChange={(e) => setPlayerSearch(e.target.value)}
+                    className="pl-9 pr-8 border-blue-500/30 bg-blue-950/30 text-white placeholder:text-blue-300/50"
+                  />
+                  {playerSearch && (
+                    <button
+                      onClick={() => setPlayerSearch('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-blue-400 hover:text-blue-200"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+                
+                {/* Selected Players Display */}
+                {selectedPlayers.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {selectedPlayerData.map((player) => (
+                      <div 
+                        key={player.id}
+                        className="flex items-center gap-1.5 px-2 py-1 bg-blue-900/40 border border-blue-500/30 rounded-full text-sm"
+                      >
+                        <span className="text-white">{player.name}</span>
+                        <button
+                          onClick={() => togglePlayerSelection(player.id)}
+                          className="text-blue-400 hover:text-red-400 transition-colors"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                {/* Player Results */}
+                <div className="max-h-[250px] overflow-y-auto pr-1.5 pb-2">
                   {isLoadingPlayers ? (
                     <div className="animate-pulse space-y-2">
                       {[...Array(5)].map((_, idx) => (
                         <div key={idx} className="h-14 bg-blue-900/20 rounded-md"></div>
                       ))}
                     </div>
+                  ) : !playerSearch.trim() && !selectedTeam && roleFilter === 'ALL' ? (
+                    <div className="text-center py-6 text-blue-300/60">
+                      Use filters or search to find players
+                    </div>
                   ) : filteredPlayers.length === 0 ? (
                     <div className="text-center py-6 text-blue-300/60">
-                      No players match your filters
+                      No players match "{playerSearch}"
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      {filteredPlayers.map((player) => (
+                      {filteredPlayers.slice(0, 20).map((player) => (
                         <div 
                           key={player.id}
                           className={`flex items-center justify-between p-3 rounded-md border transition-all duration-200 ${
@@ -244,6 +298,11 @@ export default function AdvancedAnalyticsPage() {
                           </div>
                         </div>
                       ))}
+                      {filteredPlayers.length > 20 && (
+                        <div className="text-center text-blue-300/60 text-sm py-2">
+                          Showing 20 of {filteredPlayers.length} results. Refine your search.
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -287,7 +346,7 @@ export default function AdvancedAnalyticsPage() {
                 className="w-full"
               >
                 <div className="flex justify-end mb-6">
-                  <TabsList className="grid grid-cols-2 md:grid-cols-4 w-full md:w-auto bg-blue-950/30 p-1 border border-blue-500/20">
+                  <TabsList className="grid grid-cols-3 w-full md:w-auto bg-blue-950/30 p-1 border border-blue-500/20">
                     <TabsTrigger 
                       value={AnalyticsTab.AdvancedStats} 
                       className="flex items-center justify-center gap-1.5 data-tab"
@@ -309,13 +368,6 @@ export default function AdvancedAnalyticsPage() {
                       <TrendingUp className="h-4 w-4" />
                       <span className="hidden md:inline">Trends</span>
                     </TabsTrigger>
-                    <TabsTrigger 
-                      value={AnalyticsTab.Positioning} 
-                      className="flex items-center justify-center gap-1.5 data-tab"
-                    >
-                      <BarChart4 className="h-4 w-4" />
-                      <span className="hidden md:inline">Positioning</span>
-                    </TabsTrigger>
                   </TabsList>
                 </div>
                 
@@ -334,12 +386,6 @@ export default function AdvancedAnalyticsPage() {
                 
                 <TabsContent value={AnalyticsTab.Trends} className="mt-0 data-appear">
                   <TrendAnalysis 
-                    players={selectedPlayerData}
-                  />
-                </TabsContent>
-                
-                <TabsContent value={AnalyticsTab.Positioning} className="mt-0 data-appear">
-                  <PositionalHeatmap 
                     players={selectedPlayerData}
                   />
                 </TabsContent>

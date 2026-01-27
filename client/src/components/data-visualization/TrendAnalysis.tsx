@@ -157,7 +157,7 @@ export default function TrendAnalysis({ players }: TrendAnalysisProps) {
         const playerData: any = {
           name: player.name,
           team: player.team,
-          role: player.role,
+          role: player.tRole || player.ctRole,
         };
         
         // Add metrics to player data
@@ -306,14 +306,36 @@ export default function TrendAnalysis({ players }: TrendAnalysisProps) {
               
               <div>
                 <label className="text-sm font-medium mb-1 block">Metric Category</label>
-                <Tabs value={category} onValueChange={setCategory}>
-                  <TabsList className="grid grid-cols-4 w-full">
-                    <TabsTrigger value="performance">Performance</TabsTrigger>
-                    <TabsTrigger value="offensive">Offense</TabsTrigger>
-                    <TabsTrigger value="defensive">Defense</TabsTrigger>
-                    <TabsTrigger value="utility">Utility</TabsTrigger>
-                  </TabsList>
-                </Tabs>
+                <div className="flex flex-wrap gap-2">
+                  <Button 
+                    variant={category === 'performance' ? 'default' : 'outline'} 
+                    size="sm"
+                    onClick={() => setCategory('performance')}
+                  >
+                    Performance
+                  </Button>
+                  <Button 
+                    variant={category === 'offensive' ? 'default' : 'outline'} 
+                    size="sm"
+                    onClick={() => setCategory('offensive')}
+                  >
+                    Offense
+                  </Button>
+                  <Button 
+                    variant={category === 'defensive' ? 'default' : 'outline'} 
+                    size="sm"
+                    onClick={() => setCategory('defensive')}
+                  >
+                    Defense
+                  </Button>
+                  <Button 
+                    variant={category === 'utility' ? 'default' : 'outline'} 
+                    size="sm"
+                    onClick={() => setCategory('utility')}
+                  >
+                    Utility
+                  </Button>
+                </div>
               </div>
               
               <div>

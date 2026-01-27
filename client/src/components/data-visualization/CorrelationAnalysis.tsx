@@ -103,9 +103,9 @@ export default function CorrelationAnalysis({ players }: CorrelationAnalysisProp
     // Check if the metric has a custom accessor
     const metric = Object.values(CORRELATION_METRICS)
       .flat()
-      .find(m => m.key === metricKey);
+      .find(m => m.key === metricKey) as { key: string; label: string; accessor?: (player: PlayerWithPIV) => number } | undefined;
       
-    if (metric && metric.accessor) {
+    if (metric?.accessor) {
       return metric.accessor(player);
     }
     
@@ -134,12 +134,12 @@ export default function CorrelationAnalysis({ players }: CorrelationAnalysisProp
     return players.map(player => ({
       name: player.name,
       team: player.team,
-      role: player.role,
+      role: player.tRole || player.ctRole,
       x: getPlayerValue(player, xMetric),
       y: getPlayerValue(player, yMetric),
       z: sizeMetric ? getPlayerValue(player, sizeMetric) * 100 : 100, // Scale for better visibility
       color: colorBy === 'role' 
-        ? ROLE_COLORS[player.role as keyof typeof ROLE_COLORS] || '#999'
+        ? ROLE_COLORS[(player.tRole || player.ctRole) as keyof typeof ROLE_COLORS] || '#999'
         : stringToColor(player.team),
     }));
   }, [players, xMetric, yMetric, sizeMetric, colorBy]);
@@ -267,14 +267,38 @@ export default function CorrelationAnalysis({ players }: CorrelationAnalysisProp
           <CardContent className="pt-6">
             <h3 className="text-base font-semibold mb-4">Correlation Controls</h3>
             
-            <Tabs value={metricCategory} onValueChange={setMetricCategory} className="w-full">
-              <TabsList className="grid grid-cols-4 w-full">
-                <TabsTrigger value="offensive">Offense</TabsTrigger>
-                <TabsTrigger value="defensive">Defense</TabsTrigger>
-                <TabsTrigger value="utility">Utility</TabsTrigger>
-                <TabsTrigger value="performance">Performance</TabsTrigger>
-              </TabsList>
-            </Tabs>
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-2">
+                <Button 
+                  variant={metricCategory === 'offensive' ? 'default' : 'outline'} 
+                  size="sm"
+                  onClick={() => setMetricCategory('offensive')}
+                >
+                  Offense
+                </Button>
+                <Button 
+                  variant={metricCategory === 'defensive' ? 'default' : 'outline'} 
+                  size="sm"
+                  onClick={() => setMetricCategory('defensive')}
+                >
+                  Defense
+                </Button>
+                <Button 
+                  variant={metricCategory === 'utility' ? 'default' : 'outline'} 
+                  size="sm"
+                  onClick={() => setMetricCategory('utility')}
+                >
+                  Utility
+                </Button>
+                <Button 
+                  variant={metricCategory === 'performance' ? 'default' : 'outline'} 
+                  size="sm"
+                  onClick={() => setMetricCategory('performance')}
+                >
+                  Performance
+                </Button>
+              </div>
+            </div>
             
             <div className="space-y-4 mt-4">
               <div>
