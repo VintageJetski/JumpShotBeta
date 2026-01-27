@@ -72,8 +72,8 @@ const STATS_COLUMNS = {
   ],
   piv: [
     { key: 'piv', label: 'PIV' },
-    { key: 'ctPIV', label: 'CT PIV' },
-    { key: 'tPIV', label: 'T PIV' },
+    { key: 'ctPIV', label: 'CT PIV', accessor: (player: PlayerWithPIV) => (player as any).ctSidePIV },
+    { key: 'tPIV', label: 'T PIV', accessor: (player: PlayerWithPIV) => (player as any).tSidePIV },
     { key: 'metrics.rcs.value', label: 'RCS', accessor: (player: PlayerWithPIV) => player.metrics.rcs.value },
     { key: 'metrics.icf.value', label: 'ICF', accessor: (player: PlayerWithPIV) => player.metrics.icf.value },
     { key: 'metrics.sc.value', label: 'SC', accessor: (player: PlayerWithPIV) => player.metrics.sc.value },
