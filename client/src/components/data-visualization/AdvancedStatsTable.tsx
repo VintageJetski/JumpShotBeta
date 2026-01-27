@@ -43,40 +43,56 @@ interface AdvancedStatsTableProps {
   statFilter: StatCategory;
 }
 
-// Stat columns for different categories
-const STATS_COLUMNS = {
+// Column definition type with optional accessor
+interface StatColumn {
+  key: string;
+  label: string;
+  accessor?: (player: PlayerWithPIV) => number | string | undefined;
+  format?: (rawStats: any) => string;
+}
+
+// Stat columns for different categories - using accessors for rawStats fields
+const STATS_COLUMNS: Record<string, StatColumn[]> = {
   offense: [
-    { key: 'kills', label: 'Kills' },
-    { key: 'headshots', label: 'HS %', format: (player: any) => `${((player.headshots / player.kills) * 100).toFixed(1)}%` },
-    { key: 'kd', label: 'K/D' },
-    { key: 'firstKills', label: 'First Kills' },
-    { key: 'tFirstKills', label: 'T First Kills' },
-    { key: 'wallbangKills', label: 'Wallbang Kills' },
-    { key: 'blindKills', label: 'Blind Kills' },
-    { key: 'throughSmoke', label: 'Through Smoke' },
+    { key: 'kills', label: 'Kills', accessor: (p) => p.rawStats.kills },
+    { key: 'kd', label: 'K/D', accessor: (p) => p.kd },
+    { key: 'firstKills', label: 'First Kills', accessor: (p) => (p.rawStats.tFirstKills || 0) + (p.rawStats.ctFirstKills || 0) },
+    { key: 'tFirstKills', label: 'T First Kills', accessor: (p) => p.rawStats.tFirstKills },
+    { key: 'ctFirstKills', label: 'CT First Kills', accessor: (p) => p.rawStats.ctFirstKills },
+    { key: 'blindKills', label: 'Blind Kills', accessor: (p) => p.rawStats.blindKills },
+    { key: 'awpKills', label: 'AWP Kills', accessor: (p) => p.rawStats.awpKills },
+    { key: 'tradeKills', label: 'Trade Kills', accessor: (p) => p.rawStats.tradeKills },
+    { key: '2k', label: '2K Rounds', accessor: (p) => (p.rawStats as any)['2k'] },
+    { key: '3k', label: '3K Rounds', accessor: (p) => (p.rawStats as any)['3k'] },
+    { key: '4k', label: '4K Rounds', accessor: (p) => (p.rawStats as any)['4k'] },
   ],
   defense: [
-    { key: 'deaths', label: 'Deaths' },
-    { key: 'firstDeaths', label: 'First Deaths' },
-    { key: 'ctFirstDeaths', label: 'CT First Deaths' },
-    { key: 'victimBlindKills', label: 'Died While Blind' },
-    { key: 'kd', label: 'K/D' },
+    { key: 'deaths', label: 'Deaths', accessor: (p) => p.rawStats.deaths },
+    { key: 'firstDeaths', label: 'First Deaths', accessor: (p) => (p.rawStats.tFirstDeaths || 0) + (p.rawStats.ctFirstDeaths || 0) },
+    { key: 'tFirstDeaths', label: 'T First Deaths', accessor: (p) => p.rawStats.tFirstDeaths },
+    { key: 'ctFirstDeaths', label: 'CT First Deaths', accessor: (p) => p.rawStats.ctFirstDeaths },
+    { key: 'victimBlindKills', label: 'Died While Blind', accessor: (p) => p.rawStats.victimBlindKills },
+    { key: 'tradeDeaths', label: 'Trade Deaths', accessor: (p) => p.rawStats.tradeDeaths },
+    { key: 'kd', label: 'K/D', accessor: (p) => p.kd },
   ],
   utility: [
-    { key: 'flashesThrown', label: 'Flashes Thrown' },
-    { key: 'assistedFlashes', label: 'Flash Assists' },
-    { key: 'smokesThrown', label: 'Smokes Thrown' },
-    { key: 'heThrown', label: 'HE Thrown' },
-    { key: 'infernosThrown', label: 'Molotovs Thrown' },
-    { key: 'totalUtilityThrown', label: 'Total Utility' },
+    { key: 'flashesThrown', label: 'Flashes Thrown', accessor: (p) => p.rawStats.flashesThrown },
+    { key: 'tFlashesThrown', label: 'T Flashes', accessor: (p) => p.rawStats.tFlashesThrown },
+    { key: 'ctFlashesThrown', label: 'CT Flashes', accessor: (p) => p.rawStats.ctFlashesThrown },
+    { key: 'assistedFlashes', label: 'Flash Assists', accessor: (p) => p.rawStats.assistedFlashes },
+    { key: 'totalUtilDmg', label: 'Utility Damage', accessor: (p) => p.rawStats.totalUtilDmg },
   ],
   piv: [
-    { key: 'piv', label: 'PIV' },
-    { key: 'ctPIV', label: 'CT PIV', accessor: (player: PlayerWithPIV) => (player as any).ctSidePIV },
-    { key: 'tPIV', label: 'T PIV', accessor: (player: PlayerWithPIV) => (player as any).tSidePIV },
-    { key: 'metrics.rcs.value', label: 'RCS', accessor: (player: PlayerWithPIV) => player.metrics.rcs.value },
-    { key: 'metrics.icf.value', label: 'ICF', accessor: (player: PlayerWithPIV) => player.metrics.icf.value },
-    { key: 'metrics.sc.value', label: 'SC', accessor: (player: PlayerWithPIV) => player.metrics.sc.value },
+    { key: 'piv', label: 'PIV', accessor: (p) => p.piv },
+    { key: 'ctPIV', label: 'CT PIV', accessor: (p) => (p as any).ctSidePIV },
+    { key: 'tPIV', label: 'T PIV', accessor: (p) => (p as any).tSidePIV },
+    { key: 'metrics.rcs.value', label: 'RCS', accessor: (p) => p.metrics.rcs.value },
+    { key: 'metrics.icf.value', label: 'ICF', accessor: (p) => p.metrics.icf.value },
+    { key: 'metrics.sc.value', label: 'SC', accessor: (p) => p.metrics.sc.value },
+    { key: 'adrTSide', label: 'ADR (T)', accessor: (p) => p.rawStats.adrTSide },
+    { key: 'adrCtSide', label: 'ADR (CT)', accessor: (p) => p.rawStats.adrCtSide },
+    { key: 'kastTSide', label: 'KAST (T)', accessor: (p) => p.rawStats.kastTSide ? p.rawStats.kastTSide * 100 : undefined },
+    { key: 'kastCtSide', label: 'KAST (CT)', accessor: (p) => p.rawStats.kastCtSide ? p.rawStats.kastCtSide * 100 : undefined },
   ]
 };
 
@@ -111,34 +127,24 @@ export default function AdvancedStatsTable({ players, statFilter }: AdvancedStat
   // Sort players based on selected column and direction
   const sortedPlayers = useMemo(() => {
     return [...players].sort((a, b) => {
-      let aValue: any = a;
-      let bValue: any = b;
-      
-      // Handle nested properties like 'metrics.rcs.value'
-      sortBy.split('.').forEach(key => {
-        if (aValue && bValue) {
-          aValue = aValue[key];
-          bValue = bValue[key];
-        }
-      });
-      
-      // For nested object access, might need special accessor functions
       const column = statColumns.find(col => col.key === sortBy);
-      if (column && column.accessor) {
+      
+      let aValue: number | string | undefined;
+      let bValue: number | string | undefined;
+      
+      if (column?.accessor) {
         aValue = column.accessor(a);
         bValue = column.accessor(b);
+      } else {
+        aValue = 0;
+        bValue = 0;
       }
       
-      // Handle strings vs numbers
-      if (typeof aValue === 'string') {
-        const comparison = aValue.localeCompare(bValue);
-        return sortDirection === 'asc' ? comparison : -comparison;
-      } else {
-        // For numerical sort
-        return sortDirection === 'asc' 
-          ? (aValue || 0) - (bValue || 0) 
-          : (bValue || 0) - (aValue || 0);
-      }
+      // Handle undefined/null values
+      const aNum = typeof aValue === 'number' ? aValue : 0;
+      const bNum = typeof bValue === 'number' ? bValue : 0;
+      
+      return sortDirection === 'asc' ? aNum - bNum : bNum - aNum;
     });
   }, [players, sortBy, sortDirection, statColumns]);
 
@@ -163,35 +169,22 @@ export default function AdvancedStatsTable({ players, statFilter }: AdvancedStat
   };
 
   // Format cell value based on column definition
-  const formatCellValue = (player: PlayerWithPIV, column: any) => {
+  const formatCellValue = (player: PlayerWithPIV, column: StatColumn) => {
     if (column.format) {
       return column.format(player.rawStats);
     }
     
     if (column.accessor) {
-      return typeof column.accessor(player) === 'number' 
-        ? column.accessor(player).toFixed(2) 
-        : column.accessor(player);
+      const value = column.accessor(player);
+      if (value === undefined || value === null) return '-';
+      if (typeof value === 'number') {
+        return Number.isInteger(value) ? value : value.toFixed(2);
+      }
+      return value;
     }
     
-    // Handle nested properties like 'metrics.rcs.value'
-    if (column.key.includes('.')) {
-      let value = player;
-      column.key.split('.').forEach((key: string) => {
-        if (value) value = value[key as keyof typeof value];
-      });
-      return typeof value === 'number' ? value.toFixed(2) : value;
-    }
-    
-    // Access raw stats for basic stats
-    if (column.key in player.rawStats) {
-      const value = player.rawStats[column.key as keyof typeof player.rawStats];
-      return typeof value === 'number' && !Number.isInteger(value) ? value.toFixed(2) : value;
-    }
-    
-    // Otherwise try to access the player object directly
-    const value = player[column.key as keyof typeof player];
-    return typeof value === 'number' ? value.toFixed(2) : value;
+    // Fallback for columns without accessor
+    return '-';
   };
 
   // Handle adding a column to custom selection
