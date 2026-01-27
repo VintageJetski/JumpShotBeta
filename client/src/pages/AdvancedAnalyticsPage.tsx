@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
+import { useCachedPlayers, useCachedTeams } from '@/hooks/useCachedPIVData';
 import { 
   Card, 
   CardContent, 
@@ -53,15 +53,11 @@ export default function AdvancedAnalyticsPage() {
   const [statFilter, setStatFilter] = useState<'all' | 'offense' | 'defense' | 'utility'>('all');
   const [roleFilter, setRoleFilter] = useState<PlayerRole | 'ALL'>('ALL');
 
-  // Fetch players data
-  const { data: players = [], isLoading: isLoadingPlayers } = useQuery<PlayerWithPIV[]>({
-    queryKey: ['/api/players'],
-  });
+  // Fetch players data from precomputed cache using same pattern as PlayersPage
+  const { data: players = [], isLoading: isLoadingPlayers, isWarming } = useCachedPlayers();
 
-  // Fetch teams data
-  const { data: teams = [], isLoading: isLoadingTeams } = useQuery<TeamWithTIR[]>({
-    queryKey: ['/api/teams'],
-  });
+  // Fetch teams data from precomputed cache using same pattern as TeamsPage
+  const { data: teams = [], isLoading: isLoadingTeams, isWarming: isWarmingTeams } = useCachedTeams();
 
   // Filter players based on selected team and role
   const filteredPlayers = players.filter(player => {
@@ -243,8 +239,8 @@ export default function AdvancedAnalyticsPage() {
                             <span className="text-sm text-blue-300/80">{player.team}</span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs border border-blue-500/30 bg-blue-900/30 px-2 py-0.5 rounded-full text-blue-300">{player.role}</span>
-                            <span className="font-medium text-blue-200">{player.piv.toFixed(2)}</span>
+                            <span className="text-xs border border-blue-500/30 bg-blue-900/30 px-2 py-0.5 rounded-full text-blue-300">{player.tRole || player.ctRole || '—'}</span>
+                            <span className="font-medium text-blue-200">{player.piv != null ? player.piv.toFixed(2) : '—'}</span>
                           </div>
                         </div>
                       ))}
