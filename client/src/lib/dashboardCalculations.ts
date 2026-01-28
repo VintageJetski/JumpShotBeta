@@ -297,19 +297,17 @@ export function calculateCompetitivePositioning(
       : 0;
     const sideBalance = Math.max(0, 100 - (sideImbalance * 100));
 
-    // Clutch stats - check both clutchStats object and rawStats
+    // Clutch stats - clutchWins and clutchAttempts are at top level of player object
     const playersWithClutch = teamPlayers.filter(p => {
       const pAny = p as any;
-      const clutchTotal = pAny.clutchStats?.totalClutches || 
-        ((p.rawStats as any)?.clutchesWon || 0) + ((p.rawStats as any)?.clutchesLost || 0);
+      const clutchTotal = pAny.clutchAttempts || 0;
       return clutchTotal > 0;
     });
     const clutchRate = playersWithClutch.length > 0
       ? (playersWithClutch.reduce((sum, p) => {
           const pAny = p as any;
-          const won = pAny.clutchStats?.clutchesWon || (p.rawStats as any)?.clutchesWon || 0;
-          const total = pAny.clutchStats?.totalClutches || 
-            (((p.rawStats as any)?.clutchesWon || 0) + ((p.rawStats as any)?.clutchesLost || 0));
+          const won = pAny.clutchWins || 0;
+          const total = pAny.clutchAttempts || 0;
           return sum + (total > 0 ? won / total : 0);
         }, 0) / playersWithClutch.length) * 100
       : 0;
