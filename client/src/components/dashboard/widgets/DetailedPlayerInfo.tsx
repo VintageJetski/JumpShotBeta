@@ -78,7 +78,7 @@ const DetailedPlayerInfo: React.FC<DetailedPlayerInfoProps> = ({ playerId }) => 
                   {getRoleIcon(player.tRole || "")}
                   <span className="font-medium truncate">{player.tRole || "N/A"}</span>
                 </div>
-                <div className="text-sm mt-1">{player.tPIV?.toFixed(2) || "N/A"} PIV</div>
+                <div className="text-sm mt-1">{(player as any).tSidePIV?.toFixed(2) || "N/A"} PIV</div>
               </div>
               <div className="bg-card/50 rounded-md p-2">
                 <div className="text-xs text-muted-foreground">CT Side</div>
@@ -86,7 +86,7 @@ const DetailedPlayerInfo: React.FC<DetailedPlayerInfoProps> = ({ playerId }) => 
                   {getRoleIcon(player.ctRole || "")}
                   <span className="font-medium truncate">{player.ctRole || "N/A"}</span>
                 </div>
-                <div className="text-sm mt-1">{player.ctPIV?.toFixed(2) || "N/A"} PIV</div>
+                <div className="text-sm mt-1">{(player as any).ctSidePIV?.toFixed(2) || "N/A"} PIV</div>
               </div>
             </div>
           </div>
