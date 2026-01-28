@@ -59,8 +59,9 @@ export default function TransferMarketPage() {
   };
 
   // Fetch all teams with players using cached PIV data
+  // Use same queryKey as CoreDataContext to share cache and avoid duplicate fetches
   const { data: teams, isLoading } = useQuery<TeamWithPlayers[]>({
-    queryKey: ['/api/teams-cached', 'transfer-market'],
+    queryKey: ['teams-cached'],
     queryFn: async () => {
       console.log('🎯 Transfer Market: Fetching cached teams...');
       
