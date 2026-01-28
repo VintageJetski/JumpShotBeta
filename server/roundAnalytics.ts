@@ -57,6 +57,20 @@ export function normalizeTeamName(teamName: string | null | undefined): string |
     'aurora': 'aurora',
     'furia': 'furia',
     'natus-vincere': 'natus vincere',
+    'og': 'og',
+    'og cs2': 'og',
+    'og esports': 'og',
+    'nrg': 'nrg',
+    'nrg.gg': 'nrg',
+    'betclic apogee': 'apogee',
+    'apogee': 'apogee',
+    'team vitality cs2': 'vitality',
+    'faze clan cs2': 'faze',
+    'g2 esports cs2': 'g2',
+    'big cs2': 'big',
+    'ence cs2': 'ence',
+    'm80': 'm80',
+    'm80 cs2': 'm80',
   };
   
   return aliases[normalized] || normalized;

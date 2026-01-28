@@ -3209,8 +3209,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Ensure fresh player cache with current component weights
       const allPlayers: PlayerWithPIV[] = await calculateFreshPlayerData(eventFilter as string);
 
-      const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
-      const allTeams: TeamWithTIR[] = await teamsResponse.json();
+      const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/teams-cached`);
+      const teamsData = await teamsResponse.json();
+      const allTeams: TeamWithTIR[] = teamsData.status === 'ready' ? teamsData.data : teamsData;
 
       // Calculate momentum for each team
       const momentumData = allTeams.map(team => {
@@ -3277,8 +3278,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Ensure fresh player cache with current component weights
       const allPlayers: PlayerWithPIV[] = await calculateFreshPlayerData(eventFilter as string);
 
-      const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
-      const allTeams: TeamWithTIR[] = await teamsResponse.json();
+      const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/teams-cached`);
+      const teamsData = await teamsResponse.json();
+      const allTeams: TeamWithTIR[] = teamsData.status === 'ready' ? teamsData.data : teamsData;
 
       // Player consistency analysis
       const playerConsistency = allPlayers.map(player => {
@@ -3378,8 +3380,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Ensure fresh player cache with current component weights
       const allPlayers: PlayerWithPIV[] = await calculateFreshPlayerData(eventFilter as string);
 
-      const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/enhanced/teams`);
-      const allTeams: TeamWithTIR[] = await teamsResponse.json();
+      const teamsResponse = await fetch(`http://localhost:${process.env.PORT || 5000}/api/teams-cached`);
+      const teamsData = await teamsResponse.json();
+      const allTeams: TeamWithTIR[] = teamsData.status === 'ready' ? teamsData.data : teamsData;
 
       // Calculate positioning metrics for each team
       const positioningData = allTeams.map(team => {
