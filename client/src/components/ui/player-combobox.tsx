@@ -31,9 +31,10 @@ export function PlayerCombobox({
     
     const searchTerms = search.toLowerCase()
     return players.filter((player) => 
-      player.name.toLowerCase().includes(searchTerms) || 
-      player.team.toLowerCase().includes(searchTerms) ||
-      player.role.toLowerCase().includes(searchTerms)
+      player.name?.toLowerCase().includes(searchTerms) || 
+      player.team?.toLowerCase().includes(searchTerms) ||
+      player.tRole?.toLowerCase().includes(searchTerms) ||
+      player.ctRole?.toLowerCase().includes(searchTerms)
     )
   }, [players, search])
 
@@ -73,7 +74,7 @@ export function PlayerCombobox({
                     </div>
                     <div className="flex items-center gap-1">
                       <span className="text-xs px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-500">
-                        {player.role}
+                        {player.tRole || player.ctRole || 'Unknown'}
                       </span>
                       <span className="text-xs px-1.5 py-0.5 rounded bg-slate-200/10 text-slate-300">
                         {player.piv.toFixed(2)}
