@@ -1,4 +1,5 @@
-import type { PlayerWithPIV, TeamWithTIR } from '@/lib/calculations/types';
+import type { PlayerWithPIV } from '@shared/schema';
+import type { TeamWithTIR } from '@/lib/calculations/types';
 import { calculatePlayerValuation } from './playerValuation';
 
 export interface RoleScarcityData {
@@ -296,21 +297,30 @@ export function calculateCompetitivePositioning(
       : 0;
     const sideBalance = Math.max(0, 100 - (sideImbalance * 100));
 
-    const playersWithClutch = teamPlayers.filter(p => 
-      p.clutchStats && p.clutchStats.totalClutches > 0
-    );
+    // Clutch stats - check both clutchStats object and rawStats
+    const playersWithClutch = teamPlayers.filter(p => {
+      const pAny = p as any;
+      const clutchTotal = pAny.clutchStats?.totalClutches || 
+        ((p.rawStats as any)?.clutchesWon || 0) + ((p.rawStats as any)?.clutchesLost || 0);
+      return clutchTotal > 0;
+    });
     const clutchRate = playersWithClutch.length > 0
-      ? (playersWithClutch.reduce((sum, p) => 
-          sum + ((p.clutchStats?.clutchesWon || 0) / (p.clutchStats?.totalClutches || 1))
-        , 0) / playersWithClutch.length) * 100
+      ? (playersWithClutch.reduce((sum, p) => {
+          const pAny = p as any;
+          const won = pAny.clutchStats?.clutchesWon || (p.rawStats as any)?.clutchesWon || 0;
+          const total = pAny.clutchStats?.totalClutches || 
+            (((p.rawStats as any)?.clutchesWon || 0) + ((p.rawStats as any)?.clutchesLost || 0));
+          return sum + (total > 0 ? won / total : 0);
+        }, 0) / playersWithClutch.length) * 100
       : 0;
 
+    // Trade stats are in rawStats
     const avgTradeKills = teamPlayers.length > 0
-      ? teamPlayers.reduce((sum, p) => sum + (p.tradeKills || 0), 0) / teamPlayers.length
+      ? teamPlayers.reduce((sum, p) => sum + ((p.rawStats as any)?.tradeKills || 0), 0) / teamPlayers.length
       : 0;
 
     const avgTradeDeaths = teamPlayers.length > 0
-      ? teamPlayers.reduce((sum, p) => sum + (p.tradeDeaths || 0), 0) / teamPlayers.length
+      ? teamPlayers.reduce((sum, p) => sum + ((p.rawStats as any)?.tradeDeaths || 0), 0) / teamPlayers.length
       : 0;
 
     const tradePerformance = avgTradeDeaths > 0

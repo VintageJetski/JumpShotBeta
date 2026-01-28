@@ -22,7 +22,7 @@ export default function CompetitivePositioning({ teams = [] }: CompetitivePositi
   const isLoading = isPlayersLoading || isTeamsLoading;
 
   const positioningData: PositioningData[] = (!isLoading && players.length > 0 && teamData.length > 0)
-    ? calculateCompetitivePositioning(players, teamData, teams.length > 0 ? teams : undefined)
+    ? calculateCompetitivePositioning(players as any, teamData as any, teams.length > 0 ? teams : undefined)
     : [];
 
   if (isLoading) {
@@ -86,7 +86,7 @@ export default function CompetitivePositioning({ teams = [] }: CompetitivePositi
   // Get color based on normalized value (0-100) with continuous gradient
   const getColor = (normalizedValue: number) => {
     // Interpolate from Red (0) → Yellow (50) → Green (100)
-    // Using HSL color space for smooth transitions
+    // Using HSL color space for smooth transitions - darkened for visibility
     
     let h: number, s: number, l: number;
     
@@ -94,14 +94,14 @@ export default function CompetitivePositioning({ teams = [] }: CompetitivePositi
       // Red (0°) to Yellow (60°)
       const t = normalizedValue / 50; // 0 to 1
       h = 0 + (60 * t); // 0° to 60°
-      s = 80; // High saturation
-      l = 40 + (10 * t); // 40% to 50% lightness
+      s = 85; // High saturation
+      l = 30 + (8 * t); // 30% to 38% lightness (darkened)
     } else {
       // Yellow (60°) to Green (120°)
       const t = (normalizedValue - 50) / 50; // 0 to 1
       h = 60 + (60 * t); // 60° to 120°
-      s = 80 - (15 * t); // 80% to 65% saturation
-      l = 50 + (5 * t); // 50% to 55% lightness
+      s = 85 - (10 * t); // 85% to 75% saturation
+      l = 38 + (2 * t); // 38% to 40% lightness (darkened)
     }
     
     return `hsl(${h}, ${s}%, ${l}%)`;
