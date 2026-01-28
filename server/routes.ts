@@ -5577,13 +5577,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Zone Mappings API - Territory Control feature
-  // GET: Load zone mappings for a specific map
-  app.get('/api/zone-mappings/:mapName', (req: Request, res: Response) => {
+  // Zone Mappings API - Territory Control feature (persisted to Supabase)
+  // GET: Load zone mappings for a specific map from Supabase
+  app.get('/api/zone-mappings/:mapName', async (req: Request, res: Response) => {
     try {
       const { mapName } = req.params;
-      const zones = zoneMappingsCache.get(mapName.toLowerCase()) || {};
-      console.log(`[ZoneMappings] GET ${mapName}: ${Object.keys(zones).length} zones`);
+      const mapKey = mapName.toLowerCase();
+      
+      // Check in-memory cache first for performance
+      if (zoneMappingsCache.has(mapKey)) {
+        const zones = zoneMappingsCache.get(mapKey) || {};
+        console.log(`[ZoneMappings] GET ${mapName}: ${Object.keys(zones).length} zones (from cache)`);
+        return res.json({ success: true, mapName, zones });
+      }
+      
+      // Load from Supabase
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.SUPABASE_URL;
+      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      
+      if (!supabaseUrl || !supabaseKey) {
+        console.log(`[ZoneMappings] GET ${mapName}: No Supabase config, returning empty`);
+        return res.json({ success: true, mapName, zones: {} });
+      }
+      
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      const { data, error } = await supabase
+        .from('zone_mappings')
+        .select('zones')
+        .eq('map_name', mapKey)
+        .single();
+      
+      if (error && error.code !== 'PGRST116') { // PGRST116 = no rows found
+        console.error('[ZoneMappings] Supabase error:', error);
+        return res.json({ success: true, mapName, zones: {} });
+      }
+      
+      const zones = data?.zones || {};
+      zoneMappingsCache.set(mapKey, zones); // Cache for future requests
+      console.log(`[ZoneMappings] GET ${mapName}: ${Object.keys(zones).length} zones (from Supabase)`);
       res.json({ success: true, mapName, zones });
     } catch (error) {
       console.error('[ZoneMappings] Error loading zones:', error);
@@ -5591,19 +5623,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // POST: Save zone mappings for a specific map
-  app.post('/api/zone-mappings/:mapName', (req: Request, res: Response) => {
+  // POST: Save zone mappings for a specific map to Supabase
+  app.post('/api/zone-mappings/:mapName', async (req: Request, res: Response) => {
     try {
       const { mapName } = req.params;
       const { zones } = req.body;
+      const mapKey = mapName.toLowerCase();
       
       if (!zones || typeof zones !== 'object') {
         return res.status(400).json({ success: false, error: 'Invalid zones data' });
       }
       
-      zoneMappingsCache.set(mapName.toLowerCase(), zones);
-      console.log(`[ZoneMappings] POST ${mapName}: Saved ${Object.keys(zones).length} zones`);
-      res.json({ success: true, mapName, zonesCount: Object.keys(zones).length });
+      // Update in-memory cache
+      zoneMappingsCache.set(mapKey, zones);
+      
+      // Persist to Supabase
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.SUPABASE_URL;
+      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      
+      if (!supabaseUrl || !supabaseKey) {
+        console.log(`[ZoneMappings] POST ${mapName}: Saved ${Object.keys(zones).length} zones (cache only, no Supabase config)`);
+        return res.json({ success: true, mapName, zonesCount: Object.keys(zones).length, persisted: false });
+      }
+      
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      
+      // Upsert: insert or update if exists
+      const { error } = await supabase
+        .from('zone_mappings')
+        .upsert({
+          map_name: mapKey,
+          zones: zones,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'map_name' });
+      
+      if (error) {
+        console.error('[ZoneMappings] Supabase save error:', error);
+        return res.json({ success: true, mapName, zonesCount: Object.keys(zones).length, persisted: false, error: error.message });
+      }
+      
+      console.log(`[ZoneMappings] POST ${mapName}: Saved ${Object.keys(zones).length} zones (persisted to Supabase)`);
+      res.json({ success: true, mapName, zonesCount: Object.keys(zones).length, persisted: true });
     } catch (error) {
       console.error('[ZoneMappings] Error saving zones:', error);
       res.status(500).json({ success: false, error: 'Failed to save zone mappings' });
