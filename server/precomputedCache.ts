@@ -252,11 +252,16 @@ class PrecomputedCache {
     // Load managed players from Supabase
     const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
     
-    // Create price lookup map
+    // Create price lookup map using safeSteamId for consistent key format
     const priceMap = new Map<string, number>();
     rawRosterData.forEach(player => {
-      priceMap.set(player.steamId || '', player.price || 0);
+      const steamId = safeSteamId(player.steamId);
+      if (steamId) {
+        priceMap.set(steamId, player.price || 0);
+      }
     });
+    console.log(`💰 [precomputedCache] Price map created: ${priceMap.size} entries, sample prices:`, 
+      Array.from(priceMap.entries()).slice(0, 3).map(([k, v]) => `${k}=$${v}`).join(', '));
     
     const rosterData = rawRosterData.map(player => ({
       name: player.name,
@@ -340,7 +345,7 @@ class PrecomputedCache {
         kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
         kd: result.kd || 0,
         rating: 0,
-        price: priceMap.get(String(result.id)) || 0,
+        price: priceMap.get(safeSteamId(result.id)) || 0,
         clutchWins: clutchStats?.clutchesWon || 0,
         clutchAttempts: clutchStats?.totalClutches || 0,
         clutchByScenario: clutchStats?.clutchByScenario || {
@@ -399,6 +404,15 @@ class PrecomputedCache {
     
     // Load managed players and teams
     const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
+    
+    // Create price lookup map using safeSteamId for consistent key format
+    const priceMap = new Map<string, number>();
+    rawRosterData.forEach(player => {
+      const steamId = safeSteamId(player.steamId);
+      if (steamId) {
+        priceMap.set(steamId, player.price || 0);
+      }
+    });
     
     const rosterData = rawRosterData.map(player => ({
       name: player.name,
@@ -494,7 +508,7 @@ class PrecomputedCache {
             kast: (p.rawStats as any).kastTotal || (p.rawStats as any).kast || 0,
             kd: p.kd || 0,
             rating: 0,
-            price: 0,
+            price: priceMap.get(safeSteamId(p.id)) || 0,
             clutchWins: clutchStats?.clutchesWon || 0,
             clutchAttempts: clutchStats?.totalClutches || 0,
             clutchByScenario: clutchStats?.clutchByScenario || {
