@@ -22,7 +22,9 @@ import {
 import RoleBadge from "@/components/ui/role-badge";
 import LazyPlayerImage from "@/components/ui/LazyPlayerImage";
 import LazyTeamLogo from "@/components/ui/LazyTeamLogo";
+import RoleFilterChips from "@/components/players/RoleFilterChips";
 import { Search, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { PlayerRole } from "@shared/schema";
 import { 
   calculatePlayerValuation, 
   formatContractPrice, 
@@ -40,72 +42,69 @@ interface TeamWithPlayers {
   tir: number;
 }
 
-interface PIVWeightings {
-  formulaWeights: {
-    rcsWeight: number;
-    basicScoreWeight: number;
-    icfMultiplier: number;
-    scAdditive: number;
-    osmMultiplier: number;
-    roleSpecificWeights?: any;
-  };
-  componentWeights: Record<string, any>;
-}
-
 export default function TransferMarketPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [budgetMax, setBudgetMax] = useState(4000000); // $4M max
   const [sortBy, setSortBy] = useState<"valueRating" | "piv" | "price">("valueRating");
+  const [roleFilter, setRoleFilter] = useState<string>("All Roles");
 
-  // Fetch all teams with players using custom PIV weights
+  const hasRole = (player: PlayerWithPIV, role: string): boolean => {
+    if (role === "All Roles") return true;
+    return (
+      player.role === role ||
+      player.ctRole === role ||
+      player.tRole === role ||
+      (role === PlayerRole.IGL && player.isIGL === true)
+    );
+  };
+
+  // Fetch all teams with players using cached PIV data
   const { data: teams, isLoading } = useQuery<TeamWithPlayers[]>({
-    queryKey: ['/api/enhanced/teams', 'v2'], // v2 to bust old cache
+    queryKey: ['/api/teams-cached', 'transfer-market'],
     queryFn: async () => {
-      console.log('🎯 Transfer Market: Fetching PIV weightings...');
+      console.log('🎯 Transfer Market: Fetching cached teams...');
       
-      // Step 1: Fetch PIV component weights
-      const pivResponse = await fetch('/api/piv-weightings');
-      if (!pivResponse.ok) {
-        throw new Error(`PIV weightings fetch failed: ${pivResponse.statusText}`);
-      }
-      
-      const pivWeightings: PIVWeightings = await pivResponse.json();
-      console.log('✅ Transfer Market: PIV weightings loaded:', Object.keys(pivWeightings.componentWeights).length, 'components');
-      
-      // Step 2: Call enhanced teams API with component weights via POST
-      const requestBody = {
-        components: pivWeightings.componentWeights,
-        weights: pivWeightings.formulaWeights,
-      };
-      
-      console.log('🚀 Transfer Market: Fetching teams via POST with custom weights...');
-      const teamsResponse = await fetch('/api/enhanced/teams', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestBody)
-      });
-      
+      const teamsResponse = await fetch('/api/teams-cached');
       if (!teamsResponse.ok) {
         throw new Error(`Teams API failed: ${teamsResponse.statusText}`);
       }
       
-      const teamsData = await teamsResponse.json();
-      console.log('✅ Transfer Market: Teams loaded:', teamsData.length, 'teams');
-      if (teamsData.length > 0 && teamsData[0].players && teamsData[0].players.length > 0) {
-        console.log('📊 Sample player PIV:', teamsData[0].players[0].name, '=', teamsData[0].players[0].piv);
+      const responseData = await teamsResponse.json();
+      
+      // Handle various cache states
+      if (responseData.status === 'ready' && Array.isArray(responseData.data)) {
+        const teamsData = responseData.data;
+        console.log('✅ Transfer Market: Teams loaded:', teamsData.length, 'teams');
+        if (teamsData.length > 0 && teamsData[0]?.players?.length > 0) {
+          console.log('📊 Sample player PIV:', teamsData[0].players[0].name, '=', teamsData[0].players[0].piv);
+        }
+        return teamsData;
       }
       
-      return teamsData;
+      // If cache is still warming/building, return empty and let refetch handle it
+      if (responseData.status === 'loading' || responseData.status === 'warming' || responseData.status === 'building') {
+        console.log('⏳ Transfer Market: Cache still building, will retry...');
+        throw new Error('Cache still building');
+      }
+      
+      // Fallback for direct array response
+      if (Array.isArray(responseData)) {
+        console.log('✅ Transfer Market: Direct array response:', responseData.length, 'teams');
+        return responseData;
+      }
+      
+      console.log('⚠️ Transfer Market: Unexpected response format');
+      return [];
     },
     staleTime: 30 * 1000, // 30 seconds
     gcTime: 10 * 60 * 1000, // 10 minutes
+    retry: 10, // Retry up to 10 times while cache builds
+    retryDelay: 3000, // Wait 3 seconds between retries
   });
 
   // Flatten all players and calculate valuations
   const playersWithValuation = useMemo(() => {
-    if (!teams) return [];
+    if (!teams || !Array.isArray(teams)) return [];
 
     const allPlayers = teams.flatMap(team => 
       team.players.map(player => ({
@@ -149,6 +148,9 @@ export default function TransferMarketPage() {
       (item.player.price || 0) <= budgetMax
     );
 
+    // Apply role filter
+    filtered = filtered.filter(item => hasRole(item.player, roleFilter));
+
     // Apply sorting
     filtered.sort((a, b) => {
       if (sortBy === "valueRating") {
@@ -161,7 +163,7 @@ export default function TransferMarketPage() {
     });
 
     return filtered;
-  }, [playersWithValuation, searchQuery, budgetMax, sortBy]);
+  }, [playersWithValuation, searchQuery, budgetMax, sortBy, roleFilter]);
 
   const getValueTierIcon = (tier: PlayerValuation['valueTier']) => {
     if (tier === 'bargain') return <TrendingUp className="w-4 h-4 text-green-400" />;
@@ -234,6 +236,15 @@ export default function TransferMarketPage() {
                   <SelectItem value="price">Contract Price</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            {/* Role Filter */}
+            <div>
+              <label className="text-sm text-slate-400 mb-2 block">Filter by Role</label>
+              <RoleFilterChips 
+                selectedRole={roleFilter}
+                onSelectRole={setRoleFilter}
+              />
             </div>
           </CardContent>
         </Card>
