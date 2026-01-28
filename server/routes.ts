@@ -5594,7 +5594,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Load from Supabase
       const { createClient } = await import('@supabase/supabase-js');
       const supabaseUrl = process.env.SUPABASE_URL;
-      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
       
       if (!supabaseUrl || !supabaseKey) {
         console.log(`[ZoneMappings] GET ${mapName}: No Supabase config, returning empty`);
@@ -5640,7 +5640,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Persist to Supabase
       const { createClient } = await import('@supabase/supabase-js');
       const supabaseUrl = process.env.SUPABASE_URL;
-      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
       
       if (!supabaseUrl || !supabaseKey) {
         console.log(`[ZoneMappings] POST ${mapName}: Saved ${Object.keys(zones).length} zones (cache only, no Supabase config)`);
