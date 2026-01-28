@@ -1,6 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, TrendingUp, TrendingDown, ArrowRight, Users, AlertCircle, Clock } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Loader2, TrendingUp, TrendingDown, ArrowRight, Users, AlertCircle, Clock, Search, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import { useState, useMemo } from 'react';
 import ExpandableWidget from '../ExpandableWidget';
 
 interface RosterImpactData {
@@ -26,6 +28,8 @@ interface RosterImpactResponse {
 }
 
 export default function RosterImpact() {
+  const [searchQuery, setSearchQuery] = useState('');
+  
   const { data: response, isLoading, error } = useQuery<RosterImpactResponse>({
     queryKey: ['/api/roster-impact'],
     staleTime: (query) => {
@@ -46,6 +50,17 @@ export default function RosterImpact() {
   
   const impacts = response?.data || [];
   const isWarming = response?.status === 'warming' || (response?.status === 'ready' && impacts.length === 0);
+  
+  // Filter impacts by search query (player name or team name)
+  const filteredImpacts = useMemo(() => {
+    if (!searchQuery.trim()) return impacts;
+    const query = searchQuery.toLowerCase();
+    return impacts.filter(impact => 
+      impact.playerName.toLowerCase().includes(query) ||
+      impact.previousTeam.toLowerCase().includes(query) ||
+      impact.newTeam.toLowerCase().includes(query)
+    );
+  }, [impacts, searchQuery]);
 
   if (isLoading) {
     return (
@@ -106,7 +121,7 @@ export default function RosterImpact() {
     );
   }
 
-  const displayData = impacts.slice(0, 5);
+  const displayData = searchQuery ? filteredImpacts : filteredImpacts.slice(0, 5);
 
   const getImpactColor = (impactScore: number) => {
     if (impactScore > 5) return 'bg-green-500/20 border-green-500/30';
@@ -134,9 +149,37 @@ export default function RosterImpact() {
           Top Performer Impact
         </CardTitle>
         <CardDescription>Elite players making the biggest impact vs league average</CardDescription>
+        <div className="relative mt-2">
+          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search player or team..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8 h-9 text-sm"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2 top-2.5 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        {searchQuery && (
+          <p className="text-xs text-muted-foreground mt-1">
+            {filteredImpacts.length} result{filteredImpacts.length !== 1 ? 's' : ''} found
+          </p>
+        )}
       </CardHeader>
       <CardContent className="pt-0">
         <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
+          {displayData.length === 0 && searchQuery && (
+            <div className="text-center py-6 text-muted-foreground">
+              <p>No matches found for "{searchQuery}"</p>
+              <p className="text-xs mt-1">Try a different player or team name</p>
+            </div>
+          )}
           {displayData.map((transfer, index) => (
             <div
               key={`${transfer.steamId}-${transfer.changeEventName}`}
