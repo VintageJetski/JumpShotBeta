@@ -1659,9 +1659,9 @@ export class LivePIVCalculator {
         throw new Error(`PIV calculation failed: Missing ICF/SC/OSM components for ${player.userName}. ICF: ${icf}, SC: ${sc}, OSM: ${osm}`);
       }
       // SC is now a multiplicative scaler (around 1.0) instead of additive
-      // Apply holistic round-count damping to prevent low-sample outliers
+      // DISABLED: Holistic round-count damping - testing temporal decay without sample crushing
       const totalRounds = this.getPlayerTotalRounds(player.steamId, player);
-      const roundSignificance = this.calculateSignificance(totalRounds, 150); // k=150 for holistic damping
+      const roundSignificance = 1.0; // DISABLED: was this.calculateSignificance(totalRounds, 150)
       const rawPIV = (coreScore * icf * sc) * osm;
       const finalPIV = Math.max(0, rawPIV * roundSignificance);
       
