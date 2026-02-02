@@ -66,7 +66,14 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
   - **Why Round-Weighting**: Prevents schedule manipulation where 2 rounds vs elite teams counted equally to 100+ rounds vs weak teams
   - **Implementation**: `buildTeamOpponentsMapWithRoundCounts()` tracks rounds per opponent, `calculateAuthenticOSM()` applies weighted averaging
   - **Result**: Teams facing elite opponents in more rounds get higher OSM (e.g., Vitality OSM=1.120 > Astralis OSM=1.097)
-- **Sample Damping System**: Implements ICF damping, SC penalty multiplier, and holistic significance damping for small-sample players.
+- **Sample Damping System**: Two-tier approach for small-sample reliability:
+  - **ICF Damping**: `damping = 1 - exp(-rounds/k)` reduces ICF multiplier for low-round players
+  - **SC Penalty Multiplier**: Reduces Score-Context contribution for small samples
+  - **Holistic Significance Damping**: REMOVED (Feb 2026) - was causing double-punishment with temporal decay
+    - **What It Was**: Final multiplier `significance = min(1, rounds/250)` applied to entire PIV
+    - **Why Removed**: Combined with ICF damping + SC penalty + temporal decay, created triple-punishment for low-sample players (e.g., tO0RO: 12 rounds went from 1.5 raw PIV to 0.15 final)
+    - **Current State**: ICF + SC provide sufficient sample-size protection without crushing values
+    - **Example Impact**: dgt (57 rounds) went from 0.802 → 1.190 PIV after removal
 - **Data Integrity**: Uses only authentic data from Supabase, filtered by `managed_players` steamIDs. PIV and TIR are calculated on-demand.
 - **Universal Filtering**: Supports event and time range filters.
 
