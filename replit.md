@@ -54,6 +54,11 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 ## Core Analytics
 - **Player Impact Value (PIV)**: Dynamically calculated with frontend-configurable weights, including a piecewise K/D function, soft-capped RCS components, and role-based league average for Score-Context.
+- **PIV Temporal Decay**: Blends 60% recent (last 3 months) + 40% all-time PIV to prioritize current form.
+  - **Reference Date**: Uses most recent event date from matches table (not current date) to define "last 3 months"
+  - **Threshold**: Players with <30 recent rounds use 100% all-time PIV; those with ≥30 get 60/40 blend
+  - **Implementation**: `computeAllPlayers()` loads both datasets, calculates PIV separately, blends at cache level
+  - **Dependency**: `refreshCache()` runs sequentially (players before teams) so TIR uses blended PIV values
 - **Team Impact Rating (TIR)**: Multi-step calculation incorporating Base TIR, Economic TIR, Anti-Synergy Penalties, and Synergy Multipliers.
 - **Automated Features**: Player role detection and map-based positional analysis.
 - **OSM (Opponent Strength Modifier)**: Uses round-weighted opponent averaging with a parity-aware formula.
