@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PlayerWithPIV, PlayerRole } from "@shared/schema";
-import { usePIVPlayers } from "@/hooks/usePIVPlayers";
+import { useCachedPlayers } from "@/hooks/useCachedPIVData";
 import {
   Card,
   CardContent,
@@ -48,7 +48,7 @@ export default function PlayerComparisonsPage() {
   const [chartType, setChartType] = useState<"radar" | "scatter" | "bar">("radar");
   const [analysisTab, setAnalysisTab] = useState<"overall" | "ct" | "t">("overall");
   
-  const { data: players = [], isLoading } = usePIVPlayers();
+  const { data: players = [], isLoading, isWarming } = useCachedPlayers();
   
   // Debug: Log players data to console
   useEffect(() => {
