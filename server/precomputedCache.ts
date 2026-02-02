@@ -215,6 +215,7 @@ class PrecomputedCache {
   
   /**
    * Refresh all cached data
+   * Note: Teams must be computed AFTER players since TIR uses blended PIV values from players cache
    */
   async refreshCache(): Promise<void> {
     const startTime = Date.now();
@@ -222,13 +223,12 @@ class PrecomputedCache {
     // Generate version hash for this refresh
     const version = this.generateVersionHash();
     
-    // Compute players and teams in parallel
-    const [players, teams] = await Promise.all([
-      this.computeAllPlayers(version),
-      this.computeAllTeams(version)
-    ]);
-    
+    // Compute players first (contains blended PIV with temporal decay)
+    const players = await this.computeAllPlayers(version);
     this.playersCache = players;
+    
+    // Then compute teams using the blended PIV values from players cache
+    const teams = await this.computeAllTeams(version);
     this.teamsCache = teams;
     
     const duration = Date.now() - startTime;
@@ -239,15 +239,58 @@ class PrecomputedCache {
   }
   
   /**
-   * Compute PIV for all players
+   * Get the most recent event date to use as reference for time-based decay
+   */
+  private async getMostRecentEventDate(): Promise<Date> {
+    try {
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.SUPABASE_URL;
+      const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
+      
+      if (!supabaseUrl || !supabaseKey) {
+        console.log('⚠️ [PrecomputedCache] No Supabase config, using current date as reference');
+        return new Date();
+      }
+      
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      const { data, error } = await supabase
+        .from('matches')
+        .select('match_date')
+        .order('match_date', { ascending: false })
+        .limit(1);
+      
+      if (error || !data || data.length === 0) {
+        console.log('⚠️ [PrecomputedCache] Could not fetch latest match date, using current date');
+        return new Date();
+      }
+      
+      const latestDate = new Date(data[0].match_date);
+      console.log(`📅 [PrecomputedCache] Most recent event date: ${latestDate.toISOString().split('T')[0]}`);
+      return latestDate;
+    } catch (e) {
+      console.log('⚠️ [PrecomputedCache] Error fetching latest date, using current date');
+      return new Date();
+    }
+  }
+
+  /**
+   * Compute PIV for all players with temporal decay (60% recent / 40% all-time)
    */
   private async computeAllPlayers(version: string): Promise<PrecomputedPlayers> {
-    console.log('🧮 [PrecomputedCache] Computing PIV for all players...');
+    console.log('🧮 [PrecomputedCache] Computing PIV for all players with temporal decay...');
     
     const { supabaseDataLoader } = await import('./supabaseDataLoader.js');
     const { SupabaseDataAdapter } = await import('./supabaseDataAdapter.js');
     const { LivePIVCalculator } = await import('./livePIVCalculator.js');
     const { weightingsCache } = await import('./weightingsCache.js');
+    
+    // Get the reference date (most recent event date) for decay calculation
+    const referenceDate = await this.getMostRecentEventDate();
+    const threeMonthsAgo = new Date(referenceDate);
+    threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+    const recentTimeRange = 'Last 3 Months';
+    
+    console.log(`📅 [PrecomputedCache] Temporal decay: reference=${referenceDate.toISOString().split('T')[0]}, cutoff=${threeMonthsAgo.toISOString().split('T')[0]}`);
     
     // Load managed players from Supabase
     const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
@@ -275,13 +318,30 @@ class PrecomputedCache {
     
     const rosterSteamIds = safeSteamIdArray(rosterData.map(p => p.steam_id));
     
-    // Load all data from Supabase
-    const [supabasePlayerData, supabaseClutchData, supabaseRoundData, playerFileIds] = await Promise.all([
+    // Load ALL-TIME data from Supabase
+    const [supabasePlayerDataAllTime, supabaseClutchDataAllTime, supabaseRoundDataAllTime, playerFileIdsAllTime] = await Promise.all([
       supabaseDataLoader.loadPlayerStats(this.DEFAULT_EVENT_FILTER, rosterData),
       supabaseDataLoader.loadClutchData(this.DEFAULT_EVENT_FILTER, rosterSteamIds),
       supabaseDataLoader.loadRoundData(this.DEFAULT_EVENT_FILTER),
       supabaseDataLoader.loadPlayerFileIds(this.DEFAULT_EVENT_FILTER)
     ]);
+    
+    // Load RECENT (Last 3 Months) data from Supabase
+    const [supabasePlayerDataRecent, supabaseClutchDataRecent, supabaseRoundDataRecent, playerFileIdsRecent] = await Promise.all([
+      supabaseDataLoader.loadPlayerStats(this.DEFAULT_EVENT_FILTER, rosterData, recentTimeRange),
+      supabaseDataLoader.loadClutchData(this.DEFAULT_EVENT_FILTER, rosterSteamIds, recentTimeRange),
+      supabaseDataLoader.loadRoundData(this.DEFAULT_EVENT_FILTER, recentTimeRange),
+      supabaseDataLoader.loadPlayerFileIds(this.DEFAULT_EVENT_FILTER)
+    ]);
+    
+    console.log(`📊 [PrecomputedCache] AllTime: ${supabasePlayerDataAllTime.length} players, ${supabaseRoundDataAllTime.length} rounds`);
+    console.log(`📊 [PrecomputedCache] Recent (3mo): ${supabasePlayerDataRecent.length} players, ${supabaseRoundDataRecent.length} rounds`);
+    
+    // Use all-time data for file IDs and full round context
+    const playerFileIds = playerFileIdsAllTime;
+    const supabasePlayerData = supabasePlayerDataAllTime;
+    const supabaseClutchData = supabaseClutchDataAllTime;
+    const supabaseRoundData = supabaseRoundDataAllTime;
     
     // DEBUG: Log playerFileIds state for computeAllPlayers
     console.log(`📊 [computeAllPlayers] Player file_ids loaded: ${playerFileIds.size} players`);
@@ -309,21 +369,84 @@ class PrecomputedCache {
       });
     }
     
-    // Calculate PIV using current weights
+    // Calculate PIV using current weights for ALL-TIME data
     const pivWeightings = weightingsCache.getPIVWeightings();
-    const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
-    pivCalculator.setPlayerFileIds(playerFileIds); // Enable player-level round filtering
-    await pivCalculator.loadRoleAssignments();
-    await pivCalculator.loadExactTotalRounds(); // Load exact rounds via steam_id → team history
+    const pivCalculatorAllTime = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
+    pivCalculatorAllTime.setPlayerFileIds(playerFileIds); // Enable player-level round filtering
+    await pivCalculatorAllTime.loadRoleAssignments();
+    await pivCalculatorAllTime.loadExactTotalRounds(); // Load exact rounds via steam_id → team history
     
-    const fourStageResults = await pivCalculator.calculateFourStagePIV(undefined, pivWeightings.componentWeights);
+    const fourStageResultsAllTime = await pivCalculatorAllTime.calculateFourStagePIV(undefined, pivWeightings.componentWeights);
     
-    // Map to PlayerWithPIV format
-    const playersWithPIV: PlayerWithPIV[] = fourStageResults.map(result => {
-      const clutchStats = pivCalculator.getPlayerClutchStats(String(result.id));
+    // Calculate PIV for RECENT data (Last 3 Months)
+    const adaptedPlayerDataRecent = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerDataRecent);
+    const adaptedClutchDataRecent = SupabaseDataAdapter.convertClutchData(supabaseClutchDataRecent as any[]);
+    const adaptedRoundDataRecent = SupabaseDataAdapter.convertRoundData(supabaseRoundDataRecent as any[]);
+    
+    let recentPIVMap = new Map<string, { piv: number; recentRounds: number; tSidePIV: number; ctSidePIV: number }>();
+    
+    if (adaptedPlayerDataRecent.length > 0) {
+      const pivCalculatorRecent = new LivePIVCalculator(adaptedPlayerDataRecent, adaptedClutchDataRecent, adaptedRoundDataRecent);
+      pivCalculatorRecent.setPlayerFileIds(playerFileIdsRecent);
+      await pivCalculatorRecent.loadRoleAssignments();
+      await pivCalculatorRecent.loadExactTotalRounds();
+      
+      const fourStageResultsRecent = await pivCalculatorRecent.calculateFourStagePIV(undefined, pivWeightings.componentWeights);
+      
+      fourStageResultsRecent.forEach(result => {
+        const recentRounds = pivCalculatorRecent.getPlayerExactRounds(String(result.id)) || 0;
+        recentPIVMap.set(String(result.id), {
+          piv: result.piv,
+          recentRounds,
+          tSidePIV: result.tSidePIV,
+          ctSidePIV: result.ctSidePIV
+        });
+      });
+      
+      console.log(`📊 [PrecomputedCache] Recent PIV calculated for ${recentPIVMap.size} players`);
+    } else {
+      console.log(`⚠️ [PrecomputedCache] No recent data available, using 100% all-time for all players`);
+    }
+    
+    // Apply temporal decay: 60% recent + 40% all-time
+    // Threshold: players with <30 recent rounds use 100% all-time
+    const RECENT_WEIGHT = 0.60;
+    const ALLTIME_WEIGHT = 0.40;
+    const MIN_RECENT_ROUNDS = 30;
+    
+    // Map to PlayerWithPIV format with decay-blended PIV
+    const playersWithPIV: PlayerWithPIV[] = fourStageResultsAllTime.map(result => {
+      const clutchStats = pivCalculatorAllTime.getPlayerClutchStats(String(result.id));
       const osmValue = (result as any).metrics?.osm || 1;
       const icfValue = (result as any).metrics?.icf || 1;
       const scValue = (result as any).metrics?.sc || 1;
+      
+      // Get recent PIV data for this player
+      const recentData = recentPIVMap.get(String(result.id));
+      
+      // Calculate blended PIV based on recent round threshold
+      let blendedPIV: number;
+      let blendedTSidePIV: number;
+      let blendedCTSidePIV: number;
+      let decayApplied = false;
+      
+      if (recentData && recentData.recentRounds >= MIN_RECENT_ROUNDS) {
+        // Apply 60/40 decay blend
+        blendedPIV = (recentData.piv * RECENT_WEIGHT) + (result.piv * ALLTIME_WEIGHT);
+        blendedTSidePIV = (recentData.tSidePIV * RECENT_WEIGHT) + (result.tSidePIV * ALLTIME_WEIGHT);
+        blendedCTSidePIV = (recentData.ctSidePIV * RECENT_WEIGHT) + (result.ctSidePIV * ALLTIME_WEIGHT);
+        decayApplied = true;
+      } else {
+        // Below threshold: use 100% all-time
+        blendedPIV = result.piv;
+        blendedTSidePIV = result.tSidePIV;
+        blendedCTSidePIV = result.ctSidePIV;
+      }
+      
+      // Log sample decay applications
+      if (decayApplied && Math.random() < 0.02) { // Log ~2% of decayed players
+        console.log(`⏱️ [Decay] ${result.name}: allTime=${result.piv.toFixed(3)}, recent=${recentData?.piv.toFixed(3)}, blended=${blendedPIV.toFixed(3)} (${recentData?.recentRounds} recent rounds)`);
+      }
       
       return {
         id: result.id,
@@ -336,10 +459,10 @@ class PrecomputedCache {
         ctRole: result.ctRole as PlayerRole,
         isIGL: result.isIGL,
         isMainAwper: result.tRole === 'AWP' || result.ctRole === 'AWP',
-        piv: result.piv,
-        authenticPIV: result.piv,
-        tSidePIV: result.tSidePIV,
-        ctSidePIV: result.ctSidePIV,
+        piv: blendedPIV,
+        authenticPIV: blendedPIV,
+        tSidePIV: blendedTSidePIV,
+        ctSidePIV: blendedCTSidePIV,
         primaryMetric: result.primaryMetric,
         adr: (result.rawStats as any).adrTotal || (result.rawStats as any).adr || 0,
         kast: (result.rawStats as any).kastTotal || (result.rawStats as any).kast || 0,
@@ -369,11 +492,17 @@ class PrecomputedCache {
           icf: { value: icfValue, sigma: 0 },
           sc: { value: scValue, metric: '' },
           osm: osmValue,
-          piv: result.piv
+          piv: blendedPIV
         }
       };
     });
     
+    // Log summary of decay application
+    const decayedCount = playersWithPIV.filter(p => {
+      const recent = recentPIVMap.get(String(p.id));
+      return recent && recent.recentRounds >= MIN_RECENT_ROUNDS;
+    }).length;
+    console.log(`⏱️ [PrecomputedCache] Temporal decay: ${decayedCount}/${playersWithPIV.length} players have 60/40 blend, rest use 100% all-time`);
     console.log(`✅ [PrecomputedCache] Computed PIV for ${playersWithPIV.length} players`);
     
     return {
@@ -385,97 +514,58 @@ class PrecomputedCache {
   }
   
   /**
-   * Compute TIR for all teams
+   * Compute TIR for all teams using blended PIV from players cache
    */
   private async computeAllTeams(version: string): Promise<PrecomputedTeams> {
-    console.log('🧮 [PrecomputedCache] Computing TIR for all teams...');
+    console.log('🧮 [PrecomputedCache] Computing TIR for all teams using blended PIV...');
     
-    // Wait for players cache if not yet available (teams need player PIV values)
+    // Players cache must be available (contains blended PIV values)
     if (!this.playersCache) {
-      console.log('⏳ [PrecomputedCache] Waiting for players cache...');
-      // Players should be computed first, so we'll use the in-flight computation
+      throw new Error('Players cache must be computed before teams cache');
     }
     
     const { supabaseDataLoader } = await import('./supabaseDataLoader.js');
     const { SupabaseDataAdapter } = await import('./supabaseDataAdapter.js');
-    const { LivePIVCalculator } = await import('./livePIVCalculator.js');
-    const { weightingsCache } = await import('./weightingsCache.js');
     const { transformToTIRTeamData, calculateLiveTeamTIR } = await import('./liveTIRCalculator.js');
     
-    // Load managed players and teams
-    const rawRosterData = await supabaseDataLoader.loadActiveManagedPlayers();
+    // Create player lookup map from players cache (with blended PIV)
+    const playersByTeam = new Map<string, PlayerWithPIV[]>();
+    const playerBySteamId = new Map<string, PlayerWithPIV>();
     
-    // Create price lookup map using safeSteamId for consistent key format
-    const priceMap = new Map<string, number>();
-    rawRosterData.forEach(player => {
-      const steamId = safeSteamId(player.steamId);
-      if (steamId) {
-        priceMap.set(steamId, player.price || 0);
+    this.playersCache.data.forEach(player => {
+      playerBySteamId.set(String(player.steamId), player);
+      
+      const teamName = player.team;
+      if (!playersByTeam.has(teamName)) {
+        playersByTeam.set(teamName, []);
       }
+      playersByTeam.get(teamName)!.push(player);
     });
     
-    const rosterData = rawRosterData.map(player => ({
-      name: player.name,
-      steam_id: player.steamId || '',
-      team: player.team,
-      t_role: player.tRole,
-      ct_role: player.ctRole,
-      igl: player.igl,
-      price: player.price || 0
-    }));
+    console.log(`📊 [computeAllTeams] Using blended PIV for ${this.playersCache.data.length} players across ${playersByTeam.size} teams`);
     
-    const rosterSteamIds = safeSteamIdArray(rosterData.map(p => p.steam_id));
-    
-    // Load all data from Supabase
-    const [supabasePlayerData, supabaseClutchData, supabaseRoundData, playerFileIds] = await Promise.all([
-      supabaseDataLoader.loadPlayerStats(this.DEFAULT_EVENT_FILTER, rosterData),
-      supabaseDataLoader.loadClutchData(this.DEFAULT_EVENT_FILTER, rosterSteamIds),
-      supabaseDataLoader.loadRoundData(this.DEFAULT_EVENT_FILTER),
-      supabaseDataLoader.loadPlayerFileIds(this.DEFAULT_EVENT_FILTER)
-    ]);
-    
-    // Convert data formats
-    const adaptedPlayerData = SupabaseDataAdapter.convertPlayerDataBatch(supabasePlayerData);
-    const adaptedClutchData = SupabaseDataAdapter.convertClutchData(supabaseClutchData as any[]);
+    // Load round data for TIR calculations (win rate, economic analysis, etc.)
+    const supabaseRoundData = await supabaseDataLoader.loadRoundData(this.DEFAULT_EVENT_FILTER);
     const adaptedRoundData = SupabaseDataAdapter.convertRoundData(supabaseRoundData as any[]);
     
-    // Calculate PIV using current weights
-    const pivWeightings = weightingsCache.getPIVWeightings();
-    const pivCalculator = new LivePIVCalculator(adaptedPlayerData, adaptedClutchData, adaptedRoundData);
-    pivCalculator.setPlayerFileIds(playerFileIds); // Enable player-level round filtering for TIR
-    await pivCalculator.loadRoleAssignments();
-    await pivCalculator.loadExactTotalRounds(); // Load exact rounds via steam_id → team history
-    
-    const fourStageResults = await pivCalculator.calculateFourStagePIV(undefined, pivWeightings.componentWeights);
-    
-    // Group players by team
-    const teamMap = new Map<string, any[]>();
-    fourStageResults.forEach(result => {
-      const teamName = result.team;
-      if (!teamMap.has(teamName)) {
-        teamMap.set(teamName, []);
-      }
-      teamMap.get(teamName)!.push(result);
-    });
-    
-    // Calculate TIR for each team
+    // Calculate TIR for each team using players with blended PIV from cache
     const teamsWithTIR: TeamWithTIR[] = [];
     
-    for (const [teamName, players] of Array.from(teamMap.entries())) {
+    for (const [teamName, players] of Array.from(playersByTeam.entries())) {
       if (players.length < 3) continue; // Skip teams with too few players
       
       try {
-        // Transform player data for TIR calculation
-        const playersForTIR = players.map((p: any) => ({
-          steamId: p.id,
+        // Transform player data for TIR calculation (using blended PIV from cache)
+        const playersForTIR = players.map((p: PlayerWithPIV) => ({
+          steamId: p.steamId,
           name: p.name,
           tRole: p.tRole,
           ctRole: p.ctRole,
           isIGL: p.isIGL,
-          piv: p.piv,
+          piv: p.piv, // Already blended PIV from players cache
           finalPIV: p.piv,
           rawStats: p.rawStats,
-          clutchByScenario: pivCalculator.getPlayerClutchStats(String(p.id))?.clutchByScenario
+          clutchByScenario: p.clutchByScenario
         }));
         
         // Get team round data
@@ -486,57 +576,14 @@ class PrecomputedCache {
         const tirTeamData = transformToTIRTeamData(teamName, playersForTIR, teamRoundData);
         const tirResult = calculateLiveTeamTIR(tirTeamData, teamRoundData);
         
-        // Map players to PlayerWithPIV format for the team
-        const teamPlayersWithPIV = players.map((p: any) => {
-          const clutchStats = pivCalculator.getPlayerClutchStats(String(p.id));
-          return {
-            id: p.id,
-            steamId: p.id,
-            userName: p.name,
-            name: p.name,
-            team: p.team,
-            tRole: p.tRole as PlayerRole,
-            ctRole: p.ctRole as PlayerRole,
-            isIGL: p.isIGL,
-            isMainAwper: p.tRole === 'AWP' || p.ctRole === 'AWP',
-            piv: p.piv,
-            authenticPIV: p.piv,
-            tSidePIV: p.tSidePIV,
-            ctSidePIV: p.ctSidePIV,
-            primaryMetric: p.primaryMetric,
-            adr: (p.rawStats as any).adrTotal || (p.rawStats as any).adr || 0,
-            kast: (p.rawStats as any).kastTotal || (p.rawStats as any).kast || 0,
-            kd: p.kd || 0,
-            rating: 0,
-            price: priceMap.get(safeSteamId(p.id)) || 0,
-            clutchWins: clutchStats?.clutchesWon || 0,
-            clutchAttempts: clutchStats?.totalClutches || 0,
-            clutchByScenario: clutchStats?.clutchByScenario || {
-              '1v1': { wins: 0, attempts: 0, rate: 0 },
-              '1v2': { wins: 0, attempts: 0, rate: 0 },
-              '1v3': { wins: 0, attempts: 0, rate: 0 },
-              '1v4+': { wins: 0, attempts: 0, rate: 0 }
-            },
-            rawStats: p.rawStats as any,
-            metrics: {
-              role: p.role as PlayerRole,
-              roleScores: {},
-              topMetrics: {},
-              roleMetrics: {},
-              rcs: { value: 0, metrics: {} },
-              icf: { value: 0, sigma: 0 },
-              sc: { value: 0, metric: '' },
-              osm: 0,
-              piv: p.piv
-            }
-          };
-        });
+        // Use players directly from cache (already have blended PIV and all properties)
+        const teamPlayersWithPIV = players;
         
         // Find top player by PIV
-        const topPlayer = teamPlayersWithPIV.reduce((top: any, p: any) => 
-          p.piv > (top?.piv || 0) ? p : top, teamPlayersWithPIV[0]);
+        const topPlayer = teamPlayersWithPIV.reduce((top: PlayerWithPIV, p: PlayerWithPIV) => 
+          (p.piv || 0) > (top?.piv || 0) ? p : top, teamPlayersWithPIV[0]);
         
-        const sumPIV = players.reduce((sum: number, p: any) => sum + (p.piv || 0), 0);
+        const sumPIV = players.reduce((sum: number, p: PlayerWithPIV) => sum + (p.piv || 0), 0);
         const avgPIV = sumPIV / players.length;
         
         teamsWithTIR.push({

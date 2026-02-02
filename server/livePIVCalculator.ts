@@ -632,6 +632,14 @@ export class LivePIVCalculator {
   }
 
   /**
+   * Get raw exact total rounds for a player from the exactTotalRounds map
+   * Returns 0 if not found - no fallback calculation
+   */
+  public getPlayerExactRounds(steamId: string): number {
+    return this.exactTotalRounds.get(steamId) || 0;
+  }
+
+  /**
    * Get exact rounds for a specific side (T or CT) using roundData tracking
    * Uses accurate side-specific round counts from teamSideRounds map, divided by 5 for per-player share
    * Falls back to 50/50 split only when team data is missing
