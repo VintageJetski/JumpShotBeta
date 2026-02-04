@@ -37,7 +37,23 @@ import { Badge } from "@/components/ui/badge";
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Scatter, ScatterChart, ZAxis, Legend, XAxis, YAxis, CartesianGrid, BarChart, Bar, Cell, Tooltip as RechartsTooltip } from "recharts";
 import { ArrowRightLeft, Zap, Target, Crosshair, ShieldAlert, Sparkles, Brain, Lightbulb, Info, BarChart2, PieChart, BadgeInfo } from "lucide-react";
 import RoleBadge from "@/components/ui/role-badge";
+import DualRoleBadge from "@/components/ui/dual-role-badge";
 import PerformanceComparisonSlider from "@/components/player-comparison/PerformanceComparisonSlider";
+
+// Helper to format both T and CT roles for display
+function formatDualRole(player: PlayerWithPIV): string {
+  if (player.tRole && player.ctRole) {
+    return player.tRole === player.ctRole 
+      ? player.tRole 
+      : `${player.tRole} / ${player.ctRole}`;
+  }
+  return player.tRole || player.ctRole || "Unknown";
+}
+
+// Helper to check if two players have the same roles
+function hasSameRoles(p1: PlayerWithPIV, p2: PlayerWithPIV): boolean {
+  return p1.tRole === p2.tRole && p1.ctRole === p2.ctRole;
+}
 
 export default function PlayerComparisonsPage() {
   const [player1Id, setPlayer1Id] = useState<string>("");
@@ -73,7 +89,7 @@ export default function PlayerComparisonsPage() {
       // Find two players from different teams with same role if possible
       let firstPlayer = players[0];
       let secondPlayer = players.find(p => 
-        p.team !== firstPlayer.team && p.role === firstPlayer.role
+        p.team !== firstPlayer.team && hasSameRoles(p, firstPlayer)
       ) || players[1];
       
       setPlayer1Id(firstPlayer.id);
@@ -196,7 +212,7 @@ export default function PlayerComparisonsPage() {
       z: player.metrics.sc.value * 100, // Use synergy as bubble size
       name: player.name,
       team: player.team,
-      role: player.role,
+      role: formatDualRole(player),
       id: player.id,
       isHighlighted: player.id === player1Id || player.id === player2Id
     }));
@@ -281,9 +297,9 @@ export default function PlayerComparisonsPage() {
     insights.push({
       title: `Role Effectiveness`,
       description: rcsDiff > 0.1
-        ? `${player1.name} is more effective in their ${player1.role} role (+${(rcsDiff*100).toFixed(1)}%)`
+        ? `${player1.name} is more effective in their ${formatDualRole(player1)} role (+${(rcsDiff*100).toFixed(1)}%)`
         : rcsDiff < -0.1
-          ? `${player2.name} is more effective in their ${player2.role} role (+${(Math.abs(rcsDiff)*100).toFixed(1)}%)`
+          ? `${player2.name} is more effective in their ${formatDualRole(player2)} role (+${(Math.abs(rcsDiff)*100).toFixed(1)}%)`
           : `Both players are similarly effective in their roles`,
       icon: Target,
       color: rcsDiff > 0.1 ? "text-green-500" : rcsDiff < -0.1 ? "text-red-500" : "text-yellow-500"
@@ -318,10 +334,10 @@ export default function PlayerComparisonsPage() {
     });
     
     // If different roles, add complementary insight
-    if (player1.role !== player2.role) {
+    if (!hasSameRoles(player1, player2)) {
       insights.push({
         title: `Role Complementarity`,
-        description: `${player1.name} (${player1.role}) and ${player2.name} (${player2.role}) have complementary roles, potentially enhancing team balance`,
+        description: `${player1.name} (${formatDualRole(player1)}) and ${player2.name} (${formatDualRole(player2)}) have complementary roles, potentially enhancing team balance`,
         icon: Brain,
         color: "text-blue-500",
         progressValue: 85
@@ -334,8 +350,8 @@ export default function PlayerComparisonsPage() {
       insights.push({
         title: `Role Competition`,
         description: isSameTeam 
-          ? `${player1.name} and ${player2.name} compete for the same ${player1.role} role on team ${player1.team}`
-          : `${player1.name} and ${player2.name} play the same ${player1.role} role on different teams`,
+          ? `${player1.name} and ${player2.name} compete for the same ${formatDualRole(player1)} role on team ${player1.team}`
+          : `${player1.name} and ${player2.name} play the same ${formatDualRole(player1)} role on different teams`,
         icon: Crosshair,
         color: "text-yellow-500",
         progressValue: complementaryScore
@@ -486,7 +502,7 @@ export default function PlayerComparisonsPage() {
                                 <div className="text-xs text-gray-400">{player.team}</div>
                               </div>
                             </div>
-                            <RoleBadge role={player.role} small />
+                            <DualRoleBadge tRole={player.tRole} ctRole={player.ctRole} small />
                           </div>
                         ))}
                     </div>
@@ -501,7 +517,7 @@ export default function PlayerComparisonsPage() {
                         <div>
                           <div className="font-medium">{player1.name}</div>
                           <div className="text-sm text-gray-400 flex items-center gap-2">
-                            {player1.team} • <RoleBadge role={player1.role} small />
+                            {player1.team} • <DualRoleBadge tRole={player1.tRole} ctRole={player1.ctRole} small />
                           </div>
                         </div>
                       </div>
@@ -547,7 +563,7 @@ export default function PlayerComparisonsPage() {
                                 <div className="text-xs text-gray-400">{player.team}</div>
                               </div>
                             </div>
-                            <RoleBadge role={player.role} small />
+                            <DualRoleBadge tRole={player.tRole} ctRole={player.ctRole} small />
                           </div>
                         ))}
                     </div>
@@ -562,7 +578,7 @@ export default function PlayerComparisonsPage() {
                         <div>
                           <div className="font-medium">{player2.name}</div>
                           <div className="text-sm text-gray-400 flex items-center gap-2">
-                            {player2.team} • <RoleBadge role={player2.role} small />
+                            {player2.team} • <DualRoleBadge tRole={player2.tRole} ctRole={player2.ctRole} small />
                           </div>
                         </div>
                       </div>
@@ -668,7 +684,7 @@ export default function PlayerComparisonsPage() {
                               return (
                                 <div className="bg-background p-3 rounded shadow-lg border border-gray-800">
                                   <p className="text-base font-medium">{data.name}</p>
-                                  <p className="text-sm">{data.team} - <RoleBadge role={data.role} /></p>
+                                  <p className="text-sm">{data.team} - <span className="text-gray-300">{data.role}</span></p>
                                   <div className="grid grid-cols-2 gap-x-4 mt-2">
                                     <p className="text-xs">K/D: <span className="font-medium">{data.x.toFixed(2)}</span></p>
                                     <p className="text-xs">PIV: <span className="font-medium">{data.y.toFixed(0)}</span></p>
@@ -888,15 +904,15 @@ export default function PlayerComparisonsPage() {
                           {player1.team.substring(0, 2)}
                         </div>
                         <p className="text-sm font-medium">{player1.name}</p>
-                        <p className="text-xs text-gray-400">{player1.role}</p>
+                        <p className="text-xs text-gray-400">{formatDualRole(player1)}</p>
                       </div>
                       
                       <div className="text-xs px-2 text-center">
                         <div className="mx-2 my-2">
-                          <BadgeInfo className={`h-4 w-4 text-primary mx-auto ${player1.role === player2.role ? 'text-yellow-500' : 'text-green-500'}`} />
+                          <BadgeInfo className={`h-4 w-4 text-primary mx-auto ${hasSameRoles(player1, player2) ? 'text-yellow-500' : 'text-green-500'}`} />
                           <div className="h-px w-16 my-2 mx-auto bg-gradient-to-r from-transparent via-blue-500 to-transparent" />
                           <p className="text-xs">
-                            {player1.role === player2.role 
+                            {hasSameRoles(player1, player2) 
                               ? 'Same Role' 
                               : 'Complementary'
                             }
@@ -909,7 +925,7 @@ export default function PlayerComparisonsPage() {
                           {player2.team.substring(0, 2)}
                         </div>
                         <p className="text-sm font-medium">{player2.name}</p>
-                        <p className="text-xs text-gray-400">{player2.role}</p>
+                        <p className="text-xs text-gray-400">{formatDualRole(player2)}</p>
                       </div>
                     </div>
                     
@@ -917,7 +933,7 @@ export default function PlayerComparisonsPage() {
                       <div className="flex justify-between text-xs mb-1">
                         <span>Synergy Potential</span>
                         <span className="font-medium">
-                          {player1.role === player2.role
+                          {hasSameRoles(player1, player2)
                             ? player1.team === player2.team
                               ? "Low" // Same role, same team
                               : "Medium" // Same role, different team
@@ -929,7 +945,7 @@ export default function PlayerComparisonsPage() {
                       </div>
                       <Progress
                         value={
-                          player1.role === player2.role
+                          hasSameRoles(player1, player2)
                             ? player1.team === player2.team
                               ? 30 // Same role, same team
                               : 50 // Same role, different team
@@ -938,7 +954,7 @@ export default function PlayerComparisonsPage() {
                               : 90 // Different role, different team
                         }
                         className={`h-2 ${
-                          player1.role === player2.role
+                          hasSameRoles(player1, player2)
                             ? player1.team === player2.team
                               ? "bg-red-500/20" // Same role, same team
                               : "bg-yellow-500/20" // Same role, different team
@@ -954,13 +970,13 @@ export default function PlayerComparisonsPage() {
                     <div className="text-sm font-medium">Key Observations</div>
                     <div className="text-xs text-gray-400 space-y-2">
                       <p>
-                        {player1.role === player2.role
-                          ? `Both players are ${player1.role}s ${
+                        {hasSameRoles(player1, player2)
+                          ? `Both players are ${formatDualRole(player1)}s ${
                               player1.team === player2.team
                                 ? `on the same team (${player1.team}), potentially competing for the same position.`
                                 : `on different teams, allowing for direct performance comparisons.`
                             }`
-                          : `${player1.name} (${player1.role}) and ${player2.name} (${player2.role}) have complementary roles ${
+                          : `${player1.name} (${formatDualRole(player1)}) and ${player2.name} (${formatDualRole(player2)}) have complementary roles ${
                               player1.team === player2.team
                                 ? `on the same team (${player1.team}), potentially creating strong synergy.`
                                 : `on different teams. They would potentially work well together in a theoretical lineup.`
@@ -968,9 +984,9 @@ export default function PlayerComparisonsPage() {
                         }
                       </p>
                       
-                      {player1.role !== player2.role && (
+                      {!hasSameRoles(player1, player2) && (
                         <p>
-                          The {player1.role} and {player2.role} roles naturally complement each other in team dynamics.
+                          The {formatDualRole(player1)} and {formatDualRole(player2)} roles naturally complement each other in team dynamics.
                         </p>
                       )}
                     </div>
