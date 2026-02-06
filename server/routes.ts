@@ -2785,6 +2785,296 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // GET /api/team-analysis/opponents/:teamName - Opponent tendency data
+  // NOTE: Must be registered BEFORE /api/team-analysis/:teamName to avoid "opponents" matching as :teamName
+  app.get("/api/team-analysis/opponents/:teamName", async (req: Request, res: Response) => {
+    try {
+      const teamName = decodeURIComponent(req.params.teamName);
+      const { normalizeTeamName } = await import('./roundAnalytics.js');
+      const normalizedTeamName = normalizeTeamName(teamName);
+
+      if (!dataInitialized) {
+        return res.status(202).json({
+          message: 'Round data still loading, please try again shortly',
+          dataInitialized: false
+        });
+      }
+
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const roundData = await supabaseDataLoader.loadRoundData('All Events');
+      const processedRoundMetrics = await storage.getProcessedRoundMetrics();
+
+      const opponents = new Map<string, { displayName: string; roundsPlayed: number; roundsWon: number }>();
+
+      roundData.forEach((round: any) => {
+        const isCT = normalizeTeamName(round.ctTeam) === normalizedTeamName;
+        const isT = normalizeTeamName(round.tTeam) === normalizedTeamName;
+        if (!isCT && !isT) return;
+
+        const won = normalizeTeamName(round.winnerTeam) === normalizedTeamName;
+        const opponentRaw = isCT ? round.tTeam : round.ctTeam;
+        const opponentNorm = normalizeTeamName(opponentRaw);
+
+        if (opponentNorm) {
+          if (!opponents.has(opponentNorm)) {
+            opponents.set(opponentNorm, { displayName: opponentRaw || opponentNorm, roundsPlayed: 0, roundsWon: 0 });
+          }
+          const opp = opponents.get(opponentNorm)!;
+          opp.roundsPlayed++;
+          if (won) opp.roundsWon++;
+        }
+      });
+
+      const opponentTendencies = Array.from(opponents.entries()).map(([normalizedName, opp]) => {
+        const oppMetrics = processedRoundMetrics.get(normalizedName);
+
+        return {
+          name: opp.displayName,
+          roundsPlayed: opp.roundsPlayed,
+          roundsWon: opp.roundsWon,
+          winRate: opp.roundsPlayed > 0 ? (opp.roundsWon / opp.roundsPlayed) * 100 : 0,
+          sitePreference: oppMetrics ? {
+            aSitePlantRate: (oppMetrics as any).aSitePlantRate ?? null,
+            bSitePlantRate: (oppMetrics as any).bSitePlantRate ?? null
+          } : null,
+          bombPlantRate: oppMetrics ? (oppMetrics as any).bombPlantRate ?? null : null,
+          econMetrics: oppMetrics ? {
+            ecoRoundWinRate: oppMetrics.ecoRoundWinRate ?? null,
+            forceRoundWinRate: oppMetrics.forceRoundWinRate ?? null,
+            fullBuyWinRate: oppMetrics.fullBuyWinRate ?? null,
+            pistolRoundWinRate: oppMetrics.pistolRoundWinRate ?? null
+          } : null
+        };
+      });
+
+      res.json({
+        teamName,
+        opponents: opponentTendencies
+      });
+    } catch (error) {
+      console.error("Error fetching opponent tendencies:", error);
+      res.status(500).json({ error: "Failed to fetch opponent tendencies" });
+    }
+  });
+
+  // GET /api/team-analysis/:teamName - Comprehensive team analysis with round-level drilldown
+  app.get("/api/team-analysis/:teamName", async (req: Request, res: Response) => {
+    try {
+      const teamName = decodeURIComponent(req.params.teamName);
+      const { normalizeTeamName } = await import('./roundAnalytics.js');
+      const normalizedTeamName = normalizeTeamName(teamName);
+
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const playersData = await supabaseDataLoader.loadManagedPlayers();
+      const teamPlayers = playersData.filter(p => p.team === teamName);
+
+      let roundMetrics = null;
+      if (dataInitialized) {
+        const processedRoundMetrics = await storage.getProcessedRoundMetrics();
+        roundMetrics = processedRoundMetrics.get(normalizedTeamName) || null;
+      }
+
+      await clutchProcessor.waitForInitialization();
+
+      const teamClutchStats = {
+        totalClutches: 0,
+        clutchesWon: 0,
+        clutchConversionRate: 0,
+        clutchByScenario: {
+          '1v1': { attempts: 0, wins: 0, rate: 0 },
+          '1v2': { attempts: 0, wins: 0, rate: 0 },
+          '1v3': { attempts: 0, wins: 0, rate: 0 },
+          '1v4+': { attempts: 0, wins: 0, rate: 0 }
+        },
+        clutchBySide: {
+          ct: { attempts: 0, wins: 0, rate: 0 },
+          t: { attempts: 0, wins: 0, rate: 0 }
+        }
+      };
+
+      const playerClutchBreakdown: Array<{
+        steamId: string;
+        playerName: string;
+        totalClutches: number;
+        clutchesWon: number;
+        clutchConversionRate: number;
+        clutchByScenario: Record<string, { attempts: number; wins: number; rate: number }>;
+      }> = [];
+
+      teamPlayers.forEach(player => {
+        const steamId = safeSteamId(player.steamId);
+        const playerClutchStats = clutchProcessor.getPlayerClutchStats(steamId);
+
+        if (playerClutchStats) {
+          teamClutchStats.totalClutches += playerClutchStats.totalClutches;
+          teamClutchStats.clutchesWon += playerClutchStats.clutchesWon;
+
+          Object.keys(teamClutchStats.clutchByScenario).forEach(scenario => {
+            const key = scenario as keyof typeof teamClutchStats.clutchByScenario;
+            teamClutchStats.clutchByScenario[key].attempts += playerClutchStats.clutchByScenario[key].attempts;
+            teamClutchStats.clutchByScenario[key].wins += playerClutchStats.clutchByScenario[key].wins;
+          });
+
+          teamClutchStats.clutchBySide.ct.attempts += playerClutchStats.clutchBySide.ct.attempts;
+          teamClutchStats.clutchBySide.ct.wins += playerClutchStats.clutchBySide.ct.wins;
+          teamClutchStats.clutchBySide.t.attempts += playerClutchStats.clutchBySide.t.attempts;
+          teamClutchStats.clutchBySide.t.wins += playerClutchStats.clutchBySide.t.wins;
+
+          playerClutchBreakdown.push({
+            steamId,
+            playerName: player.name,
+            totalClutches: playerClutchStats.totalClutches,
+            clutchesWon: playerClutchStats.clutchesWon,
+            clutchConversionRate: playerClutchStats.totalClutches > 0
+              ? (playerClutchStats.clutchesWon / playerClutchStats.totalClutches) * 100
+              : 0,
+            clutchByScenario: playerClutchStats.clutchByScenario
+          });
+        } else {
+          playerClutchBreakdown.push({
+            steamId,
+            playerName: player.name,
+            totalClutches: 0,
+            clutchesWon: 0,
+            clutchConversionRate: 0,
+            clutchByScenario: {
+              '1v1': { attempts: 0, wins: 0, rate: 0 },
+              '1v2': { attempts: 0, wins: 0, rate: 0 },
+              '1v3': { attempts: 0, wins: 0, rate: 0 },
+              '1v4+': { attempts: 0, wins: 0, rate: 0 }
+            }
+          });
+        }
+      });
+
+      teamClutchStats.clutchConversionRate = teamClutchStats.totalClutches > 0
+        ? (teamClutchStats.clutchesWon / teamClutchStats.totalClutches) * 100
+        : 0;
+      Object.keys(teamClutchStats.clutchByScenario).forEach(scenario => {
+        const key = scenario as keyof typeof teamClutchStats.clutchByScenario;
+        const attempts = teamClutchStats.clutchByScenario[key].attempts;
+        teamClutchStats.clutchByScenario[key].rate = attempts > 0
+          ? (teamClutchStats.clutchByScenario[key].wins / attempts) * 100
+          : 0;
+      });
+      teamClutchStats.clutchBySide.ct.rate = teamClutchStats.clutchBySide.ct.attempts > 0
+        ? (teamClutchStats.clutchBySide.ct.wins / teamClutchStats.clutchBySide.ct.attempts) * 100
+        : 0;
+      teamClutchStats.clutchBySide.t.rate = teamClutchStats.clutchBySide.t.attempts > 0
+        ? (teamClutchStats.clutchBySide.t.wins / teamClutchStats.clutchBySide.t.attempts) * 100
+        : 0;
+
+      const roundDrilldown: {
+        econRounds: Array<{ roundNum: number; map: string; demoFileName: string; side: string; buyType: string; won: boolean }>;
+        pistolRounds: Array<{ roundNum: number; map: string; demoFileName: string; side: string; won: boolean }>;
+        forceRounds: Array<{ roundNum: number; map: string; demoFileName: string; side: string; buyType: string; won: boolean }>;
+        clutchRounds: Array<{ roundNum: number; map: string; matchName: string; playerSteamId: string; scenario: string; outcome: string; side: string }>;
+      } = { econRounds: [], pistolRounds: [], forceRounds: [], clutchRounds: [] };
+
+      const opponents = new Map<string, { name: string; roundsPlayed: number; roundsWon: number }>();
+
+      if (dataInitialized) {
+        const roundData = await supabaseDataLoader.loadRoundData('All Events');
+
+        roundData.forEach((round: any) => {
+          const isCT = normalizeTeamName(round.ctTeam) === normalizedTeamName;
+          const isT = normalizeTeamName(round.tTeam) === normalizedTeamName;
+          if (!isCT && !isT) return;
+
+          const side = isCT ? 'CT' : 'T';
+          const won = normalizeTeamName(round.winnerTeam) === normalizedTeamName;
+          const buyType = isCT ? round.ctBuyType : round.tBuyType;
+          const opponentRaw = isCT ? round.tTeam : round.ctTeam;
+          const opponentNorm = normalizeTeamName(opponentRaw);
+
+          if (opponentNorm) {
+            const displayName = opponentRaw || opponentNorm;
+            if (!opponents.has(opponentNorm)) {
+              opponents.set(opponentNorm, { name: displayName, roundsPlayed: 0, roundsWon: 0 });
+            }
+            const opp = opponents.get(opponentNorm)!;
+            opp.roundsPlayed++;
+            if (won) opp.roundsWon++;
+          }
+
+          if (round.roundNum === 1 || round.roundNum === 13) {
+            roundDrilldown.pistolRounds.push({
+              roundNum: round.roundNum,
+              map: round.map,
+              demoFileName: round.demoFileName,
+              side,
+              won
+            });
+          }
+
+          if (buyType === 'Full Eco' || buyType === 'Eco') {
+            roundDrilldown.econRounds.push({
+              roundNum: round.roundNum,
+              map: round.map,
+              demoFileName: round.demoFileName,
+              side,
+              buyType,
+              won
+            });
+          }
+
+          if (buyType === 'Semi-Buy' || buyType === 'Force Buy') {
+            roundDrilldown.forceRounds.push({
+              roundNum: round.roundNum,
+              map: round.map,
+              demoFileName: round.demoFileName,
+              side,
+              buyType,
+              won
+            });
+          }
+        });
+
+        const teamSteamIds = new Set(teamPlayers.map(p => safeSteamId(p.steamId)));
+        const rosterSteamIds = safeSteamIdArray(teamPlayers.map(p => p.steamId));
+        const clutchData = await supabaseDataLoader.loadClutchData('All Events', rosterSteamIds);
+
+        clutchData.forEach((clutch: any) => {
+          const steamId = safeSteamId(clutch.clutcher_steamid);
+          if (!teamSteamIds.has(steamId)) return;
+
+          const scenario = clutch.opponents_at_start === 1 ? '1v1' :
+            clutch.opponents_at_start === 2 ? '1v2' :
+            clutch.opponents_at_start === 3 ? '1v3' : '1v4+';
+
+          roundDrilldown.clutchRounds.push({
+            roundNum: clutch.round_num,
+            map: clutch.match_name || '',
+            matchName: clutch.match_name || '',
+            playerSteamId: steamId,
+            scenario,
+            outcome: clutch.clutch_outcome === 1 ? 'won' : 'lost',
+            side: clutch.clutcher_team_side || ''
+          });
+        });
+      }
+
+      const opponentsArray = Array.from(opponents.values()).map(opp => ({
+        name: opp.name,
+        roundsPlayed: opp.roundsPlayed,
+        roundsWon: opp.roundsWon,
+        winRate: opp.roundsPlayed > 0 ? (opp.roundsWon / opp.roundsPlayed) * 100 : 0
+      }));
+
+      res.json({
+        teamName,
+        roundMetrics,
+        clutchStats: teamClutchStats,
+        playerClutchBreakdown,
+        roundDrilldown,
+        opponents: opponentsArray
+      });
+    } catch (error) {
+      console.error("Error fetching team analysis:", error);
+      res.status(500).json({ error: "Failed to fetch team analysis" });
+    }
+  });
+
   // GET /api/database/health - Check database connectivity
   app.get("/api/database/health", async (req: Request, res: Response) => {
     try {

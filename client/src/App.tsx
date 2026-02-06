@@ -33,6 +33,7 @@ import LiveViewPage from "@/pages/LiveViewPage";
 import HeatmapPage from "@/pages/HeatmapPage";
 import TerritoryPage from "@/pages/TerritoryPage";
 import TacticalInsightsPage from "@/pages/TacticalInsightsPage";
+import TeamAnalysisPage from "@/pages/TeamAnalysisPage";
 import Layout from "@/components/layout/Layout";
 import AdminImportPage from "@/pages/AdminImportPage";
 
@@ -65,6 +66,7 @@ function Router() {
         <Route path="/tactical-insights" component={TacticalInsightsPage} />
         <Route path="/advanced-analytics" component={AdvancedAnalyticsPage} />
         <Route path="/dashboard" component={DashboardPage} />
+        <Route path="/team-analysis" component={TeamAnalysisPage} />
         <Route path="/ui-mockup" component={UIMockup} />
         <Route path="/players/:id" component={PlayerDetailPageEnhanced} />
         <Route path="/teams/:name" component={TeamDetailPage} />
