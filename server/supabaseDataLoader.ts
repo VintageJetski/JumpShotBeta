@@ -718,16 +718,11 @@ export class SupabaseDataLoader {
       console.log(`✅ Parallel loading complete: ${allRounds.length} rounds in ${elapsedMs}ms (~${Math.round(elapsedMs / totalBatches)}ms per batch avg)`);
       const roundsData = allRounds;
       
-      // Debug: Log sample round structure to verify join is working
+      // Debug: Log sample round structure to verify mapping
       if (roundsData.length > 0) {
         const sample = roundsData[0];
-        console.log(`🔍 [DEBUG] Sample round structure:`, {
-          hasMatches: !!sample.matches,
-          matchesFileId: sample.matches?.file_id,
-          directFileId: sample.file_id,
-          hasDemoFileName: !!sample.demo_file_name,
-          sampleKeys: Object.keys(sample).slice(0, 10)
-        });
+        const bombPlantCount = roundsData.filter(r => r.bomb_plant != null).length;
+        console.log(`🔍 [DEBUG] Round data mapping: ${roundsData.length} rounds, ${bombPlantCount} with bomb plants`);
       }
 
       // Convert to camelCase for internal consistency (following platform naming standard)
@@ -744,15 +739,16 @@ export class SupabaseDataLoader {
         fileId: round.matches?.file_id || round.file_id || '', // Match file_id for linking to player_match_summary
         map: round.matches?.map_name || '',
         winner: round.winner,
-        reason: 'ct_killed',  // Default values for required fields
-        bombPlant: false,
-        bombSite: 'not_planted' as const,
-        ctLosingStreak: 0,
-        tLosingStreak: 0,
-        firstAdvantage: 'ct' as const,
-        start: '',
-        freeze_end: '',
-        end: ''
+        reason: round.reason || 'ct_killed',
+        bombPlant: round.bomb_plant != null,
+        bombSite: round.bomb_site || 'not_planted',
+        ctLosingStreak: parseInt(round.ct_losing_streak || '0'),
+        tLosingStreak: parseInt(round.t_losing_streak || '0'),
+        firstAdvantage: round.advantage_5v4 || 'ct',
+        start: round.start || '',
+        freeze_end: round.freeze_end || '',
+        end: round.end || '',
+        bomb_plant: round.bomb_plant || ''
       }));
 
       console.log(`✅ Loaded ${mappedRounds.length} rounds from Supabase with proper mapping`);

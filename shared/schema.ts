@@ -159,9 +159,9 @@ export enum PlayerRole {
 export interface RoundData {
   roundNum: number;
   winner: 'ct' | 't';
-  reason: 'ct_killed' | 't_killed' | 'bomb_exploded' | 'bomb_defused';
+  reason: string;
   bombPlant: boolean;
-  bombSite: 'bombsite_a' | 'bombsite_b' | 'not_planted';
+  bombSite: string;
   ctTeam: string;
   tTeam: string;
   winnerTeam: string;

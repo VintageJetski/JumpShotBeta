@@ -194,6 +194,7 @@ export class ClutchDataProcessor {
         const opponentStats = playerStats.get(opponentId);
         
         // Opponent enters 1v1 clutch (from their perspective)
+        opponentStats.totalClutches++;
         opponentStats.scenarios['1v1']++;
         
         // Determine opponent's side (opposite of clutcher)
@@ -201,16 +202,11 @@ export class ClutchDataProcessor {
         opponentStats.sides[opponentSide]++;
         
         // If clutcher won, opponent lost (and vice versa)
-        // round_won indicates if the clutcher won the round
         if (!clutch.round_won) {
-          // Clutcher lost, so opponent won the 1v1
+          opponentStats.clutchesWon++;
           opponentStats.scenarioWins['1v1']++;
           opponentStats.sideWins[opponentSide]++;
         }
-        
-        // Note: We only increment scenario-specific stats for opponents, not overall clutchesWon
-        // This prevents artificial inflation of overall clutch conversion rates
-        // Opponent gets credited with 1v1 scenario stats only
       }
     });
     

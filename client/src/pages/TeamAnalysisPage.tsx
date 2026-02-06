@@ -6,12 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Users, Shield, Swords, Target, TrendingUp, TrendingDown,
-  ChevronDown, ChevronRight, Activity, Crosshair, Loader2,
-  BarChart3, DollarSign, Zap, Eye, AlertTriangle, Award,
-  ArrowUpRight, ArrowDownRight, Minus
-} from 'lucide-react';
+import { Loader2, ChevronDown, ChevronRight } from 'lucide-react';
+import LazyPlayerImage from '@/components/ui/LazyPlayerImage';
+import LazyTeamLogo from '@/components/ui/LazyTeamLogo';
 import { useCoreData } from '@/contexts/CoreDataContext';
 import type { TeamWithTIR, PlayerWithPIV, TeamRoundMetrics } from '@shared/schema';
 
@@ -148,7 +145,7 @@ function formatRate(value: number): string {
   return `${value.toFixed(1)}%`;
 }
 
-function TeamOverview({ team, allPlayers }: { team: TeamWithTIR; allPlayers: PlayerWithPIV[] }) {
+function TeamOverview({ team, allPlayers, selectedPlayers }: { team: TeamWithTIR; allPlayers: PlayerWithPIV[]; selectedPlayers: Set<string> }) {
   const teamPlayers = allPlayers.filter(p => p.team === team.name);
   const playersWithTSidePIV = teamPlayers.filter(p => p.tSidePIV != null);
   const playersWithCTSidePIV = teamPlayers.filter(p => p.ctSidePIV != null);
@@ -156,14 +153,13 @@ function TeamOverview({ team, allPlayers }: { team: TeamWithTIR; allPlayers: Pla
   const avgCTSidePIV = playersWithCTSidePIV.length > 0 ? playersWithCTSidePIV.reduce((sum, p) => sum + (p.ctSidePIV || 0), 0) / playersWithCTSidePIV.length : 0;
 
   const sortedPlayers = [...(team.players || [])].sort((a, b) => b.piv - a.piv);
+  const filterActive = selectedPlayers.size > 0;
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <div className="h-14 w-14 rounded-xl bg-gradient-to-br from-purple-500/20 to-violet-600/20 border border-purple-500/30 flex items-center justify-center text-2xl font-bold text-purple-400">
-            {team.name.charAt(0).toUpperCase()}
-          </div>
+          <LazyTeamLogo teamName={team.name} size="lg" />
           <div>
             <h2 className="text-2xl font-bold text-white">{team.name}</h2>
             <p className="text-sm text-gray-400">{team.players?.length || 0} players</p>
@@ -184,13 +180,12 @@ function TeamOverview({ team, allPlayers }: { team: TeamWithTIR; allPlayers: Pla
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {sortedPlayers.map((player, idx) => {
           const playerDetail = teamPlayers.find(p => p.name === player.name);
+          const isDimmed = filterActive && !selectedPlayers.has(player.name);
           return (
-            <Card key={player.name} className={`border ${idx === 0 ? 'border-yellow-500/30 bg-yellow-500/5' : 'border-gray-700/50 bg-gray-800/50'}`}>
+            <Card key={player.name} className={`border ${idx === 0 ? 'border-yellow-500/30 bg-yellow-500/5' : 'border-gray-700/50 bg-gray-800/50'} ${isDimmed ? 'opacity-40' : ''} transition-opacity`}>
               <CardContent className="p-3">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold text-gray-300">
-                    {player.name.substring(0, 2).toUpperCase()}
-                  </div>
+                  <LazyPlayerImage playerName={player.name} size="sm" />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium text-white truncate">{player.name}</div>
                     <div className="text-xs text-gray-500">{player.tRole || 'Unknown'}</div>
@@ -218,7 +213,6 @@ function TeamOverview({ team, allPlayers }: { team: TeamWithTIR; allPlayers: Pla
         <Card className="border-gray-700/50 bg-gray-800/50">
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-3">
-              <Swords className="w-4 h-4 text-red-400" />
               <span className="text-sm font-medium text-gray-300">T-Side Performance</span>
             </div>
             <div className="text-2xl font-bold text-white">{avgTSidePIV.toFixed(2)}</div>
@@ -228,7 +222,6 @@ function TeamOverview({ team, allPlayers }: { team: TeamWithTIR; allPlayers: Pla
         <Card className="border-gray-700/50 bg-gray-800/50">
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-3">
-              <Shield className="w-4 h-4 text-blue-400" />
               <span className="text-sm font-medium text-gray-300">CT-Side Performance</span>
             </div>
             <div className="text-2xl font-bold text-white">{avgCTSidePIV.toFixed(2)}</div>
@@ -253,7 +246,6 @@ function StrengthWeaknessCard({
   isOpen: boolean;
   onToggle: () => void;
 }) {
-  const Icon = item.type === 'strength' ? ArrowUpRight : item.type === 'weakness' ? ArrowDownRight : Minus;
   const iconColor = item.type === 'strength' ? 'text-green-400' : item.type === 'weakness' ? 'text-red-400' : 'text-gray-400';
   const borderColor = item.type === 'strength' ? 'border-green-500/20' : item.type === 'weakness' ? 'border-red-500/20' : 'border-gray-700/50';
   const bgColor = item.type === 'strength' ? 'bg-green-500/5' : item.type === 'weakness' ? 'bg-red-500/5' : 'bg-gray-800/50';
@@ -266,7 +258,6 @@ function StrengthWeaknessCard({
           <CardContent className="p-4 cursor-pointer hover:bg-white/[0.02] transition-colors">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3 flex-1">
-                <Icon className={`w-5 h-5 ${iconColor}`} />
                 <div className="flex-1">
                   <div className="text-sm font-medium text-white">{item.label}</div>
                   <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
@@ -341,7 +332,6 @@ function PlayerAttributionPanel({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-          <Users className="w-5 h-5 text-purple-400" />
           Player Attribution
         </h3>
         <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
@@ -363,9 +353,7 @@ function PlayerAttributionPanel({
               <CardContent className="p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold text-gray-300">
-                      {player.playerName.substring(0, 2).toUpperCase()}
-                    </div>
+                    <LazyPlayerImage playerName={player.playerName} size="sm" />
                     <div>
                       <div className="text-sm font-medium text-white">{player.playerName}</div>
                       <div className="text-xs text-gray-500">{playerData?.tRole || 'Unknown'}</div>
@@ -412,9 +400,7 @@ function PlayerAttributionPanel({
               <CardContent className="p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold text-gray-300">
-                      {player.name.substring(0, 2).toUpperCase()}
-                    </div>
+                    <LazyPlayerImage playerName={player.name} size="sm" />
                     <div>
                       <div className="text-sm font-medium text-white">{player.name}</div>
                       <div className="text-xs text-gray-500">T: {player.tRole} / CT: {player.ctRole}</div>
@@ -473,7 +459,6 @@ function OpponentTendencies({ teamName }: { teamName: string }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-          <Eye className="w-5 h-5 text-orange-400" />
           Opponent Tendencies
           <Badge variant="outline" className="text-[10px] ml-2">Phase 1</Badge>
         </h3>
@@ -592,7 +577,6 @@ function OpponentTendencies({ teamName }: { teamName: string }) {
         </>
       ) : (
         <div className="text-center py-8 text-gray-500">
-          <AlertTriangle className="w-8 h-8 mx-auto mb-2 opacity-50" />
           <p className="text-sm">No opponent data available</p>
         </div>
       )}
@@ -604,17 +588,16 @@ function EconomyPanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics | null 
   if (!roundMetrics) {
     return (
       <div className="text-center py-6 text-gray-500">
-        <DollarSign className="w-8 h-8 mx-auto mb-2 opacity-50" />
         <p className="text-sm">Economy data not yet loaded</p>
       </div>
     );
   }
 
   const metrics = [
-    { label: 'Full Buy Win Rate', value: roundMetrics.fullBuyWinRate, icon: <DollarSign className="w-4 h-4" /> },
-    { label: 'Force Round Win Rate', value: roundMetrics.forceRoundWinRate, icon: <Zap className="w-4 h-4" /> },
-    { label: 'Eco Round Win Rate', value: roundMetrics.ecoRoundWinRate, icon: <Activity className="w-4 h-4" /> },
-    { label: 'Pistol Round Win Rate', value: roundMetrics.pistolRoundWinRate, icon: <Target className="w-4 h-4" /> },
+    { label: 'Full Buy Win Rate', value: roundMetrics.fullBuyWinRate },
+    { label: 'Force Round Win Rate', value: roundMetrics.forceRoundWinRate },
+    { label: 'Eco Round Win Rate', value: roundMetrics.ecoRoundWinRate },
+    { label: 'Pistol Round Win Rate', value: roundMetrics.pistolRoundWinRate },
   ];
 
   return (
@@ -623,7 +606,6 @@ function EconomyPanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics | null 
         <Card key={m.label} className="border-gray-700/50 bg-gray-800/50">
           <CardContent className="p-3">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-gray-400">{m.icon}</span>
               <span className="text-xs text-gray-400">{m.label}</span>
             </div>
             <div className="text-xl font-bold text-white">{formatPct(m.value)}</div>
@@ -645,7 +627,6 @@ function SidePerformancePanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics
       <Card className="border-red-500/20 bg-red-500/5">
         <CardContent className="p-4">
           <div className="flex items-center gap-2 mb-2">
-            <Swords className="w-4 h-4 text-red-400" />
             <span className="text-sm text-gray-300">T-Side</span>
           </div>
           <div className={`text-2xl font-bold ${tWinRate >= 50 ? 'text-green-400' : 'text-red-400'}`}>
@@ -657,7 +638,6 @@ function SidePerformancePanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics
       <Card className="border-blue-500/20 bg-blue-500/5">
         <CardContent className="p-4">
           <div className="flex items-center gap-2 mb-2">
-            <Shield className="w-4 h-4 text-blue-400" />
             <span className="text-sm text-gray-300">CT-Side</span>
           </div>
           <div className={`text-2xl font-bold ${ctWinRate >= 50 ? 'text-green-400' : 'text-red-400'}`}>
@@ -674,6 +654,7 @@ export default function TeamAnalysisPage() {
   const { teams, players, isReady } = useCoreData();
   const [selectedTeam, setSelectedTeam] = useLocalStorage<string>('cs2-team-analysis-selected', '');
   const [openDrilldowns, setOpenDrilldowns] = useState<Set<string>>(new Set());
+  const [selectedPlayers, setSelectedPlayers] = useState<Set<string>>(new Set());
   const [, setLocation] = useLocation();
 
   const managedTeams = teams || [];
@@ -687,6 +668,10 @@ export default function TeamAnalysisPage() {
     }
   }, [managedTeams, selectedTeam, setSelectedTeam]);
 
+  useEffect(() => {
+    setSelectedPlayers(new Set());
+  }, [selectedTeam]);
+
   const { data: analysisData, isLoading: isLoadingAnalysis } = useQuery<TeamAnalysisData>({
     queryKey: ['/api/team-analysis', selectedTeam],
     queryFn: async () => {
@@ -698,6 +683,14 @@ export default function TeamAnalysisPage() {
   });
 
   const teamPlayers = allPlayers.filter(p => p.team === selectedTeam);
+
+  const filteredTeamPlayers = selectedPlayers.size > 0
+    ? teamPlayers.filter(p => selectedPlayers.has(p.name))
+    : teamPlayers;
+
+  const filteredClutchBreakdown = selectedPlayers.size > 0
+    ? (analysisData?.playerClutchBreakdown || []).filter(p => selectedPlayers.has(p.playerName))
+    : (analysisData?.playerClutchBreakdown || []);
 
   const playerNameMap = new Map<string, string>();
   if (analysisData?.playerClutchBreakdown) {
@@ -836,13 +829,62 @@ export default function TeamAnalysisPage() {
       {!selectedTeam || !currentTeam ? (
         <Card className="border-gray-700/50 bg-gray-800/50">
           <CardContent className="flex flex-col items-center justify-center py-16">
-            <Users className="w-12 h-12 text-gray-600 mb-4" />
             <p className="text-gray-400">Select a team to begin analysis</p>
           </CardContent>
         </Card>
       ) : (
         <>
-          <TeamOverview team={currentTeam} allPlayers={allPlayers} />
+          <TeamOverview team={currentTeam} allPlayers={allPlayers} selectedPlayers={selectedPlayers} />
+
+          {currentTeam && currentTeam.players && currentTeam.players.length > 0 && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs text-gray-500 mr-1">Filter by player:</span>
+              {(currentTeam.players || []).sort((a, b) => b.piv - a.piv).map(player => {
+                const filterActive = selectedPlayers.size > 0;
+                const isSelected = filterActive && selectedPlayers.has(player.name);
+                const isNeutral = !filterActive;
+                return (
+                  <button
+                    key={player.name}
+                    onClick={() => {
+                      setSelectedPlayers(prev => {
+                        const next = new Set(prev);
+                        if (prev.size === 0) {
+                          return new Set([player.name]);
+                        } else if (next.has(player.name)) {
+                          next.delete(player.name);
+                          if (next.size === 0) return new Set();
+                          return next;
+                        } else {
+                          next.add(player.name);
+                          if (next.size === (currentTeam.players?.length || 0)) return new Set();
+                          return next;
+                        }
+                      });
+                    }}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                      isSelected
+                        ? 'bg-purple-500/20 border border-purple-500/40 text-purple-300'
+                        : isNeutral
+                        ? 'bg-gray-800/50 border border-gray-600/30 text-gray-300 hover:border-purple-500/30'
+                        : 'bg-gray-800/50 border border-gray-700/30 text-gray-500 opacity-50'
+                    }`}
+                  >
+                    <LazyPlayerImage playerName={player.name} size="xs" />
+                    {player.name}
+                  </button>
+                );
+              })}
+              {selectedPlayers.size > 0 && (
+                <button
+                  onClick={() => setSelectedPlayers(new Set())}
+                  className="text-xs text-gray-500 hover:text-gray-300 ml-2 underline"
+                >
+                  Show All
+                </button>
+              )}
+            </div>
+          )}
 
           {isLoadingAnalysis ? (
             <div className="flex items-center justify-center py-12">
@@ -853,19 +895,15 @@ export default function TeamAnalysisPage() {
             <Tabs defaultValue="strengths" className="w-full">
               <TabsList className="w-full bg-gray-800/50 border border-gray-700/50 p-1">
                 <TabsTrigger value="strengths" className="flex-1 data-[state=active]:bg-gray-700">
-                  <TrendingUp className="w-4 h-4 mr-2" />
                   Strengths & Weaknesses
                 </TabsTrigger>
                 <TabsTrigger value="economy" className="flex-1 data-[state=active]:bg-gray-700">
-                  <DollarSign className="w-4 h-4 mr-2" />
                   Economy
                 </TabsTrigger>
                 <TabsTrigger value="players" className="flex-1 data-[state=active]:bg-gray-700">
-                  <Users className="w-4 h-4 mr-2" />
                   Player Attribution
                 </TabsTrigger>
                 <TabsTrigger value="opponents" className="flex-1 data-[state=active]:bg-gray-700">
-                  <Eye className="w-4 h-4 mr-2" />
                   Opponent Tendencies
                 </TabsTrigger>
               </TabsList>
@@ -876,10 +914,9 @@ export default function TeamAnalysisPage() {
                 {weaknesses.length > 0 && (
                   <div>
                     <div className="flex items-center gap-2 mb-3">
-                      <AlertTriangle className="w-4 h-4 text-red-400" />
                       <h3 className="text-sm font-semibold text-red-400 uppercase tracking-wider">Weaknesses</h3>
                     </div>
-                    <div className="space-y-2">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                       {weaknesses.map(item => (
                         <StrengthWeaknessCard
                           key={item.id}
@@ -897,10 +934,9 @@ export default function TeamAnalysisPage() {
                 {strengths.length > 0 && (
                   <div>
                     <div className="flex items-center gap-2 mb-3">
-                      <Award className="w-4 h-4 text-green-400" />
                       <h3 className="text-sm font-semibold text-green-400 uppercase tracking-wider">Strengths & Neutral</h3>
                     </div>
-                    <div className="space-y-2">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                       {strengths.map(item => (
                         <StrengthWeaknessCard
                           key={item.id}
@@ -918,7 +954,6 @@ export default function TeamAnalysisPage() {
                 {strengths.length === 0 && weaknesses.length === 0 && (
                   <Card className="border-gray-700/50 bg-gray-800/50">
                     <CardContent className="py-12 text-center text-gray-500">
-                      <Activity className="w-8 h-8 mx-auto mb-2 opacity-50" />
                       <p className="text-sm">No analysis data available yet. Data may still be loading.</p>
                     </CardContent>
                   </Card>
@@ -931,8 +966,8 @@ export default function TeamAnalysisPage() {
 
               <TabsContent value="players" className="mt-4">
                 <PlayerAttributionPanel
-                  playerClutchBreakdown={analysisData?.playerClutchBreakdown || []}
-                  teamPlayers={teamPlayers}
+                  playerClutchBreakdown={filteredClutchBreakdown}
+                  teamPlayers={filteredTeamPlayers}
                 />
               </TabsContent>
 

@@ -3,18 +3,20 @@ import { usePlayerImage } from "@/hooks/usePlayerImage";
 
 interface LazyPlayerImageProps {
   playerName: string;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
   className?: string;
   fallbackIcon?: React.ReactNode;
 }
 
 const sizeClasses = {
+  xs: "h-5 w-5",
   sm: "h-8 w-8",
   md: "h-10 w-10",
   lg: "h-16 w-16"
 };
 
 const imgSizeClasses = {
+  xs: "h-4 w-4",
   sm: "h-6 w-6",
   md: "h-8 w-8",
   lg: "h-14 w-14"
