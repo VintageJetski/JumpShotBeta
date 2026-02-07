@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useLocation } from 'wouter';
+import { useLocation, Link } from 'wouter';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, ChevronDown, ChevronRight } from 'lucide-react';
+import { Loader2, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import LazyPlayerImage from '@/components/ui/LazyPlayerImage';
 import LazyTeamLogo from '@/components/ui/LazyTeamLogo';
 import { useCoreData } from '@/contexts/CoreDataContext';
@@ -41,14 +41,14 @@ interface PlayerClutchBreakdown {
 interface RoundDrilldownItem {
   roundNum: number;
   map: string;
-  demoFileName: string;
+  opponent: string;
+  fileId: string;
   side: string;
-  buyType?: string;
   won: boolean;
-  matchName?: string;
+  buyType?: string;
+  playerName?: string;
   playerSteamId?: string;
   scenario?: string;
-  outcome?: string;
 }
 
 interface OpponentData {
@@ -63,12 +63,7 @@ interface TeamAnalysisData {
   roundMetrics: TeamRoundMetrics | null;
   clutchStats: TeamClutchStats;
   playerClutchBreakdown: PlayerClutchBreakdown[];
-  roundDrilldown: {
-    econRounds: RoundDrilldownItem[];
-    pistolRounds: RoundDrilldownItem[];
-    forceRounds: RoundDrilldownItem[];
-    clutchRounds: RoundDrilldownItem[];
-  };
+  roundDrilldown: Record<string, RoundDrilldownItem[]>;
   opponents: OpponentData[];
 }
 
@@ -236,13 +231,11 @@ function TeamOverview({ team, allPlayers, selectedPlayers }: { team: TeamWithTIR
 function StrengthWeaknessCard({
   item,
   drilldownRounds,
-  playerNames,
   isOpen,
   onToggle
 }: {
   item: StrengthWeakness;
   drilldownRounds?: RoundDrilldownItem[];
-  playerNames?: Map<string, string>;
   isOpen: boolean;
   onToggle: () => void;
 }) {
@@ -287,19 +280,34 @@ function StrengthWeaknessCard({
               </div>
               <div className="max-h-64 overflow-y-auto space-y-1">
                 {drilldownRounds.slice(0, 50).map((round, idx) => (
-                  <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs">
-                    <Badge variant="outline" className={`text-[10px] ${round.won || round.outcome === 'won' ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
-                      {round.won !== undefined ? (round.won ? 'W' : 'L') : (round.outcome === 'won' ? 'W' : 'L')}
+                  <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs group">
+                    <Badge variant="outline" className={`text-[10px] px-1.5 ${round.won ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
+                      {round.won ? 'W' : 'L'}
                     </Badge>
-                    <span className="text-gray-400">R{round.roundNum}</span>
+                    <span className="text-gray-400 w-7 text-right">R{round.roundNum}</span>
                     <span className="text-gray-500">|</span>
-                    <span className="text-gray-300">{round.map || round.matchName || round.demoFileName || 'Unknown'}</span>
+                    <span className="text-gray-300 min-w-[60px]">{round.map || 'Unknown'}</span>
+                    {round.opponent && (
+                      <>
+                        <span className="text-gray-500">vs</span>
+                        <span className="text-gray-300">{round.opponent}</span>
+                      </>
+                    )}
                     <span className="text-gray-500">|</span>
-                    <Badge variant="outline" className="text-[10px]">{round.side}</Badge>
+                    <Badge variant="outline" className={`text-[10px] px-1.5 ${round.side === 'CT' ? 'border-blue-500/30 text-blue-400' : 'border-orange-500/30 text-orange-400'}`}>
+                      {round.side}
+                    </Badge>
                     {round.buyType && <span className="text-gray-500">{round.buyType}</span>}
-                    {round.scenario && <span className="text-purple-400">{round.scenario}</span>}
-                    {round.playerSteamId && playerNames?.get(round.playerSteamId) && (
-                      <span className="text-blue-400 ml-auto">{playerNames.get(round.playerSteamId)}</span>
+                    {round.scenario && <Badge variant="outline" className="text-[10px] px-1.5 border-purple-500/30 text-purple-400">{round.scenario}</Badge>}
+                    {round.playerName && (
+                      <span className="text-blue-400 ml-auto">{round.playerName}</span>
+                    )}
+                    {round.fileId && (
+                      <Link href={`/matches/${round.fileId}`}>
+                        <a className="text-gray-600 hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1" title="View match" onClick={e => e.stopPropagation()}>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </Link>
                     )}
                   </div>
                 ))}
@@ -718,12 +726,12 @@ export default function TeamAnalysisPage() {
       { id: 'pistol-wr', label: 'Pistol Round Win Rate', value: rm.pistolRoundWinRate, benchmark: 0.50, category: 'Economy', description: 'Win rate on pistol rounds (R1, R13)', drilldownKey: 'pistolRounds' },
       { id: 'eco-wr', label: 'Eco Round Win Rate', value: rm.ecoRoundWinRate, benchmark: 0.15, category: 'Economy', description: 'Win rate when on eco/full eco buy', drilldownKey: 'econRounds' },
       { id: 'force-wr', label: 'Force Round Win Rate', value: rm.forceRoundWinRate, benchmark: 0.35, category: 'Economy', description: 'Win rate on force/semi-buy rounds', drilldownKey: 'forceRounds' },
-      { id: 'fullbuy-wr', label: 'Full Buy Win Rate', value: rm.fullBuyWinRate, benchmark: 0.55, category: 'Economy', description: 'Win rate with full equipment' },
-      { id: 'ct-wr', label: 'CT-Side Win Rate', value: rm.overallCTWinRate, benchmark: 0.53, category: 'Side Performance', description: 'Overall CT-side round win rate' },
-      { id: 't-wr', label: 'T-Side Win Rate', value: rm.overallTWinRate, benchmark: 0.47, category: 'Side Performance', description: 'Overall T-side round win rate' },
-      { id: 'bomb-plant', label: 'Bomb Plant Rate', value: rm.bombPlantRate, benchmark: 0.45, category: 'Strategic', description: 'Percentage of T rounds with bomb plant' },
-      { id: 'post-plant', label: 'Post Plant Win Rate', value: rm.postPlantWinRate, benchmark: 0.55, category: 'Strategic', description: 'Win rate after successfully planting' },
-      { id: 'retake', label: 'Retake Success Rate', value: rm.retakeSuccessRate, benchmark: 0.35, category: 'Strategic', description: 'Success rate on retake attempts' },
+      { id: 'fullbuy-wr', label: 'Full Buy Win Rate', value: rm.fullBuyWinRate, benchmark: 0.55, category: 'Economy', description: 'Win rate with full equipment', drilldownKey: 'fullBuyRounds' },
+      { id: 'ct-wr', label: 'CT-Side Win Rate', value: rm.overallCTWinRate, benchmark: 0.53, category: 'Side Performance', description: 'Overall CT-side round win rate', drilldownKey: 'ctRounds' },
+      { id: 't-wr', label: 'T-Side Win Rate', value: rm.overallTWinRate, benchmark: 0.47, category: 'Side Performance', description: 'Overall T-side round win rate', drilldownKey: 'tRounds' },
+      { id: 'bomb-plant', label: 'Bomb Plant Rate', value: rm.bombPlantRate, benchmark: 0.45, category: 'Strategic', description: 'Percentage of T rounds with bomb plant', drilldownKey: 'bombPlantRounds' },
+      { id: 'post-plant', label: 'Post Plant Win Rate', value: rm.postPlantWinRate, benchmark: 0.55, category: 'Strategic', description: 'Win rate after successfully planting', drilldownKey: 'postPlantRounds' },
+      { id: 'retake', label: 'Retake Success Rate', value: rm.retakeSuccessRate, benchmark: 0.35, category: 'Strategic', description: 'Success rate on retake attempts', drilldownKey: 'retakeRounds' },
     ];
 
     metrics.forEach(m => {
@@ -772,7 +780,7 @@ export default function TeamAnalysisPage() {
           type: data.rate > benchmarkRate * 1.2 ? 'strength' : data.rate < benchmarkRate * 0.7 ? 'weakness' : 'neutral',
           category: 'Clutch',
           description: `${data.wins}/${data.attempts} ${scenario} clutches won`,
-          drilldownKey: 'clutchRounds',
+          drilldownKey: `clutch${scenario}Rounds`,
         };
         if (item.type === 'strength') strengths.push(item);
         else if (item.type === 'weakness') weaknesses.push(item);
@@ -782,7 +790,11 @@ export default function TeamAnalysisPage() {
 
   const getDrilldownRounds = (key?: string): RoundDrilldownItem[] => {
     if (!key || !analysisData?.roundDrilldown) return [];
-    return (analysisData.roundDrilldown as any)[key] || [];
+    let rounds: RoundDrilldownItem[] = analysisData.roundDrilldown[key] || [];
+    if (selectedPlayers.size > 0 && rounds.length > 0 && rounds[0]?.playerName) {
+      rounds = rounds.filter(r => r.playerName && selectedPlayers.has(r.playerName));
+    }
+    return rounds;
   };
 
   const toggleDrilldown = (id: string) => {
@@ -922,7 +934,6 @@ export default function TeamAnalysisPage() {
                           key={item.id}
                           item={item}
                           drilldownRounds={getDrilldownRounds(item.drilldownKey)}
-                          playerNames={playerNameMap}
                           isOpen={openDrilldowns.has(item.id)}
                           onToggle={() => toggleDrilldown(item.id)}
                         />
@@ -942,7 +953,6 @@ export default function TeamAnalysisPage() {
                           key={item.id}
                           item={item}
                           drilldownRounds={getDrilldownRounds(item.drilldownKey)}
-                          playerNames={playerNameMap}
                           isOpen={openDrilldowns.has(item.id)}
                           onToggle={() => toggleDrilldown(item.id)}
                         />

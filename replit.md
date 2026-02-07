@@ -109,8 +109,16 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
   2. **Strengths & Weaknesses Engine**: Auto-detected from round metrics (e.g., pistol/eco/force/full-buy win rates, side performance, bomb plant, post-plant, retake, clutch rates), compared to league benchmarks with drilldown to specific rounds.
   3. **Player Attribution**: Per-player clutch breakdowns and performance summaries with PIV.
   4. **Opponent Tendencies (Phase 1)**: Displays rounds played, win rate, bomb plant rate, site preference, and economy profile against selected opponents.
+- **Drilldown System**: Scenario-specific drilldowns (clutch1v1Rounds, clutch1v2Rounds, etc.) with rich context rows showing W/L badge, round number, map name (extracted from demo filenames), opponent team, CT/T colored badge, scenario badge, and player name. Player filter affects drilldown data. Each drilldown row links to the match detail page via hover-visible external link icon.
 - **API Endpoints**: `GET /api/team-analysis/:teamName` for comprehensive analysis; `GET /api/team-analysis/opponents/:teamName` for opponent tendency data.
 - **Design**: Tabbed layout with progressive disclosure, dark theme consistent with existing UI.
+
+## Match Detail Feature
+- **Purpose**: Auto-generated match detail pages providing round-by-round breakdown of any match in the database.
+- **Route**: `/matches/:fileId` — linked from team analysis drilldown rows.
+- **API**: `GET /api/match-detail/:fileId` — fetches match metadata, round data, player rosters, and clutch information from Supabase.
+- **Content**: Match header (teams, score, map, date, event, game number), player roster cards with roles and images, interactive round timeline (clickable round tiles with color-coded CT/T wins, bomb plant/clutch indicators), expandable round detail cards (equipment values, buy types, bomb site, clutch outcomes), round-by-round economy table with half-time separator, overtime toggle, and economy progression chart.
+- **Data Sources**: `matches`, `rounds`, `player_match_summary`, `clutches_data`, `teams`, `events` tables from Supabase. Players resolved via `managed_players` for names/roles/images.
 
 # External Dependencies
 

@@ -2964,12 +2964,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? (teamClutchStats.clutchBySide.t.wins / teamClutchStats.clutchBySide.t.attempts) * 100
         : 0;
 
+      interface DrilldownRound {
+        roundNum: number;
+        map: string;
+        opponent: string;
+        fileId: string;
+        side: string;
+        won: boolean;
+        buyType?: string;
+        playerName?: string;
+        playerSteamId?: string;
+        scenario?: string;
+      }
+
       const roundDrilldown: {
-        econRounds: Array<{ roundNum: number; map: string; demoFileName: string; side: string; buyType: string; won: boolean }>;
-        pistolRounds: Array<{ roundNum: number; map: string; demoFileName: string; side: string; won: boolean }>;
-        forceRounds: Array<{ roundNum: number; map: string; demoFileName: string; side: string; buyType: string; won: boolean }>;
-        clutchRounds: Array<{ roundNum: number; map: string; matchName: string; playerSteamId: string; scenario: string; outcome: string; side: string }>;
-      } = { econRounds: [], pistolRounds: [], forceRounds: [], clutchRounds: [] };
+        econRounds: DrilldownRound[];
+        pistolRounds: DrilldownRound[];
+        forceRounds: DrilldownRound[];
+        fullBuyRounds: DrilldownRound[];
+        bombPlantRounds: DrilldownRound[];
+        postPlantRounds: DrilldownRound[];
+        retakeRounds: DrilldownRound[];
+        ctRounds: DrilldownRound[];
+        tRounds: DrilldownRound[];
+        clutchRounds: DrilldownRound[];
+        clutch1v1Rounds: DrilldownRound[];
+        clutch1v2Rounds: DrilldownRound[];
+        clutch1v3Rounds: DrilldownRound[];
+        'clutch1v4+Rounds': DrilldownRound[];
+      } = {
+        econRounds: [], pistolRounds: [], forceRounds: [], fullBuyRounds: [],
+        bombPlantRounds: [], postPlantRounds: [], retakeRounds: [],
+        ctRounds: [], tRounds: [],
+        clutchRounds: [], clutch1v1Rounds: [], clutch1v2Rounds: [], clutch1v3Rounds: [], 'clutch1v4+Rounds': []
+      };
+
+      const steamIdToName = new Map<string, string>();
+      teamPlayers.forEach(p => steamIdToName.set(safeSteamId(p.steamId), p.name));
+
+      const extractMapFromDemo = (demoFileName: string): string => {
+        if (!demoFileName) return '';
+        const mapNames = ['ancient', 'anubis', 'dust2', 'inferno', 'mirage', 'nuke', 'overpass', 'vertigo', 'train', 'cache'];
+        const lower = demoFileName.toLowerCase();
+        for (const map of mapNames) {
+          if (lower.includes(map)) return map;
+        }
+        return '';
+      };
 
       const opponents = new Map<string, { name: string; roundsPlayed: number; roundsWon: number }>();
 
@@ -2997,36 +3038,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (won) opp.roundsWon++;
           }
 
+          const baseRound: DrilldownRound = {
+            roundNum: round.roundNum,
+            map: round.map || '',
+            opponent: opponentRaw || '',
+            fileId: round.fileId || '',
+            side,
+            won,
+          };
+
           if (round.roundNum === 1 || round.roundNum === 13) {
-            roundDrilldown.pistolRounds.push({
-              roundNum: round.roundNum,
-              map: round.map,
-              demoFileName: round.demoFileName,
-              side,
-              won
-            });
+            roundDrilldown.pistolRounds.push({ ...baseRound });
           }
 
           if (buyType === 'Full Eco' || buyType === 'Eco') {
-            roundDrilldown.econRounds.push({
-              roundNum: round.roundNum,
-              map: round.map,
-              demoFileName: round.demoFileName,
-              side,
-              buyType,
-              won
-            });
+            roundDrilldown.econRounds.push({ ...baseRound, buyType });
           }
 
           if (buyType === 'Semi-Buy' || buyType === 'Force Buy') {
-            roundDrilldown.forceRounds.push({
-              roundNum: round.roundNum,
-              map: round.map,
-              demoFileName: round.demoFileName,
-              side,
-              buyType,
-              won
-            });
+            roundDrilldown.forceRounds.push({ ...baseRound, buyType });
+          }
+
+          if (buyType === 'Full Buy') {
+            roundDrilldown.fullBuyRounds.push({ ...baseRound, buyType });
+          }
+
+          if (side === 'CT') {
+            roundDrilldown.ctRounds.push({ ...baseRound });
+          } else {
+            roundDrilldown.tRounds.push({ ...baseRound });
+          }
+
+          if (isT && round.bombPlant) {
+            roundDrilldown.bombPlantRounds.push({ ...baseRound });
+            if (won) {
+              roundDrilldown.postPlantRounds.push({ ...baseRound });
+            }
+          }
+
+          if (isCT && round.bombPlant) {
+            if (won) {
+              roundDrilldown.retakeRounds.push({ ...baseRound });
+            }
           }
         });
 
@@ -3042,15 +3095,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
             clutch.opponents_at_start === 2 ? '1v2' :
             clutch.opponents_at_start === 3 ? '1v3' : '1v4+';
 
-          roundDrilldown.clutchRounds.push({
+          const clutchRound: DrilldownRound = {
             roundNum: clutch.round_num,
-            map: clutch.match_name || '',
-            matchName: clutch.match_name || '',
+            map: extractMapFromDemo(clutch.demo_file_name || ''),
+            opponent: '',
+            fileId: String(clutch.match_id || ''),
+            side: (clutch.clutcher_team_side || '').toUpperCase(),
+            won: clutch.clutch_outcome === 1,
+            playerName: steamIdToName.get(steamId) || '',
             playerSteamId: steamId,
             scenario,
-            outcome: clutch.clutch_outcome === 1 ? 'won' : 'lost',
-            side: clutch.clutcher_team_side || ''
-          });
+          };
+
+          roundDrilldown.clutchRounds.push(clutchRound);
+
+          const scenarioKey = `clutch${scenario}Rounds` as keyof typeof roundDrilldown;
+          if (roundDrilldown[scenarioKey]) {
+            (roundDrilldown[scenarioKey] as DrilldownRound[]).push(clutchRound);
+          }
+        });
+
+        clutchData.forEach((clutch: any) => {
+          if (!clutch.one_v_one_situation || !clutch.opponent_steamid) return;
+
+          const clutcherId = safeSteamId(clutch.clutcher_steamid);
+          const opponentId = safeSteamId(clutch.opponent_steamid);
+
+          const clutchMap = extractMapFromDemo(clutch.demo_file_name || '');
+          const clutchFileId = String(clutch.match_id || '');
+
+          if (teamSteamIds.has(clutcherId)) {
+            const clutcherRound: DrilldownRound = {
+              roundNum: clutch.round_num,
+              map: clutchMap,
+              opponent: '',
+              fileId: clutchFileId,
+              side: (clutch.clutcher_team_side || '').toUpperCase(),
+              won: clutch.clutch_outcome === 1,
+              playerName: steamIdToName.get(clutcherId) || '',
+              playerSteamId: clutcherId,
+              scenario: '1v1',
+            };
+            roundDrilldown.clutch1v1Rounds.push(clutcherRound);
+            roundDrilldown.clutchRounds.push(clutcherRound);
+          }
+
+          if (teamSteamIds.has(opponentId)) {
+            const opponentRound: DrilldownRound = {
+              roundNum: clutch.round_num,
+              map: clutchMap,
+              opponent: '',
+              fileId: clutchFileId,
+              side: (clutch.clutcher_team_side === 'ct' ? 'T' : 'CT'),
+              won: clutch.clutch_outcome !== 1,
+              playerName: steamIdToName.get(opponentId) || '',
+              playerSteamId: opponentId,
+              scenario: '1v1',
+            };
+            roundDrilldown.clutch1v1Rounds.push(opponentRound);
+            roundDrilldown.clutchRounds.push(opponentRound);
+          }
         });
       }
 
@@ -3072,6 +3176,121 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching team analysis:", error);
       res.status(500).json({ error: "Failed to fetch team analysis" });
+    }
+  });
+
+  app.get("/api/match-detail/:fileId", async (req: Request, res: Response) => {
+    try {
+      const fileId = parseInt(req.params.fileId);
+      if (isNaN(fileId)) {
+        return res.status(400).json({ error: "Invalid file ID" });
+      }
+
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.SUPABASE_URL!;
+      const supabaseKey = process.env.SUPABASE_SERVICE_KEY!;
+      const supabase = createClient(supabaseUrl, supabaseKey);
+
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+
+      const { data: matchData, error: matchError } = await supabase
+        .from('matches')
+        .select('file_id, match_name, map_name, match_date, winner_team_id, defeated_team_id, winner_score, defeated_score, game_number, event_id')
+        .eq('file_id', fileId)
+        .single();
+
+      if (matchError || !matchData) {
+        return res.status(404).json({ error: "Match not found" });
+      }
+
+      const teamIds = [matchData.winner_team_id, matchData.defeated_team_id].filter(Boolean);
+      const [teamsResult, roundsResult, playerMatchResult, eventResult] = await Promise.all([
+        supabase.from('teams').select('id, team_clan_name').in('id', teamIds),
+        supabase.from('rounds')
+          .select('round_num, ct_team_clan_name, t_team_clan_name, winner_clan_name, ct_team_current_equip_value, t_team_current_equip_value, ct_buy_type, t_buy_type, winner, reason, bomb_plant, bomb_site, ct_losing_streak, t_losing_streak, advantage_5v4')
+          .eq('file_id', fileId)
+          .order('round_num', { ascending: true }),
+        supabase.from('player_match_summary').select('steam_id::text, team_id').eq('file_id', fileId),
+        supabase.from('events').select('event_name').eq('event_id', matchData.event_id).single(),
+      ]);
+
+      if (roundsResult.error) throw roundsResult.error;
+
+      const teamMap = new Map((teamsResult.data || []).map((t: any) => [t.id, t.team_clan_name]));
+
+      const allManagedPlayers = await supabaseDataLoader.loadManagedPlayers();
+      const managedMap = new Map(allManagedPlayers.map(p => [p.steamId, p]));
+
+      const seenSteamIds = new Set<string>();
+      const players: any[] = [];
+      (playerMatchResult.data || []).forEach((p: any) => {
+        const steamId = safeSteamId(p.steam_id);
+        if (seenSteamIds.has(steamId)) return;
+        seenSteamIds.add(steamId);
+        const managed = managedMap.get(steamId);
+        players.push({
+          steamId,
+          name: managed?.name || 'Unknown',
+          team: teamMap.get(p.team_id) || 'Unknown',
+          teamId: p.team_id,
+          playerImageUrl: managed?.playerImageUrl || null,
+          tRole: managed?.tRole || '',
+          ctRole: managed?.ctRole || '',
+        });
+      });
+
+      const { data: clutchData } = await supabase
+        .from('clutches_data')
+        .select('clutcher_steamid::text, opponents_at_start, clutch_outcome, round_num, clutcher_team_side')
+        .eq('file_id', fileId);
+
+      const clutchMap = new Map<number, any[]>();
+      (clutchData || []).forEach((c: any) => {
+        const roundNum = c.round_num;
+        if (!clutchMap.has(roundNum)) clutchMap.set(roundNum, []);
+        const won = c.clutch_outcome === 1 || c.clutch_outcome === 'won' || c.clutch_outcome === true;
+        clutchMap.get(roundNum)!.push({
+          playerSteamId: safeSteamId(c.clutcher_steamid),
+          playerName: managedMap.get(safeSteamId(c.clutcher_steamid))?.name || '',
+          opponents: c.opponents_at_start,
+          won,
+          side: (c.clutcher_team_side || '').toUpperCase(),
+        });
+      });
+
+      const rounds = (roundsResult.data || []).map((r: any) => ({
+        roundNum: r.round_num,
+        ctTeam: r.ct_team_clan_name || '',
+        tTeam: r.t_team_clan_name || '',
+        winner: r.winner,
+        winnerTeam: r.winner_clan_name || '',
+        ctEquipValue: parseInt(r.ct_team_current_equip_value || '0'),
+        tEquipValue: parseInt(r.t_team_current_equip_value || '0'),
+        ctBuyType: r.ct_buy_type || '',
+        tBuyType: r.t_buy_type || '',
+        reason: r.reason || '',
+        bombPlant: r.bomb_plant != null,
+        bombSite: r.bomb_site || '',
+        clutches: clutchMap.get(r.round_num) || [],
+      }));
+
+      res.json({
+        fileId: matchData.file_id,
+        matchName: matchData.match_name,
+        mapName: matchData.map_name,
+        matchDate: matchData.match_date || '',
+        gameNumber: matchData.game_number || '',
+        eventName: eventResult.data?.event_name || '',
+        winnerTeamName: teamMap.get(matchData.winner_team_id) || '',
+        defeatedTeamName: teamMap.get(matchData.defeated_team_id) || '',
+        winnerScore: matchData.winner_score || 0,
+        defeatedScore: matchData.defeated_score || 0,
+        rounds,
+        players,
+      });
+    } catch (error) {
+      console.error("Error fetching match detail:", error);
+      res.status(500).json({ error: "Failed to fetch match detail" });
     }
   });
 
