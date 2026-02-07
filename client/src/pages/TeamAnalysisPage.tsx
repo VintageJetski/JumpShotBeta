@@ -162,7 +162,7 @@ function formatRate(value: number): string {
   return `${value.toFixed(1)}%`;
 }
 
-function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle }: { team: TeamWithTIR; allPlayers: PlayerWithPIV[]; selectedPlayers: Set<string>; onPlayerToggle: (name: string) => void }) {
+function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle, matchSelectorNode }: { team: TeamWithTIR; allPlayers: PlayerWithPIV[]; selectedPlayers: Set<string>; onPlayerToggle: (name: string) => void; matchSelectorNode?: React.ReactNode }) {
   const teamPlayers = allPlayers.filter(p => p.team === team.name);
   const playersWithTSidePIV = teamPlayers.filter(p => p.tSidePIV != null);
   const playersWithCTSidePIV = teamPlayers.filter(p => p.ctSidePIV != null);
@@ -182,7 +182,8 @@ function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle }: { t
             <p className="text-sm text-gray-400">{team.players?.length || 0} players</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
+          {matchSelectorNode}
           <div className="text-center">
             <div className="text-2xl font-bold text-green-400">{team.tir?.toFixed(2) || '0.00'}</div>
             <div className="text-xs text-gray-500 uppercase tracking-wider">TIR</div>
@@ -698,6 +699,8 @@ function MatchSelector({ teamName, selectedFileIds, onSelectionChange }: {
   const matches = matchData?.matches || [];
   const selectedSet = new Set(selectedFileIds);
   const isAllSelected = selectedFileIds.length === 0;
+
+  if (matches.length === 0) return null;
 
   const threeMonthsAgo = new Date();
   threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
@@ -1278,7 +1281,13 @@ export default function TeamAnalysisPage() {
         </Card>
       ) : (
         <>
-          <TeamOverview team={currentTeam} allPlayers={allPlayers} selectedPlayers={selectedPlayers} onPlayerToggle={(name) => {
+          <TeamOverview team={currentTeam} allPlayers={allPlayers} selectedPlayers={selectedPlayers} matchSelectorNode={
+            <MatchSelector
+              teamName={selectedTeam}
+              selectedFileIds={selectedFileIds}
+              onSelectionChange={setSelectedFileIds}
+            />
+          } onPlayerToggle={(name) => {
             if (name === '__clear__') {
               setSelectedPlayers(new Set());
               return;
@@ -1383,13 +1392,6 @@ export default function TeamAnalysisPage() {
               </TabsContent>
 
               <TabsContent value="tendencies" className="mt-4">
-                <div className="flex items-center justify-end mb-3">
-                  <MatchSelector
-                    teamName={selectedTeam}
-                    selectedFileIds={selectedFileIds}
-                    onSelectionChange={setSelectedFileIds}
-                  />
-                </div>
                 <TeamTendencies teamName={selectedTeam} fileIds={selectedFileIds} />
               </TabsContent>
             </Tabs>
