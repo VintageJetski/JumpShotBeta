@@ -2785,9 +2785,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // GET /api/team-analysis/opponents/:teamName - Opponent tendency data
-  // NOTE: Must be registered BEFORE /api/team-analysis/:teamName to avoid "opponents" matching as :teamName
-  app.get("/api/team-analysis/opponents/:teamName", async (req: Request, res: Response) => {
+  // GET /api/team-analysis/tendencies/:teamName - Team tendencies data (buying, utility, trades, map breakdown)
+  // NOTE: Must be registered BEFORE /api/team-analysis/:teamName to avoid matching as :teamName
+  app.get("/api/team-analysis/tendencies/:teamName", async (req: Request, res: Response) => {
     try {
       const teamName = decodeURIComponent(req.params.teamName);
       const { normalizeTeamName } = await import('./roundAnalytics.js');
@@ -2795,16 +2795,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!dataInitialized) {
         return res.status(202).json({
-          message: 'Round data still loading, please try again shortly',
+          message: 'Data still loading, please try again shortly',
           dataInitialized: false
         });
       }
 
       const { supabaseDataLoader } = await import('./supabaseDataLoader');
-      const roundData = await supabaseDataLoader.loadRoundData('All Events');
-      const processedRoundMetrics = await storage.getProcessedRoundMetrics();
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabaseUrl = process.env.SUPABASE_URL!;
+      const supabaseKey = process.env.SUPABASE_SERVICE_KEY!;
+      const supabase = createClient(supabaseUrl, supabaseKey);
 
-      const opponents = new Map<string, { displayName: string; roundsPlayed: number; roundsWon: number }>();
+      const roundData = await supabaseDataLoader.loadRoundData('All Events');
+      const playersData = await supabaseDataLoader.loadManagedPlayers();
+      const teamPlayers = playersData.filter(p => p.team === teamName);
+      const teamSteamIds = teamPlayers.map(p => safeSteamId(p.steamId));
+
+      // ─── BUYING BEHAVIOUR (from rounds) ───
+      const buyTypeStats: Record<string, Record<string, { rounds: number; wins: number }>> = {};
+      const buyTypes = ['Pistol', 'Full Buy', 'Semi-Buy', 'Semi-Eco', 'Full Eco'];
+      const sides = ['CT', 'T'];
+      sides.forEach(side => {
+        buyTypeStats[side] = {};
+        buyTypes.forEach(bt => { buyTypeStats[side][bt] = { rounds: 0, wins: 0 }; });
+      });
+
+      let totalTeamRounds = 0;
+      let forceBuyAfterLoss = 0;
+      let saveAfterLoss = 0;
+
+      // ─── MAP BREAKDOWN (from rounds + matches) ───
+      const mapData: Record<string, {
+        totalRounds: number; wins: number;
+        ctRounds: number; ctWins: number;
+        tRounds: number; tWins: number;
+        aSitePlants: number; bSitePlants: number; totalPlants: number;
+        roundEndReasons: Record<string, number>;
+        buyTypes: Record<string, Record<string, { rounds: number; wins: number }>>;
+        matchesPlayed: Set<string>;
+      }> = {};
 
       roundData.forEach((round: any) => {
         const isCT = normalizeTeamName(round.ctTeam) === normalizedTeamName;
@@ -2812,48 +2841,261 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!isCT && !isT) return;
 
         const won = normalizeTeamName(round.winnerTeam) === normalizedTeamName;
-        const opponentRaw = isCT ? round.tTeam : round.ctTeam;
-        const opponentNorm = normalizeTeamName(opponentRaw);
+        const side = isCT ? 'CT' : 'T';
+        const buyType = isCT ? round.ctBuyType : round.tBuyType;
+        const losingStreak = isCT ? round.ctLosingStreak : round.tLosingStreak;
+        const map = round.map || 'unknown';
+        totalTeamRounds++;
 
-        if (opponentNorm) {
-          if (!opponents.has(opponentNorm)) {
-            opponents.set(opponentNorm, { displayName: opponentRaw || opponentNorm, roundsPlayed: 0, roundsWon: 0 });
-          }
-          const opp = opponents.get(opponentNorm)!;
-          opp.roundsPlayed++;
-          if (won) opp.roundsWon++;
+        if (buyType && buyTypeStats[side][buyType]) {
+          buyTypeStats[side][buyType].rounds++;
+          if (won) buyTypeStats[side][buyType].wins++;
         }
+
+        if (losingStreak > 0 && buyType) {
+          if (buyType === 'Semi-Buy' || buyType === 'Force Buy') forceBuyAfterLoss++;
+          if (buyType === 'Full Eco' || buyType === 'Semi-Eco') saveAfterLoss++;
+        }
+
+        if (!mapData[map]) {
+          mapData[map] = {
+            totalRounds: 0, wins: 0,
+            ctRounds: 0, ctWins: 0,
+            tRounds: 0, tWins: 0,
+            aSitePlants: 0, bSitePlants: 0, totalPlants: 0,
+            roundEndReasons: {},
+            buyTypes: {},
+            matchesPlayed: new Set()
+          };
+          sides.forEach(s => {
+            mapData[map].buyTypes[s] = {};
+            buyTypes.forEach(bt => { mapData[map].buyTypes[s][bt] = { rounds: 0, wins: 0 }; });
+          });
+        }
+        const md = mapData[map];
+        md.totalRounds++;
+        if (won) md.wins++;
+        if (isCT) { md.ctRounds++; if (won) md.ctWins++; }
+        if (isT) {
+          md.tRounds++;
+          if (won) md.tWins++;
+          if (round.bombPlant) {
+            md.totalPlants++;
+            if (round.bombSite === 'bombsite_a') md.aSitePlants++;
+            if (round.bombSite === 'bombsite_b') md.bSitePlants++;
+          }
+        }
+
+        const reason = round.reason || 'unknown';
+        const winnerSide = round.winner;
+        const teamWonThis = won;
+        const endKey = teamWonThis
+          ? (winnerSide === 'ct' ? 'ct_elimination' : (reason === 'bomb_exploded' ? 'bomb_exploded' : 't_elimination'))
+          : (reason === 'bomb_defused' ? 'lost_defused' : (reason === 'time_ran_out' ? 'lost_timeout' : 'lost_eliminated'));
+        md.roundEndReasons[endKey] = (md.roundEndReasons[endKey] || 0) + 1;
+
+        if (buyType && md.buyTypes[side][buyType]) {
+          md.buyTypes[side][buyType].rounds++;
+          if (won) md.buyTypes[side][buyType].wins++;
+        }
+
+        if (round.fileId) md.matchesPlayed.add(String(round.fileId));
       });
 
-      const opponentTendencies = Array.from(opponents.entries()).map(([normalizedName, opp]) => {
-        const oppMetrics = processedRoundMetrics.get(normalizedName);
+      const buyingBehaviour = {
+        totalRounds: totalTeamRounds,
+        bySide: Object.fromEntries(
+          sides.map(side => [side, Object.fromEntries(
+            buyTypes.map(bt => [bt, {
+              rounds: buyTypeStats[side][bt].rounds,
+              wins: buyTypeStats[side][bt].wins,
+              winRate: buyTypeStats[side][bt].rounds > 0 ? buyTypeStats[side][bt].wins / buyTypeStats[side][bt].rounds : 0,
+              frequency: totalTeamRounds > 0 ? buyTypeStats[side][bt].rounds / totalTeamRounds : 0
+            }])
+          )])
+        ),
+        afterLoss: {
+          forceBuyRate: (forceBuyAfterLoss + saveAfterLoss) > 0 ? forceBuyAfterLoss / (forceBuyAfterLoss + saveAfterLoss) : 0,
+          saveRate: (forceBuyAfterLoss + saveAfterLoss) > 0 ? saveAfterLoss / (forceBuyAfterLoss + saveAfterLoss) : 0,
+          forceCount: forceBuyAfterLoss,
+          saveCount: saveAfterLoss
+        }
+      };
 
-        return {
-          name: opp.displayName,
-          roundsPlayed: opp.roundsPlayed,
-          roundsWon: opp.roundsWon,
-          winRate: opp.roundsPlayed > 0 ? (opp.roundsWon / opp.roundsPlayed) * 100 : 0,
-          sitePreference: oppMetrics ? {
-            aSitePlantRate: (oppMetrics as any).aSitePlantRate ?? null,
-            bSitePlantRate: (oppMetrics as any).bSitePlantRate ?? null
+      // ─── UTILITY & TRADES (from player-level stats) ───
+      let utilityAndTrades: any = null;
+      if (teamSteamIds.length > 0) {
+        const { data: events } = await supabase.from('events').select('event_id');
+        const eventIds = (events || []).map((e: any) => e.event_id);
+
+        if (eventIds.length > 0) {
+          const fetchPlayerStats = async (table: string, select: string) => {
+            const allRows: any[] = [];
+            const pageSize = 1000;
+            for (let i = 0; i < teamSteamIds.length; i += 10) {
+              const batch = teamSteamIds.slice(i, i + 10);
+              let offset = 0;
+              let hasMore = true;
+              while (hasMore) {
+                const { data, error } = await supabase
+                  .from(table)
+                  .select(select)
+                  .in('event_id', eventIds)
+                  .in('steam_id::text', batch)
+                  .range(offset, offset + pageSize - 1);
+                if (error) throw error;
+                if (data && data.length > 0) {
+                  allRows.push(...data);
+                  offset += pageSize;
+                  hasMore = data.length === pageSize;
+                } else {
+                  hasMore = false;
+                }
+              }
+            }
+            return allRows;
+          };
+
+          const [utilityStats, generalStats, killStats] = await Promise.all([
+            fetchPlayerStats('utility_stats', 'steam_id::text, flashes_thrown, ct_flashes_thrown, t_flashes_thrown, he_thrown, ct_he_thrown, t_he_thrown, infernos_thrown, ct_infernos_thrown, t_infernos_thrown, smokes_thrown, ct_smokes_thrown, t_smokes_thrown, total_util_thrown, total_util_dmg, ct_total_util_dmg, t_total_util_dmg, assisted_flashes, event_id'),
+            fetchPlayerStats('general_stats', 'steam_id::text, trade_kills, trade_deaths, deaths, total_rounds_won, event_id'),
+            fetchPlayerStats('kill_stats', 'steam_id::text, kills, first_kills, first_deaths, ct_first_kills, t_first_kills, ct_first_deaths, t_first_deaths, event_id')
+          ]);
+
+          let teamFlashes = 0, teamHE = 0, teamMolotovs = 0, teamSmokes = 0;
+          let teamTotalUtil = 0, teamUtilDmg = 0;
+          let teamCtUtilDmg = 0, teamTUtilDmg = 0;
+          let teamAssistedFlashes = 0;
+          let teamCtFlashes = 0, teamTFlashes = 0;
+
+          utilityStats.forEach((u: any) => {
+            teamFlashes += u.flashes_thrown || 0;
+            teamHE += u.he_thrown || 0;
+            teamMolotovs += u.infernos_thrown || 0;
+            teamSmokes += u.smokes_thrown || 0;
+            teamTotalUtil += u.total_util_thrown || 0;
+            teamUtilDmg += u.total_util_dmg || 0;
+            teamCtUtilDmg += u.ct_total_util_dmg || 0;
+            teamTUtilDmg += u.t_total_util_dmg || 0;
+            teamAssistedFlashes += u.assisted_flashes || 0;
+            teamCtFlashes += u.ct_flashes_thrown || 0;
+            teamTFlashes += u.t_flashes_thrown || 0;
+          });
+
+          let teamTradeKills = 0, teamTradeDeaths = 0, teamDeaths = 0;
+          let teamTotalKills = 0, teamFirstKills = 0, teamFirstDeaths = 0;
+
+          const playerTradeMap = new Map<string, { name: string; tradeKills: number; tradeDeaths: number; deaths: number; kills: number }>();
+          teamPlayers.forEach(p => {
+            playerTradeMap.set(safeSteamId(p.steamId), { name: p.name, tradeKills: 0, tradeDeaths: 0, deaths: 0, kills: 0 });
+          });
+
+          generalStats.forEach((g: any) => {
+            const sid = safeSteamId(g.steam_id);
+            teamTradeKills += g.trade_kills || 0;
+            teamTradeDeaths += g.trade_deaths || 0;
+            teamDeaths += g.deaths || 0;
+            const pm = playerTradeMap.get(sid);
+            if (pm) {
+              pm.tradeKills += g.trade_kills || 0;
+              pm.tradeDeaths += g.trade_deaths || 0;
+              pm.deaths += g.deaths || 0;
+            }
+          });
+
+          killStats.forEach((k: any) => {
+            const sid = safeSteamId(k.steam_id);
+            teamTotalKills += k.kills || 0;
+            teamFirstKills += k.first_kills || 0;
+            teamFirstDeaths += k.first_deaths || 0;
+            const pm = playerTradeMap.get(sid);
+            if (pm) pm.kills += k.kills || 0;
+          });
+
+          const playerTradeBreakdown = Array.from(playerTradeMap.values()).map(p => ({
+            name: p.name,
+            tradeKills: p.tradeKills,
+            tradeDeaths: p.tradeDeaths,
+            tradeKillRate: p.kills > 0 ? p.tradeKills / p.kills : 0,
+            tradedWhenDied: p.deaths > 0 ? p.tradeDeaths / p.deaths : 0,
+            kills: p.kills,
+            deaths: p.deaths
+          }));
+
+          utilityAndTrades = {
+            utility: {
+              totalThrown: teamTotalUtil,
+              perRound: totalTeamRounds > 0 ? teamTotalUtil / totalTeamRounds : 0,
+              breakdown: {
+                flashes: teamFlashes,
+                he: teamHE,
+                molotovs: teamMolotovs,
+                smokes: teamSmokes
+              },
+              utilDamage: {
+                total: teamUtilDmg,
+                perRound: totalTeamRounds > 0 ? teamUtilDmg / totalTeamRounds : 0,
+                ctSide: teamCtUtilDmg,
+                tSide: teamTUtilDmg
+              },
+              assistedFlashes: teamAssistedFlashes,
+              flashesBySide: { ct: teamCtFlashes, t: teamTFlashes }
+            },
+            trades: {
+              teamTradeKillRate: teamTotalKills > 0 ? teamTradeKills / teamTotalKills : 0,
+              teamTradedWhenDied: teamDeaths > 0 ? teamTradeDeaths / teamDeaths : 0,
+              totalTradeKills: teamTradeKills,
+              totalTradeDeaths: teamTradeDeaths,
+              playerBreakdown: playerTradeBreakdown
+            },
+            opening: {
+              firstKills: teamFirstKills,
+              firstDeaths: teamFirstDeaths,
+              openingKillRate: (teamFirstKills + teamFirstDeaths) > 0 ? teamFirstKills / (teamFirstKills + teamFirstDeaths) : 0
+            }
+          };
+        }
+      }
+
+      // ─── MAP BREAKDOWN response ───
+      const mapBreakdown = Object.entries(mapData)
+        .map(([map, md]) => ({
+          map,
+          matchesPlayed: md.matchesPlayed.size,
+          totalRounds: md.totalRounds,
+          winRate: md.totalRounds > 0 ? md.wins / md.totalRounds : 0,
+          ctWinRate: md.ctRounds > 0 ? md.ctWins / md.ctRounds : 0,
+          tWinRate: md.tRounds > 0 ? md.tWins / md.tRounds : 0,
+          ctRounds: md.ctRounds,
+          tRounds: md.tRounds,
+          sitePreference: md.totalPlants > 0 ? {
+            a: md.aSitePlants / md.totalPlants,
+            b: md.bSitePlants / md.totalPlants,
+            aCount: md.aSitePlants,
+            bCount: md.bSitePlants
           } : null,
-          bombPlantRate: oppMetrics ? (oppMetrics as any).bombPlantRate ?? null : null,
-          econMetrics: oppMetrics ? {
-            ecoRoundWinRate: oppMetrics.ecoRoundWinRate ?? null,
-            forceRoundWinRate: oppMetrics.forceRoundWinRate ?? null,
-            fullBuyWinRate: oppMetrics.fullBuyWinRate ?? null,
-            pistolRoundWinRate: oppMetrics.pistolRoundWinRate ?? null
-          } : null
-        };
-      });
+          roundEndReasons: md.roundEndReasons,
+          buyTypes: Object.fromEntries(
+            sides.map(side => [side, Object.fromEntries(
+              buyTypes.map(bt => [bt, {
+                rounds: md.buyTypes[side][bt].rounds,
+                wins: md.buyTypes[side][bt].wins,
+                winRate: md.buyTypes[side][bt].rounds > 0 ? md.buyTypes[side][bt].wins / md.buyTypes[side][bt].rounds : 0
+              }])
+            )])
+          )
+        }))
+        .sort((a, b) => b.totalRounds - a.totalRounds);
 
       res.json({
         teamName,
-        opponents: opponentTendencies
+        buyingBehaviour,
+        utilityAndTrades,
+        mapBreakdown
       });
     } catch (error) {
-      console.error("Error fetching opponent tendencies:", error);
-      res.status(500).json({ error: "Failed to fetch opponent tendencies" });
+      console.error("Error fetching team tendencies:", error);
+      res.status(500).json({ error: "Failed to fetch team tendencies" });
     }
   });
 

@@ -105,12 +105,15 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 ## Team Analysis Feature
 - **Purpose**: Team-centric command center for coaches to review daily performance, located at `/team-analysis` in the TEAM MANAGEMENT section.
 - **Sections**:
-  1. **Team Overview Panel**: Team selector, TIR/PIV display, player roster cards with roles and side PIV, T/CT side performance comparison.
-  2. **Strengths & Weaknesses Engine**: Auto-detected from round metrics (e.g., pistol/eco/force/full-buy win rates, side performance, bomb plant, post-plant, retake, clutch rates), compared to league benchmarks with drilldown to specific rounds.
+  1. **Team Overview Panel**: Team selector, TIR/PIV display, clickable player roster cards (click to filter, purple highlight on selected, dimmed unselected), T/CT side performance comparison.
+  2. **Strengths & Weaknesses Engine**: Auto-detected from round metrics (e.g., pistol/eco/force/full-buy win rates, side performance, bomb plant, post-plant, retake, clutch rates), compared to league benchmarks with drilldown to specific rounds. W/L toggle buttons on drilldowns. Clutch Conversion Rate benchmark: 10%.
   3. **Player Attribution**: Per-player clutch breakdowns and performance summaries with PIV.
-  4. **Opponent Tendencies (Phase 1)**: Displays rounds played, win rate, bomb plant rate, site preference, and economy profile against selected opponents.
+  4. **Team Tendencies**: Three sub-sections analysing the team's own patterns:
+     - **Buying Behaviour**: Buy type distribution (CT/T side) with frequency bars and win rates, after-loss force/save patterns.
+     - **Utility & Trades**: Team utility per round, breakdown by type (smokes/flashes/molotovs/HE), util damage (CT/T split), flash assists, opening kill rate, trade kill/death rates with per-player breakdown.
+     - **Map Breakdown**: Expandable cards per map showing matches played, win rates (overall/CT/T), site preference (A/B), round end method distribution, buy type win rates per map.
 - **Drilldown System**: Scenario-specific drilldowns (clutch1v1Rounds, clutch1v2Rounds, etc.) with rich context rows showing W/L badge, round number, map name (extracted from demo filenames), opponent team, CT/T colored badge, scenario badge, and player name. Player filter affects drilldown data. Each drilldown row links to the match detail page via hover-visible external link icon.
-- **API Endpoints**: `GET /api/team-analysis/:teamName` for comprehensive analysis; `GET /api/team-analysis/opponents/:teamName` for opponent tendency data.
+- **API Endpoints**: `GET /api/team-analysis/:teamName` for comprehensive analysis; `GET /api/team-analysis/tendencies/:teamName` for team tendency data (buying, utility, trades, map breakdown).
 - **Design**: Tabbed layout with progressive disclosure, dark theme consistent with existing UI.
 
 ## Match Detail Feature

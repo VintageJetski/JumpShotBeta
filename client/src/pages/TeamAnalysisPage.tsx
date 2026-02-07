@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
+import { Loader2, ChevronDown, ChevronRight, ExternalLink, Map as MapIcon, ShoppingCart, Flame } from 'lucide-react';
 import LazyPlayerImage from '@/components/ui/LazyPlayerImage';
 import LazyTeamLogo from '@/components/ui/LazyTeamLogo';
 import { useCoreData } from '@/contexts/CoreDataContext';
@@ -67,21 +67,43 @@ interface TeamAnalysisData {
   opponents: OpponentData[];
 }
 
-interface OpponentTendencyData {
+interface TeamTendencyData {
   teamName: string;
-  opponents: Array<{
-    name: string;
-    roundsPlayed: number;
-    roundsWon: number;
+  buyingBehaviour: {
+    totalRounds: number;
+    bySide: Record<string, Record<string, { rounds: number; wins: number; winRate: number; frequency: number }>>;
+    afterLoss: { forceBuyRate: number; saveRate: number; forceCount: number; saveCount: number };
+  };
+  utilityAndTrades: {
+    utility: {
+      totalThrown: number;
+      perRound: number;
+      breakdown: { flashes: number; he: number; molotovs: number; smokes: number };
+      utilDamage: { total: number; perRound: number; ctSide: number; tSide: number };
+      assistedFlashes: number;
+      flashesBySide: { ct: number; t: number };
+    };
+    trades: {
+      teamTradeKillRate: number;
+      teamTradedWhenDied: number;
+      totalTradeKills: number;
+      totalTradeDeaths: number;
+      playerBreakdown: Array<{ name: string; tradeKills: number; tradeDeaths: number; tradeKillRate: number; tradedWhenDied: number; kills: number; deaths: number }>;
+    };
+    opening: { firstKills: number; firstDeaths: number; openingKillRate: number };
+  } | null;
+  mapBreakdown: Array<{
+    map: string;
+    matchesPlayed: number;
+    totalRounds: number;
     winRate: number;
-    sitePreference: { aSitePlantRate: number | null; bSitePlantRate: number | null } | null;
-    bombPlantRate: number | null;
-    econMetrics: {
-      ecoRoundWinRate: number | null;
-      forceRoundWinRate: number | null;
-      fullBuyWinRate: number | null;
-      pistolRoundWinRate: number | null;
-    } | null;
+    ctWinRate: number;
+    tWinRate: number;
+    ctRounds: number;
+    tRounds: number;
+    sitePreference: { a: number; b: number; aCount: number; bCount: number } | null;
+    roundEndReasons: Record<string, number>;
+    buyTypes: Record<string, Record<string, { rounds: number; wins: number; winRate: number }>>;
   }>;
 }
 
@@ -498,14 +520,157 @@ function PlayerAttributionPanel({
   );
 }
 
-function OpponentTendencies({ teamName }: { teamName: string }) {
-  const [selectedOpponent, setSelectedOpponent] = useState<string>('');
+function BuyTypeBar({ label, rounds, wins, winRate, frequency, totalRounds, color }: {
+  label: string; rounds: number; wins: number; winRate: number; frequency: number; totalRounds: number; color: string;
+}) {
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-gray-300">{label}</span>
+        <span className="text-gray-500">{rounds} rounds ({(frequency * 100).toFixed(0)}%)</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="flex-1 h-3 bg-gray-800 rounded-full overflow-hidden">
+          <div className={`h-full rounded-full ${color}`} style={{ width: `${Math.min(frequency * 100 * 2, 100)}%` }} />
+        </div>
+        <span className={`text-xs font-medium min-w-[42px] text-right ${winRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
+          {(winRate * 100).toFixed(0)}% W
+        </span>
+      </div>
+    </div>
+  );
+}
 
-  const { data: opponentData, isLoading } = useQuery<OpponentTendencyData>({
-    queryKey: ['/api/team-analysis/opponents', teamName],
+function MapCard({ mapInfo, isExpanded, onToggle }: {
+  mapInfo: TeamTendencyData['mapBreakdown'][0]; isExpanded: boolean; onToggle: () => void;
+}) {
+  const totalEndReasons = Object.values(mapInfo.roundEndReasons).reduce((a, b) => a + b, 0);
+  const mapDisplayName = mapInfo.map.charAt(0).toUpperCase() + mapInfo.map.slice(1);
+
+  return (
+    <Card className="border-gray-700/50 bg-gray-800/50">
+      <div className="cursor-pointer" onClick={onToggle}>
+        <CardContent className="p-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <MapIcon className="w-4 h-4 text-purple-400" />
+              <span className="font-semibold text-white text-sm">{mapDisplayName}</span>
+              <Badge variant="outline" className="text-[10px]">{mapInfo.matchesPlayed} matches</Badge>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className={`text-sm font-bold ${mapInfo.winRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
+                {(mapInfo.winRate * 100).toFixed(1)}%
+              </span>
+              {isExpanded ? <ChevronDown className="w-4 h-4 text-gray-500" /> : <ChevronRight className="w-4 h-4 text-gray-500" />}
+            </div>
+          </div>
+          <div className="flex gap-4 mt-2 text-[10px] text-gray-500">
+            <span>{mapInfo.totalRounds} rounds</span>
+            <span className="text-blue-400">CT {(mapInfo.ctWinRate * 100).toFixed(0)}%</span>
+            <span className="text-red-400">T {(mapInfo.tWinRate * 100).toFixed(0)}%</span>
+          </div>
+        </CardContent>
+      </div>
+      {isExpanded && (
+        <div className="border-t border-gray-700/50 px-3 pb-3 space-y-3">
+          <div className="grid grid-cols-2 gap-3 mt-3">
+            <div className="bg-blue-500/10 rounded-lg p-2 text-center">
+              <div className={`text-lg font-bold ${mapInfo.ctWinRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
+                {(mapInfo.ctWinRate * 100).toFixed(1)}%
+              </div>
+              <div className="text-[10px] text-blue-400">{mapInfo.ctRounds} CT rounds</div>
+            </div>
+            <div className="bg-red-500/10 rounded-lg p-2 text-center">
+              <div className={`text-lg font-bold ${mapInfo.tWinRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
+                {(mapInfo.tWinRate * 100).toFixed(1)}%
+              </div>
+              <div className="text-[10px] text-red-400">{mapInfo.tRounds} T rounds</div>
+            </div>
+          </div>
+
+          {mapInfo.sitePreference && (
+            <div>
+              <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">T-Side Site Preference</div>
+              <div className="flex gap-2">
+                <div className="flex-1 bg-gray-900/50 rounded p-2 text-center">
+                  <div className="text-sm font-bold text-white">{(mapInfo.sitePreference.a * 100).toFixed(0)}%</div>
+                  <div className="text-[10px] text-gray-500">A Site ({mapInfo.sitePreference.aCount})</div>
+                </div>
+                <div className="flex-1 bg-gray-900/50 rounded p-2 text-center">
+                  <div className="text-sm font-bold text-white">{(mapInfo.sitePreference.b * 100).toFixed(0)}%</div>
+                  <div className="text-[10px] text-gray-500">B Site ({mapInfo.sitePreference.bCount})</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {totalEndReasons > 0 && (
+            <div>
+              <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">How Rounds End</div>
+              <div className="space-y-1">
+                {Object.entries(mapInfo.roundEndReasons)
+                  .sort(([,a], [,b]) => b - a)
+                  .map(([reason, count]) => {
+                    const pct = totalEndReasons > 0 ? (count / totalEndReasons) * 100 : 0;
+                    const labels: Record<string, string> = {
+                      ct_elimination: 'CT Elimination Win',
+                      t_elimination: 'T Elimination Win',
+                      bomb_exploded: 'Bomb Exploded Win',
+                      lost_defused: 'Lost (Defused)',
+                      lost_timeout: 'Lost (Time)',
+                      lost_eliminated: 'Lost (Eliminated)'
+                    };
+                    const isWin = reason.startsWith('ct_') || reason.startsWith('t_') || reason.startsWith('bomb_');
+                    return (
+                      <div key={reason} className="flex items-center gap-2 text-xs">
+                        <span className="text-gray-400 min-w-[140px]">{labels[reason] || reason}</span>
+                        <div className="flex-1 h-2 bg-gray-900 rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full ${isWin ? 'bg-green-500/60' : 'bg-red-500/40'}`} style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className="text-gray-500 min-w-[30px] text-right">{count}</span>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">Buy Type Win Rates</div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+              {['CT', 'T'].map(side => (
+                <div key={side}>
+                  <div className={`text-[10px] font-medium mb-1 ${side === 'CT' ? 'text-blue-400' : 'text-red-400'}`}>{side}</div>
+                  {['Full Buy', 'Semi-Buy', 'Pistol'].map(bt => {
+                    const stat = mapInfo.buyTypes[side]?.[bt];
+                    if (!stat || stat.rounds === 0) return null;
+                    return (
+                      <div key={bt} className="flex justify-between text-[10px] text-gray-400">
+                        <span>{bt}</span>
+                        <span className={stat.winRate >= 0.5 ? 'text-green-400' : 'text-red-400'}>
+                          {(stat.winRate * 100).toFixed(0)}% ({stat.rounds})
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function TeamTendencies({ teamName }: { teamName: string }) {
+  const [expandedMaps, setExpandedMaps] = useState<Set<string>>(new Set());
+
+  const { data: tendencyData, isLoading } = useQuery<TeamTendencyData>({
+    queryKey: ['/api/team-analysis/tendencies', teamName],
     queryFn: async () => {
-      const res = await fetch(`/api/team-analysis/opponents/${encodeURIComponent(teamName)}`);
-      if (!res.ok) throw new Error('Failed to fetch opponent data');
+      const res = await fetch(`/api/team-analysis/tendencies/${encodeURIComponent(teamName)}`);
+      if (!res.ok) throw new Error('Failed to fetch tendencies');
       return res.json();
     },
     enabled: !!teamName
@@ -519,135 +684,208 @@ function OpponentTendencies({ teamName }: { teamName: string }) {
     );
   }
 
-  const opponents = opponentData?.opponents || [];
-  const sortedOpponents = [...opponents].sort((a, b) => b.roundsPlayed - a.roundsPlayed);
-  const selected = sortedOpponents.find(o => o.name === selectedOpponent) || sortedOpponents[0];
+  if (!tendencyData) {
+    return (
+      <div className="text-center py-8 text-gray-500">
+        <p className="text-sm">No tendency data available</p>
+      </div>
+    );
+  }
+
+  const { buyingBehaviour, utilityAndTrades, mapBreakdown } = tendencyData;
+
+  const toggleMap = (map: string) => {
+    setExpandedMaps(prev => {
+      const next = new Set(prev);
+      if (next.has(map)) next.delete(map); else next.add(map);
+      return next;
+    });
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-          Opponent Tendencies
-          <Badge variant="outline" className="text-[10px] ml-2">Phase 1</Badge>
-        </h3>
+    <div className="space-y-6">
+      <div className="flex items-center gap-2">
+        <h3 className="text-lg font-semibold text-white">Team Tendencies</h3>
+        <Badge variant="outline" className="text-[10px]">{buyingBehaviour.totalRounds} rounds analysed</Badge>
       </div>
 
-      <p className="text-xs text-gray-500">
-        Aggregate opponent stats based on available data. Location-specific utility mapping planned for Phase 2.
-      </p>
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <ShoppingCart className="w-4 h-4 text-yellow-400" />
+          <h4 className="text-sm font-semibold text-yellow-400 uppercase tracking-wider">Buying Behaviour</h4>
+        </div>
 
-      {sortedOpponents.length > 0 ? (
-        <>
-          <Select value={selected?.name || ''} onValueChange={setSelectedOpponent}>
-            <SelectTrigger className="w-full h-9 text-sm bg-gray-800 border-gray-700">
-              <SelectValue placeholder="Select opponent..." />
-            </SelectTrigger>
-            <SelectContent>
-              {sortedOpponents.map(opp => (
-                <SelectItem key={opp.name} value={opp.name}>
-                  {opp.name} ({opp.roundsPlayed} rounds)
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {['CT', 'T'].map(side => (
+            <Card key={side} className={`border-gray-700/50 ${side === 'CT' ? 'bg-blue-500/5' : 'bg-red-500/5'}`}>
+              <CardContent className="p-3 space-y-2">
+                <div className={`text-xs font-medium ${side === 'CT' ? 'text-blue-400' : 'text-red-400'}`}>{side}-Side Buy Distribution</div>
+                {['Full Buy', 'Semi-Buy', 'Semi-Eco', 'Full Eco', 'Pistol'].map(bt => {
+                  const stat = buyingBehaviour.bySide[side]?.[bt];
+                  if (!stat || stat.rounds === 0) return null;
+                  const colors: Record<string, string> = {
+                    'Full Buy': 'bg-green-500/70',
+                    'Semi-Buy': 'bg-yellow-500/70',
+                    'Semi-Eco': 'bg-orange-500/70',
+                    'Full Eco': 'bg-red-500/70',
+                    'Pistol': 'bg-purple-500/70'
+                  };
+                  return (
+                    <BuyTypeBar
+                      key={bt}
+                      label={bt}
+                      rounds={stat.rounds}
+                      wins={stat.wins}
+                      winRate={stat.winRate}
+                      frequency={stat.frequency}
+                      totalRounds={buyingBehaviour.totalRounds}
+                      color={colors[bt] || 'bg-gray-500/70'}
+                    />
+                  );
+                })}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
 
-          {selected && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-3 gap-3">
-                <Card className="border-gray-700/50 bg-gray-800/50">
-                  <CardContent className="p-3 text-center">
-                    <div className="text-lg font-bold text-white">{selected.roundsPlayed}</div>
-                    <div className="text-[10px] text-gray-500">Rounds Played</div>
-                  </CardContent>
-                </Card>
-                <Card className="border-gray-700/50 bg-gray-800/50">
-                  <CardContent className="p-3 text-center">
-                    <div className={`text-lg font-bold ${selected.winRate >= 50 ? 'text-green-400' : 'text-red-400'}`}>
-                      {selected.winRate.toFixed(1)}%
-                    </div>
-                    <div className="text-[10px] text-gray-500">Your Win Rate</div>
-                  </CardContent>
-                </Card>
-                <Card className="border-gray-700/50 bg-gray-800/50">
-                  <CardContent className="p-3 text-center">
-                    <div className="text-lg font-bold text-white">{selected.roundsWon}</div>
-                    <div className="text-[10px] text-gray-500">Rounds Won</div>
-                  </CardContent>
-                </Card>
+        <Card className="border-gray-700/50 bg-gray-800/50 mt-3">
+          <CardContent className="p-3">
+            <div className="text-xs font-medium text-gray-400 mb-2">After a Loss</div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="text-center">
+                <div className="text-lg font-bold text-yellow-400">{(buyingBehaviour.afterLoss.forceBuyRate * 100).toFixed(0)}%</div>
+                <div className="text-[10px] text-gray-500">Force Buy ({buyingBehaviour.afterLoss.forceCount})</div>
               </div>
-
-              {selected.bombPlantRate != null && (
-                <Card className="border-gray-700/50 bg-gray-800/50">
-                  <CardContent className="p-3">
-                    <div className="text-xs font-medium text-gray-400 mb-2">Opponent Bomb Plant Rate</div>
-                    <div className="text-lg font-bold text-white">{formatPct(selected.bombPlantRate)}</div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {selected.sitePreference && (
-                <Card className="border-gray-700/50 bg-gray-800/50">
-                  <CardContent className="p-3">
-                    <div className="text-xs font-medium text-gray-400 mb-2">Site Preference</div>
-                    <div className="flex gap-4">
-                      {selected.sitePreference.aSitePlantRate != null && (
-                        <div>
-                          <span className="text-sm font-bold text-white">{formatPct(selected.sitePreference.aSitePlantRate)}</span>
-                          <span className="text-xs text-gray-500 ml-1">A Site</span>
-                        </div>
-                      )}
-                      {selected.sitePreference.bSitePlantRate != null && (
-                        <div>
-                          <span className="text-sm font-bold text-white">{formatPct(selected.sitePreference.bSitePlantRate)}</span>
-                          <span className="text-xs text-gray-500 ml-1">B Site</span>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {selected.econMetrics && (
-                <Card className="border-gray-700/50 bg-gray-800/50">
-                  <CardContent className="p-3">
-                    <div className="text-xs font-medium text-gray-400 mb-2">Opponent Economy Profile</div>
-                    <div className="grid grid-cols-2 gap-3">
-                      {selected.econMetrics.pistolRoundWinRate != null && (
-                        <div>
-                          <div className="text-sm font-bold text-white">{formatPct(selected.econMetrics.pistolRoundWinRate)}</div>
-                          <div className="text-[10px] text-gray-500">Pistol Win %</div>
-                        </div>
-                      )}
-                      {selected.econMetrics.ecoRoundWinRate != null && (
-                        <div>
-                          <div className="text-sm font-bold text-white">{formatPct(selected.econMetrics.ecoRoundWinRate)}</div>
-                          <div className="text-[10px] text-gray-500">Eco Win %</div>
-                        </div>
-                      )}
-                      {selected.econMetrics.forceRoundWinRate != null && (
-                        <div>
-                          <div className="text-sm font-bold text-white">{formatPct(selected.econMetrics.forceRoundWinRate)}</div>
-                          <div className="text-[10px] text-gray-500">Force Win %</div>
-                        </div>
-                      )}
-                      {selected.econMetrics.fullBuyWinRate != null && (
-                        <div>
-                          <div className="text-sm font-bold text-white">{formatPct(selected.econMetrics.fullBuyWinRate)}</div>
-                          <div className="text-[10px] text-gray-500">Full Buy Win %</div>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+              <div className="text-center">
+                <div className="text-lg font-bold text-blue-400">{(buyingBehaviour.afterLoss.saveRate * 100).toFixed(0)}%</div>
+                <div className="text-[10px] text-gray-500">Save/Eco ({buyingBehaviour.afterLoss.saveCount})</div>
+              </div>
             </div>
-          )}
-        </>
-      ) : (
-        <div className="text-center py-8 text-gray-500">
-          <p className="text-sm">No opponent data available</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {utilityAndTrades && (
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <Flame className="w-4 h-4 text-orange-400" />
+            <h4 className="text-sm font-semibold text-orange-400 uppercase tracking-wider">Utility & Trades</h4>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+            <Card className="border-gray-700/50 bg-gray-800/50">
+              <CardContent className="p-3 text-center">
+                <div className="text-lg font-bold text-white">{utilityAndTrades.utility.perRound.toFixed(1)}</div>
+                <div className="text-[10px] text-gray-500">Util / Round</div>
+              </CardContent>
+            </Card>
+            <Card className="border-gray-700/50 bg-gray-800/50">
+              <CardContent className="p-3 text-center">
+                <div className="text-lg font-bold text-white">{utilityAndTrades.utility.utilDamage.perRound.toFixed(1)}</div>
+                <div className="text-[10px] text-gray-500">Util DMG / Round</div>
+              </CardContent>
+            </Card>
+            <Card className="border-gray-700/50 bg-gray-800/50">
+              <CardContent className="p-3 text-center">
+                <div className="text-lg font-bold text-white">{utilityAndTrades.utility.assistedFlashes}</div>
+                <div className="text-[10px] text-gray-500">Flash Assists</div>
+              </CardContent>
+            </Card>
+            <Card className="border-gray-700/50 bg-gray-800/50">
+              <CardContent className="p-3 text-center">
+                <div className={`text-lg font-bold ${utilityAndTrades.opening.openingKillRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
+                  {(utilityAndTrades.opening.openingKillRate * 100).toFixed(0)}%
+                </div>
+                <div className="text-[10px] text-gray-500">Opening Kill Rate</div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <Card className="border-gray-700/50 bg-gray-800/50">
+              <CardContent className="p-3">
+                <div className="text-xs font-medium text-gray-400 mb-2">Utility Breakdown</div>
+                <div className="space-y-2">
+                  {[
+                    { label: 'Smokes', value: utilityAndTrades.utility.breakdown.smokes, color: 'bg-gray-400/70' },
+                    { label: 'Flashes', value: utilityAndTrades.utility.breakdown.flashes, color: 'bg-yellow-400/70' },
+                    { label: 'Molotovs', value: utilityAndTrades.utility.breakdown.molotovs, color: 'bg-orange-500/70' },
+                    { label: 'HE Grenades', value: utilityAndTrades.utility.breakdown.he, color: 'bg-red-400/70' },
+                  ].sort((a, b) => b.value - a.value).map(item => {
+                    const maxUtil = Math.max(
+                      utilityAndTrades.utility.breakdown.smokes,
+                      utilityAndTrades.utility.breakdown.flashes,
+                      utilityAndTrades.utility.breakdown.molotovs,
+                      utilityAndTrades.utility.breakdown.he
+                    );
+                    return (
+                      <div key={item.label} className="flex items-center gap-2">
+                        <span className="text-xs text-gray-400 min-w-[80px]">{item.label}</span>
+                        <div className="flex-1 h-3 bg-gray-900 rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full ${item.color}`} style={{ width: `${maxUtil > 0 ? (item.value / maxUtil) * 100 : 0}%` }} />
+                        </div>
+                        <span className="text-xs text-gray-300 min-w-[30px] text-right">{item.value}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex justify-between mt-2 pt-2 border-t border-gray-700/30">
+                  <span className="text-[10px] text-blue-400">CT Util DMG: {utilityAndTrades.utility.utilDamage.ctSide}</span>
+                  <span className="text-[10px] text-red-400">T Util DMG: {utilityAndTrades.utility.utilDamage.tSide}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-gray-700/50 bg-gray-800/50">
+              <CardContent className="p-3">
+                <div className="text-xs font-medium text-gray-400 mb-2">Trade Performance</div>
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                  <div className="text-center bg-green-500/10 rounded-lg p-2">
+                    <div className="text-lg font-bold text-green-400">{(utilityAndTrades.trades.teamTradeKillRate * 100).toFixed(0)}%</div>
+                    <div className="text-[10px] text-gray-500">Trade Kill Rate</div>
+                  </div>
+                  <div className="text-center bg-blue-500/10 rounded-lg p-2">
+                    <div className="text-lg font-bold text-blue-400">{(utilityAndTrades.trades.teamTradedWhenDied * 100).toFixed(0)}%</div>
+                    <div className="text-[10px] text-gray-500">Traded When Died</div>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">Per Player</div>
+                  {utilityAndTrades.trades.playerBreakdown
+                    .sort((a, b) => b.tradeKillRate - a.tradeKillRate)
+                    .map(p => (
+                      <div key={p.name} className="flex items-center justify-between text-xs">
+                        <span className="text-gray-300">{p.name}</span>
+                        <div className="flex gap-3">
+                          <span className="text-green-400">{(p.tradeKillRate * 100).toFixed(0)}% TK</span>
+                          <span className="text-blue-400">{(p.tradedWhenDied * 100).toFixed(0)}% TD</span>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       )}
+
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <MapIcon className="w-4 h-4 text-cyan-400" />
+          <h4 className="text-sm font-semibold text-cyan-400 uppercase tracking-wider">Map Breakdown</h4>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2">
+          {mapBreakdown.map(mapInfo => (
+            <MapCard
+              key={mapInfo.map}
+              mapInfo={mapInfo}
+              isExpanded={expandedMaps.has(mapInfo.map)}
+              onToggle={() => toggleMap(mapInfo.map)}
+            />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -944,8 +1182,8 @@ export default function TeamAnalysisPage() {
                 <TabsTrigger value="players" className="flex-1 data-[state=active]:bg-gray-700">
                   Player Attribution
                 </TabsTrigger>
-                <TabsTrigger value="opponents" className="flex-1 data-[state=active]:bg-gray-700">
-                  Opponent Tendencies
+                <TabsTrigger value="tendencies" className="flex-1 data-[state=active]:bg-gray-700">
+                  Team Tendencies
                 </TabsTrigger>
               </TabsList>
 
@@ -1010,8 +1248,8 @@ export default function TeamAnalysisPage() {
                 />
               </TabsContent>
 
-              <TabsContent value="opponents" className="mt-4">
-                <OpponentTendencies teamName={selectedTeam} />
+              <TabsContent value="tendencies" className="mt-4">
+                <TeamTendencies teamName={selectedTeam} />
               </TabsContent>
             </Tabs>
           )}
