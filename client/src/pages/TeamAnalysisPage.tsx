@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, ChevronDown, ChevronRight, ExternalLink, Map as MapIcon, ShoppingCart, Flame } from 'lucide-react';
+import { Loader2, ChevronDown, ChevronRight, ExternalLink, Map as MapIcon, ShoppingCart, Flame, Filter, X, Calendar, Check } from 'lucide-react';
 import LazyPlayerImage from '@/components/ui/LazyPlayerImage';
 import LazyTeamLogo from '@/components/ui/LazyTeamLogo';
 import { useCoreData } from '@/contexts/CoreDataContext';
@@ -663,13 +663,145 @@ function MapCard({ mapInfo, isExpanded, onToggle }: {
   );
 }
 
-function TeamTendencies({ teamName }: { teamName: string }) {
+interface MatchInfo {
+  fileId: string;
+  map: string;
+  opponent: string;
+  date: string;
+  eventName: string;
+  score: string;
+}
+
+function formatMatchDate(dateStr: string): string {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function MatchSelector({ teamName, selectedFileIds, onSelectionChange }: {
+  teamName: string;
+  selectedFileIds: string[];
+  onSelectionChange: (fileIds: string[]) => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const { data: matchData } = useQuery<{ teamName: string; matches: MatchInfo[] }>({
+    queryKey: ['/api/team-analysis/matches', teamName],
+    queryFn: async () => {
+      const res = await fetch(`/api/team-analysis/matches/${encodeURIComponent(teamName)}`);
+      if (!res.ok) throw new Error('Failed to fetch matches');
+      return res.json();
+    },
+    enabled: !!teamName
+  });
+
+  const matches = matchData?.matches || [];
+  const selectedSet = new Set(selectedFileIds);
+  const isAllSelected = selectedFileIds.length === 0;
+
+  const threeMonthsAgo = new Date();
+  threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+
+  const recentFileIds = matches.filter(m => m.date && new Date(m.date) >= threeMonthsAgo).map(m => m.fileId);
+
+  const toggleMatch = (fileId: string) => {
+    if (selectedSet.has(fileId)) {
+      const next = selectedFileIds.filter(id => id !== fileId);
+      onSelectionChange(next);
+    } else {
+      onSelectionChange([...selectedFileIds, fileId]);
+    }
+  };
+
+  const selectAll = () => onSelectionChange([]);
+  const selectRecent = () => onSelectionChange(recentFileIds);
+
+  const label = isAllSelected
+    ? `All Matches (${matches.length})`
+    : `${selectedFileIds.length} of ${matches.length} matches`;
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-gray-800 border border-gray-700 hover:border-purple-500/50 transition-colors text-sm"
+      >
+        <Filter className="w-3.5 h-3.5 text-gray-400" />
+        <span className={isAllSelected ? 'text-gray-400' : 'text-purple-300'}>{label}</span>
+        <ChevronDown className={`w-3.5 h-3.5 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      {isOpen && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+          <div className="absolute top-full mt-1 right-0 z-50 w-80 max-h-96 overflow-y-auto rounded-lg border border-gray-700 bg-gray-900 shadow-xl">
+            <div className="sticky top-0 bg-gray-900 border-b border-gray-700/50 p-2 flex gap-2">
+              <button
+                onClick={selectAll}
+                className={`flex-1 px-2 py-1.5 rounded text-xs font-medium transition-colors ${isAllSelected ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : 'bg-gray-800 text-gray-400 border border-gray-700 hover:border-gray-600'}`}
+              >
+                All Matches
+              </button>
+              {recentFileIds.length > 0 && recentFileIds.length < matches.length && (
+                <button
+                  onClick={selectRecent}
+                  className={`flex-1 px-2 py-1.5 rounded text-xs font-medium transition-colors ${!isAllSelected && selectedFileIds.length === recentFileIds.length && recentFileIds.every(id => selectedSet.has(id)) ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : 'bg-gray-800 text-gray-400 border border-gray-700 hover:border-gray-600'}`}
+                >
+                  <Calendar className="w-3 h-3 inline mr-1" />Last 3 Months
+                </button>
+              )}
+              {!isAllSelected && (
+                <button onClick={selectAll} className="px-2 py-1.5 rounded text-xs text-gray-500 hover:text-gray-300 border border-gray-700 bg-gray-800">
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+            <div className="p-1">
+              {matches.map(m => {
+                const isSelected = isAllSelected || selectedSet.has(m.fileId);
+                return (
+                  <button
+                    key={m.fileId}
+                    onClick={() => {
+                      if (isAllSelected) {
+                        const allExcept = matches.filter(x => x.fileId !== m.fileId).map(x => x.fileId);
+                        onSelectionChange(allExcept);
+                      } else {
+                        toggleMatch(m.fileId);
+                      }
+                    }}
+                    className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-left text-xs transition-colors ${isSelected ? 'bg-gray-800/80 text-gray-200' : 'text-gray-500 hover:bg-gray-800/40'}`}
+                  >
+                    <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${isSelected ? 'border-purple-500 bg-purple-500/20' : 'border-gray-600'}`}>
+                      {isSelected && <Check className="w-2.5 h-2.5 text-purple-400" />}
+                    </div>
+                    <span className="text-gray-500 w-12 flex-shrink-0">{formatMatchDate(m.date)}</span>
+                    <span className="text-gray-400">vs</span>
+                    <span className={`flex-1 truncate ${isSelected ? 'text-white' : 'text-gray-400'}`}>{m.opponent}</span>
+                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-gray-600 text-gray-400">{m.map}</Badge>
+                    {m.score && <span className="text-gray-500 text-[10px]">{m.score}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function TeamTendencies({ teamName, fileIds }: { teamName: string; fileIds?: string[] }) {
   const [expandedMaps, setExpandedMaps] = useState<Set<string>>(new Set());
 
+  const fileIdsParam = fileIds && fileIds.length > 0 ? fileIds.join(',') : '';
   const { data: tendencyData, isLoading } = useQuery<TeamTendencyData>({
-    queryKey: ['/api/team-analysis/tendencies', teamName],
+    queryKey: ['/api/team-analysis/tendencies', teamName, fileIdsParam],
     queryFn: async () => {
-      const res = await fetch(`/api/team-analysis/tendencies/${encodeURIComponent(teamName)}`);
+      const url = fileIdsParam
+        ? `/api/team-analysis/tendencies/${encodeURIComponent(teamName)}?fileIds=${encodeURIComponent(fileIdsParam)}`
+        : `/api/team-analysis/tendencies/${encodeURIComponent(teamName)}`;
+      const res = await fetch(url);
       if (!res.ok) throw new Error('Failed to fetch tendencies');
       return res.json();
     },
@@ -961,6 +1093,7 @@ export default function TeamAnalysisPage() {
   const [selectedTeam, setSelectedTeam] = useLocalStorage<string>('cs2-team-analysis-selected', '');
   const [openDrilldowns, setOpenDrilldowns] = useState<Set<string>>(new Set());
   const [selectedPlayers, setSelectedPlayers] = useState<Set<string>>(new Set());
+  const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
   const [, setLocation] = useLocation();
 
   const managedTeams = teams || [];
@@ -976,6 +1109,7 @@ export default function TeamAnalysisPage() {
 
   useEffect(() => {
     setSelectedPlayers(new Set());
+    setSelectedFileIds([]);
   }, [selectedTeam]);
 
   const { data: analysisData, isLoading: isLoadingAnalysis } = useQuery<TeamAnalysisData>({
@@ -1249,7 +1383,14 @@ export default function TeamAnalysisPage() {
               </TabsContent>
 
               <TabsContent value="tendencies" className="mt-4">
-                <TeamTendencies teamName={selectedTeam} />
+                <div className="flex items-center justify-end mb-3">
+                  <MatchSelector
+                    teamName={selectedTeam}
+                    selectedFileIds={selectedFileIds}
+                    onSelectionChange={setSelectedFileIds}
+                  />
+                </div>
+                <TeamTendencies teamName={selectedTeam} fileIds={selectedFileIds} />
               </TabsContent>
             </Tabs>
           )}

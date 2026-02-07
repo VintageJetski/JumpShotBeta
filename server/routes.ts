@@ -2785,7 +2785,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // GET /api/team-analysis/matches/:teamName - List matches for a team with date/opponent/map
+  // NOTE: Must be registered BEFORE /api/team-analysis/:teamName to avoid matching as :teamName
+  app.get("/api/team-analysis/matches/:teamName", async (req: Request, res: Response) => {
+    try {
+      const teamName = decodeURIComponent(req.params.teamName);
+      const { normalizeTeamName } = await import('./roundAnalytics.js');
+      const normalizedTeamName = normalizeTeamName(teamName);
+
+      if (!dataInitialized) {
+        return res.status(202).json({ message: 'Data still loading', dataInitialized: false });
+      }
+
+      const { supabaseDataLoader } = await import('./supabaseDataLoader');
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_KEY!);
+
+      const roundData = await supabaseDataLoader.loadRoundData('All Events');
+
+      const matchMap = new Map<string, { fileId: string; map: string; opponent: string; eventId: string }>();
+      roundData.forEach((r: any) => {
+        const isCT = normalizeTeamName(r.ctTeam) === normalizedTeamName;
+        const isT = normalizeTeamName(r.tTeam) === normalizedTeamName;
+        if (!isCT && !isT) return;
+        if (!r.fileId) return;
+        const fid = String(r.fileId);
+        if (matchMap.has(fid)) return;
+        const opponent = isCT ? r.tTeam : r.ctTeam;
+        matchMap.set(fid, { fileId: fid, map: r.map || 'unknown', opponent: opponent || 'Unknown', eventId: r.eventId ? String(r.eventId) : '' });
+      });
+
+      const fileIds = Array.from(matchMap.keys());
+      let matchDates = new Map<string, string>();
+      let matchScores = new Map<string, { winnerScore: number; defeatedScore: number; isWinner: boolean }>();
+      let matchEvents = new Map<string, string>();
+
+      if (fileIds.length > 0) {
+        const batchSize = 50;
+        for (let i = 0; i < fileIds.length; i += batchSize) {
+          const batch = fileIds.slice(i, i + batchSize);
+          const { data } = await supabase
+            .from('matches')
+            .select('file_id, match_date, winner_score, defeated_score, winner_team_id, defeated_team_id, event_id')
+            .in('file_id', batch);
+          if (data) {
+            data.forEach((m: any) => {
+              matchDates.set(String(m.file_id), m.match_date || '');
+              matchScores.set(String(m.file_id), {
+                winnerScore: m.winner_score || 0,
+                defeatedScore: m.defeated_score || 0,
+                isWinner: false
+              });
+            });
+          }
+        }
+      }
+
+      let eventNames = new Map<string, string>();
+      const uniqueEventIds = [...new Set(Array.from(matchMap.values()).map(m => m.eventId).filter(Boolean))];
+      if (uniqueEventIds.length > 0) {
+        const { data: events } = await supabase
+          .from('events')
+          .select('event_id, event_name')
+          .in('event_id', uniqueEventIds);
+        if (events) {
+          events.forEach((e: any) => eventNames.set(String(e.event_id), e.event_name || ''));
+        }
+      }
+
+      const matches = Array.from(matchMap.values()).map(m => {
+        const date = matchDates.get(m.fileId) || '';
+        const score = matchScores.get(m.fileId);
+        return {
+          fileId: m.fileId,
+          map: m.map,
+          opponent: m.opponent,
+          date,
+          eventName: eventNames.get(m.eventId) || '',
+          score: score ? `${score.winnerScore}-${score.defeatedScore}` : ''
+        };
+      }).sort((a, b) => {
+        if (!a.date && !b.date) return 0;
+        if (!a.date) return 1;
+        if (!b.date) return -1;
+        return new Date(b.date).getTime() - new Date(a.date).getTime();
+      });
+
+      res.json({ teamName, matches });
+    } catch (error) {
+      console.error("Error fetching team matches:", error);
+      res.status(500).json({ error: "Failed to fetch team matches" });
+    }
+  });
+
   // GET /api/team-analysis/tendencies/:teamName - Team tendencies data (buying, utility, trades, map breakdown)
+  // Supports ?fileIds=id1,id2,... for match filtering
   // NOTE: Must be registered BEFORE /api/team-analysis/:teamName to avoid matching as :teamName
   app.get("/api/team-analysis/tendencies/:teamName", async (req: Request, res: Response) => {
     try {
@@ -2806,7 +2900,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const supabaseKey = process.env.SUPABASE_SERVICE_KEY!;
       const supabase = createClient(supabaseUrl, supabaseKey);
 
-      const roundData = await supabaseDataLoader.loadRoundData('All Events');
+      const fileIdsParam = req.query.fileIds as string | undefined;
+      const filterFileIds = fileIdsParam ? new Set(fileIdsParam.split(',').map(s => s.trim()).filter(Boolean)) : null;
+
+      let roundData = await supabaseDataLoader.loadRoundData('All Events');
+      if (filterFileIds && filterFileIds.size > 0) {
+        roundData = roundData.filter((r: any) => r.fileId && filterFileIds.has(String(r.fileId)));
+      }
       const playersData = await supabaseDataLoader.loadManagedPlayers();
       const teamPlayers = playersData.filter(p => p.team === teamName);
       const teamSteamIds = teamPlayers.map(p => safeSteamId(p.steamId));
@@ -2881,8 +2981,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (won) md.tWins++;
           if (round.bombPlant) {
             md.totalPlants++;
-            if (round.bombSite === 'bombsite_a') md.aSitePlants++;
-            if (round.bombSite === 'bombsite_b') md.bSitePlants++;
+            if (round.bombSite === 'BombsiteA') md.aSitePlants++;
+            if (round.bombSite === 'BombsiteB') md.bSitePlants++;
           }
         }
 
@@ -2925,8 +3025,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // ─── UTILITY & TRADES (from player-level stats) ───
       let utilityAndTrades: any = null;
       if (teamSteamIds.length > 0) {
-        const { data: events } = await supabase.from('events').select('event_id');
-        const eventIds = (events || []).map((e: any) => e.event_id);
+        const teamEventIds = new Set<string>();
+        roundData.forEach((r: any) => {
+          const isCT = normalizeTeamName(r.ctTeam) === normalizedTeamName;
+          const isT = normalizeTeamName(r.tTeam) === normalizedTeamName;
+          if ((isCT || isT) && r.eventId) {
+            teamEventIds.add(String(r.eventId));
+          }
+        });
+        let eventIds: string[];
+        if (teamEventIds.size > 0) {
+          eventIds = Array.from(teamEventIds);
+        } else {
+          const teamFileIds = new Set<string>();
+          roundData.forEach((r: any) => {
+            const isCT = normalizeTeamName(r.ctTeam) === normalizedTeamName;
+            const isT = normalizeTeamName(r.tTeam) === normalizedTeamName;
+            if ((isCT || isT) && r.fileId) teamFileIds.add(String(r.fileId));
+          });
+          if (teamFileIds.size > 0) {
+            const fileIdArr = Array.from(teamFileIds);
+            const { data: matchEvents } = await supabase
+              .from('rounds')
+              .select('event_id')
+              .in('file_id', fileIdArr.slice(0, 100))
+              .limit(1000);
+            const uniqueIds = new Set((matchEvents || []).map((r: any) => r.event_id));
+            eventIds = Array.from(uniqueIds) as string[];
+          } else {
+            const { data: allEvents } = await supabase.from('events').select('event_id');
+            eventIds = (allEvents || []).map((e: any) => e.event_id);
+          }
+        }
 
         if (eventIds.length > 0) {
           const fetchPlayerStats = async (table: string, select: string) => {
@@ -2958,9 +3088,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           const [utilityStats, generalStats, killStats] = await Promise.all([
             fetchPlayerStats('utility_stats', 'steam_id::text, flashes_thrown, ct_flashes_thrown, t_flashes_thrown, he_thrown, ct_he_thrown, t_he_thrown, infernos_thrown, ct_infernos_thrown, t_infernos_thrown, smokes_thrown, ct_smokes_thrown, t_smokes_thrown, total_util_thrown, total_util_dmg, ct_total_util_dmg, t_total_util_dmg, assisted_flashes, event_id'),
-            fetchPlayerStats('general_stats', 'steam_id::text, trade_kills, trade_deaths, deaths, total_rounds_won, event_id'),
+            fetchPlayerStats('general_stats', 'steam_id::text, trade_kills, trade_deaths, deaths, total_rounds_won, t_rounds_won, ct_rounds_won, event_id'),
             fetchPlayerStats('kill_stats', 'steam_id::text, kills, first_kills, first_deaths, ct_first_kills, t_first_kills, ct_first_deaths, t_first_deaths, event_id')
           ]);
+
+          const statsRoundDenom = totalTeamRounds;
 
           let teamFlashes = 0, teamHE = 0, teamMolotovs = 0, teamSmokes = 0;
           let teamTotalUtil = 0, teamUtilDmg = 0;
@@ -3023,9 +3155,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }));
 
           utilityAndTrades = {
+            statsRoundsUsed: statsRoundDenom,
             utility: {
               totalThrown: teamTotalUtil,
-              perRound: totalTeamRounds > 0 ? teamTotalUtil / totalTeamRounds : 0,
+              perRound: statsRoundDenom > 0 ? teamTotalUtil / statsRoundDenom : 0,
               breakdown: {
                 flashes: teamFlashes,
                 he: teamHE,
@@ -3034,7 +3167,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               },
               utilDamage: {
                 total: teamUtilDmg,
-                perRound: totalTeamRounds > 0 ? teamUtilDmg / totalTeamRounds : 0,
+                perRound: statsRoundDenom > 0 ? teamUtilDmg / statsRoundDenom : 0,
                 ctSide: teamCtUtilDmg,
                 tSide: teamTUtilDmg
               },

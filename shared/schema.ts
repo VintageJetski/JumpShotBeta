@@ -173,7 +173,9 @@ export interface RoundData {
   tBuyType: string;
   firstAdvantage: 'ct' | 't'; // Which team got first 5v4 advantage
   demoFileName: string;
-  map: string; // Extracted from demo filename
+  fileId?: string;
+  eventId?: string;
+  map: string;
   start: string;
   freeze_end: string;
   end: string;

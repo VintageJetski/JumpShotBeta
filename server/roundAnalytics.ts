@@ -318,8 +318,8 @@ function calculateStrategicMetrics(rounds: RoundData[], teamName: string): {
       
       if (round.bombPlant) {
         bombPlants++;
-        if (round.bombSite === 'bombsite_a') aSiteAttacks++;
-        if (round.bombSite === 'bombsite_b') bSiteAttacks++;
+        if (round.bombSite === 'BombsiteA') aSiteAttacks++;
+        if (round.bombSite === 'BombsiteB') bSiteAttacks++;
         if (isWinner) postPlantWins++;
       }
     }
@@ -471,8 +471,8 @@ function calculateMapPerformance(rounds: RoundData[], teamName: string): {
       mapStats[map].tRounds++;
       if (isWinner) mapStats[map].tWins++;
       
-      if (round.bombSite === 'bombsite_a') mapStats[map].aSiteAttacks++;
-      if (round.bombSite === 'bombsite_b') mapStats[map].bSiteAttacks++;
+      if (round.bombSite === 'BombsiteA') mapStats[map].aSiteAttacks++;
+      if (round.bombSite === 'BombsiteB') mapStats[map].bSiteAttacks++;
     }
   });
   
