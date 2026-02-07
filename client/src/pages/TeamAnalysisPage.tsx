@@ -140,7 +140,7 @@ function formatRate(value: number): string {
   return `${value.toFixed(1)}%`;
 }
 
-function TeamOverview({ team, allPlayers, selectedPlayers }: { team: TeamWithTIR; allPlayers: PlayerWithPIV[]; selectedPlayers: Set<string> }) {
+function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle }: { team: TeamWithTIR; allPlayers: PlayerWithPIV[]; selectedPlayers: Set<string>; onPlayerToggle: (name: string) => void }) {
   const teamPlayers = allPlayers.filter(p => p.team === team.name);
   const playersWithTSidePIV = teamPlayers.filter(p => p.tSidePIV != null);
   const playersWithCTSidePIV = teamPlayers.filter(p => p.ctSidePIV != null);
@@ -176,8 +176,21 @@ function TeamOverview({ team, allPlayers, selectedPlayers }: { team: TeamWithTIR
         {sortedPlayers.map((player, idx) => {
           const playerDetail = teamPlayers.find(p => p.name === player.name);
           const isDimmed = filterActive && !selectedPlayers.has(player.name);
+          const isSelected = filterActive && selectedPlayers.has(player.name);
           return (
-            <Card key={player.name} className={`border ${idx === 0 ? 'border-yellow-500/30 bg-yellow-500/5' : 'border-gray-700/50 bg-gray-800/50'} ${isDimmed ? 'opacity-40' : ''} transition-opacity`}>
+            <Card
+              key={player.name}
+              onClick={() => onPlayerToggle(player.name)}
+              className={`border cursor-pointer transition-all ${
+                isSelected
+                  ? 'border-purple-500/50 bg-purple-500/10 ring-1 ring-purple-500/30'
+                  : isDimmed
+                  ? 'border-gray-700/50 bg-gray-800/50 opacity-40'
+                  : idx === 0
+                  ? 'border-yellow-500/30 bg-yellow-500/5 hover:border-purple-500/30'
+                  : 'border-gray-700/50 bg-gray-800/50 hover:border-purple-500/30'
+              }`}
+            >
               <CardContent className="p-3">
                 <div className="flex items-center gap-2 mb-2">
                   <LazyPlayerImage playerName={player.name} size="sm" />
@@ -203,6 +216,16 @@ function TeamOverview({ team, allPlayers, selectedPlayers }: { team: TeamWithTIR
           );
         })}
       </div>
+      {filterActive && (
+        <div className="flex justify-end">
+          <button
+            onClick={(e) => { e.stopPropagation(); onPlayerToggle('__clear__'); }}
+            className="text-xs text-gray-500 hover:text-gray-300 underline"
+          >
+            Clear Filter
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Card className="border-gray-700/50 bg-gray-800/50">
@@ -239,10 +262,17 @@ function StrengthWeaknessCard({
   isOpen: boolean;
   onToggle: () => void;
 }) {
+  const [outcomeFilter, setOutcomeFilter] = useState<'all' | 'W' | 'L'>('all');
   const iconColor = item.type === 'strength' ? 'text-green-400' : item.type === 'weakness' ? 'text-red-400' : 'text-gray-400';
   const borderColor = item.type === 'strength' ? 'border-green-500/20' : item.type === 'weakness' ? 'border-red-500/20' : 'border-gray-700/50';
   const bgColor = item.type === 'strength' ? 'bg-green-500/5' : item.type === 'weakness' ? 'bg-red-500/5' : 'bg-gray-800/50';
   const hasDrilldown = drilldownRounds && drilldownRounds.length > 0;
+
+  const filteredRounds = hasDrilldown
+    ? outcomeFilter === 'W' ? drilldownRounds.filter(r => r.won)
+      : outcomeFilter === 'L' ? drilldownRounds.filter(r => !r.won)
+      : drilldownRounds
+    : [];
 
   return (
     <Card className={`border ${borderColor} ${bgColor} transition-all`}>
@@ -275,45 +305,75 @@ function StrengthWeaknessCard({
         {hasDrilldown && (
           <CollapsibleContent>
             <div className="px-4 pb-4 border-t border-white/5">
-              <div className="mt-3 text-xs font-medium text-gray-400 mb-2 uppercase tracking-wider">
-                Round Details ({drilldownRounds.length} rounds)
+              <div className="mt-3 flex items-center justify-between mb-2">
+                <div className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+                  Round Details ({filteredRounds.length}{outcomeFilter !== 'all' ? `/${drilldownRounds.length}` : ''} rounds)
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setOutcomeFilter(outcomeFilter === 'W' ? 'all' : 'W'); }}
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                      outcomeFilter === 'W'
+                        ? 'bg-green-500/20 text-green-400 border border-green-500/40'
+                        : 'bg-gray-800 text-gray-500 border border-gray-700/50 hover:text-green-400 hover:border-green-500/30'
+                    }`}
+                  >
+                    W
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setOutcomeFilter(outcomeFilter === 'L' ? 'all' : 'L'); }}
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                      outcomeFilter === 'L'
+                        ? 'bg-red-500/20 text-red-400 border border-red-500/40'
+                        : 'bg-gray-800 text-gray-500 border border-gray-700/50 hover:text-red-400 hover:border-red-500/30'
+                    }`}
+                  >
+                    L
+                  </button>
+                </div>
               </div>
               <div className="max-h-64 overflow-y-auto space-y-1">
-                {drilldownRounds.slice(0, 50).map((round, idx) => (
-                  <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs group">
-                    <Badge variant="outline" className={`text-[10px] px-1.5 ${round.won ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
-                      {round.won ? 'W' : 'L'}
-                    </Badge>
-                    <span className="text-gray-400 w-7 text-right">R{round.roundNum}</span>
-                    <span className="text-gray-500">|</span>
-                    <span className="text-gray-300 min-w-[60px]">{round.map || 'Unknown'}</span>
-                    {round.opponent && (
-                      <>
-                        <span className="text-gray-500">vs</span>
-                        <span className="text-gray-300">{round.opponent}</span>
-                      </>
-                    )}
-                    <span className="text-gray-500">|</span>
-                    <Badge variant="outline" className={`text-[10px] px-1.5 ${round.side === 'CT' ? 'border-blue-500/30 text-blue-400' : 'border-orange-500/30 text-orange-400'}`}>
-                      {round.side}
-                    </Badge>
-                    {round.buyType && <span className="text-gray-500">{round.buyType}</span>}
-                    {round.scenario && <Badge variant="outline" className="text-[10px] px-1.5 border-purple-500/30 text-purple-400">{round.scenario}</Badge>}
-                    {round.playerName && (
-                      <span className="text-blue-400 ml-auto">{round.playerName}</span>
-                    )}
-                    {round.fileId && (
-                      <Link href={`/matches/${round.fileId}`}>
-                        <a className="text-gray-600 hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1" title="View match" onClick={e => e.stopPropagation()}>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </Link>
-                    )}
+                {filteredRounds.length === 0 ? (
+                  <div className="text-xs text-gray-500 text-center py-4">
+                    No {outcomeFilter === 'W' ? 'won' : 'lost'} rounds
                   </div>
-                ))}
-                {drilldownRounds.length > 50 && (
+                ) : (
+                  filteredRounds.slice(0, 50).map((round, idx) => (
+                    <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs group">
+                      <Badge variant="outline" className={`text-[10px] px-1.5 ${round.won ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
+                        {round.won ? 'W' : 'L'}
+                      </Badge>
+                      <span className="text-gray-400 w-7 text-right">R{round.roundNum}</span>
+                      <span className="text-gray-500">|</span>
+                      <span className="text-gray-300 min-w-[60px]">{round.map || 'Unknown'}</span>
+                      {round.opponent && (
+                        <>
+                          <span className="text-gray-500">vs</span>
+                          <span className="text-gray-300">{round.opponent}</span>
+                        </>
+                      )}
+                      <span className="text-gray-500">|</span>
+                      <Badge variant="outline" className={`text-[10px] px-1.5 ${round.side === 'CT' ? 'border-blue-500/30 text-blue-400' : 'border-orange-500/30 text-orange-400'}`}>
+                        {round.side}
+                      </Badge>
+                      {round.buyType && <span className="text-gray-500">{round.buyType}</span>}
+                      {round.scenario && <Badge variant="outline" className="text-[10px] px-1.5 border-purple-500/30 text-purple-400">{round.scenario}</Badge>}
+                      {round.playerName && (
+                        <span className="text-blue-400 ml-auto">{round.playerName}</span>
+                      )}
+                      {round.fileId && (
+                        <Link href={`/matches/${round.fileId}`}>
+                          <a className="text-gray-600 hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1" title="View match" onClick={e => e.stopPropagation()}>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </Link>
+                      )}
+                    </div>
+                  ))
+                )}
+                {filteredRounds.length > 50 && (
                   <div className="text-xs text-gray-500 text-center py-2">
-                    Showing first 50 of {drilldownRounds.length} rounds
+                    Showing first 50 of {filteredRounds.length} rounds
                   </div>
                 )}
               </div>
@@ -759,8 +819,8 @@ export default function TeamAnalysisPage() {
       id: 'clutch-rate',
       label: 'Clutch Conversion Rate',
       value: cs.clutchConversionRate,
-      benchmark: 30,
-      type: cs.clutchConversionRate > 35 ? 'strength' : cs.clutchConversionRate < 25 ? 'weakness' : 'neutral',
+      benchmark: 10,
+      type: cs.clutchConversionRate > 14 ? 'strength' : cs.clutchConversionRate < 7 ? 'weakness' : 'neutral',
       category: 'Clutch',
       description: `${cs.clutchesWon}/${cs.totalClutches} clutches won`,
       drilldownKey: 'clutchRounds',
@@ -846,57 +906,26 @@ export default function TeamAnalysisPage() {
         </Card>
       ) : (
         <>
-          <TeamOverview team={currentTeam} allPlayers={allPlayers} selectedPlayers={selectedPlayers} />
-
-          {currentTeam && currentTeam.players && currentTeam.players.length > 0 && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-gray-500 mr-1">Filter by player:</span>
-              {(currentTeam.players || []).sort((a, b) => b.piv - a.piv).map(player => {
-                const filterActive = selectedPlayers.size > 0;
-                const isSelected = filterActive && selectedPlayers.has(player.name);
-                const isNeutral = !filterActive;
-                return (
-                  <button
-                    key={player.name}
-                    onClick={() => {
-                      setSelectedPlayers(prev => {
-                        const next = new Set(prev);
-                        if (prev.size === 0) {
-                          return new Set([player.name]);
-                        } else if (next.has(player.name)) {
-                          next.delete(player.name);
-                          if (next.size === 0) return new Set();
-                          return next;
-                        } else {
-                          next.add(player.name);
-                          if (next.size === (currentTeam.players?.length || 0)) return new Set();
-                          return next;
-                        }
-                      });
-                    }}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                      isSelected
-                        ? 'bg-purple-500/20 border border-purple-500/40 text-purple-300'
-                        : isNeutral
-                        ? 'bg-gray-800/50 border border-gray-600/30 text-gray-300 hover:border-purple-500/30'
-                        : 'bg-gray-800/50 border border-gray-700/30 text-gray-500 opacity-50'
-                    }`}
-                  >
-                    <LazyPlayerImage playerName={player.name} size="xs" />
-                    {player.name}
-                  </button>
-                );
-              })}
-              {selectedPlayers.size > 0 && (
-                <button
-                  onClick={() => setSelectedPlayers(new Set())}
-                  className="text-xs text-gray-500 hover:text-gray-300 ml-2 underline"
-                >
-                  Show All
-                </button>
-              )}
-            </div>
-          )}
+          <TeamOverview team={currentTeam} allPlayers={allPlayers} selectedPlayers={selectedPlayers} onPlayerToggle={(name) => {
+            if (name === '__clear__') {
+              setSelectedPlayers(new Set());
+              return;
+            }
+            setSelectedPlayers(prev => {
+              const next = new Set(prev);
+              if (prev.size === 0) {
+                return new Set([name]);
+              } else if (next.has(name)) {
+                next.delete(name);
+                if (next.size === 0) return new Set();
+                return next;
+              } else {
+                next.add(name);
+                if (next.size === (currentTeam.players?.length || 0)) return new Set();
+                return next;
+              }
+            });
+          }} />
 
           {isLoadingAnalysis ? (
             <div className="flex items-center justify-center py-12">
