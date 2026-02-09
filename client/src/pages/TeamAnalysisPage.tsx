@@ -6,7 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, ChevronDown, ChevronRight, X, Check, Search } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Loader2, ChevronDown, ChevronRight, X, Check, Search, Maximize2 } from 'lucide-react';
 import LazyPlayerImage from '@/components/ui/LazyPlayerImage';
 import LazyTeamLogo from '@/components/ui/LazyTeamLogo';
 import { useCoreData } from '@/contexts/CoreDataContext';
@@ -288,6 +290,103 @@ function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle }: { t
   );
 }
 
+function RoundDrilldownList({
+  rounds,
+  outcomeFilter,
+  setOutcomeFilter,
+  totalCount,
+  maxItems,
+  maxHeight
+}: {
+  rounds: RoundDrilldownItem[];
+  outcomeFilter: 'all' | 'W' | 'L';
+  setOutcomeFilter: (f: 'all' | 'W' | 'L') => void;
+  totalCount: number;
+  maxItems?: number;
+  maxHeight?: string;
+}) {
+  const displayRounds = maxItems ? rounds.slice(0, maxItems) : rounds;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <div className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+          Round Details ({rounds.length}{outcomeFilter !== 'all' ? `/${totalCount}` : ''} rounds)
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={(e) => { e.stopPropagation(); setOutcomeFilter(outcomeFilter === 'W' ? 'all' : 'W'); }}
+            className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+              outcomeFilter === 'W'
+                ? 'bg-green-500/20 text-green-400 border border-green-500/40'
+                : 'bg-gray-800 text-gray-500 border border-gray-700/50 hover:text-green-400 hover:border-green-500/30'
+            }`}
+          >W</button>
+          <button
+            onClick={(e) => { e.stopPropagation(); setOutcomeFilter(outcomeFilter === 'L' ? 'all' : 'L'); }}
+            className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+              outcomeFilter === 'L'
+                ? 'bg-red-500/20 text-red-400 border border-red-500/40'
+                : 'bg-gray-800 text-gray-500 border border-gray-700/50 hover:text-red-400 hover:border-red-500/30'
+            }`}
+          >L</button>
+        </div>
+      </div>
+      <div className={`${maxHeight || ''} overflow-y-auto space-y-1`}>
+        {displayRounds.length === 0 ? (
+          <div className="text-xs text-gray-500 text-center py-4">
+            No {outcomeFilter === 'W' ? 'won' : 'lost'} rounds
+          </div>
+        ) : (
+          displayRounds.map((round, idx) => {
+            const rowContent = (
+              <>
+                <Badge variant="outline" className={`text-[10px] px-1.5 ${round.won ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
+                  {round.won ? 'W' : 'L'}
+                </Badge>
+                <span className="text-gray-400 w-7 text-right">R{round.roundNum}</span>
+                <span className="text-gray-500">|</span>
+                <span className="text-gray-300 min-w-[60px]">{round.map || 'Unknown'}</span>
+                {round.opponent && (
+                  <>
+                    <span className="text-gray-500">vs</span>
+                    <span className="text-gray-300">{round.opponent}</span>
+                  </>
+                )}
+                <span className="text-gray-500">|</span>
+                <Badge variant="outline" className={`text-[10px] px-1.5 ${round.side === 'CT' ? 'border-blue-500/30 text-blue-400' : 'border-orange-500/30 text-orange-400'}`}>
+                  {round.side}
+                </Badge>
+                {round.buyType && <span className="text-gray-500">{round.buyType}</span>}
+                {round.scenario && <Badge variant="outline" className="text-[10px] px-1.5 border-purple-500/30 text-purple-400">{round.scenario}</Badge>}
+                {round.playerName && (
+                  <span className="text-blue-400 ml-auto">{round.playerName}</span>
+                )}
+              </>
+            );
+            return round.fileId ? (
+              <Link key={idx} href={`/matches/${round.fileId}?round=${round.roundNum}`}>
+                <a className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 hover:bg-gray-700/50 text-xs transition-colors cursor-pointer" onClick={e => e.stopPropagation()}>
+                  {rowContent}
+                </a>
+              </Link>
+            ) : (
+              <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs">
+                {rowContent}
+              </div>
+            );
+          })
+        )}
+        {maxItems && rounds.length > maxItems && (
+          <div className="text-xs text-gray-500 text-center py-2">
+            Showing first {maxItems} of {rounds.length} rounds
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function StrengthWeaknessCard({
   item,
   drilldownRounds,
@@ -300,6 +399,7 @@ function StrengthWeaknessCard({
   onToggle: () => void;
 }) {
   const [outcomeFilter, setOutcomeFilter] = useState<'all' | 'W' | 'L'>('all');
+  const [isExpanded, setIsExpanded] = useState(false);
   const iconColor = item.type === 'strength' ? 'text-green-400' : item.type === 'weakness' ? 'text-red-400' : 'text-gray-400';
   const borderColor = item.type === 'strength' ? 'border-green-500/20' : item.type === 'weakness' ? 'border-red-500/20' : 'border-gray-700/50';
   const bgColor = item.type === 'strength' ? 'bg-green-500/5' : item.type === 'weakness' ? 'bg-red-500/5' : 'bg-gray-800/50';
@@ -312,119 +412,86 @@ function StrengthWeaknessCard({
     : [];
 
   return (
-    <Card className={`border ${borderColor} ${bgColor} transition-all`}>
-      <Collapsible open={isOpen} onOpenChange={onToggle}>
-        <CollapsibleTrigger asChild>
-          <CardContent className="p-4 cursor-pointer hover:bg-white/[0.02] transition-colors">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3 flex-1">
-                <div className="flex-1">
-                  <div className="text-sm font-medium text-white">{item.label}</div>
-                  <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="text-right">
-                  <div className={`text-sm font-bold ${iconColor}`}>
-                    {typeof item.value === 'number' && item.value <= 1 ? formatPct(item.value) : formatRate(item.value)}
-                  </div>
-                  <div className="text-[10px] text-gray-500">
-                    avg: {typeof item.benchmark === 'number' && item.benchmark <= 1 ? formatPct(item.benchmark) : formatRate(item.benchmark)}
+    <>
+      <Card className={`border ${borderColor} ${bgColor} transition-all`}>
+        <Collapsible open={isOpen} onOpenChange={onToggle}>
+          <CollapsibleTrigger asChild>
+            <CardContent className="p-4 cursor-pointer hover:bg-white/[0.02] transition-colors">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3 flex-1">
+                  <div className="flex-1">
+                    <div className="text-sm font-medium text-white">{item.label}</div>
+                    <div className="text-xs text-gray-500 mt-0.5">{item.description}</div>
                   </div>
                 </div>
-                {hasDrilldown && (
-                  isOpen ? <ChevronDown className="w-4 h-4 text-gray-500" /> : <ChevronRight className="w-4 h-4 text-gray-500" />
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </CollapsibleTrigger>
-        {hasDrilldown && (
-          <CollapsibleContent>
-            <div className="px-4 pb-4 border-t border-white/5">
-              <div className="mt-3 flex items-center justify-between mb-2">
-                <div className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Round Details ({filteredRounds.length}{outcomeFilter !== 'all' ? `/${drilldownRounds.length}` : ''} rounds)
+                <div className="flex items-center gap-3">
+                  <div className="text-right">
+                    <div className={`text-sm font-bold ${iconColor}`}>
+                      {typeof item.value === 'number' && item.value <= 1 ? formatPct(item.value) : formatRate(item.value)}
+                    </div>
+                    <div className="text-[10px] text-gray-500">
+                      avg: {typeof item.benchmark === 'number' && item.benchmark <= 1 ? formatPct(item.benchmark) : formatRate(item.benchmark)}
+                    </div>
+                  </div>
+                  {hasDrilldown && (
+                    isOpen ? <ChevronDown className="w-4 h-4 text-gray-500" /> : <ChevronRight className="w-4 h-4 text-gray-500" />
+                  )}
                 </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setOutcomeFilter(outcomeFilter === 'W' ? 'all' : 'W'); }}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
-                      outcomeFilter === 'W'
-                        ? 'bg-green-500/20 text-green-400 border border-green-500/40'
-                        : 'bg-gray-800 text-gray-500 border border-gray-700/50 hover:text-green-400 hover:border-green-500/30'
-                    }`}
+              </div>
+            </CardContent>
+          </CollapsibleTrigger>
+          {hasDrilldown && (
+            <CollapsibleContent>
+              <div className="px-4 pb-4 border-t border-white/5">
+                <div className="mt-3 flex items-center justify-end mb-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 opacity-60 hover:opacity-100 transition-opacity"
+                    onClick={(e) => { e.stopPropagation(); e.preventDefault(); setIsExpanded(true); }}
+                    data-testid="expand-drilldown"
                   >
-                    W
-                  </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setOutcomeFilter(outcomeFilter === 'L' ? 'all' : 'L'); }}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
-                      outcomeFilter === 'L'
-                        ? 'bg-red-500/20 text-red-400 border border-red-500/40'
-                        : 'bg-gray-800 text-gray-500 border border-gray-700/50 hover:text-red-400 hover:border-red-500/30'
-                    }`}
-                  >
-                    L
-                  </button>
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
+                <RoundDrilldownList
+                  rounds={filteredRounds}
+                  outcomeFilter={outcomeFilter}
+                  setOutcomeFilter={setOutcomeFilter}
+                  totalCount={drilldownRounds.length}
+                  maxItems={50}
+                  maxHeight="max-h-64"
+                />
               </div>
-              <div className="max-h-64 overflow-y-auto space-y-1">
-                {filteredRounds.length === 0 ? (
-                  <div className="text-xs text-gray-500 text-center py-4">
-                    No {outcomeFilter === 'W' ? 'won' : 'lost'} rounds
-                  </div>
-                ) : (
-                  filteredRounds.slice(0, 50).map((round, idx) => {
-                    const rowContent = (
-                      <>
-                        <Badge variant="outline" className={`text-[10px] px-1.5 ${round.won ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
-                          {round.won ? 'W' : 'L'}
-                        </Badge>
-                        <span className="text-gray-400 w-7 text-right">R{round.roundNum}</span>
-                        <span className="text-gray-500">|</span>
-                        <span className="text-gray-300 min-w-[60px]">{round.map || 'Unknown'}</span>
-                        {round.opponent && (
-                          <>
-                            <span className="text-gray-500">vs</span>
-                            <span className="text-gray-300">{round.opponent}</span>
-                          </>
-                        )}
-                        <span className="text-gray-500">|</span>
-                        <Badge variant="outline" className={`text-[10px] px-1.5 ${round.side === 'CT' ? 'border-blue-500/30 text-blue-400' : 'border-orange-500/30 text-orange-400'}`}>
-                          {round.side}
-                        </Badge>
-                        {round.buyType && <span className="text-gray-500">{round.buyType}</span>}
-                        {round.scenario && <Badge variant="outline" className="text-[10px] px-1.5 border-purple-500/30 text-purple-400">{round.scenario}</Badge>}
-                        {round.playerName && (
-                          <span className="text-blue-400 ml-auto">{round.playerName}</span>
-                        )}
-                      </>
-                    );
-                    return round.fileId ? (
-                      <Link key={idx} href={`/matches/${round.fileId}?round=${round.roundNum}`}>
-                        <a className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 hover:bg-gray-700/50 text-xs transition-colors cursor-pointer" onClick={e => e.stopPropagation()}>
-                          {rowContent}
-                        </a>
-                      </Link>
-                    ) : (
-                      <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs">
-                        {rowContent}
-                      </div>
-                    );
-                  })
-                )}
-                {filteredRounds.length > 50 && (
-                  <div className="text-xs text-gray-500 text-center py-2">
-                    Showing first 50 of {filteredRounds.length} rounds
-                  </div>
-                )}
-              </div>
+            </CollapsibleContent>
+          )}
+        </Collapsible>
+      </Card>
+
+      {hasDrilldown && (
+        <Dialog open={isExpanded} onOpenChange={setIsExpanded}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" data-testid="drilldown-dialog">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-3">
+                <span>{item.label}</span>
+                <span className={`text-sm font-bold ${iconColor}`}>
+                  {typeof item.value === 'number' && item.value <= 1 ? formatPct(item.value) : formatRate(item.value)}
+                </span>
+              </DialogTitle>
+              <DialogDescription>{item.description}</DialogDescription>
+            </DialogHeader>
+            <div className="mt-4">
+              <RoundDrilldownList
+                rounds={filteredRounds}
+                outcomeFilter={outcomeFilter}
+                setOutcomeFilter={setOutcomeFilter}
+                totalCount={drilldownRounds.length}
+              />
             </div>
-          </CollapsibleContent>
-        )}
-      </Collapsible>
-    </Card>
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
   );
 }
 
@@ -1287,6 +1354,7 @@ function AdvantageCard({
   colorFn: (v: number) => string; drilldownRounds: RoundDrilldownItem[];
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [outcomeFilter, setOutcomeFilter] = useState<'all' | 'W' | 'L'>('all');
   const hasDrilldown = drilldownRounds.length > 0;
   const filteredRounds = outcomeFilter === 'W' ? drilldownRounds.filter(r => r.won)
@@ -1294,103 +1362,77 @@ function AdvantageCard({
     : drilldownRounds;
 
   return (
-    <Card className={`${borderColor} ${bgColor}`}>
-      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CollapsibleTrigger asChild>
-          <CardContent className={`p-4 ${hasDrilldown ? 'cursor-pointer hover:bg-white/[0.02]' : ''} transition-colors`}>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-sm text-gray-300">{label}</span>
-                </div>
-                <div className={`text-2xl font-bold ${colorFn(rate)}`}>
-                  {rate.toFixed(1)}%
-                </div>
-                <div className="text-xs text-gray-500 mt-1">{roundCount} rounds</div>
-              </div>
-              {hasDrilldown && (
-                isOpen ? <ChevronDown className="w-4 h-4 text-gray-500" /> : <ChevronRight className="w-4 h-4 text-gray-500" />
-              )}
-            </div>
-          </CardContent>
-        </CollapsibleTrigger>
-        {hasDrilldown && (
-          <CollapsibleContent>
-            <div className="px-4 pb-4 border-t border-white/5">
-              <div className="mt-3 flex items-center justify-between mb-2">
-                <div className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Round Details ({filteredRounds.length}{outcomeFilter !== 'all' ? `/${drilldownRounds.length}` : ''} rounds)
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setOutcomeFilter(outcomeFilter === 'W' ? 'all' : 'W'); }}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
-                      outcomeFilter === 'W'
-                        ? 'bg-green-500/20 text-green-400 border border-green-500/40'
-                        : 'bg-gray-800 text-gray-500 border border-gray-700/50 hover:text-green-400 hover:border-green-500/30'
-                    }`}
-                  >W</button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setOutcomeFilter(outcomeFilter === 'L' ? 'all' : 'L'); }}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
-                      outcomeFilter === 'L'
-                        ? 'bg-red-500/20 text-red-400 border border-red-500/40'
-                        : 'bg-gray-800 text-gray-500 border border-gray-700/50 hover:text-red-400 hover:border-red-500/30'
-                    }`}
-                  >L</button>
-                </div>
-              </div>
-              <div className="max-h-64 overflow-y-auto space-y-1">
-                {filteredRounds.length === 0 ? (
-                  <div className="text-xs text-gray-500 text-center py-4">
-                    No {outcomeFilter === 'W' ? 'won' : 'lost'} rounds
+    <>
+      <Card className={`${borderColor} ${bgColor}`}>
+        <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+          <CollapsibleTrigger asChild>
+            <CardContent className={`p-4 ${hasDrilldown ? 'cursor-pointer hover:bg-white/[0.02]' : ''} transition-colors`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-sm text-gray-300">{label}</span>
                   </div>
-                ) : (
-                  filteredRounds.slice(0, 50).map((round, idx) => {
-                    const rowContent = (
-                      <>
-                        <Badge variant="outline" className={`text-[10px] px-1.5 ${round.won ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
-                          {round.won ? 'W' : 'L'}
-                        </Badge>
-                        <span className="text-gray-400 w-7 text-right">R{round.roundNum}</span>
-                        <span className="text-gray-500">|</span>
-                        <span className="text-gray-300 min-w-[60px]">{round.map || 'Unknown'}</span>
-                        {round.opponent && (
-                          <>
-                            <span className="text-gray-500">vs</span>
-                            <span className="text-gray-300">{round.opponent}</span>
-                          </>
-                        )}
-                        <span className="text-gray-500">|</span>
-                        <Badge variant="outline" className={`text-[10px] px-1.5 ${round.side === 'CT' ? 'border-blue-500/30 text-blue-400' : 'border-orange-500/30 text-orange-400'}`}>
-                          {round.side}
-                        </Badge>
-                      </>
-                    );
-                    return round.fileId ? (
-                      <Link key={idx} href={`/matches/${round.fileId}?round=${round.roundNum}`}>
-                        <a className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 hover:bg-gray-700/50 text-xs transition-colors cursor-pointer" onClick={e => e.stopPropagation()}>
-                          {rowContent}
-                        </a>
-                      </Link>
-                    ) : (
-                      <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs">
-                        {rowContent}
-                      </div>
-                    );
-                  })
-                )}
-                {filteredRounds.length > 50 && (
-                  <div className="text-xs text-gray-500 text-center py-2">
-                    Showing first 50 of {filteredRounds.length} rounds
+                  <div className={`text-2xl font-bold ${colorFn(rate)}`}>
+                    {rate.toFixed(1)}%
                   </div>
+                  <div className="text-xs text-gray-500 mt-1">{roundCount} rounds</div>
+                </div>
+                {hasDrilldown && (
+                  isOpen ? <ChevronDown className="w-4 h-4 text-gray-500" /> : <ChevronRight className="w-4 h-4 text-gray-500" />
                 )}
               </div>
+            </CardContent>
+          </CollapsibleTrigger>
+          {hasDrilldown && (
+            <CollapsibleContent>
+              <div className="px-4 pb-4 border-t border-white/5">
+                <div className="mt-3 flex items-center justify-end mb-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 opacity-60 hover:opacity-100 transition-opacity"
+                    onClick={(e) => { e.stopPropagation(); e.preventDefault(); setIsExpanded(true); }}
+                    data-testid="expand-drilldown"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+                <RoundDrilldownList
+                  rounds={filteredRounds}
+                  outcomeFilter={outcomeFilter}
+                  setOutcomeFilter={setOutcomeFilter}
+                  totalCount={drilldownRounds.length}
+                  maxItems={50}
+                  maxHeight="max-h-64"
+                />
+              </div>
+            </CollapsibleContent>
+          )}
+        </Collapsible>
+      </Card>
+
+      {hasDrilldown && (
+        <Dialog open={isExpanded} onOpenChange={setIsExpanded}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" data-testid="drilldown-dialog">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-3">
+                <span>{label}</span>
+                <span className={`text-sm font-bold ${colorFn(rate)}`}>{rate.toFixed(1)}%</span>
+              </DialogTitle>
+              <DialogDescription>{roundCount} rounds analyzed</DialogDescription>
+            </DialogHeader>
+            <div className="mt-4">
+              <RoundDrilldownList
+                rounds={filteredRounds}
+                outcomeFilter={outcomeFilter}
+                setOutcomeFilter={setOutcomeFilter}
+                totalCount={drilldownRounds.length}
+              />
             </div>
-          </CollapsibleContent>
-        )}
-      </Collapsible>
-    </Card>
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
   );
 }
 
