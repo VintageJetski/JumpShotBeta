@@ -1,6 +1,6 @@
 # Overview
 
-The CS2 Analytics Platform offers in-depth analysis of Counter-Strike 2 player and team performance by calculating Player Impact Value (PIV) and Team Impact Rating (TIR) from authentic match data. It provides unique insights for scouting, team optimization, and match prediction, aiming to become a leading analytical tool in the competitive CS2 ecosystem with features such as a robust match predictor and an advanced scouting system.
+The CS2 Analytics Platform provides in-depth analysis of Counter-Strike 2 player and team performance. It calculates Player Impact Value (PIV) and Team Impact Rating (TIR) from authentic match data, offering insights for scouting, team optimization, and match prediction. The platform aims to be a leading analytical tool in competitive CS2, featuring a robust match predictor and an advanced scouting system.
 
 # User Preferences
 
@@ -36,38 +36,38 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **UI/UX**: Configurable dashboard with expandable widgets, role effectiveness panels, team analysis cards, dynamic map order selectors, and budget-constrained player search. Player images and team logos are lazy-loaded site-wide from the HLTV API.
 
 ## Navigation System
-- **Section-Based Navigation**: Features organized into 3 purpose-driven sections (PREDICTOR, TEAM MANAGEMENT, STATS) to reduce cognitive load.
-- **HomePage**: Videogame-style section cards with hover animations.
-- **Header**: Logo links to home, section links for quick navigation.
-- **Dynamic Sidebar**: Populates based on active section from route detection.
-- **Admin Routes**: Handled separately and can be hidden via `VITE_HIDE_ADMIN` environment variable.
+- **Structure**: Features are organized into three sections: PREDICTOR, TEAM MANAGEMENT, and STATS.
+- **Components**: Includes a HomePage, Header for navigation, and a dynamic Sidebar. Admin routes are also supported.
 
 ## Backend
 - **Runtime**: Node.js with Express.js and TypeScript (ES modules).
 - **Data Processing**: Live calculation from raw Supabase data; no stored metrics.
 - **API Design**: RESTful with JSON responses; critical endpoints support both GET (default weights) and POST (custom weights).
-- **Cache-First Architecture**: Manual-only cache refresh system for precomputed PIV/TIR data. Cache persists for 30 days and falls back to on-demand calculation for custom filters.
+- **Cache**: Manual-only cache refresh system for precomputed PIV/TIR data, persisting for 30 days and falling back to on-demand calculation for custom filters.
 
 ## Core Analytics
-- **Player Impact Value (PIV)**: Dynamically calculated with frontend-configurable weights, including a piecewise K/D function, soft-capped RCS components, and role-based league average for Score-Context.
-  - **Temporal Decay**: Blends 60% recent (last 3 months, referenced to most recent event date) + 40% all-time PIV. Players with <30 recent rounds use 100% all-time PIV.
+- **Player Impact Value (PIV)**: Dynamically calculated with frontend-configurable weights, including a piecewise K/D function, soft-capped RCS components, and role-based league average for Score-Context. It incorporates temporal decay blending recent and all-time PIV.
 - **Team Impact Rating (TIR)**: Multi-step calculation incorporating Base TIR, Economic TIR, Anti-Synergy Penalties, and Synergy Multipliers.
 - **Automated Features**: Player role detection and map-based positional analysis.
-- **OSM (Opponent Strength Modifier)**: Uses round-weighted opponent averaging with a parity-aware formula to accurately reflect strength of schedule.
-- **Sample Damping System**: Two-tier approach for small-sample reliability including ICF Damping and SC Penalty Multiplier. Holistic Significance Damping was removed to prevent triple-punishment for low-sample players.
+- **OSM (Opponent Strength Modifier)**: Uses round-weighted opponent averaging with a parity-aware formula.
+- **Sample Damping System**: Two-tier approach for small-sample reliability including ICF Damping and SC Penalty Multiplier.
 - **Data Integrity**: Uses only authentic data from Supabase, filtered by `managed_players` steamIDs. PIV and TIR are calculated on-demand.
 - **Universal Filtering**: Supports event and time range filters.
 
+## Steam ID Handling
+- **Precision Issue**: JavaScript's `Number` type causes precision loss with 17-digit Steam IDs.
+- **Solution**: `server/steamIdUtils.ts` provides `safeSteamId()` and `safeSteamIdArray()` functions for safe string/number/bigint/scientific-notation conversions. Supabase queries for bigint `steam_id` columns use `steam_id::text` to ensure string output. Steam IDs must remain strings throughout the pipeline.
+
 ## Data Flow & Naming Conventions
 - **Pipeline**: Strict 6-step process: Roster management, PIV weight configuration, raw data from Supabase, PIV calculation, TIR calculation, and API distribution.
-- **Authoritative Data**: `managed_players` (player identity), `managed_teams` (team metadata), Supabase (performance data). `steamID` is the unique player identifier.
+- **Authoritative Data**: `managed_players`, `managed_teams`, and Supabase for performance data. `steamID` is the unique player identifier.
 
 ## Top Performer Impact Feature
-- **Purpose**: Displays the impact of top performers on team success using an Impact Score formula: `(PIV delta × 10) + (TIR delta × 5)`.
+- **Functionality**: Displays impact of top performers using an Impact Score formula `(PIV delta × 10) + (TIR delta × 5)`.
 - **Integration**: Available via `GET /api/roster-impact` and integrated into a dashboard widget.
 
 ## Scout Feature
-- **Capabilities**: Derives player roles, calculates FIT/POT scores, includes budget-constrained player search, team analysis dashboard, identifies undervalued players, and offers deficiency-driven recommendations.
+- **Capabilities**: Derives player roles, calculates FIT/POT scores, budget-constrained player search, team analysis dashboard, identifies undervalued players, and offers deficiency-driven recommendations.
 
 ## Match Predictor Feature
 - **Prediction Algorithm**: Multi-factor analysis using weighted components: Base Prediction (TIR, PIV), Map-Specific Analysis, Economic Analysis, Momentum Factors, Head-to-Head, and Deficiency Analysis.
@@ -77,52 +77,42 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Odds View**: Displays predictions in decimal odds format.
 
 ## Match Preview Feature
-- **Purpose**: Generates visually compelling, shareable marketing content for social media.
-- **Capabilities**: Manual team selection with TIR-based sorting, multi-format image templates (Twitter 16:9, Instagram 1:1, Stories 9:16) with map-specific backgrounds, animated video previews using Remotion, formula-based win probability predictions, T-side/CT-side performance indicators, team statistics, decimal odds display, and optional watermark toggle.
+- **Purpose**: Generates shareable marketing content for social media.
+- **Capabilities**: Manual team selection, multi-format image templates (Twitter 16:9, Instagram 1:1, Stories 9:16) with map-specific backgrounds, animated video previews using Remotion, formula-based win probability, T-side/CT-side performance indicators, team statistics, decimal odds display, and optional watermark.
 
 ## Odds API Infrastructure
 - **Status**: Framework ready, awaiting API integration.
 - **Endpoints**: `GET /api/odds/status`, `GET /api/odds/matchup/:team1/:team2`, `GET /api/hltv/upcoming-matches`.
 
 ## Prediction Logging & Calibration System
-- **Purpose**: Logs all predictions (formula and ML) with market odds for future validation and calibration analysis.
-- **Database Table**: `prediction_logs` in Supabase.
-- **Confidence Shaping**: Uses tanh-based soft ceiling at 70% to compress extreme probabilities.
-- **API Endpoints**: For logging, verification, calibration, and testing shaping.
-- **Frontend**: PredictionHistoryPage (`/match-predictor/history`) with calibration bucket visualization, accuracy tracking, and manual verification.
+- **Purpose**: Logs predictions with market odds for validation and calibration.
+- **Database**: `prediction_logs` in Supabase.
+- **Confidence Shaping**: Uses tanh-based soft ceiling at 70%.
+- **Frontend**: PredictionHistoryPage (`/match-predictor/history`) with calibration visualization, accuracy tracking, and manual verification.
 
 ## ML Training Strategy
-- **Status**: Dormant; formula predictor is primary. Infrastructure preserved for future development of a logistic regression ML predictor.
+- **Status**: Dormant; formula predictor is primary. Infrastructure preserved for future logistic regression ML predictor development.
 
 ## Territory Control Analysis Feature
-- **Purpose**: Manual zone mapping and territorial control analysis using authentic Round 4 position data.
-- **Functionality**: Zone mappings stored locally and server-side cache. Analytics show round totals (cumulative kills, contest intensity, presence times).
+- **Functionality**: Manual zone mapping and territorial control analysis using Round 4 position data. Analytics show round totals (cumulative kills, contest intensity, presence times).
 
 ## Tactical Insights Feature
-- **Purpose**: AI-driven tactical analysis from 2D replay with core CS2 game understanding.
-- **Features**: Execute Detection Banner, Insight Cards (type, confidence, impact), Role-Based Performance Summary, Zone Control Sidebar, Strategic Metrics, and a canvas-based Tactical Analysis Map.
+- **Functionality**: AI-driven tactical analysis from 2D replay. Features Execute Detection Banner, Insight Cards, Role-Based Performance Summary, Zone Control Sidebar, Strategic Metrics, and a canvas-based Tactical Analysis Map.
 
 ## Team Analysis Feature
-- **Purpose**: Team-centric command center for coaches to review daily performance, located at `/team-analysis` in the TEAM MANAGEMENT section.
-- **Sections**:
-  1. **Team Overview Panel**: Team selector, TIR/PIV display, clickable player roster cards (click to filter, purple highlight on selected, dimmed unselected), T/CT side performance comparison.
-  2. **Strengths & Weaknesses Engine**: Auto-detected from round metrics (e.g., pistol/eco/force/full-buy win rates, side performance, bomb plant, post-plant, retake, clutch rates), compared to league benchmarks with drilldown to specific rounds. W/L toggle buttons on drilldowns. Clutch Conversion Rate benchmark: 10%.
-  3. **Player Attribution**: Per-player clutch breakdowns and performance summaries with PIV.
-  4. **Team Tendencies**: Three sub-sections analysing the team's own patterns:
-     - **Buying Behaviour**: Buy type distribution (CT/T side) with frequency bars and win rates, after-loss force/save patterns.
-     - **Utility & Trades**: Team utility per round, breakdown by type (smokes/flashes/molotovs/HE), util damage (CT/T split), flash assists, opening kill rate, trade kill/death rates with per-player breakdown.
-     - **Map Breakdown**: Expandable cards per map showing matches played, win rates (overall/CT/T), site preference (A/B), round end method distribution, buy type win rates per map.
-- **Drilldown System**: Scenario-specific drilldowns (clutch1v1Rounds, clutch1v2Rounds, etc.) with rich context rows showing W/L badge, round number, map name (extracted from demo filenames), opponent team, CT/T colored badge, scenario badge, and player name. Player filter affects drilldown data. Each drilldown row links to the match detail page via hover-visible external link icon, deep-linking to the specific round (`?round=X` query param).
-- **Match Selector**: Dropdown positioned next to team logo in the overview header. Multi-select with checkboxes showing date/opponent/map/score per match. Quick filters: "All Matches" (default) and "Last 3 Months". Filters Team Tendencies tab data via `?fileIds=` query param. Hidden for teams with zero matches.
-- **API Endpoints**: `GET /api/team-analysis/:teamName` for comprehensive analysis; `GET /api/team-analysis/tendencies/:teamName` for team tendency data (buying, utility, trades, map breakdown) — supports `?fileIds=id1,id2,...` for match filtering; `GET /api/team-analysis/matches/:teamName` for match list with fileId, date, opponent, map, score, eventName.
-- **Design**: Tabbed layout with progressive disclosure, dark theme consistent with existing UI.
+- **Purpose**: Team-centric command center for coaches, located at `/team-analysis`.
+- **Layout**: Team selector, team overview panel (TIR/PIV, player roster, T/CT side comparison), and a 4-tab analysis interface.
+- **Tabs**:
+    1. **Strengths & Weaknesses**: Side performance panel (T-Side/CT-Side win rates, 5v4/4v5 conversion), strength/weakness cards with drilldowns to specific rounds.
+    2. **Economy**: Economy metrics cards: Full Buy Win Rate, Force Round Win Rate, Eco Round Win Rate, Pistol Round Win Rate.
+    3. **Player Attribution**: Per-player opening duel performance, clutch performance breakdown, and PIV-based performance summaries.
+    4. **Team Tendencies**: Buying behavior distribution, utility usage (smokes/flashes/molotovs/HE), utility damage, flash assists, opening kill rate, trade kill/death rates, and map breakdown (win rates, site preference, round end methods).
+- **API Endpoints**: `GET /api/team-analysis/:teamName`, `GET /api/team-analysis/tendencies/:teamName`, `GET /api/team-analysis/matches/:teamName`.
 
 ## Match Detail Feature
-- **Purpose**: Auto-generated match detail pages providing round-by-round breakdown of any match in the database.
-- **Route**: `/matches/:fileId` — linked from team analysis drilldown rows.
-- **API**: `GET /api/match-detail/:fileId` — fetches match metadata, round data, player rosters, and clutch information from Supabase.
-- **Content**: Match header (teams, score, map, date, event, game number), player roster cards with roles and images, interactive round timeline (clickable round tiles with color-coded CT/T wins, bomb plant/clutch indicators), expandable round detail cards (equipment values, buy types, bomb site, clutch outcomes), round-by-round economy table with half-time separator, overtime toggle, and economy progression chart.
-- **Data Sources**: `matches`, `rounds`, `player_match_summary`, `clutches_data`, `teams`, `events` tables from Supabase. Players resolved via `managed_players` for names/roles/images.
+- **Purpose**: Auto-generated round-by-round breakdown of any match, accessed via `/matches/:fileId`. Supports deep-linking to specific rounds (`?round=X`).
+- **Content**: Match header, player roster cards, interactive round timeline, expandable round detail cards (winner, win reason, equipment, bomb status, clutches), economy table, and economy progression chart (Recharts).
+- **Data Flow**: Fetches match metadata, round data, player rosters, and clutch information from Supabase. Player resolution against `managed_players`.
 
 # External Dependencies
 
@@ -136,3 +126,15 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - `clsx`: Conditional CSS class management.
 - `zod`: Runtime type validation.
 - `nanoid`: Unique ID generation.
+
+# Key Supabase Tables (Referenced by Team Analysis & Match Detail)
+
+- `managed_players`: Player identity (name, steam_id, roles, images).
+- `managed_teams`: Team metadata.
+- `matches`: Match metadata (file_id, map, date, teams, scores, event).
+- `rounds`: Round-by-round data (equipment, buy types, winner, bomb, win reason).
+- `player_match_summary`: Per-player per-match statistics.
+- `clutches_data`: Clutch events.
+- `kill_stats`: Per-player per-event kill statistics (first kills, first deaths).
+- `teams`: Team name/ID mapping.
+- `events`: Event name/ID mapping.
