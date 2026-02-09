@@ -356,6 +356,10 @@ function calculateMomentumMetrics(rounds: RoundData[], teamName: string): {
   followUpRoundWinRate: number;
   comebackFactor: number;
   closingFactor: number;
+  advantage5v4Rate: number;
+  disadvantage4v5Rate: number;
+  advantage5v4Rounds: number;
+  disadvantage4v5Rounds: number;
 } {
   let pistolRounds = 0;
   let pistolWins = 0;
@@ -367,6 +371,8 @@ function calculateMomentumMetrics(rounds: RoundData[], teamName: string): {
   
   let advantageRounds = 0;
   let advantageWins = 0;
+  let disadvantageRounds = 0;
+  let disadvantageWins = 0;
   
   const normalizedTeamName = normalizeTeamName(teamName);
   
@@ -404,18 +410,31 @@ function calculateMomentumMetrics(rounds: RoundData[], teamName: string): {
       advantageRounds++;
       if (isWinner) advantageWins++;
     }
+    
+    // Disadvantage analysis - did team win despite being at 4v5?
+    const hasDisadvantage = (isCT && round.firstAdvantage === 't') || (isT && round.firstAdvantage === 'ct');
+    if (hasDisadvantage) {
+      disadvantageRounds++;
+      if (isWinner) disadvantageWins++;
+    }
   });
   
   const pistolRoundWinRate = pistolRounds > 0 ? pistolWins / pistolRounds : 0;
   const followUpRoundWinRate = followUpRounds > 0 ? followUpWins / followUpRounds : 0;
   const comebackFactor = losingStreakRounds > 0 ? comebackRounds / losingStreakRounds : 0;
   const closingFactor = advantageRounds > 0 ? advantageWins / advantageRounds : 0;
+  const advantage5v4Rate = advantageRounds > 0 ? advantageWins / advantageRounds : 0;
+  const disadvantage4v5Rate = disadvantageRounds > 0 ? disadvantageWins / disadvantageRounds : 0;
   
   return {
     pistolRoundWinRate,
     followUpRoundWinRate,
     comebackFactor,
-    closingFactor
+    closingFactor,
+    advantage5v4Rate,
+    disadvantage4v5Rate,
+    advantage5v4Rounds: advantageRounds,
+    disadvantage4v5Rounds: disadvantageRounds
   };
 }
 

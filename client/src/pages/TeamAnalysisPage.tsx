@@ -1061,9 +1061,11 @@ function SidePerformancePanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics
 
   const tWinRate = (roundMetrics.overallTWinRate || 0) * 100;
   const ctWinRate = (roundMetrics.overallCTWinRate || 0) * 100;
+  const adv5v4 = (roundMetrics.advantage5v4Rate || 0) * 100;
+  const disadv4v5 = (roundMetrics.disadvantage4v5Rate || 0) * 100;
 
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <Card className="border-red-500/20 bg-red-500/5">
         <CardContent className="p-4">
           <div className="flex items-center gap-2 mb-2">
@@ -1084,6 +1086,28 @@ function SidePerformancePanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics
             {ctWinRate.toFixed(1)}%
           </div>
           <div className="text-xs text-gray-500 mt-1">{roundMetrics.ctRoundsPlayed} rounds played</div>
+        </CardContent>
+      </Card>
+      <Card className="border-green-500/20 bg-green-500/5">
+        <CardContent className="p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-sm text-gray-300">5v4 Conversion</span>
+          </div>
+          <div className={`text-2xl font-bold ${adv5v4 >= 70 ? 'text-green-400' : adv5v4 >= 60 ? 'text-blue-400' : 'text-yellow-400'}`}>
+            {adv5v4.toFixed(1)}%
+          </div>
+          <div className="text-xs text-gray-500 mt-1">{roundMetrics.advantage5v4Rounds || 0} rounds</div>
+        </CardContent>
+      </Card>
+      <Card className="border-orange-500/20 bg-orange-500/5">
+        <CardContent className="p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-sm text-gray-300">4v5 Conversion</span>
+          </div>
+          <div className={`text-2xl font-bold ${disadv4v5 >= 30 ? 'text-green-400' : disadv4v5 >= 20 ? 'text-blue-400' : 'text-yellow-400'}`}>
+            {disadv4v5.toFixed(1)}%
+          </div>
+          <div className="text-xs text-gray-500 mt-1">{roundMetrics.disadvantage4v5Rounds || 0} rounds</div>
         </CardContent>
       </Card>
     </div>

@@ -212,6 +212,12 @@ export interface TeamRoundMetrics {
   comebackFactor: number; // Ability to win after losing multiple rounds
   closingFactor: number; // Success rate in closing out advantages (e.g., 5v4)
   
+  // Advantage conversion metrics
+  advantage5v4Rate: number; // Win rate when team has 5v4 advantage
+  disadvantage4v5Rate: number; // Win rate when team is at 4v5 disadvantage
+  advantage5v4Rounds: number; // Total rounds with 5v4 advantage
+  disadvantage4v5Rounds: number; // Total rounds at 4v5 disadvantage
+  
   // Map-specific metrics
   mapPerformance: {
     [mapName: string]: {
