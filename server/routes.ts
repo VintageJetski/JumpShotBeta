@@ -3596,23 +3596,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allManagedPlayers = await supabaseDataLoader.loadManagedPlayers();
       const managedMap = new Map(allManagedPlayers.map(p => [p.steamId, p]));
 
-      const seenSteamIds = new Set<string>();
-      const players: any[] = [];
+      const playerCounts = new Map<string, { steamId: string; teamId: number; count: number }>();
       (playerMatchResult.data || []).forEach((p: any) => {
         const steamId = safeSteamId(p.steam_id);
-        if (seenSteamIds.has(steamId)) return;
-        seenSteamIds.add(steamId);
-        const managed = managedMap.get(steamId);
-        players.push({
-          steamId,
-          name: managed?.name || 'Unknown',
-          team: teamMap.get(p.team_id) || 'Unknown',
-          teamId: p.team_id,
-          playerImageUrl: managed?.playerImageUrl || null,
-          tRole: managed?.tRole || '',
-          ctRole: managed?.ctRole || '',
-        });
+        const key = `${steamId}_${p.team_id}`;
+        const existing = playerCounts.get(key);
+        if (existing) {
+          existing.count++;
+        } else {
+          playerCounts.set(key, { steamId, teamId: p.team_id, count: 1 });
+        }
       });
+
+      const teamPlayerGroups = new Map<number, { steamId: string; teamId: number; count: number }[]>();
+      for (const entry of playerCounts.values()) {
+        const group = teamPlayerGroups.get(entry.teamId) || [];
+        group.push(entry);
+        teamPlayerGroups.set(entry.teamId, group);
+      }
+
+      const players: any[] = [];
+      for (const [, group] of teamPlayerGroups) {
+        group.sort((a, b) => b.count - a.count);
+        const top5 = group.slice(0, 5);
+        for (const entry of top5) {
+          const managed = managedMap.get(entry.steamId);
+          players.push({
+            steamId: entry.steamId,
+            name: managed?.name || 'Unknown',
+            team: teamMap.get(entry.teamId) || 'Unknown',
+            teamId: entry.teamId,
+            playerImageUrl: managed?.playerImageUrl || null,
+            tRole: managed?.tRole || '',
+            ctRole: managed?.ctRole || '',
+          });
+        }
+      }
 
       const { data: clutchData } = await supabase
         .from('clutches_data')
