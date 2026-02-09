@@ -68,8 +68,8 @@ const sections: Section[] = [
     iconColor: 'text-purple-400',
     routes: ['/dashboard', '/team-analysis', '/scout', '/scout/search-players', '/transfer-market', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights'],
     features: [
-      { name: 'Dashboard', path: '/dashboard', icon: <Grid className="w-4 h-4" /> },
       { name: 'Team Analysis', path: '/team-analysis', icon: <BarChart3 className="w-4 h-4" /> },
+      { name: 'Dashboard', path: '/dashboard', icon: <Grid className="w-4 h-4" /> },
       { name: 'Scout', path: '/scout', icon: <Search className="w-4 h-4" /> },
       { name: 'Transfer Market', path: '/transfer-market', icon: <ShoppingCart className="w-4 h-4" /> },
       { name: 'Positional Analysis', path: '/positional-analysis', icon: <MapPin className="w-4 h-4" /> },
