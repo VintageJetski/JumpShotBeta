@@ -170,10 +170,8 @@ export default function MatchDetailPage() {
     return (
       <div className="min-h-screen bg-background p-6">
         <div className="max-w-6xl mx-auto">
-          <Link href="/team-analysis">
-            <a className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6">
-              <ArrowLeft className="w-4 h-4" /> Back to Team Analysis
-            </a>
+          <Link href="/team-analysis" className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6">
+            <ArrowLeft className="w-4 h-4" /> Back to Team Analysis
           </Link>
           <Card className="border-destructive/50">
             <CardContent className="p-8 text-center">
@@ -224,10 +222,8 @@ export default function MatchDetailPage() {
   return (
     <div className="min-h-screen bg-background p-4 md:p-6">
       <div className="max-w-6xl mx-auto space-y-6">
-        <Link href="/team-analysis">
-          <a className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowLeft className="w-4 h-4" /> Back to Team Analysis
-          </a>
+        <Link href="/team-analysis" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
+          <ArrowLeft className="w-4 h-4" /> Back to Team Analysis
         </Link>
 
         <Card className="bg-card/80 border-border/50 overflow-hidden">
@@ -386,61 +382,6 @@ export default function MatchDetailPage() {
               <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-purple-400" /> Clutch</span>
             </div>
 
-            {expandedRound && (() => {
-              const round = match.rounds.find(r => r.roundNum === expandedRound);
-              if (!round) return null;
-              const ctWon = round.winnerTeam === round.ctTeam;
-              return (
-                <Card className="mb-4 bg-background/80 border-border/50">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <h4 className="text-sm font-bold">Round {round.roundNum}</h4>
-                      <div className="flex items-center gap-2">
-                        {getReasonIcon(round.reason)}
-                        <span className="text-xs text-muted-foreground">{formatReason(round.reason)}</span>
-                        <Badge className={`text-[10px] ${ctWon ? 'bg-blue-500/20 text-blue-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
-                          {round.winnerTeam} wins
-                        </Badge>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4 text-xs">
-                      <div>
-                        <p className="text-blue-400 font-medium mb-1">{round.ctTeam} (CT)</p>
-                        <p className="text-muted-foreground">Equipment: ${round.ctEquipValue.toLocaleString()}</p>
-                        <p className="text-muted-foreground">Buy: {formatBuyType(round.ctBuyType)}</p>
-                      </div>
-                      <div>
-                        <p className="text-yellow-400 font-medium mb-1">{round.tTeam} (T)</p>
-                        <p className="text-muted-foreground">Equipment: ${round.tEquipValue.toLocaleString()}</p>
-                        <p className="text-muted-foreground">Buy: {formatBuyType(round.tBuyType)}</p>
-                      </div>
-                    </div>
-                    {round.bombPlant && (
-                      <div className="mt-2 flex items-center gap-1 text-xs">
-                        <Bomb className="w-3 h-3 text-orange-400" />
-                        <span className="text-orange-400">Bomb planted{round.bombSite ? ` at ${round.bombSite.toUpperCase()}` : ''}</span>
-                      </div>
-                    )}
-                    {round.clutches.length > 0 && (
-                      <div className="mt-2 space-y-1">
-                        {round.clutches.map((c, i) => (
-                          <div key={i} className="flex items-center gap-2 text-xs">
-                            <Crosshair className="w-3 h-3 text-purple-400" />
-                            <span className={c.won ? 'text-green-400' : 'text-red-400'}>
-                              {c.playerName || 'Unknown'} 1v{c.opponents} {c.won ? 'clutch won' : 'clutch lost'}
-                            </span>
-                            <Badge variant="outline" className={`text-[9px] h-3.5 ${c.side === 'CT' ? 'text-blue-400' : 'text-yellow-400'}`}>
-                              {c.side}
-                            </Badge>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })()}
-
             <div className="space-y-0.5">
               <div className="grid grid-cols-[40px_1fr_80px_80px_1fr_60px] gap-2 text-[10px] text-muted-foreground font-medium px-2 pb-1 border-b border-border/30">
                 <span>Round</span>
@@ -454,6 +395,7 @@ export default function MatchDetailPage() {
               {displayedRounds.map(round => {
                 const ctWon = round.winnerTeam === round.ctTeam;
                 const isHalfBreak = round.roundNum === 13;
+                const isExpanded = expandedRound === round.roundNum;
                 return (
                   <div key={round.roundNum}>
                     {isHalfBreak && (
@@ -462,10 +404,11 @@ export default function MatchDetailPage() {
                       </div>
                     )}
                     <div
-                      className={`grid grid-cols-[40px_1fr_80px_80px_1fr_60px] gap-2 items-center px-2 py-1 rounded text-xs hover:bg-muted/30 cursor-pointer transition-colors ${expandedRound === round.roundNum ? 'bg-muted/40' : ''}`}
-                      onClick={() => setExpandedRound(expandedRound === round.roundNum ? null : round.roundNum)}
+                      className={`grid grid-cols-[40px_1fr_80px_80px_1fr_60px] gap-2 items-center px-2 py-1 rounded-t text-xs hover:bg-muted/30 cursor-pointer transition-colors ${isExpanded ? 'bg-muted/40' : ''}`}
+                      onClick={() => setExpandedRound(isExpanded ? null : round.roundNum)}
                     >
                       <span className="text-muted-foreground font-mono text-[10px] flex items-center gap-0.5">
+                        {isExpanded ? <ChevronUp className="w-3 h-3 inline" /> : null}
                         {round.roundNum}
                         {round.clutches.length > 0 && <span className="w-1 h-1 rounded-full bg-purple-400" />}
                       </span>
@@ -479,6 +422,52 @@ export default function MatchDetailPage() {
                         </Badge>
                       </span>
                     </div>
+                    {isExpanded && (
+                      <div className="mx-2 mb-1 p-3 rounded-b bg-muted/30 border border-t-0 border-border/30 animate-in slide-in-from-top-1 duration-200">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            {getReasonIcon(round.reason)}
+                            <span className="text-xs text-muted-foreground">{formatReason(round.reason)}</span>
+                          </div>
+                          <Badge className={`text-[10px] ${ctWon ? 'bg-blue-500/20 text-blue-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                            {round.winnerTeam} wins
+                          </Badge>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4 text-xs">
+                          <div>
+                            <p className="text-blue-400 font-medium mb-1">{round.ctTeam} (CT)</p>
+                            <p className="text-muted-foreground">Equipment: ${round.ctEquipValue.toLocaleString()}</p>
+                            <p className="text-muted-foreground">Buy: {formatBuyType(round.ctBuyType)}</p>
+                          </div>
+                          <div>
+                            <p className="text-yellow-400 font-medium mb-1">{round.tTeam} (T)</p>
+                            <p className="text-muted-foreground">Equipment: ${round.tEquipValue.toLocaleString()}</p>
+                            <p className="text-muted-foreground">Buy: {formatBuyType(round.tBuyType)}</p>
+                          </div>
+                        </div>
+                        {round.bombPlant && (
+                          <div className="mt-2 flex items-center gap-1 text-xs">
+                            <Bomb className="w-3 h-3 text-orange-400" />
+                            <span className="text-orange-400">Bomb planted{round.bombSite ? ` at ${round.bombSite.toUpperCase()}` : ''}</span>
+                          </div>
+                        )}
+                        {round.clutches.length > 0 && (
+                          <div className="mt-2 space-y-1">
+                            {round.clutches.map((c, i) => (
+                              <div key={i} className="flex items-center gap-2 text-xs">
+                                <Crosshair className="w-3 h-3 text-purple-400" />
+                                <span className={c.won ? 'text-green-400' : 'text-red-400'}>
+                                  {c.playerName || 'Unknown'} 1v{c.opponents} {c.won ? 'clutch won' : 'clutch lost'}
+                                </span>
+                                <Badge variant="outline" className={`text-[9px] h-3.5 ${c.side === 'CT' ? 'text-blue-400' : 'text-yellow-400'}`}>
+                                  {c.side}
+                                </Badge>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}

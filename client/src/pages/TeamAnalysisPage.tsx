@@ -1099,14 +1099,15 @@ export default function TeamAnalysisPage() {
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
   const [, setLocation] = useLocation();
 
-  const managedTeams = teams || [];
+  const managedTeams = (teams || []).filter(t => t.name !== 'No Team');
   const allPlayers = players || [];
 
   const currentTeam = managedTeams.find(t => t.name === selectedTeam);
 
   useEffect(() => {
-    if (!selectedTeam && managedTeams.length > 0) {
-      setSelectedTeam(managedTeams[0].name);
+    if ((!selectedTeam || selectedTeam === 'No Team') && managedTeams.length > 0) {
+      const og = managedTeams.find(t => t.name === 'OG');
+      setSelectedTeam(og ? og.name : managedTeams[0].name);
     }
   }, [managedTeams, selectedTeam, setSelectedTeam]);
 

@@ -17,9 +17,9 @@ const sectionLinks = [
   },
   { 
     name: 'TEAM MANAGEMENT', 
-    path: '/dashboard', 
+    path: '/team-analysis', 
     activeColor: 'text-purple-400',
-    routes: ['/dashboard', '/scout', '/transfer-market', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights']
+    routes: ['/team-analysis', '/dashboard', '/scout', '/transfer-market', '/positional-analysis', '/live-view', '/heatmap', '/territory', '/tactical-insights']
   },
   { 
     name: 'STATS', 

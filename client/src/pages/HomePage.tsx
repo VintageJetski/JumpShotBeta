@@ -57,8 +57,9 @@ const sections: SectionCard[] = [
     subtitle: 'Roster optimization & scouting',
     accentColor: 'from-purple-400 to-violet-500',
     iconColor: 'text-purple-400',
-    defaultPath: '/dashboard',
+    defaultPath: '/team-analysis',
     features: [
+      { name: 'Team Analysis', path: '/team-analysis', icon: <BarChart3 className="w-4 h-4" /> },
       { name: 'Dashboard', path: '/dashboard', icon: <Grid className="w-4 h-4" /> },
       { name: 'Scout', path: '/scout', icon: <Search className="w-4 h-4" /> },
       { name: 'Transfer Market', path: '/transfer-market', icon: <ShoppingCart className="w-4 h-4" /> },
