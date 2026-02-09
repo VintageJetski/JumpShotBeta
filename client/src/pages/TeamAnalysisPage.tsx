@@ -428,12 +428,34 @@ function StrengthWeaknessCard({
   );
 }
 
-function OpeningDuelsPanel({ openingDuels, teamPlayers }: { openingDuels: PlayerOpeningDuel[]; teamPlayers: PlayerWithPIV[] }) {
+function OpeningDuelsPanel({ openingDuels, teamPlayers, roundMetrics }: { openingDuels: PlayerOpeningDuel[]; teamPlayers: PlayerWithPIV[]; roundMetrics: TeamRoundMetrics | null }) {
   const sorted = [...openingDuels].sort((a, b) => (b.firstKills + b.firstDeaths) - (a.firstKills + a.firstDeaths));
 
   return (
     <div>
       <h4 className="text-sm font-medium text-gray-400 mb-3">Opening Duels</h4>
+      {roundMetrics && (roundMetrics.advantage5v4Rounds > 0 || roundMetrics.disadvantage4v5Rounds > 0) && (
+        <div className="grid grid-cols-2 gap-3 mb-3">
+          <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-gray-400">Round Win After FK</span>
+              <span className="text-[10px] text-gray-500">{roundMetrics.advantage5v4Rounds} rounds</span>
+            </div>
+            <div className={`text-lg font-bold mt-1 ${roundMetrics.advantage5v4Rate >= 0.70 ? 'text-green-400' : roundMetrics.advantage5v4Rate >= 0.60 ? 'text-yellow-400' : 'text-red-400'}`}>
+              {(roundMetrics.advantage5v4Rate * 100).toFixed(1)}%
+            </div>
+          </div>
+          <div className="bg-gray-800/80 border border-gray-700/50 rounded-lg p-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-gray-400">Round Win After FD</span>
+              <span className="text-[10px] text-gray-500">{roundMetrics.disadvantage4v5Rounds} rounds</span>
+            </div>
+            <div className={`text-lg font-bold mt-1 ${roundMetrics.disadvantage4v5Rate >= 0.35 ? 'text-green-400' : roundMetrics.disadvantage4v5Rate >= 0.25 ? 'text-yellow-400' : 'text-red-400'}`}>
+              {(roundMetrics.disadvantage4v5Rate * 100).toFixed(1)}%
+            </div>
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-2">
         {sorted.map(player => {
           const playerData = teamPlayers.find(p => p.name === player.playerName);
@@ -494,11 +516,13 @@ function OpeningDuelsPanel({ openingDuels, teamPlayers }: { openingDuels: Player
 function PlayerAttributionPanel({ 
   playerClutchBreakdown, 
   playerOpeningDuels,
-  teamPlayers 
+  teamPlayers,
+  roundMetrics
 }: { 
   playerClutchBreakdown: PlayerClutchBreakdown[];
   playerOpeningDuels: PlayerOpeningDuel[];
   teamPlayers: PlayerWithPIV[];
+  roundMetrics: TeamRoundMetrics | null;
 }) {
   const [sortBy, setSortBy] = useState<'totalClutches' | 'clutchConversionRate'>('totalClutches');
   
@@ -522,7 +546,7 @@ function PlayerAttributionPanel({
       </div>
 
       {playerOpeningDuels.length > 0 && (
-        <OpeningDuelsPanel openingDuels={playerOpeningDuels} teamPlayers={teamPlayers} />
+        <OpeningDuelsPanel openingDuels={playerOpeningDuels} teamPlayers={teamPlayers} roundMetrics={roundMetrics} />
       )}
 
       <h4 className="text-sm font-medium text-gray-400 mb-3">Clutch Performance</h4>
@@ -1982,6 +2006,7 @@ export default function TeamAnalysisPage() {
                   playerClutchBreakdown={filteredClutchBreakdown}
                   playerOpeningDuels={analysisData?.playerOpeningDuels || []}
                   teamPlayers={filteredTeamPlayers}
+                  roundMetrics={analysisData?.roundMetrics || null}
                 />
               </TabsContent>
 

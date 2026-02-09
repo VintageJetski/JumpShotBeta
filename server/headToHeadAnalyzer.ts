@@ -100,30 +100,52 @@ export async function analyzeHeadToHead(
 
   console.log(`   Normalized: ${team1Normalized} vs ${team2Normalized}`);
 
-  // Look up team IDs from teams table using wildcard pattern matching
-  // This matches "vitality" in "Team Vitality", "team vitality", etc.
-  const [{ data: team1Data }, { data: team2Data }] = await Promise.all([
-    supabase
+  async function findAllTeamIds(teamName: string, normalizedName: string): Promise<number[]> {
+    const ids = new Set<number>();
+
+    const { data: exactMatches } = await supabase
       .from('teams')
       .select('id, team_clan_name')
-      .ilike('team_clan_name', `%${team1Normalized}%`)
-      .limit(1)
-      .single(),
-    supabase
-      .from('teams')
-      .select('id, team_clan_name')
-      .ilike('team_clan_name', `%${team2Normalized}%`)
-      .limit(1)
-      .single()
+      .ilike('team_clan_name', teamName);
+    exactMatches?.forEach(t => ids.add(t.id));
+
+    const suffixVariants = [`${normalizedName} cs2`, `${normalizedName} esports`, `team ${normalizedName}`];
+    for (const variant of suffixVariants) {
+      const { data: variantMatches } = await supabase
+        .from('teams')
+        .select('id, team_clan_name')
+        .ilike('team_clan_name', variant);
+      variantMatches?.forEach(t => ids.add(t.id));
+    }
+
+    if (ids.size === 0) {
+      const { data: fuzzyMatches } = await supabase
+        .from('teams')
+        .select('id, team_clan_name')
+        .ilike('team_clan_name', `%${normalizedName}%`);
+      if (fuzzyMatches) {
+        const filtered = fuzzyMatches.filter(t => {
+          const tNorm = t.team_clan_name.toLowerCase();
+          return tNorm.startsWith(normalizedName) || tNorm.endsWith(normalizedName) || tNorm.includes(` ${normalizedName}`) || tNorm.includes(`${normalizedName} `);
+        });
+        (filtered.length > 0 ? filtered : fuzzyMatches).forEach(t => ids.add(t.id));
+      }
+    }
+
+    return Array.from(ids);
+  }
+
+  const [team1Ids, team2Ids] = await Promise.all([
+    findAllTeamIds(team1, team1Normalized),
+    findAllTeamIds(team2, team2Normalized)
   ]);
 
-  if (!team1Data || !team2Data) {
+  if (team1Ids.length === 0 || team2Ids.length === 0) {
     const missingTeams = [];
-    if (!team1Data) missingTeams.push(team1);
-    if (!team2Data) missingTeams.push(team2);
+    if (team1Ids.length === 0) missingTeams.push(team1);
+    if (team2Ids.length === 0) missingTeams.push(team2);
     
-    console.warn(`⚠️ Team(s) not found in managed_teams: ${missingTeams.join(', ')}`);
-    console.warn(`   Returning empty H2H analysis - teams must be in managed_teams for authentic data`);
+    console.warn(`⚠️ Team(s) not found in teams table: ${missingTeams.join(', ')}`);
     
     return {
       team1Name: team1,
@@ -137,15 +159,20 @@ export async function analyzeHeadToHead(
     };
   }
 
-  const team1Id = team1Data.id;
-  const team2Id = team2Data.id;
-  console.log(`✅ Found team IDs: ${team1} (${team1Id}) vs ${team2} (${team2Id})`);
+  console.log(`✅ Found team IDs: ${team1} (${team1Ids.join(',')}) vs ${team2} (${team2Ids.join(',')})`);
 
-  // Find matches between these two teams using team IDs (clean approach)
+  const orClauses = [];
+  for (const t1Id of team1Ids) {
+    for (const t2Id of team2Ids) {
+      orClauses.push(`and(winner_team_id.eq.${t1Id},defeated_team_id.eq.${t2Id})`);
+      orClauses.push(`and(winner_team_id.eq.${t2Id},defeated_team_id.eq.${t1Id})`);
+    }
+  }
+
   const { data: matches, error: matchesError } = await supabase
     .from('matches')
     .select('file_id, match_name, map_name, match_date, winner_team_id, defeated_team_id, winner_score, defeated_score, game_number')
-    .or(`and(winner_team_id.eq.${team1Id},defeated_team_id.eq.${team2Id}),and(winner_team_id.eq.${team2Id},defeated_team_id.eq.${team1Id})`)
+    .or(orClauses.join(','))
     .order('match_date', { ascending: false });
 
   if (matchesError) {
@@ -174,8 +201,7 @@ export async function analyzeHeadToHead(
   const mapStats = new Map<string, { team1Wins: number; team2Wins: number }>();
 
   for (const match of matches) {
-    // Use team IDs to determine winner and scores
-    const team1Won = match.winner_team_id === team1Id;
+    const team1Won = team1Ids.includes(match.winner_team_id);
     const team1Score = team1Won ? (match.winner_score || 0) : (match.defeated_score || 0);
     const team2Score = team1Won ? (match.defeated_score || 0) : (match.winner_score || 0);
     const winner = team1Won ? team1 : team2;
