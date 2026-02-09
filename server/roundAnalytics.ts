@@ -439,6 +439,163 @@ function calculateMomentumMetrics(rounds: RoundData[], teamName: string): {
 }
 
 /**
+ * Calculate anti-eco/force metrics - how well team closes out when opponent is on eco/force
+ */
+function calculateAntiEcoForceMetrics(rounds: RoundData[], teamName: string): {
+  antiEcoWinRate: number;
+  antiEcoRounds: number;
+  antiForceWinRate: number;
+  antiForceRounds: number;
+  antiEcoForceOverall: number;
+} {
+  let antiEcoRounds = 0, antiEcoWins = 0;
+  let antiForceRounds = 0, antiForceWins = 0;
+
+  const normalizedTeamName = normalizeTeamName(teamName);
+
+  rounds.forEach(round => {
+    const isCT = normalizeTeamName(round.ctTeam) === normalizedTeamName;
+    const isT = normalizeTeamName(round.tTeam) === normalizedTeamName;
+    const isWinner = normalizeTeamName(round.winnerTeam) === normalizedTeamName;
+
+    if (!isCT && !isT) return;
+
+    const opponentBuyType = isCT ? round.tBuyType : round.ctBuyType;
+
+    if (opponentBuyType === 'Full Eco') {
+      antiEcoRounds++;
+      if (isWinner) antiEcoWins++;
+    } else if (opponentBuyType === 'Semi-Buy' || opponentBuyType === 'Force Buy') {
+      antiForceRounds++;
+      if (isWinner) antiForceWins++;
+    }
+  });
+
+  const totalAntiEcoForceRounds = antiEcoRounds + antiForceRounds;
+  const totalAntiEcoForceWins = antiEcoWins + antiForceWins;
+
+  return {
+    antiEcoWinRate: antiEcoRounds > 0 ? antiEcoWins / antiEcoRounds : 0,
+    antiEcoRounds,
+    antiForceWinRate: antiForceRounds > 0 ? antiForceWins / antiForceRounds : 0,
+    antiForceRounds,
+    antiEcoForceOverall: totalAntiEcoForceRounds > 0 ? totalAntiEcoForceWins / totalAntiEcoForceRounds : 0,
+  };
+}
+
+/**
+ * Calculate streak & momentum metrics - post-loss patterns, win-after-win momentum
+ */
+function calculateStreakMomentumMetrics(rounds: RoundData[], teamName: string): {
+  winAfterLossRate: number;
+  winAfterLossRounds: number;
+  winAfter2LossStreakRate: number;
+  winAfter3PlusLossStreakRate: number;
+  winAfter2LossStreakRounds: number;
+  winAfter3PlusLossStreakRounds: number;
+  winAfterWinRate: number;
+  winAfterWinRounds: number;
+  ecoAfterLossRate: number;
+  ecoAfterLossRounds: number;
+} {
+  let winAfterLossRounds = 0, winAfterLossWins = 0;
+  let winAfter2LossRounds = 0, winAfter2LossWins = 0;
+  let winAfter3PlusLossRounds = 0, winAfter3PlusLossWins = 0;
+  let winAfterWinRounds = 0, winAfterWinWins = 0;
+  let ecoAfterLossRounds = 0, ecoAfterLossCount = 0;
+
+  const normalizedTeamName = normalizeTeamName(teamName);
+
+  // Group rounds by match (using demoFileName) and sort by round number
+  const matchRounds = new Map<string, RoundData[]>();
+  rounds.forEach(round => {
+    const key = round.demoFileName || `${round.ctTeam}_${round.tTeam}_${round.map}`;
+    if (!matchRounds.has(key)) matchRounds.set(key, []);
+    matchRounds.get(key)!.push(round);
+  });
+
+  matchRounds.forEach(matchRoundList => {
+    const sorted = [...matchRoundList].sort((a, b) => a.roundNum - b.roundNum);
+
+    for (let i = 0; i < sorted.length; i++) {
+      const round = sorted[i];
+      const isCT = normalizeTeamName(round.ctTeam) === normalizedTeamName;
+      const isT = normalizeTeamName(round.tTeam) === normalizedTeamName;
+      const isWinner = normalizeTeamName(round.winnerTeam) === normalizedTeamName;
+
+      if (!isCT && !isT) continue;
+      if (round.roundNum <= 1) continue;
+
+      const teamBuyType = isCT ? round.ctBuyType : round.tBuyType;
+
+      // The losing_streak field = how many consecutive losses INCLUDING this round if lost, 0 if won
+      // So to know pre-round state, we look at the current round's streak:
+      // - If team WON this round (losingStreak=0), check if previous round had losingStreak >= 1
+      // - If team LOST this round (losingStreak>=1), the streak value tells how many in a row
+
+      // Use current round's losing streak to determine context:
+      // losingStreak=0 means team won this round. Was previous a loss?
+      // losingStreak=1 means team lost this round (first loss or continuing). 
+      // To find "after N losses", we need to track: the team's streak BEFORE this round.
+      // Before this round: if current losingStreak=0, team won → previous streak was (prev round's streak if lost, or 0 if won)
+      // Simplest: just track manually using the win/loss sequence
+
+      if (i > 0) {
+        const prevRound = sorted[i - 1];
+        const prevWon = normalizeTeamName(prevRound.winnerTeam) === normalizedTeamName;
+
+        if (!prevWon) {
+          // Previous round was a loss → this is a "round after loss" scenario
+          winAfterLossRounds++;
+          if (isWinner) winAfterLossWins++;
+
+          // Check eco discipline after loss
+          ecoAfterLossRounds++;
+          if (teamBuyType === 'Full Eco') ecoAfterLossCount++;
+
+          // Count consecutive losses before this round
+          let consecutiveLosses = 0;
+          for (let j = i - 1; j >= 0; j--) {
+            const pastRound = sorted[j];
+            const pastWon = normalizeTeamName(pastRound.winnerTeam) === normalizedTeamName;
+            const pastInvolved = normalizeTeamName(pastRound.ctTeam) === normalizedTeamName || 
+                                 normalizeTeamName(pastRound.tTeam) === normalizedTeamName;
+            if (!pastInvolved) break;
+            if (pastWon) break;
+            consecutiveLosses++;
+          }
+
+          if (consecutiveLosses === 2) {
+            winAfter2LossRounds++;
+            if (isWinner) winAfter2LossWins++;
+          } else if (consecutiveLosses >= 3) {
+            winAfter3PlusLossRounds++;
+            if (isWinner) winAfter3PlusLossWins++;
+          }
+        } else {
+          // Previous round was a win → this is a "round after win" (momentum) scenario
+          winAfterWinRounds++;
+          if (isWinner) winAfterWinWins++;
+        }
+      }
+    }
+  });
+
+  return {
+    winAfterLossRate: winAfterLossRounds > 0 ? winAfterLossWins / winAfterLossRounds : 0,
+    winAfterLossRounds,
+    winAfter2LossStreakRate: winAfter2LossRounds > 0 ? winAfter2LossWins / winAfter2LossRounds : 0,
+    winAfter3PlusLossStreakRate: winAfter3PlusLossRounds > 0 ? winAfter3PlusLossWins / winAfter3PlusLossRounds : 0,
+    winAfter2LossStreakRounds: winAfter2LossRounds,
+    winAfter3PlusLossStreakRounds: winAfter3PlusLossRounds,
+    winAfterWinRate: winAfterWinRounds > 0 ? winAfterWinWins / winAfterWinRounds : 0,
+    winAfterWinRounds,
+    ecoAfterLossRate: ecoAfterLossRounds > 0 ? ecoAfterLossCount / ecoAfterLossRounds : 0,
+    ecoAfterLossRounds,
+  };
+}
+
+/**
  * Calculate map-specific performance for a team
  */
 function calculateMapPerformance(rounds: RoundData[], teamName: string): {
@@ -536,6 +693,8 @@ export function calculateTeamRoundMetrics(rounds: RoundData[], teamName: string)
   const economyMetrics = calculateEconomyMetrics(rounds, teamName);
   const strategicMetrics = calculateStrategicMetrics(rounds, teamName);
   const momentumMetrics = calculateMomentumMetrics(rounds, teamName);
+  const antiEcoForceMetrics = calculateAntiEcoForceMetrics(rounds, teamName);
+  const streakMomentumMetrics = calculateStreakMomentumMetrics(rounds, teamName);
   const mapPerformance = calculateMapPerformance(rounds, teamName);
   
   return {
@@ -545,6 +704,8 @@ export function calculateTeamRoundMetrics(rounds: RoundData[], teamName: string)
     ...economyMetrics,
     ...strategicMetrics,
     ...momentumMetrics,
+    ...antiEcoForceMetrics,
+    ...streakMomentumMetrics,
     mapPerformance
   };
 }

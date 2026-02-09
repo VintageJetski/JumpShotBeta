@@ -218,6 +218,25 @@ export interface TeamRoundMetrics {
   advantage5v4Rounds: number; // Total rounds with 5v4 advantage
   disadvantage4v5Rounds: number; // Total rounds at 4v5 disadvantage
   
+  // Anti-eco/force metrics
+  antiEcoWinRate: number;
+  antiEcoRounds: number;
+  antiForceWinRate: number;
+  antiForceRounds: number;
+  antiEcoForceOverall: number;
+  
+  // Streak & momentum metrics
+  winAfterLossRate: number;
+  winAfterLossRounds: number;
+  winAfter2LossStreakRate: number;
+  winAfter3PlusLossStreakRate: number;
+  winAfter2LossStreakRounds: number;
+  winAfter3PlusLossStreakRounds: number;
+  winAfterWinRate: number;
+  winAfterWinRounds: number;
+  ecoAfterLossRate: number;
+  ecoAfterLossRounds: number;
+  
   // Map-specific metrics
   mapPerformance: {
     [mapName: string]: {

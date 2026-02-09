@@ -2930,6 +2930,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ctRounds: number; ctWins: number;
         tRounds: number; tWins: number;
         aSitePlants: number; bSitePlants: number; totalPlants: number;
+        aSitePostPlantWins: number; bSitePostPlantWins: number;
         roundEndReasons: Record<string, number>;
         buyTypes: Record<string, Record<string, { rounds: number; wins: number }>>;
         matchesPlayed: Set<string>;
@@ -2963,6 +2964,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             ctRounds: 0, ctWins: 0,
             tRounds: 0, tWins: 0,
             aSitePlants: 0, bSitePlants: 0, totalPlants: 0,
+            aSitePostPlantWins: 0, bSitePostPlantWins: 0,
             roundEndReasons: {},
             buyTypes: {},
             matchesPlayed: new Set()
@@ -2981,8 +2983,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (won) md.tWins++;
           if (round.bombPlant) {
             md.totalPlants++;
-            if (round.bombSite === 'BombsiteA') md.aSitePlants++;
-            if (round.bombSite === 'BombsiteB') md.bSitePlants++;
+            if (round.bombSite === 'BombsiteA') {
+              md.aSitePlants++;
+              if (won) md.aSitePostPlantWins++;
+            }
+            if (round.bombSite === 'BombsiteB') {
+              md.bSitePlants++;
+              if (won) md.bSitePostPlantWins++;
+            }
           }
         }
 
@@ -3205,7 +3213,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             a: md.aSitePlants / md.totalPlants,
             b: md.bSitePlants / md.totalPlants,
             aCount: md.aSitePlants,
-            bCount: md.bSitePlants
+            bCount: md.bSitePlants,
+            aPostPlantWinRate: md.aSitePlants > 0 ? md.aSitePostPlantWins / md.aSitePlants : 0,
+            bPostPlantWinRate: md.bSitePlants > 0 ? md.bSitePostPlantWins / md.bSitePlants : 0,
+            aPostPlantWins: md.aSitePostPlantWins,
+            bPostPlantWins: md.bSitePostPlantWins
           } : null,
           roundEndReasons: md.roundEndReasons,
           buyTypes: Object.fromEntries(

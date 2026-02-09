@@ -116,7 +116,7 @@ interface TeamTendencyData {
     tWinRate: number;
     ctRounds: number;
     tRounds: number;
-    sitePreference: { a: number; b: number; aCount: number; bCount: number } | null;
+    sitePreference: { a: number; b: number; aCount: number; bCount: number; aPostPlantWinRate?: number; bPostPlantWinRate?: number; aPostPlantWins?: number; bPostPlantWins?: number } | null;
     roundEndReasons: Record<string, number>;
     buyTypes: Record<string, Record<string, { rounds: number; wins: number; winRate: number }>>;
   }>;
@@ -680,15 +680,35 @@ function MapCard({ mapInfo, isExpanded, onToggle }: {
 
           {mapInfo.sitePreference && (
             <div>
-              <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">T-Side Site Preference</div>
+              <div className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">T-Side Site Preference & Post-Plant</div>
               <div className="flex gap-2">
-                <div className="flex-1 bg-gray-900/50 rounded p-2 text-center">
-                  <div className="text-sm font-bold text-white">{(mapInfo.sitePreference.a * 100).toFixed(0)}%</div>
-                  <div className="text-[10px] text-gray-500">A Site ({mapInfo.sitePreference.aCount})</div>
+                <div className="flex-1 bg-gray-900/50 rounded p-2">
+                  <div className="text-center mb-1">
+                    <div className="text-sm font-bold text-white">{(mapInfo.sitePreference.a * 100).toFixed(0)}%</div>
+                    <div className="text-[10px] text-gray-500">A Site ({mapInfo.sitePreference.aCount} plants)</div>
+                  </div>
+                  {mapInfo.sitePreference.aCount > 0 && (
+                    <div className="text-center border-t border-gray-700/50 pt-1">
+                      <div className={`text-xs font-bold ${(mapInfo.sitePreference.aPostPlantWinRate || 0) >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
+                        {((mapInfo.sitePreference.aPostPlantWinRate || 0) * 100).toFixed(0)}%
+                      </div>
+                      <div className="text-[10px] text-gray-500">Post-Plant Win ({mapInfo.sitePreference.aPostPlantWins || 0})</div>
+                    </div>
+                  )}
                 </div>
-                <div className="flex-1 bg-gray-900/50 rounded p-2 text-center">
-                  <div className="text-sm font-bold text-white">{(mapInfo.sitePreference.b * 100).toFixed(0)}%</div>
-                  <div className="text-[10px] text-gray-500">B Site ({mapInfo.sitePreference.bCount})</div>
+                <div className="flex-1 bg-gray-900/50 rounded p-2">
+                  <div className="text-center mb-1">
+                    <div className="text-sm font-bold text-white">{(mapInfo.sitePreference.b * 100).toFixed(0)}%</div>
+                    <div className="text-[10px] text-gray-500">B Site ({mapInfo.sitePreference.bCount} plants)</div>
+                  </div>
+                  {mapInfo.sitePreference.bCount > 0 && (
+                    <div className="text-center border-t border-gray-700/50 pt-1">
+                      <div className={`text-xs font-bold ${(mapInfo.sitePreference.bPostPlantWinRate || 0) >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
+                        {((mapInfo.sitePreference.bPostPlantWinRate || 0) * 100).toFixed(0)}%
+                      </div>
+                      <div className="text-[10px] text-gray-500">Post-Plant Win ({mapInfo.sitePreference.bPostPlantWins || 0})</div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1119,25 +1139,119 @@ function EconomyPanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics | null 
     );
   }
 
-  const metrics = [
+  const buyTypeMetrics = [
     { label: 'Full Buy Win Rate', value: roundMetrics.fullBuyWinRate },
     { label: 'Force Round Win Rate', value: roundMetrics.forceRoundWinRate },
     { label: 'Eco Round Win Rate', value: roundMetrics.ecoRoundWinRate },
     { label: 'Pistol Round Win Rate', value: roundMetrics.pistolRoundWinRate },
   ];
 
+  const getAntiEcoColor = (v: number) => v >= 0.80 ? 'text-green-400' : v >= 0.65 ? 'text-yellow-400' : 'text-red-400';
+  const getAntiForceColor = (v: number) => v >= 0.65 ? 'text-green-400' : v >= 0.50 ? 'text-yellow-400' : 'text-red-400';
+
+  const getWinAfterLossColor = (v: number) => v >= 0.45 ? 'text-green-400' : v >= 0.35 ? 'text-yellow-400' : 'text-red-400';
+  const getWinAfter2LossColor = (v: number) => v >= 0.35 ? 'text-green-400' : v >= 0.25 ? 'text-yellow-400' : 'text-red-400';
+  const getWinAfter3PlusLossColor = (v: number) => v >= 0.25 ? 'text-green-400' : v >= 0.15 ? 'text-yellow-400' : 'text-red-400';
+  const getWinAfterWinColor = (v: number) => v >= 0.60 ? 'text-green-400' : v >= 0.50 ? 'text-yellow-400' : 'text-red-400';
+
   return (
-    <div className="grid grid-cols-2 gap-3">
-      {metrics.map(m => (
-        <Card key={m.label} className="border-gray-700/50 bg-gray-800/50">
-          <CardContent className="p-3">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-xs text-gray-400">{m.label}</span>
-            </div>
-            <div className="text-xl font-bold text-white">{formatPct(m.value)}</div>
-          </CardContent>
-        </Card>
-      ))}
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3">
+        {buyTypeMetrics.map(m => (
+          <Card key={m.label} className="border-gray-700/50 bg-gray-800/50">
+            <CardContent className="p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-xs text-gray-400">{m.label}</span>
+              </div>
+              <div className="text-xl font-bold text-white">{formatPct(m.value)}</div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div>
+        <h4 className="text-sm font-medium text-gray-300 mb-3">Opponent Economy Close-Out</h4>
+        <div className="grid grid-cols-3 gap-3">
+          <Card className="border-gray-700/50 bg-gray-800/50">
+            <CardContent className="p-3">
+              <span className="text-xs text-gray-400">Anti-Eco Win Rate</span>
+              <div className={`text-xl font-bold mt-1 ${getAntiEcoColor(roundMetrics.antiEcoWinRate)}`}>
+                {formatPct(roundMetrics.antiEcoWinRate)}
+              </div>
+              <div className="text-xs text-gray-500 mt-1">{roundMetrics.antiEcoRounds} rounds</div>
+            </CardContent>
+          </Card>
+          <Card className="border-gray-700/50 bg-gray-800/50">
+            <CardContent className="p-3">
+              <span className="text-xs text-gray-400">Anti-Force Win Rate</span>
+              <div className={`text-xl font-bold mt-1 ${getAntiForceColor(roundMetrics.antiForceWinRate)}`}>
+                {formatPct(roundMetrics.antiForceWinRate)}
+              </div>
+              <div className="text-xs text-gray-500 mt-1">{roundMetrics.antiForceRounds} rounds</div>
+            </CardContent>
+          </Card>
+          <Card className="border-gray-700/50 bg-gray-800/50">
+            <CardContent className="p-3">
+              <span className="text-xs text-gray-400">Overall vs Eco+Force</span>
+              <div className="text-xl font-bold mt-1 text-white">
+                {formatPct(roundMetrics.antiEcoForceOverall)}
+              </div>
+              <div className="text-xs text-gray-500 mt-1">{roundMetrics.antiEcoRounds + roundMetrics.antiForceRounds} rounds</div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <div>
+        <h4 className="text-sm font-medium text-gray-300 mb-3">Streak & Momentum</h4>
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+          <Card className="border-gray-700/50 bg-gray-800/50">
+            <CardContent className="p-3">
+              <span className="text-xs text-gray-400">Win After Loss</span>
+              <div className={`text-xl font-bold mt-1 ${getWinAfterLossColor(roundMetrics.winAfterLossRate)}`}>
+                {formatPct(roundMetrics.winAfterLossRate)}
+              </div>
+              <div className="text-xs text-gray-500 mt-1">{roundMetrics.winAfterLossRounds} rounds</div>
+            </CardContent>
+          </Card>
+          <Card className="border-gray-700/50 bg-gray-800/50">
+            <CardContent className="p-3">
+              <span className="text-xs text-gray-400">Win After 2-Loss Streak</span>
+              <div className={`text-xl font-bold mt-1 ${getWinAfter2LossColor(roundMetrics.winAfter2LossStreakRate)}`}>
+                {formatPct(roundMetrics.winAfter2LossStreakRate)}
+              </div>
+              <div className="text-xs text-gray-500 mt-1">{roundMetrics.winAfter2LossStreakRounds} rounds</div>
+            </CardContent>
+          </Card>
+          <Card className="border-gray-700/50 bg-gray-800/50">
+            <CardContent className="p-3">
+              <span className="text-xs text-gray-400">Win After 3+ Loss Streak</span>
+              <div className={`text-xl font-bold mt-1 ${getWinAfter3PlusLossColor(roundMetrics.winAfter3PlusLossStreakRate)}`}>
+                {formatPct(roundMetrics.winAfter3PlusLossStreakRate)}
+              </div>
+              <div className="text-xs text-gray-500 mt-1">{roundMetrics.winAfter3PlusLossStreakRounds} rounds</div>
+            </CardContent>
+          </Card>
+          <Card className="border-gray-700/50 bg-gray-800/50">
+            <CardContent className="p-3">
+              <span className="text-xs text-gray-400">Win After Win</span>
+              <div className={`text-xl font-bold mt-1 ${getWinAfterWinColor(roundMetrics.winAfterWinRate)}`}>
+                {formatPct(roundMetrics.winAfterWinRate)}
+              </div>
+              <div className="text-xs text-gray-500 mt-1">{roundMetrics.winAfterWinRounds} rounds</div>
+            </CardContent>
+          </Card>
+          <Card className="border-gray-700/50 bg-gray-800/50">
+            <CardContent className="p-3">
+              <span className="text-xs text-gray-400">Eco After Loss</span>
+              <div className="text-xl font-bold mt-1 text-white">
+                {formatPct(roundMetrics.ecoAfterLossRate)}
+              </div>
+              <div className="text-xs text-gray-500 mt-1">{roundMetrics.ecoAfterLossRounds} rounds</div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
@@ -1373,6 +1487,215 @@ function TeamSelectorDropdown({ teams, selectedTeam, onSelect }: { teams: TeamWi
   );
 }
 
+interface HeadToHeadData {
+  team1Name: string;
+  team2Name: string;
+  totalMatches: number;
+  team1Wins: number;
+  team2Wins: number;
+  team1WinRate: number;
+  recentForm: Array<{
+    matchName: string;
+    mapName: string;
+    winner: string;
+    team1Score: number;
+    team2Score: number;
+    date?: string;
+    gameNumber?: string;
+  }>;
+  mapBreakdown: Array<{
+    mapName: string;
+    team1Wins: number;
+    team2Wins: number;
+    totalGames: number;
+    team1WinRate: number;
+  }>;
+  lastMeeting?: {
+    matchName: string;
+    mapName: string;
+    winner: string;
+    team1Score: number;
+    team2Score: number;
+    date?: string;
+    gameNumber?: string;
+  };
+}
+
+function HeadToHeadPanel({ teamName, opponents }: { teamName: string; opponents: OpponentData[] }) {
+  const [selectedOpponent, setSelectedOpponent] = useState<string>('');
+
+  const sortedOpponents = [...opponents].sort((a, b) => b.roundsPlayed - a.roundsPlayed);
+
+  const { data: h2hData, isLoading: isLoadingH2H } = useQuery<HeadToHeadData>({
+    queryKey: ['/api/match-predictor/head-to-head', teamName, selectedOpponent],
+    queryFn: async () => {
+      const res = await fetch(`/api/match-predictor/head-to-head?team1=${encodeURIComponent(teamName)}&team2=${encodeURIComponent(selectedOpponent)}`);
+      if (!res.ok) throw new Error('Failed to fetch H2H data');
+      return res.json();
+    },
+    enabled: !!selectedOpponent,
+  });
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Select value={selectedOpponent} onValueChange={setSelectedOpponent}>
+          <SelectTrigger className="w-full md:w-80 bg-gray-800 border-gray-700">
+            <SelectValue placeholder="Select opponent..." />
+          </SelectTrigger>
+          <SelectContent>
+            {sortedOpponents.map(opp => (
+              <SelectItem key={opp.name} value={opp.name}>
+                {opp.name} ({opp.roundsPlayed} rounds)
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {!selectedOpponent && (
+        <Card className="border-gray-700/50 bg-gray-800/50">
+          <CardContent className="py-12 text-center text-gray-500">
+            <p className="text-sm">Select an opponent to view head-to-head analysis</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {selectedOpponent && isLoadingH2H && (
+        <div className="space-y-4">
+          <div className="h-32 bg-gray-800/50 border border-gray-700/50 rounded-lg animate-pulse" />
+          <div className="h-48 bg-gray-800/50 border border-gray-700/50 rounded-lg animate-pulse" />
+          <div className="h-32 bg-gray-800/50 border border-gray-700/50 rounded-lg animate-pulse" />
+        </div>
+      )}
+
+      {selectedOpponent && !isLoadingH2H && h2hData && h2hData.totalMatches === 0 && (
+        <Card className="border-gray-700/50 bg-gray-800/50">
+          <CardContent className="py-12 text-center text-gray-500">
+            <p className="text-sm">No head-to-head matches found between {teamName} and {selectedOpponent}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {selectedOpponent && !isLoadingH2H && h2hData && h2hData.totalMatches > 0 && (
+        <>
+          <Card className="border-gray-700/50 bg-gray-800/50">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="text-center flex-1">
+                  <div className="text-xl font-bold text-white">{h2hData.team1Name}</div>
+                  <div className="text-3xl font-bold text-green-400 mt-1">{h2hData.team1Wins}</div>
+                  <div className="text-xs text-gray-500">wins</div>
+                </div>
+                <div className="text-center px-6">
+                  <div className="text-xs text-gray-500 uppercase tracking-wider">Total Maps</div>
+                  <div className="text-2xl font-bold text-white">{h2hData.totalMatches}</div>
+                  <div className="text-xs text-gray-500">played</div>
+                </div>
+                <div className="text-center flex-1">
+                  <div className="text-xl font-bold text-white">{h2hData.team2Name}</div>
+                  <div className="text-3xl font-bold text-red-400 mt-1">{h2hData.team2Wins}</div>
+                  <div className="text-xs text-gray-500">wins</div>
+                </div>
+              </div>
+              <div className="w-full h-3 bg-gray-700 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-green-500 rounded-full transition-all"
+                  style={{ width: `${(h2hData.team1WinRate * 100).toFixed(1)}%` }}
+                />
+              </div>
+              <div className="flex justify-between mt-1">
+                <span className="text-xs text-green-400">{(h2hData.team1WinRate * 100).toFixed(1)}%</span>
+                <span className="text-xs text-red-400">{((1 - h2hData.team1WinRate) * 100).toFixed(1)}%</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {h2hData.recentForm.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Recent Matches</h3>
+              <div className="space-y-2">
+                {h2hData.recentForm.map((match, idx) => {
+                  const team1Won = match.winner === h2hData.team1Name;
+                  return (
+                    <Card key={idx} className="border-gray-700/50 bg-gray-800/50">
+                      <CardContent className="p-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            {match.date && (
+                              <span className="text-xs text-gray-500 min-w-[90px]">
+                                {new Date(match.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                              </span>
+                            )}
+                            <Badge variant="outline" className="text-xs border-gray-600 text-gray-300">
+                              {match.mapName}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className={`text-sm font-bold ${team1Won ? 'text-green-400' : 'text-gray-400'}`}>
+                              {h2hData.team1Name}
+                            </span>
+                            <span className="text-sm font-bold text-white">
+                              {match.team1Score} - {match.team2Score}
+                            </span>
+                            <span className={`text-sm font-bold ${!team1Won ? 'text-red-400' : 'text-gray-400'}`}>
+                              {h2hData.team2Name}
+                            </span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {h2hData.mapBreakdown.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Map Breakdown</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {h2hData.mapBreakdown.map(map => {
+                  const winRate = map.team1WinRate * 100;
+                  const favorable = winRate >= 50;
+                  return (
+                    <Card key={map.mapName} className="border-gray-700/50 bg-gray-800/50">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="text-sm font-medium text-white">{map.mapName}</span>
+                          <Badge
+                            variant="outline"
+                            className={`text-xs ${favorable ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}
+                          >
+                            {winRate.toFixed(0)}%
+                          </Badge>
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-gray-400 mb-2">
+                          <span>{h2hData.team1Name}: {map.team1Wins}W</span>
+                          <span>{h2hData.team2Name}: {map.team2Wins}W</span>
+                        </div>
+                        <div className="w-full h-2 bg-gray-700 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${favorable ? 'bg-green-500' : 'bg-red-500'}`}
+                            style={{ width: `${winRate}%` }}
+                          />
+                        </div>
+                        <div className="text-xs text-gray-500 mt-1 text-center">
+                          {map.totalGames} game{map.totalGames !== 1 ? 's' : ''}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function TeamAnalysisPage() {
   const { teams, players, isReady } = useCoreData();
   const [selectedTeam, setSelectedTeam] = useLocalStorage<string>('cs2-team-analysis-selected', '');
@@ -1595,6 +1918,9 @@ export default function TeamAnalysisPage() {
                 <TabsTrigger value="tendencies" className="flex-1 data-[state=active]:bg-gray-700">
                   Team Tendencies
                 </TabsTrigger>
+                <TabsTrigger value="h2h" className="flex-1 data-[state=active]:bg-gray-700">
+                  H2H
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="strengths" className="mt-4 space-y-6">
@@ -1668,6 +1994,10 @@ export default function TeamAnalysisPage() {
                   />
                 </div>
                 <TeamTendencies teamName={selectedTeam} fileIds={selectedFileIds} />
+              </TabsContent>
+
+              <TabsContent value="h2h" className="mt-4">
+                <HeadToHeadPanel teamName={selectedTeam} opponents={analysisData?.opponents || []} />
               </TabsContent>
             </Tabs>
           )}
