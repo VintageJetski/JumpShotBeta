@@ -744,7 +744,7 @@ function MatchSelector({ teamName, selectedFileIds, onSelectionChange }: {
               >
                 All Matches
               </button>
-              {recentFileIds.length > 0 && recentFileIds.length < matches.length && (
+              {recentFileIds.length > 0 && (
                 <button
                   onClick={selectRecent}
                   className={`flex-1 px-2 py-1.5 rounded text-xs font-medium transition-colors ${!isAllSelected && selectedFileIds.length === recentFileIds.length && recentFileIds.every(id => selectedSet.has(id)) ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : 'bg-gray-800 text-gray-400 border border-gray-700 hover:border-gray-600'}`}
@@ -765,10 +765,11 @@ function MatchSelector({ teamName, selectedFileIds, onSelectionChange }: {
                   <button
                     key={m.fileId}
                     onClick={() => {
-                      if (selectedFileIds.length === 1 && selectedFileIds[0] === m.fileId) {
-                        onSelectionChange([]);
+                      if (isAllSelected) {
+                        const allExcept = matches.filter(x => x.fileId !== m.fileId).map(x => x.fileId);
+                        onSelectionChange(allExcept);
                       } else {
-                        onSelectionChange([m.fileId]);
+                        toggleMatch(m.fileId);
                       }
                     }}
                     className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-left text-xs transition-colors ${isSelected ? 'bg-gray-800/80 text-gray-200' : 'text-gray-500 hover:bg-gray-800/40'}`}
