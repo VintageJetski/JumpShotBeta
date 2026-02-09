@@ -385,8 +385,8 @@ function StrengthWeaknessCard({
                         <span className="text-blue-400 ml-auto">{round.playerName}</span>
                       )}
                       {round.fileId && (
-                        <Link href={`/matches/${round.fileId}`}>
-                          <a className="text-gray-600 hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1" title="View match" onClick={e => e.stopPropagation()}>
+                        <Link href={`/matches/${round.fileId}?round=${round.roundNum}`}>
+                          <a className="text-gray-600 hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1" title="View match at this round" onClick={e => e.stopPropagation()}>
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         </Link>

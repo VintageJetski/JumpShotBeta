@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, Trophy, Crosshair, Bomb, Shield, Swords, Clock, MapPin, Calendar, Users, ChevronDown, ChevronUp } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import LazyPlayerImage from '@/components/ui/LazyPlayerImage';
 
 interface MatchRound {
@@ -118,14 +118,41 @@ function EconomyChart({ rounds, ctTeamName, tTeamName }: { rounds: MatchRound[];
 export default function MatchDetailPage() {
   const params = useParams();
   const fileId = params.fileId;
-  const [expandedRound, setExpandedRound] = useState<number | null>(null);
-  const [showAllRounds, setShowAllRounds] = useState(false);
+  const roundParam = new URLSearchParams(window.location.search).get('round');
+  const parsedRound = roundParam ? parseInt(roundParam, 10) : NaN;
+  const targetRound = Number.isFinite(parsedRound) && parsedRound > 0 ? parsedRound : null;
+  const [expandedRound, setExpandedRound] = useState<number | null>(targetRound);
+  const [showAllRounds, setShowAllRounds] = useState(targetRound !== null && targetRound > 24);
+  const hasScrolled = useRef(false);
 
   const { data: match, isLoading, error } = useQuery<MatchDetail>({
     queryKey: ['/api/match-detail', fileId],
     queryFn: () => fetch(`/api/match-detail/${fileId}`).then(r => r.json()),
     enabled: !!fileId,
   });
+
+  useEffect(() => {
+    if (match && targetRound && !hasScrolled.current) {
+      const roundExists = match.rounds.some(r => r.roundNum === targetRound);
+      if (!roundExists) {
+        setExpandedRound(null);
+        setShowAllRounds(false);
+        return;
+      }
+      hasScrolled.current = true;
+      const tryScroll = (attempts: number) => {
+        requestAnimationFrame(() => {
+          const el = document.getElementById(`round-tile-${targetRound}`);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else if (attempts > 0) {
+            setTimeout(() => tryScroll(attempts - 1), 100);
+          }
+        });
+      };
+      tryScroll(5);
+    }
+  }, [match, targetRound]);
 
   if (isLoading) {
     return (
@@ -332,6 +359,7 @@ export default function MatchDetailPage() {
                 return (
                   <button
                     key={round.roundNum}
+                    id={`round-tile-${round.roundNum}`}
                     onClick={() => setExpandedRound(expandedRound === round.roundNum ? null : round.roundNum)}
                     className={`
                       w-7 h-7 rounded text-[10px] font-bold flex items-center justify-center relative
