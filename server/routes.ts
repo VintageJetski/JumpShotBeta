@@ -3362,6 +3362,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         retakeRounds: DrilldownRound[];
         ctRounds: DrilldownRound[];
         tRounds: DrilldownRound[];
+        advantage5v4DrilldownRounds: DrilldownRound[];
+        disadvantage4v5DrilldownRounds: DrilldownRound[];
         clutchRounds: DrilldownRound[];
         clutch1v1Rounds: DrilldownRound[];
         clutch1v2Rounds: DrilldownRound[];
@@ -3371,6 +3373,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         econRounds: [], pistolRounds: [], forceRounds: [], fullBuyRounds: [],
         bombPlantRounds: [], postPlantRounds: [], retakeRounds: [],
         ctRounds: [], tRounds: [],
+        advantage5v4DrilldownRounds: [], disadvantage4v5DrilldownRounds: [],
         clutchRounds: [], clutch1v1Rounds: [], clutch1v2Rounds: [], clutch1v3Rounds: [], 'clutch1v4+Rounds': []
       };
 
@@ -3455,6 +3458,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (won) {
               roundDrilldown.retakeRounds.push({ ...baseRound });
             }
+          }
+
+          const hasAdvantage = (isCT && round.firstAdvantage === 'ct') || (isT && round.firstAdvantage === 't');
+          if (hasAdvantage) {
+            roundDrilldown.advantage5v4DrilldownRounds.push({ ...baseRound });
+          }
+
+          const hasDisadvantage = (isCT && round.firstAdvantage === 't') || (isT && round.firstAdvantage === 'ct');
+          if (hasDisadvantage) {
+            roundDrilldown.disadvantage4v5DrilldownRounds.push({ ...baseRound });
           }
         });
 

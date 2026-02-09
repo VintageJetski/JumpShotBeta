@@ -1056,7 +1056,115 @@ function EconomyPanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics | null 
   );
 }
 
-function SidePerformancePanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics | null }) {
+function AdvantageCard({ 
+  label, rate, roundCount, borderColor, bgColor, colorFn, drilldownRounds 
+}: { 
+  label: string; rate: number; roundCount: number; borderColor: string; bgColor: string; 
+  colorFn: (v: number) => string; drilldownRounds: RoundDrilldownItem[];
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [outcomeFilter, setOutcomeFilter] = useState<'all' | 'W' | 'L'>('all');
+  const hasDrilldown = drilldownRounds.length > 0;
+  const filteredRounds = outcomeFilter === 'W' ? drilldownRounds.filter(r => r.won)
+    : outcomeFilter === 'L' ? drilldownRounds.filter(r => !r.won)
+    : drilldownRounds;
+
+  return (
+    <Card className={`${borderColor} ${bgColor}`}>
+      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+        <CollapsibleTrigger asChild>
+          <CardContent className={`p-4 ${hasDrilldown ? 'cursor-pointer hover:bg-white/[0.02]' : ''} transition-colors`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-sm text-gray-300">{label}</span>
+                </div>
+                <div className={`text-2xl font-bold ${colorFn(rate)}`}>
+                  {rate.toFixed(1)}%
+                </div>
+                <div className="text-xs text-gray-500 mt-1">{roundCount} rounds</div>
+              </div>
+              {hasDrilldown && (
+                isOpen ? <ChevronDown className="w-4 h-4 text-gray-500" /> : <ChevronRight className="w-4 h-4 text-gray-500" />
+              )}
+            </div>
+          </CardContent>
+        </CollapsibleTrigger>
+        {hasDrilldown && (
+          <CollapsibleContent>
+            <div className="px-4 pb-4 border-t border-white/5">
+              <div className="mt-3 flex items-center justify-between mb-2">
+                <div className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+                  Round Details ({filteredRounds.length}{outcomeFilter !== 'all' ? `/${drilldownRounds.length}` : ''} rounds)
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setOutcomeFilter(outcomeFilter === 'W' ? 'all' : 'W'); }}
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                      outcomeFilter === 'W'
+                        ? 'bg-green-500/20 text-green-400 border border-green-500/40'
+                        : 'bg-gray-800 text-gray-500 border border-gray-700/50 hover:text-green-400 hover:border-green-500/30'
+                    }`}
+                  >W</button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setOutcomeFilter(outcomeFilter === 'L' ? 'all' : 'L'); }}
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                      outcomeFilter === 'L'
+                        ? 'bg-red-500/20 text-red-400 border border-red-500/40'
+                        : 'bg-gray-800 text-gray-500 border border-gray-700/50 hover:text-red-400 hover:border-red-500/30'
+                    }`}
+                  >L</button>
+                </div>
+              </div>
+              <div className="max-h-64 overflow-y-auto space-y-1">
+                {filteredRounds.length === 0 ? (
+                  <div className="text-xs text-gray-500 text-center py-4">
+                    No {outcomeFilter === 'W' ? 'won' : 'lost'} rounds
+                  </div>
+                ) : (
+                  filteredRounds.slice(0, 50).map((round, idx) => (
+                    <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs group">
+                      <Badge variant="outline" className={`text-[10px] px-1.5 ${round.won ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
+                        {round.won ? 'W' : 'L'}
+                      </Badge>
+                      <span className="text-gray-400 w-7 text-right">R{round.roundNum}</span>
+                      <span className="text-gray-500">|</span>
+                      <span className="text-gray-300 min-w-[60px]">{round.map || 'Unknown'}</span>
+                      {round.opponent && (
+                        <>
+                          <span className="text-gray-500">vs</span>
+                          <span className="text-gray-300">{round.opponent}</span>
+                        </>
+                      )}
+                      <span className="text-gray-500">|</span>
+                      <Badge variant="outline" className={`text-[10px] px-1.5 ${round.side === 'CT' ? 'border-blue-500/30 text-blue-400' : 'border-orange-500/30 text-orange-400'}`}>
+                        {round.side}
+                      </Badge>
+                      {round.fileId && (
+                        <Link href={`/matches/${round.fileId}?round=${round.roundNum}`}>
+                          <a className="text-gray-600 hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity ml-auto" title="View match at this round" onClick={e => e.stopPropagation()}>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </Link>
+                      )}
+                    </div>
+                  ))
+                )}
+                {filteredRounds.length > 50 && (
+                  <div className="text-xs text-gray-500 text-center py-2">
+                    Showing first 50 of {filteredRounds.length} rounds
+                  </div>
+                )}
+              </div>
+            </div>
+          </CollapsibleContent>
+        )}
+      </Collapsible>
+    </Card>
+  );
+}
+
+function SidePerformancePanel({ roundMetrics, drilldownData }: { roundMetrics: TeamRoundMetrics | null; drilldownData?: Record<string, RoundDrilldownItem[]> }) {
   if (!roundMetrics) return null;
 
   const tWinRate = (roundMetrics.overallTWinRate || 0) * 100;
@@ -1088,28 +1196,24 @@ function SidePerformancePanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics
           <div className="text-xs text-gray-500 mt-1">{roundMetrics.ctRoundsPlayed} rounds played</div>
         </CardContent>
       </Card>
-      <Card className="border-green-500/20 bg-green-500/5">
-        <CardContent className="p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-sm text-gray-300">5v4 Conversion</span>
-          </div>
-          <div className={`text-2xl font-bold ${adv5v4 >= 70 ? 'text-green-400' : adv5v4 >= 60 ? 'text-blue-400' : 'text-yellow-400'}`}>
-            {adv5v4.toFixed(1)}%
-          </div>
-          <div className="text-xs text-gray-500 mt-1">{roundMetrics.advantage5v4Rounds || 0} rounds</div>
-        </CardContent>
-      </Card>
-      <Card className="border-orange-500/20 bg-orange-500/5">
-        <CardContent className="p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-sm text-gray-300">4v5 Conversion</span>
-          </div>
-          <div className={`text-2xl font-bold ${disadv4v5 >= 30 ? 'text-green-400' : disadv4v5 >= 20 ? 'text-blue-400' : 'text-yellow-400'}`}>
-            {disadv4v5.toFixed(1)}%
-          </div>
-          <div className="text-xs text-gray-500 mt-1">{roundMetrics.disadvantage4v5Rounds || 0} rounds</div>
-        </CardContent>
-      </Card>
+      <AdvantageCard
+        label="5v4 Conversion"
+        rate={adv5v4}
+        roundCount={roundMetrics.advantage5v4Rounds || 0}
+        borderColor="border-green-500/20"
+        bgColor="bg-green-500/5"
+        colorFn={(v) => v >= 70 ? 'text-green-400' : v >= 60 ? 'text-blue-400' : 'text-yellow-400'}
+        drilldownRounds={drilldownData?.advantage5v4DrilldownRounds || []}
+      />
+      <AdvantageCard
+        label="4v5 Conversion"
+        rate={disadv4v5}
+        roundCount={roundMetrics.disadvantage4v5Rounds || 0}
+        borderColor="border-orange-500/20"
+        bgColor="bg-orange-500/5"
+        colorFn={(v) => v >= 30 ? 'text-green-400' : v >= 20 ? 'text-blue-400' : 'text-yellow-400'}
+        drilldownRounds={drilldownData?.disadvantage4v5DrilldownRounds || []}
+      />
     </div>
   );
 }
@@ -1402,7 +1506,7 @@ export default function TeamAnalysisPage() {
               </TabsList>
 
               <TabsContent value="strengths" className="mt-4 space-y-6">
-                <SidePerformancePanel roundMetrics={analysisData?.roundMetrics || null} />
+                <SidePerformancePanel roundMetrics={analysisData?.roundMetrics || null} drilldownData={analysisData?.roundDrilldown} />
 
                 {weaknesses.length > 0 && (
                   <div>
