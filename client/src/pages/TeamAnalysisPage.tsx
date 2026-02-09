@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, ChevronDown, ChevronRight, Map as MapIcon, ShoppingCart, Flame, Filter, X, Calendar, Check, Search } from 'lucide-react';
+import { Loader2, ChevronDown, ChevronRight, X, Check, Search } from 'lucide-react';
 import LazyPlayerImage from '@/components/ui/LazyPlayerImage';
 import LazyTeamLogo from '@/components/ui/LazyTeamLogo';
 import { useCoreData } from '@/contexts/CoreDataContext';
@@ -58,11 +58,26 @@ interface OpponentData {
   winRate: number;
 }
 
+interface PlayerOpeningDuel {
+  steamId: string;
+  playerName: string;
+  firstKills: number;
+  firstDeaths: number;
+  ctFirstKills: number;
+  tFirstKills: number;
+  ctFirstDeaths: number;
+  tFirstDeaths: number;
+  openingKillRate: number;
+  ctOpeningKillRate: number;
+  tOpeningKillRate: number;
+}
+
 interface TeamAnalysisData {
   teamName: string;
   roundMetrics: TeamRoundMetrics | null;
   clutchStats: TeamClutchStats;
   playerClutchBreakdown: PlayerClutchBreakdown[];
+  playerOpeningDuels: PlayerOpeningDuel[];
   roundDrilldown: Record<string, RoundDrilldownItem[]>;
   opponents: OpponentData[];
 }
@@ -413,11 +428,76 @@ function StrengthWeaknessCard({
   );
 }
 
+function OpeningDuelsPanel({ openingDuels, teamPlayers }: { openingDuels: PlayerOpeningDuel[]; teamPlayers: PlayerWithPIV[] }) {
+  const sorted = [...openingDuels].sort((a, b) => (b.firstKills + b.firstDeaths) - (a.firstKills + a.firstDeaths));
+
+  return (
+    <div>
+      <h4 className="text-sm font-medium text-gray-400 mb-3">Opening Duels</h4>
+      <div className="grid grid-cols-1 gap-2">
+        {sorted.map(player => {
+          const playerData = teamPlayers.find(p => p.name === player.playerName);
+          const totalDuels = player.firstKills + player.firstDeaths;
+          return (
+            <Card key={player.steamId} className="border-gray-700/50 bg-gray-800/50">
+              <CardContent className="p-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <LazyPlayerImage playerName={player.playerName} size="sm" />
+                    <div>
+                      <div className="text-sm font-medium text-white">{player.playerName}</div>
+                      <div className="text-xs text-gray-500">{playerData?.tRole || 'Unknown'}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="text-center">
+                      <div className={`text-sm font-bold ${player.openingKillRate >= 0.55 ? 'text-green-400' : player.openingKillRate >= 0.45 ? 'text-yellow-400' : 'text-red-400'}`}>
+                        {(player.openingKillRate * 100).toFixed(1)}%
+                      </div>
+                      <div className="text-[10px] text-gray-500">Win Rate</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-sm font-bold text-green-400">{player.firstKills}</div>
+                      <div className="text-[10px] text-gray-500">FK</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-sm font-bold text-red-400">{player.firstDeaths}</div>
+                      <div className="text-[10px] text-gray-500">FD</div>
+                    </div>
+                    <div className="text-center border-l border-gray-700 pl-3">
+                      <div className={`text-xs font-bold ${player.tOpeningKillRate >= 0.55 ? 'text-green-400' : player.tOpeningKillRate >= 0.45 ? 'text-yellow-400' : 'text-red-400'}`}>
+                        {(player.tOpeningKillRate * 100).toFixed(0)}%
+                      </div>
+                      <div className="text-[10px] text-gray-500">T</div>
+                    </div>
+                    <div className="text-center">
+                      <div className={`text-xs font-bold ${player.ctOpeningKillRate >= 0.55 ? 'text-green-400' : player.ctOpeningKillRate >= 0.45 ? 'text-yellow-400' : 'text-red-400'}`}>
+                        {(player.ctOpeningKillRate * 100).toFixed(0)}%
+                      </div>
+                      <div className="text-[10px] text-gray-500">CT</div>
+                    </div>
+                    <div className="text-center border-l border-gray-700 pl-3">
+                      <div className="text-xs text-gray-400">{totalDuels}</div>
+                      <div className="text-[10px] text-gray-500">Duels</div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function PlayerAttributionPanel({ 
   playerClutchBreakdown, 
+  playerOpeningDuels,
   teamPlayers 
 }: { 
   playerClutchBreakdown: PlayerClutchBreakdown[];
+  playerOpeningDuels: PlayerOpeningDuel[];
   teamPlayers: PlayerWithPIV[];
 }) {
   const [sortBy, setSortBy] = useState<'totalClutches' | 'clutchConversionRate'>('totalClutches');
@@ -441,6 +521,11 @@ function PlayerAttributionPanel({
         </Select>
       </div>
 
+      {playerOpeningDuels.length > 0 && (
+        <OpeningDuelsPanel openingDuels={playerOpeningDuels} teamPlayers={teamPlayers} />
+      )}
+
+      <h4 className="text-sm font-medium text-gray-400 mb-3">Clutch Performance</h4>
       <div className="grid grid-cols-1 gap-2">
         {sorted.map(player => {
           const playerData = teamPlayers.find(p => p.name === player.playerName);
@@ -559,7 +644,6 @@ function MapCard({ mapInfo, isExpanded, onToggle }: {
         <CardContent className="p-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <MapIcon className="w-4 h-4 text-purple-400" />
               <span className="font-semibold text-white text-sm">{mapDisplayName}</span>
               <Badge variant="outline" className="text-[10px]">{mapInfo.matchesPlayed} matches</Badge>
             </div>
@@ -734,7 +818,6 @@ function MatchSelector({ teamName, selectedFileIds, onSelectionChange }: {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-gray-800 border border-gray-700 hover:border-purple-500/50 transition-colors text-sm"
       >
-        <Filter className="w-3.5 h-3.5 text-gray-400" />
         <span className={isAllSelected ? 'text-gray-400' : 'text-purple-300'}>{label}</span>
         <ChevronDown className={`w-3.5 h-3.5 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
@@ -755,7 +838,7 @@ function MatchSelector({ teamName, selectedFileIds, onSelectionChange }: {
                   onClick={selectRecent}
                   className={`flex-1 px-2 py-1.5 rounded text-xs font-medium transition-colors ${!isAllSelected && selectedFileIds.length === recentFileIds.length && recentFileIds.every(id => selectedSet.has(id)) ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : 'bg-gray-800 text-gray-400 border border-gray-700 hover:border-gray-600'}`}
                 >
-                  <Calendar className="w-3 h-3 inline mr-1" />Last 3 Months
+                  Last 3 Months
                 </button>
               )}
               {!isAllSelected && (
@@ -851,7 +934,6 @@ function TeamTendencies({ teamName, fileIds }: { teamName: string; fileIds?: str
 
       <div>
         <div className="flex items-center gap-2 mb-3">
-          <ShoppingCart className="w-4 h-4 text-yellow-400" />
           <h4 className="text-sm font-semibold text-yellow-400 uppercase tracking-wider">Buying Behaviour</h4>
         </div>
 
@@ -908,7 +990,6 @@ function TeamTendencies({ teamName, fileIds }: { teamName: string; fileIds?: str
       {utilityAndTrades && (
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <Flame className="w-4 h-4 text-orange-400" />
             <h4 className="text-sm font-semibold text-orange-400 uppercase tracking-wider">Utility & Trades</h4>
           </div>
 
@@ -1011,7 +1092,6 @@ function TeamTendencies({ teamName, fileIds }: { teamName: string; fileIds?: str
 
       <div>
         <div className="flex items-center gap-2 mb-3">
-          <MapIcon className="w-4 h-4 text-cyan-400" />
           <h4 className="text-sm font-semibold text-cyan-400 uppercase tracking-wider">Map Breakdown</h4>
         </div>
 
@@ -1574,6 +1654,7 @@ export default function TeamAnalysisPage() {
               <TabsContent value="players" className="mt-4">
                 <PlayerAttributionPanel
                   playerClutchBreakdown={filteredClutchBreakdown}
+                  playerOpeningDuels={analysisData?.playerOpeningDuels || []}
                   teamPlayers={filteredTeamPlayers}
                 />
               </TabsContent>

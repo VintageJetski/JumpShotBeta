@@ -3243,6 +3243,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const playersData = await supabaseDataLoader.loadManagedPlayers();
       const teamPlayers = playersData.filter(p => p.team === teamName);
 
+      const teamSteamIdsList = teamPlayers.map(p => safeSteamId(p.steamId));
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_KEY!);
+      
+      const { data: killStatsData, error: killStatsError } = await supabase
+        .from('kill_stats')
+        .select('steam_id::text, first_kills, first_deaths, ct_first_kills, t_first_kills, ct_first_deaths, t_first_deaths')
+        .in('steam_id', teamSteamIdsList);
+      
+      if (killStatsError) {
+        console.error('kill_stats query error:', killStatsError);
+      }
+
+      const playerKillStatsMap = new Map<string, { firstKills: number; firstDeaths: number; ctFirstKills: number; tFirstKills: number; ctFirstDeaths: number; tFirstDeaths: number }>();
+      teamPlayers.forEach(p => {
+        playerKillStatsMap.set(safeSteamId(p.steamId), { firstKills: 0, firstDeaths: 0, ctFirstKills: 0, tFirstKills: 0, ctFirstDeaths: 0, tFirstDeaths: 0 });
+      });
+      (killStatsData || []).forEach((k: any) => {
+        const sid = safeSteamId(String(k.steam_id));
+        const existing = playerKillStatsMap.get(sid);
+        if (existing) {
+          existing.firstKills += k.first_kills || 0;
+          existing.firstDeaths += k.first_deaths || 0;
+          existing.ctFirstKills += k.ct_first_kills || 0;
+          existing.tFirstKills += k.t_first_kills || 0;
+          existing.ctFirstDeaths += k.ct_first_deaths || 0;
+          existing.tFirstDeaths += k.t_first_deaths || 0;
+        }
+      });
+
+      const playerOpeningDuels = teamPlayers.map(p => {
+        const sid = safeSteamId(p.steamId);
+        const stats = playerKillStatsMap.get(sid) || { firstKills: 0, firstDeaths: 0, ctFirstKills: 0, tFirstKills: 0, ctFirstDeaths: 0, tFirstDeaths: 0 };
+        const totalDuels = stats.firstKills + stats.firstDeaths;
+        return {
+          steamId: sid,
+          playerName: p.name,
+          firstKills: stats.firstKills,
+          firstDeaths: stats.firstDeaths,
+          ctFirstKills: stats.ctFirstKills,
+          tFirstKills: stats.tFirstKills,
+          ctFirstDeaths: stats.ctFirstDeaths,
+          tFirstDeaths: stats.tFirstDeaths,
+          openingKillRate: totalDuels > 0 ? stats.firstKills / totalDuels : 0,
+          ctOpeningKillRate: (stats.ctFirstKills + stats.ctFirstDeaths) > 0 ? stats.ctFirstKills / (stats.ctFirstKills + stats.ctFirstDeaths) : 0,
+          tOpeningKillRate: (stats.tFirstKills + stats.tFirstDeaths) > 0 ? stats.tFirstKills / (stats.tFirstKills + stats.tFirstDeaths) : 0,
+        };
+      });
+
       let roundMetrics = null;
       if (dataInitialized) {
         const processedRoundMetrics = await storage.getProcessedRoundMetrics();
@@ -3558,6 +3607,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         roundMetrics,
         clutchStats: teamClutchStats,
         playerClutchBreakdown,
+        playerOpeningDuels,
         roundDrilldown,
         opponents: opponentsArray
       });
