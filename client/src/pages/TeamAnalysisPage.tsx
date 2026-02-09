@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, ChevronDown, ChevronRight, ExternalLink, Map as MapIcon, ShoppingCart, Flame, Filter, X, Calendar, Check, Search } from 'lucide-react';
+import { Loader2, ChevronDown, ChevronRight, Map as MapIcon, ShoppingCart, Flame, Filter, X, Calendar, Check, Search } from 'lucide-react';
 import LazyPlayerImage from '@/components/ui/LazyPlayerImage';
 import LazyTeamLogo from '@/components/ui/LazyTeamLogo';
 import { useCoreData } from '@/contexts/CoreDataContext';
@@ -360,38 +360,44 @@ function StrengthWeaknessCard({
                     No {outcomeFilter === 'W' ? 'won' : 'lost'} rounds
                   </div>
                 ) : (
-                  filteredRounds.slice(0, 50).map((round, idx) => (
-                    <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs group">
-                      <Badge variant="outline" className={`text-[10px] px-1.5 ${round.won ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
-                        {round.won ? 'W' : 'L'}
-                      </Badge>
-                      <span className="text-gray-400 w-7 text-right">R{round.roundNum}</span>
-                      <span className="text-gray-500">|</span>
-                      <span className="text-gray-300 min-w-[60px]">{round.map || 'Unknown'}</span>
-                      {round.opponent && (
-                        <>
-                          <span className="text-gray-500">vs</span>
-                          <span className="text-gray-300">{round.opponent}</span>
-                        </>
-                      )}
-                      <span className="text-gray-500">|</span>
-                      <Badge variant="outline" className={`text-[10px] px-1.5 ${round.side === 'CT' ? 'border-blue-500/30 text-blue-400' : 'border-orange-500/30 text-orange-400'}`}>
-                        {round.side}
-                      </Badge>
-                      {round.buyType && <span className="text-gray-500">{round.buyType}</span>}
-                      {round.scenario && <Badge variant="outline" className="text-[10px] px-1.5 border-purple-500/30 text-purple-400">{round.scenario}</Badge>}
-                      {round.playerName && (
-                        <span className="text-blue-400 ml-auto">{round.playerName}</span>
-                      )}
-                      {round.fileId && (
-                        <Link href={`/matches/${round.fileId}?round=${round.roundNum}`}>
-                          <a className="text-gray-600 hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1" title="View match at this round" onClick={e => e.stopPropagation()}>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        </Link>
-                      )}
-                    </div>
-                  ))
+                  filteredRounds.slice(0, 50).map((round, idx) => {
+                    const rowContent = (
+                      <>
+                        <Badge variant="outline" className={`text-[10px] px-1.5 ${round.won ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
+                          {round.won ? 'W' : 'L'}
+                        </Badge>
+                        <span className="text-gray-400 w-7 text-right">R{round.roundNum}</span>
+                        <span className="text-gray-500">|</span>
+                        <span className="text-gray-300 min-w-[60px]">{round.map || 'Unknown'}</span>
+                        {round.opponent && (
+                          <>
+                            <span className="text-gray-500">vs</span>
+                            <span className="text-gray-300">{round.opponent}</span>
+                          </>
+                        )}
+                        <span className="text-gray-500">|</span>
+                        <Badge variant="outline" className={`text-[10px] px-1.5 ${round.side === 'CT' ? 'border-blue-500/30 text-blue-400' : 'border-orange-500/30 text-orange-400'}`}>
+                          {round.side}
+                        </Badge>
+                        {round.buyType && <span className="text-gray-500">{round.buyType}</span>}
+                        {round.scenario && <Badge variant="outline" className="text-[10px] px-1.5 border-purple-500/30 text-purple-400">{round.scenario}</Badge>}
+                        {round.playerName && (
+                          <span className="text-blue-400 ml-auto">{round.playerName}</span>
+                        )}
+                      </>
+                    );
+                    return round.fileId ? (
+                      <Link key={idx} href={`/matches/${round.fileId}?round=${round.roundNum}`}>
+                        <a className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 hover:bg-gray-700/50 text-xs transition-colors cursor-pointer" onClick={e => e.stopPropagation()}>
+                          {rowContent}
+                        </a>
+                      </Link>
+                    ) : (
+                      <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs">
+                        {rowContent}
+                      </div>
+                    );
+                  })
                 )}
                 {filteredRounds.length > 50 && (
                   <div className="text-xs text-gray-500 text-center py-2">
@@ -1122,33 +1128,39 @@ function AdvantageCard({
                     No {outcomeFilter === 'W' ? 'won' : 'lost'} rounds
                   </div>
                 ) : (
-                  filteredRounds.slice(0, 50).map((round, idx) => (
-                    <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs group">
-                      <Badge variant="outline" className={`text-[10px] px-1.5 ${round.won ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
-                        {round.won ? 'W' : 'L'}
-                      </Badge>
-                      <span className="text-gray-400 w-7 text-right">R{round.roundNum}</span>
-                      <span className="text-gray-500">|</span>
-                      <span className="text-gray-300 min-w-[60px]">{round.map || 'Unknown'}</span>
-                      {round.opponent && (
-                        <>
-                          <span className="text-gray-500">vs</span>
-                          <span className="text-gray-300">{round.opponent}</span>
-                        </>
-                      )}
-                      <span className="text-gray-500">|</span>
-                      <Badge variant="outline" className={`text-[10px] px-1.5 ${round.side === 'CT' ? 'border-blue-500/30 text-blue-400' : 'border-orange-500/30 text-orange-400'}`}>
-                        {round.side}
-                      </Badge>
-                      {round.fileId && (
-                        <Link href={`/matches/${round.fileId}?round=${round.roundNum}`}>
-                          <a className="text-gray-600 hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity ml-auto" title="View match at this round" onClick={e => e.stopPropagation()}>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        </Link>
-                      )}
-                    </div>
-                  ))
+                  filteredRounds.slice(0, 50).map((round, idx) => {
+                    const rowContent = (
+                      <>
+                        <Badge variant="outline" className={`text-[10px] px-1.5 ${round.won ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}>
+                          {round.won ? 'W' : 'L'}
+                        </Badge>
+                        <span className="text-gray-400 w-7 text-right">R{round.roundNum}</span>
+                        <span className="text-gray-500">|</span>
+                        <span className="text-gray-300 min-w-[60px]">{round.map || 'Unknown'}</span>
+                        {round.opponent && (
+                          <>
+                            <span className="text-gray-500">vs</span>
+                            <span className="text-gray-300">{round.opponent}</span>
+                          </>
+                        )}
+                        <span className="text-gray-500">|</span>
+                        <Badge variant="outline" className={`text-[10px] px-1.5 ${round.side === 'CT' ? 'border-blue-500/30 text-blue-400' : 'border-orange-500/30 text-orange-400'}`}>
+                          {round.side}
+                        </Badge>
+                      </>
+                    );
+                    return round.fileId ? (
+                      <Link key={idx} href={`/matches/${round.fileId}?round=${round.roundNum}`}>
+                        <a className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 hover:bg-gray-700/50 text-xs transition-colors cursor-pointer" onClick={e => e.stopPropagation()}>
+                          {rowContent}
+                        </a>
+                      </Link>
+                    ) : (
+                      <div key={idx} className="flex items-center gap-2 py-1.5 px-2 rounded bg-gray-800/50 text-xs">
+                        {rowContent}
+                      </div>
+                    );
+                  })
                 )}
                 {filteredRounds.length > 50 && (
                   <div className="text-xs text-gray-500 text-center py-2">
