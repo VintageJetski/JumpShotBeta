@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, ChevronDown, ChevronRight, ExternalLink, Map as MapIcon, ShoppingCart, Flame, Filter, X, Calendar, Check } from 'lucide-react';
+import { Loader2, ChevronDown, ChevronRight, ExternalLink, Map as MapIcon, ShoppingCart, Flame, Filter, X, Calendar, Check, Search } from 'lucide-react';
 import LazyPlayerImage from '@/components/ui/LazyPlayerImage';
 import LazyTeamLogo from '@/components/ui/LazyTeamLogo';
 import { useCoreData } from '@/contexts/CoreDataContext';
@@ -162,7 +162,7 @@ function formatRate(value: number): string {
   return `${value.toFixed(1)}%`;
 }
 
-function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle, matchSelectorNode }: { team: TeamWithTIR; allPlayers: PlayerWithPIV[]; selectedPlayers: Set<string>; onPlayerToggle: (name: string) => void; matchSelectorNode?: React.ReactNode }) {
+function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle }: { team: TeamWithTIR; allPlayers: PlayerWithPIV[]; selectedPlayers: Set<string>; onPlayerToggle: (name: string) => void }) {
   const teamPlayers = allPlayers.filter(p => p.team === team.name);
   const playersWithTSidePIV = teamPlayers.filter(p => p.tSidePIV != null);
   const playersWithCTSidePIV = teamPlayers.filter(p => p.ctSidePIV != null);
@@ -183,7 +183,6 @@ function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle, match
           </div>
         </div>
         <div className="flex items-center gap-4">
-          {matchSelectorNode}
           <div className="text-center">
             <div className="text-2xl font-bold text-green-400">{team.tir?.toFixed(2) || '0.00'}</div>
             <div className="text-xs text-gray-500 uppercase tracking-wider">TIR</div>
@@ -766,11 +765,10 @@ function MatchSelector({ teamName, selectedFileIds, onSelectionChange }: {
                   <button
                     key={m.fileId}
                     onClick={() => {
-                      if (isAllSelected) {
-                        const allExcept = matches.filter(x => x.fileId !== m.fileId).map(x => x.fileId);
-                        onSelectionChange(allExcept);
+                      if (selectedFileIds.length === 1 && selectedFileIds[0] === m.fileId) {
+                        onSelectionChange([]);
                       } else {
-                        toggleMatch(m.fileId);
+                        onSelectionChange([m.fileId]);
                       }
                     }}
                     className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-left text-xs transition-colors ${isSelected ? 'bg-gray-800/80 text-gray-200' : 'text-gray-500 hover:bg-gray-800/40'}`}
@@ -1091,6 +1089,69 @@ function SidePerformancePanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics
   );
 }
 
+function TeamSelectorDropdown({ teams, selectedTeam, onSelect }: { teams: TeamWithTIR[]; selectedTeam: string; onSelect: (name: string) => void }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const filtered = search.trim()
+    ? teams.filter(t => t.name.toLowerCase().includes(search.toLowerCase()))
+    : teams;
+
+  const current = teams.find(t => t.name === selectedTeam);
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => { setIsOpen(!isOpen); setSearch(''); }}
+        className="flex items-center gap-2 px-3 py-2 rounded-md bg-gray-800 border border-gray-700 hover:border-purple-500/50 transition-colors text-sm min-w-[240px]"
+      >
+        {current && <LazyTeamLogo teamName={current.name} size="sm" />}
+        <span className="text-white flex-1 text-left">{current?.name || 'Select a team...'}</span>
+        {current && <span className="text-gray-500 text-xs">TIR: {current.tir?.toFixed(2)}</span>}
+        <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      {isOpen && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+          <div className="absolute top-full mt-1 right-0 z-50 w-72 rounded-lg border border-gray-700 bg-gray-900 shadow-xl">
+            <div className="p-2 border-b border-gray-700/50">
+              <div className="relative">
+                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search teams..."
+                  autoFocus
+                  className="w-full pl-7 pr-3 py-1.5 rounded bg-gray-800 border border-gray-700 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/50"
+                />
+              </div>
+            </div>
+            <div className="max-h-64 overflow-y-auto p-1">
+              {filtered.length === 0 ? (
+                <div className="px-3 py-4 text-center text-xs text-gray-500">No teams found</div>
+              ) : (
+                filtered.map(team => (
+                  <button
+                    key={team.name}
+                    onClick={() => { onSelect(team.name); setIsOpen(false); }}
+                    className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-left text-sm transition-colors ${team.name === selectedTeam ? 'bg-purple-500/15 text-white' : 'text-gray-300 hover:bg-gray-800'}`}
+                  >
+                    <LazyTeamLogo teamName={team.name} size="sm" />
+                    <span className="flex-1">{team.name}</span>
+                    <span className="text-gray-500 text-xs">TIR: {team.tir?.toFixed(2)}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function TeamAnalysisPage() {
   const { teams, players, isReady } = useCoreData();
   const [selectedTeam, setSelectedTeam] = useLocalStorage<string>('cs2-team-analysis-selected', '');
@@ -1256,22 +1317,12 @@ export default function TeamAnalysisPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Team Analysis</h1>
-          <p className="text-sm text-gray-400 mt-1">Comprehensive team insights with round-level drilldown</p>
-        </div>
-        <Select value={selectedTeam} onValueChange={setSelectedTeam}>
-          <SelectTrigger className="w-64 h-10 bg-gray-800 border-gray-700">
-            <SelectValue placeholder="Select a team..." />
-          </SelectTrigger>
-          <SelectContent>
-            {managedTeams.map(team => (
-              <SelectItem key={team.name} value={team.name}>
-                {team.name} (TIR: {team.tir?.toFixed(2)})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <h1 className="text-2xl font-bold text-white">Team Analysis</h1>
+        <TeamSelectorDropdown
+          teams={managedTeams}
+          selectedTeam={selectedTeam}
+          onSelect={setSelectedTeam}
+        />
       </div>
 
       {!selectedTeam || !currentTeam ? (
@@ -1282,13 +1333,7 @@ export default function TeamAnalysisPage() {
         </Card>
       ) : (
         <>
-          <TeamOverview team={currentTeam} allPlayers={allPlayers} selectedPlayers={selectedPlayers} matchSelectorNode={
-            <MatchSelector
-              teamName={selectedTeam}
-              selectedFileIds={selectedFileIds}
-              onSelectionChange={setSelectedFileIds}
-            />
-          } onPlayerToggle={(name) => {
+          <TeamOverview team={currentTeam} allPlayers={allPlayers} selectedPlayers={selectedPlayers} onPlayerToggle={(name) => {
             if (name === '__clear__') {
               setSelectedPlayers(new Set());
               return;
@@ -1392,7 +1437,14 @@ export default function TeamAnalysisPage() {
                 />
               </TabsContent>
 
-              <TabsContent value="tendencies" className="mt-4">
+              <TabsContent value="tendencies" className="mt-4 space-y-4">
+                <div className="flex items-center justify-end">
+                  <MatchSelector
+                    teamName={selectedTeam}
+                    selectedFileIds={selectedFileIds}
+                    onSelectionChange={setSelectedFileIds}
+                  />
+                </div>
                 <TeamTendencies teamName={selectedTeam} fileIds={selectedFileIds} />
               </TabsContent>
             </Tabs>
