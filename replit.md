@@ -43,7 +43,21 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Runtime**: Node.js with Express.js and TypeScript (ES modules).
 - **Data Processing**: Live calculation from raw Supabase data; no stored metrics.
 - **API Design**: RESTful with JSON responses; critical endpoints support both GET (default weights) and POST (custom weights).
-- **Cache**: Manual-only cache refresh system for precomputed PIV/TIR data, persisting for 30 days and falling back to on-demand calculation for custom filters.
+- **Cache**: Manual-only cache refresh system for precomputed PIV/TIR data, with persistent storage in Supabase Storage for instant startup.
+
+## Cache Persistence System
+- **Purpose**: Eliminates ~75-second recomputation on server restart by persisting precomputed cache to Supabase Storage.
+- **Storage**: Supabase Storage bucket `app-cache`, file `precomputed-cache.json` containing players, teams, and round metrics.
+- **Startup Flow**: 5s delay → check persisted cache → instant load if available (<1s), else full recompute (~75s).
+- **Cache Contents**: Precomputed PIV values for all players, TIR values for all teams, and round metrics (buy types, win rates, economy data).
+- **Admin-Only Refresh**: Data refresh is restricted to the Admin Cache Management page (`/admin/cache`). No refresh button on public-facing pages.
+- **Key Files**: `server/cachePersistence.ts` (save/load/clear), `server/precomputedCache.ts` (in-memory cache + persistence integration).
+- **API Endpoints**:
+  - `GET /api/precomputed-cache/stats` — Cache status, player/team counts, last refresh time, health info.
+  - `POST /api/precomputed-cache/refresh` — Triggers full recomputation from Supabase data (clears data cache first).
+  - `POST /api/precomputed-cache/force-init` — Forces re-initialization if cache failed to load.
+  - `POST /api/precomputed-cache/clear-persisted` — Removes persisted cache from Supabase Storage (next restart will recompute).
+- **Admin UI**: `AdminCachePage.tsx` at `/admin/cache` — displays cache stats (player/team counts, age, version, refresh history), provides Refresh Data and Clear Cache actions.
 
 ## Core Analytics
 - **Player Impact Value (PIV)**: Dynamically calculated with frontend-configurable weights, including a piecewise K/D function, soft-capped RCS components, and role-based league average for Score-Context. It incorporates temporal decay blending recent and all-time PIV.
