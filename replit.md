@@ -115,12 +115,21 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 
 ## Team Analysis Feature
 - **Purpose**: Team-centric command center for coaches, located at `/team-analysis`.
-- **Layout**: Team selector, team overview panel (TIR/PIV, player roster, T/CT side comparison), and a 4-tab analysis interface.
+- **Design System**: Stripe/Linear-inspired with glassmorphism (backdrop-blur, semi-transparent backgrounds), gradient accents, navy color scheme. UI primitives: GlassCard, InsightBanner, PerformanceBadge, StatCard.
+- **Layout**: Team selector, team overview panel (TIR/PIV, player roster with gradient PIV progress bars, T/CT side comparison), Hero Insights section, and a 5-tab analysis interface.
+- **Hero Insights Section**: 6 visually distinct Stripe-style gradient cards between overview and tabs:
+    1. **Opening Duels** (violet, tall 2-row span) — Team opening kill rate, top 2 openers with player images
+    2. **Force Buy Efficiency** (emerald) — Force round win rate vs benchmark, mini bar chart of all buy types
+    3. **5v4 Closer** (amber) — Man-advantage conversion rate with progress bar
+    4. **Post-Plant** (cyan) — Post-plant win rate with per-map A/B site breakdowns
+    5. **Clutch Factor** (rose) — Clutch conversion rate, clutch specialist spotlight
+    6. **Star Player** (blue) — Top PIV player with avatar glow, PIV/delta/best map stats grid
 - **Tabs**:
     1. **Strengths & Weaknesses**: Side performance panel (T-Side/CT-Side win rates, 5v4/4v5 conversion), strength/weakness cards with drilldowns to specific rounds.
     2. **Economy**: Economy metrics cards: Full Buy Win Rate, Force Round Win Rate, Eco Round Win Rate, Pistol Round Win Rate.
     3. **Player Attribution**: Per-player opening duel performance, clutch performance breakdown, and PIV-based performance summaries.
     4. **Team Tendencies**: Buying behavior distribution, utility usage (smokes/flashes/molotovs/HE), utility damage, flash assists, opening kill rate, trade kill/death rates, and map breakdown (win rates, site preference, round end methods).
+    5. **H2H**: Head-to-head matchup analysis against opponents with map breakdowns and recent match history.
 - **API Endpoints**: `GET /api/team-analysis/:teamName`, `GET /api/team-analysis/tendencies/:teamName`, `GET /api/team-analysis/matches/:teamName`.
 
 ## Match Detail Feature
