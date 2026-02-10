@@ -179,6 +179,58 @@ function formatRate(value: number): string {
   return `${value.toFixed(1)}%`;
 }
 
+function getPerformanceTier(value: number, benchmark: number, higherIsBetter = true): { label: string; color: string; bgColor: string; borderColor: string } {
+  const diff = higherIsBetter ? value - benchmark : benchmark - value;
+  const pct = benchmark > 0 ? (diff / benchmark) * 100 : 0;
+  if (pct > 20) return { label: 'Elite', color: 'text-emerald-400', bgColor: 'bg-emerald-500/10', borderColor: 'border-emerald-500/20' };
+  if (pct > 8) return { label: 'Strong', color: 'text-green-400', bgColor: 'bg-green-500/10', borderColor: 'border-green-500/20' };
+  if (pct > -8) return { label: 'Average', color: 'text-gray-400', bgColor: 'bg-gray-500/10', borderColor: 'border-gray-500/20' };
+  if (pct > -20) return { label: 'Below Avg', color: 'text-orange-400', bgColor: 'bg-orange-500/10', borderColor: 'border-orange-500/20' };
+  return { label: 'Weak', color: 'text-red-400', bgColor: 'bg-red-500/10', borderColor: 'border-red-500/20' };
+}
+
+function GlassCard({ children, className = '', glowColor = '' }: { children: React.ReactNode; className?: string; glowColor?: string }) {
+  return (
+    <div className={`relative backdrop-blur-sm bg-white/[0.03] border border-white/[0.06] rounded-2xl shadow-lg ${className}`}>
+      {glowColor && <div className={`absolute inset-0 rounded-2xl ${glowColor} opacity-20 blur-xl -z-10`} />}
+      {children}
+    </div>
+  );
+}
+
+function InsightBanner({ icon, text, variant = 'info' }: { icon?: string; text: string; variant?: 'positive' | 'negative' | 'info' | 'warning' }) {
+  const styles = {
+    positive: 'bg-gradient-to-r from-emerald-500/10 to-emerald-500/5 border-emerald-500/20 text-emerald-300',
+    negative: 'bg-gradient-to-r from-red-500/10 to-red-500/5 border-red-500/20 text-red-300',
+    info: 'bg-gradient-to-r from-blue-500/10 to-blue-500/5 border-blue-500/20 text-blue-300',
+    warning: 'bg-gradient-to-r from-amber-500/10 to-amber-500/5 border-amber-500/20 text-amber-300',
+  };
+  return (
+    <div className={`flex items-center gap-3 px-5 py-3.5 rounded-xl border ${styles[variant]}`}>
+      {icon && <span className="text-lg">{icon}</span>}
+      <span className="text-sm font-medium">{text}</span>
+    </div>
+  );
+}
+
+function StatCard({ label, value, subtitle, glowColor, valueColor = 'text-white', size = 'default' }: { label: string; value: string; subtitle?: string; glowColor?: string; valueColor?: string; size?: 'default' | 'large' }) {
+  return (
+    <GlassCard className="p-6" glowColor={glowColor}>
+      <div className="text-sm font-medium text-gray-400 mb-2">{label}</div>
+      <div className={`${size === 'large' ? 'text-4xl' : 'text-3xl'} font-bold ${valueColor} tracking-tight`}>{value}</div>
+      {subtitle && <div className="text-xs text-gray-500 mt-2">{subtitle}</div>}
+    </GlassCard>
+  );
+}
+
+function PerformanceBadge({ tier }: { tier: { label: string; color: string; bgColor: string; borderColor: string } }) {
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider border ${tier.bgColor} ${tier.borderColor} ${tier.color}`}>
+      {tier.label}
+    </span>
+  );
+}
+
 function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle }: { team: TeamWithTIR; allPlayers: PlayerWithPIV[]; selectedPlayers: Set<string>; onPlayerToggle: (name: string) => void }) {
   const teamPlayers = allPlayers.filter(p => p.team === team.name);
   const playersWithTSidePIV = teamPlayers.filter(p => p.tSidePIV != null);
@@ -188,103 +240,122 @@ function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle }: { t
 
   const sortedPlayers = [...(team.players || [])].sort((a, b) => b.piv - a.piv);
   const filterActive = selectedPlayers.size > 0;
+  const maxPIV = sortedPlayers.length > 0 ? sortedPlayers[0].piv : 1;
+  const tirTier = getPerformanceTier(team.tir || 0, 25, true);
 
   return (
-    <div className="space-y-6 bg-gradient-to-b from-gray-800/30 to-transparent rounded-2xl p-8">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-5">
-          <div className="w-16 h-16 flex items-center justify-center">
-            <LazyTeamLogo teamName={team.name} size="lg" />
+    <div className="relative overflow-hidden rounded-2xl">
+      <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/20 via-gray-900/60 to-purple-900/20" />
+      <div className="absolute top-0 right-0 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl" />
+      <div className="absolute bottom-0 left-0 w-72 h-72 bg-blue-500/5 rounded-full blur-3xl" />
+      
+      <div className="relative p-8 space-y-8">
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-5">
+            <div className="w-16 h-16 rounded-2xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center shadow-lg">
+              <LazyTeamLogo teamName={team.name} size="lg" />
+            </div>
+            <div>
+              <div className="flex items-center gap-3">
+                <h2 className="text-3xl font-bold text-white tracking-tight">{team.name}</h2>
+                <PerformanceBadge tier={tirTier} />
+              </div>
+              <p className="text-sm text-gray-500 mt-1">{team.players?.length || 0} players</p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-3xl font-bold text-white">{team.name}</h2>
-            <p className="text-sm text-gray-400 mt-1">{team.players?.length || 0} players</p>
+          <div className="flex items-center gap-4">
+            <GlassCard className="px-6 py-4 text-center" glowColor="bg-green-500">
+              <div className="text-sm text-gray-400 font-medium mb-1">TIR</div>
+              <div className="text-3xl font-bold text-emerald-400 tracking-tight">{team.tir?.toFixed(2) || '0.00'}</div>
+            </GlassCard>
+            <GlassCard className="px-6 py-4 text-center" glowColor="bg-blue-500">
+              <div className="text-sm text-gray-400 font-medium mb-1">Avg PIV</div>
+              <div className="text-3xl font-bold text-blue-400 tracking-tight">{team.avgPIV?.toFixed(2) || '0.00'}</div>
+            </GlassCard>
           </div>
         </div>
-        <div className="flex items-center gap-8">
-          <div className="text-center">
-            <div className="text-3xl font-bold text-green-400">{team.tir?.toFixed(2) || '0.00'}</div>
-            <div className="text-xs text-gray-500 uppercase tracking-wider mt-1">TIR</div>
-          </div>
-          <div className="text-center">
-            <div className="text-3xl font-bold text-blue-400">{team.avgPIV?.toFixed(2) || '0.00'}</div>
-            <div className="text-xs text-gray-500 uppercase tracking-wider mt-1">Avg PIV</div>
-          </div>
-        </div>
-      </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        {sortedPlayers.map((player, idx) => {
-          const playerDetail = teamPlayers.find(p => p.name === player.name);
-          const isDimmed = filterActive && !selectedPlayers.has(player.name);
-          const isSelected = filterActive && selectedPlayers.has(player.name);
-          return (
-            <Card
-              key={player.name}
-              onClick={() => onPlayerToggle(player.name)}
-              className={`border cursor-pointer transition-all rounded-xl ${
-                isSelected
-                  ? 'border-purple-500/50 bg-purple-500/10 ring-1 ring-purple-500/30'
-                  : isDimmed
-                  ? 'border-gray-700/50 bg-gray-800/50 opacity-40'
-                  : idx === 0
-                  ? 'border-yellow-500/30 bg-yellow-500/5 hover:border-purple-500/30'
-                  : 'border-gray-700/50 bg-gray-800/50 hover:border-purple-500/30'
-              }`}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3 mb-3">
-                  <LazyPlayerImage playerName={player.name} size="sm" />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-white truncate">{player.name}</div>
-                    <div className="text-xs text-gray-500 mt-0.5">{player.tRole || 'Unknown'}</div>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xl font-bold text-white">{player.piv?.toFixed(2)}</span>
-                  <span className="text-xs text-gray-500 uppercase tracking-wider">PIV</span>
-                </div>
-                {playerDetail && (
-                  <div className="flex gap-3 mt-2 text-xs text-gray-500">
-                    <span>T: {playerDetail.tSidePIV?.toFixed(2) || '—'}</span>
-                    <span>CT: {playerDetail.ctSidePIV?.toFixed(2) || '—'}</span>
-                  </div>
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          {sortedPlayers.map((player, idx) => {
+            const playerDetail = teamPlayers.find(p => p.name === player.name);
+            const isDimmed = filterActive && !selectedPlayers.has(player.name);
+            const isSelected = filterActive && selectedPlayers.has(player.name);
+            const pivPct = maxPIV > 0 ? (player.piv / maxPIV) * 100 : 0;
+            return (
+              <div
+                key={player.name}
+                onClick={() => onPlayerToggle(player.name)}
+                className={`relative cursor-pointer transition-all duration-200 rounded-xl border backdrop-blur-sm overflow-hidden group hover:scale-[1.02] hover:shadow-lg ${
+                  isSelected
+                    ? 'border-purple-500/40 bg-purple-500/10 shadow-purple-500/10'
+                    : isDimmed
+                    ? 'border-white/[0.04] bg-white/[0.01] opacity-40'
+                    : idx === 0
+                    ? 'border-amber-500/20 bg-white/[0.03]'
+                    : 'border-white/[0.06] bg-white/[0.03]'
+                }`}
+              >
+                {idx === 0 && !filterActive && (
+                  <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-500" />
                 )}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-      {filterActive && (
-        <div className="flex justify-end">
-          <button
-            onClick={(e) => { e.stopPropagation(); onPlayerToggle('__clear__'); }}
-            className="text-xs text-gray-500 hover:text-gray-300 underline"
-          >
-            Clear Filter
-          </button>
+                <div className="p-4">
+                  <div className="flex items-center gap-3 mb-3">
+                    <LazyPlayerImage playerName={player.name} size="sm" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-white truncate">{player.name}</div>
+                      <div className="text-xs text-gray-500">{player.tRole || 'Unknown'}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-end justify-between mb-2">
+                    <span className="text-2xl font-bold text-white tracking-tight">{player.piv?.toFixed(2)}</span>
+                    <span className="text-[11px] text-gray-500 uppercase tracking-wider font-medium">PIV</span>
+                  </div>
+                  <div className="w-full h-1 bg-white/[0.06] rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${idx === 0 ? 'bg-gradient-to-r from-amber-500 to-yellow-500' : 'bg-gradient-to-r from-purple-500 to-blue-500'}`}
+                      style={{ width: `${pivPct}%` }}
+                    />
+                  </div>
+                  {playerDetail && (
+                    <div className="flex gap-3 mt-2 text-xs text-gray-500">
+                      <span>T: {playerDetail.tSidePIV?.toFixed(2) || '—'}</span>
+                      <span>CT: {playerDetail.ctSidePIV?.toFixed(2) || '—'}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
-      )}
+        {filterActive && (
+          <div className="flex justify-end">
+            <button
+              onClick={(e) => { e.stopPropagation(); onPlayerToggle('__clear__'); }}
+              className="text-xs text-gray-500 hover:text-gray-300 underline"
+            >
+              Clear Filter
+            </button>
+          </div>
+        )}
 
-      <div className="grid grid-cols-2 gap-4">
-        <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-2 mb-3">
+        <div className="grid grid-cols-2 gap-4">
+          <GlassCard className="p-6 border-l-2 border-l-red-500/40">
+            <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-medium text-gray-300">T-Side Performance</span>
+              <PerformanceBadge tier={getPerformanceTier(avgTSidePIV, 1.0, true)} />
             </div>
-            <div className="text-2xl font-bold text-white">{avgTSidePIV.toFixed(2)}</div>
+            <div className="text-3xl font-bold text-white tracking-tight">{avgTSidePIV.toFixed(2)}</div>
             <div className="text-xs text-gray-500 mt-1">Average T-Side PIV</div>
-          </CardContent>
-        </Card>
-        <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-2 mb-3">
+          </GlassCard>
+          <GlassCard className="p-6 border-l-2 border-l-blue-500/40">
+            <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-medium text-gray-300">CT-Side Performance</span>
+              <PerformanceBadge tier={getPerformanceTier(avgCTSidePIV, 1.0, true)} />
             </div>
-            <div className="text-2xl font-bold text-white">{avgCTSidePIV.toFixed(2)}</div>
+            <div className="text-3xl font-bold text-white tracking-tight">{avgCTSidePIV.toFixed(2)}</div>
             <div className="text-xs text-gray-500 mt-1">Average CT-Side PIV</div>
-          </CardContent>
-        </Card>
+          </GlassCard>
+        </div>
       </div>
     </div>
   );
@@ -401,9 +472,12 @@ function StrengthWeaknessCard({
   const [outcomeFilter, setOutcomeFilter] = useState<'all' | 'W' | 'L'>('all');
   const [isExpanded, setIsExpanded] = useState(false);
   const iconColor = item.type === 'strength' ? 'text-green-400' : item.type === 'weakness' ? 'text-red-400' : 'text-gray-400';
-  const borderColor = item.type === 'strength' ? 'border-green-500/20' : item.type === 'weakness' ? 'border-red-500/20' : 'border-gray-700/50';
-  const bgColor = item.type === 'strength' ? 'bg-green-500/5' : item.type === 'weakness' ? 'bg-red-500/5' : 'bg-gray-800/50';
   const hasDrilldown = drilldownRounds && drilldownRounds.length > 0;
+  const delta = item.value <= 1
+    ? ((item.value - item.benchmark) * 100).toFixed(1)
+    : (item.value - item.benchmark).toFixed(1);
+  const isPositive = parseFloat(delta) > 0;
+  const perfTier = getPerformanceTier(item.value, item.benchmark);
 
   const filteredRounds = hasDrilldown
     ? outcomeFilter === 'W' ? drilldownRounds.filter(r => r.won)
@@ -413,60 +487,68 @@ function StrengthWeaknessCard({
 
   return (
     <>
-      <Card className={`border ${borderColor} ${bgColor} rounded-xl transition-all`}>
-        <Collapsible open={isOpen} onOpenChange={onToggle}>
-          <CollapsibleTrigger asChild>
-            <CardContent className="p-5 cursor-pointer hover:bg-white/[0.02] transition-colors">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3 flex-1">
-                  <div className="flex-1">
-                    <div className="text-base font-medium text-white">{item.label}</div>
-                    <div className="text-sm text-gray-500 mt-1">{item.description}</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="text-right">
-                    <div className={`text-base font-bold ${iconColor}`}>
-                      {typeof item.value === 'number' && item.value <= 1 ? formatPct(item.value) : formatRate(item.value)}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      avg: {typeof item.benchmark === 'number' && item.benchmark <= 1 ? formatPct(item.benchmark) : formatRate(item.benchmark)}
+      <div className={`border-l-4 ${item.type === 'strength' ? 'border-l-emerald-500/60' : item.type === 'weakness' ? 'border-l-red-500/60' : 'border-l-gray-500/40'}`}>
+        <GlassCard className="transition-all">
+          <Collapsible open={isOpen} onOpenChange={onToggle}>
+            <CollapsibleTrigger asChild>
+              <div className="p-5 cursor-pointer hover:bg-white/[0.02] transition-colors">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3 flex-1">
+                    <div className="flex-1">
+                      <div className="text-base font-medium text-white">{item.label}</div>
+                      <div className="text-sm text-gray-500 mt-1">{item.description}</div>
                     </div>
                   </div>
-                  {hasDrilldown && (
-                    isOpen ? <ChevronDown className="w-5 h-5 text-gray-500" /> : <ChevronRight className="w-5 h-5 text-gray-500" />
-                  )}
+                  <div className="flex items-center gap-3">
+                    <PerformanceBadge tier={perfTier} />
+                    <div className="text-right">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-base font-bold ${iconColor}`}>
+                          {typeof item.value === 'number' && item.value <= 1 ? formatPct(item.value) : formatRate(item.value)}
+                        </span>
+                        <span className={`text-xs font-medium ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+                          {isPositive ? '▲' : '▼'} {Math.abs(parseFloat(delta))}%
+                        </span>
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        avg: {typeof item.benchmark === 'number' && item.benchmark <= 1 ? formatPct(item.benchmark) : formatRate(item.benchmark)}
+                      </div>
+                    </div>
+                    {hasDrilldown && (
+                      isOpen ? <ChevronDown className="w-5 h-5 text-gray-500" /> : <ChevronRight className="w-5 h-5 text-gray-500" />
+                    )}
+                  </div>
                 </div>
               </div>
-            </CardContent>
-          </CollapsibleTrigger>
-          {hasDrilldown && (
-            <CollapsibleContent>
-              <div className="px-5 pb-5 border-t border-white/5">
-                <div className="mt-3 flex items-center justify-end mb-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 opacity-60 hover:opacity-100 transition-opacity"
-                    onClick={(e) => { e.stopPropagation(); e.preventDefault(); setIsExpanded(true); }}
-                    data-testid="expand-drilldown"
-                  >
-                    <Maximize2 className="h-3.5 w-3.5" />
-                  </Button>
+            </CollapsibleTrigger>
+            {hasDrilldown && (
+              <CollapsibleContent>
+                <div className="px-5 pb-5 border-t border-white/5">
+                  <div className="mt-3 flex items-center justify-end mb-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 opacity-60 hover:opacity-100 transition-opacity"
+                      onClick={(e) => { e.stopPropagation(); e.preventDefault(); setIsExpanded(true); }}
+                      data-testid="expand-drilldown"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  <RoundDrilldownList
+                    rounds={filteredRounds}
+                    outcomeFilter={outcomeFilter}
+                    setOutcomeFilter={setOutcomeFilter}
+                    totalCount={drilldownRounds.length}
+                    maxItems={50}
+                    maxHeight="max-h-64"
+                  />
                 </div>
-                <RoundDrilldownList
-                  rounds={filteredRounds}
-                  outcomeFilter={outcomeFilter}
-                  setOutcomeFilter={setOutcomeFilter}
-                  totalCount={drilldownRounds.length}
-                  maxItems={50}
-                  maxHeight="max-h-64"
-                />
-              </div>
-            </CollapsibleContent>
-          )}
-        </Collapsible>
-      </Card>
+              </CollapsibleContent>
+            )}
+          </Collapsible>
+        </GlassCard>
+      </div>
 
       {hasDrilldown && (
         <Dialog open={isExpanded} onOpenChange={setIsExpanded}>
@@ -477,6 +559,7 @@ function StrengthWeaknessCard({
                 <span className={`text-sm font-bold ${iconColor}`}>
                   {typeof item.value === 'number' && item.value <= 1 ? formatPct(item.value) : formatRate(item.value)}
                 </span>
+                <PerformanceBadge tier={perfTier} />
               </DialogTitle>
               <DialogDescription>{item.description}</DialogDescription>
             </DialogHeader>
@@ -497,13 +580,23 @@ function StrengthWeaknessCard({
 
 function OpeningDuelsPanel({ openingDuels, teamPlayers, roundMetrics }: { openingDuels: PlayerOpeningDuel[]; teamPlayers: PlayerWithPIV[]; roundMetrics: TeamRoundMetrics | null }) {
   const sorted = [...openingDuels].sort((a, b) => (b.firstKills + b.firstDeaths) - (a.firstKills + a.firstDeaths));
+  const bestPlayer = sorted.length > 0 ? sorted.reduce((best, p) => p.openingKillRate > best.openingKillRate ? p : best, sorted[0]) : null;
+  const maxRate = sorted.length > 0 ? Math.max(...sorted.map(p => p.openingKillRate)) : 0;
 
   return (
     <div>
       <h4 className="text-base font-medium text-gray-300 mb-4">Opening Duels</h4>
+      <div className="space-y-3 mb-4">
+        {bestPlayer && bestPlayer.openingKillRate > 0.60 && (
+          <InsightBanner icon="⚔️" text={`${bestPlayer.playerName} dominates opening duels with ${(bestPlayer.openingKillRate * 100).toFixed(1)}% win rate`} variant="positive" />
+        )}
+        {roundMetrics && roundMetrics.advantage5v4Rate > 0.70 && (
+          <InsightBanner icon="📈" text={`Team converts ${(roundMetrics.advantage5v4Rate * 100).toFixed(1)}% of first kill advantages into round wins`} variant="positive" />
+        )}
+      </div>
       {roundMetrics && (roundMetrics.advantage5v4Rounds > 0 || roundMetrics.disadvantage4v5Rounds > 0) && (
         <div className="grid grid-cols-2 gap-4 mb-4">
-          <div className="bg-gray-800/80 border border-gray-700/50 rounded-xl p-5">
+          <GlassCard className="p-5">
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-400">Round Win After FK</span>
               <span className="text-xs text-gray-500">{roundMetrics.advantage5v4Rounds} rounds</span>
@@ -511,8 +604,8 @@ function OpeningDuelsPanel({ openingDuels, teamPlayers, roundMetrics }: { openin
             <div className={`text-2xl font-bold mt-1 ${roundMetrics.advantage5v4Rate >= 0.70 ? 'text-green-400' : roundMetrics.advantage5v4Rate >= 0.60 ? 'text-yellow-400' : 'text-red-400'}`}>
               {(roundMetrics.advantage5v4Rate * 100).toFixed(1)}%
             </div>
-          </div>
-          <div className="bg-gray-800/80 border border-gray-700/50 rounded-xl p-5">
+          </GlassCard>
+          <GlassCard className="p-5">
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-400">Round Win After FD</span>
               <span className="text-xs text-gray-500">{roundMetrics.disadvantage4v5Rounds} rounds</span>
@@ -520,18 +613,24 @@ function OpeningDuelsPanel({ openingDuels, teamPlayers, roundMetrics }: { openin
             <div className={`text-2xl font-bold mt-1 ${roundMetrics.disadvantage4v5Rate >= 0.35 ? 'text-green-400' : roundMetrics.disadvantage4v5Rate >= 0.25 ? 'text-yellow-400' : 'text-red-400'}`}>
               {(roundMetrics.disadvantage4v5Rate * 100).toFixed(1)}%
             </div>
-          </div>
+          </GlassCard>
         </div>
       )}
       <div className="grid grid-cols-1 gap-3">
-        {sorted.map(player => {
+        {sorted.map((player, idx) => {
           const playerData = teamPlayers.find(p => p.name === player.playerName);
           const totalDuels = player.firstKills + player.firstDeaths;
+          const ratePct = maxRate > 0 ? (player.openingKillRate / maxRate) * 100 : 0;
+          const rankBadges = ['🥇', '🥈', '🥉'];
           return (
-            <Card key={player.steamId} className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
+            <GlassCard key={player.steamId} className="overflow-hidden">
+              <div className="relative p-4">
+                <div className="absolute inset-0 opacity-[0.04]">
+                  <div className={`h-full ${player.openingKillRate >= 0.55 ? 'bg-gradient-to-r from-emerald-500' : player.openingKillRate >= 0.45 ? 'bg-gradient-to-r from-yellow-500' : 'bg-gradient-to-r from-red-500'} to-transparent`} style={{ width: `${ratePct}%` }} />
+                </div>
+                <div className="relative flex items-center justify-between">
                   <div className="flex items-center gap-3">
+                    {idx < 3 && <span className="text-lg">{rankBadges[idx]}</span>}
                     <LazyPlayerImage playerName={player.playerName} size="md" />
                     <div>
                       <div className="text-base font-medium text-white">{player.playerName}</div>
@@ -553,7 +652,7 @@ function OpeningDuelsPanel({ openingDuels, teamPlayers, roundMetrics }: { openin
                       <div className="text-base font-bold text-red-400">{player.firstDeaths}</div>
                       <div className="text-xs text-gray-500">FD</div>
                     </div>
-                    <div className="text-center border-l border-gray-700/50 pl-3">
+                    <div className="text-center border-l border-white/[0.06] pl-3">
                       <div className={`text-sm font-bold ${player.tOpeningKillRate >= 0.55 ? 'text-green-400' : player.tOpeningKillRate >= 0.45 ? 'text-yellow-400' : 'text-red-400'}`}>
                         {(player.tOpeningKillRate * 100).toFixed(0)}%
                       </div>
@@ -565,14 +664,14 @@ function OpeningDuelsPanel({ openingDuels, teamPlayers, roundMetrics }: { openin
                       </div>
                       <div className="text-xs text-gray-500">CT</div>
                     </div>
-                    <div className="text-center border-l border-gray-700/50 pl-3">
+                    <div className="text-center border-l border-white/[0.06] pl-3">
                       <div className="text-sm text-gray-400">{totalDuels}</div>
                       <div className="text-xs text-gray-500">Duels</div>
                     </div>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </GlassCard>
           );
         })}
       </div>
@@ -594,6 +693,8 @@ function PlayerAttributionPanel({
   const [sortBy, setSortBy] = useState<'totalClutches' | 'clutchConversionRate'>('totalClutches');
   
   const sorted = [...playerClutchBreakdown].sort((a, b) => b[sortBy] - a[sortBy]);
+  const bestClutcher = sorted.length > 0 ? sorted.reduce((best, p) => p.clutchConversionRate > best.clutchConversionRate && p.totalClutches >= 3 ? p : best, sorted[0]) : null;
+  const maxPIV = teamPlayers.length > 0 ? Math.max(...teamPlayers.map(p => p.piv || 0)) : 1;
 
   return (
     <div className="space-y-6">
@@ -617,12 +718,15 @@ function PlayerAttributionPanel({
       )}
 
       <h4 className="text-base font-medium text-gray-300 mb-4">Clutch Performance</h4>
+      {bestClutcher && bestClutcher.clutchConversionRate >= 35 && bestClutcher.totalClutches >= 3 && (
+        <InsightBanner icon="🎯" text={`${bestClutcher.playerName} is the clutch specialist with ${bestClutcher.clutchConversionRate.toFixed(1)}% conversion rate across ${bestClutcher.totalClutches} attempts`} variant="positive" />
+      )}
       <div className="grid grid-cols-1 gap-3">
         {sorted.map(player => {
           const playerData = teamPlayers.find(p => p.name === player.playerName);
           return (
-            <Card key={player.steamId} className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-              <CardContent className="p-4">
+            <GlassCard key={player.steamId}>
+              <div className="p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <LazyPlayerImage playerName={player.playerName} size="sm" />
@@ -658,8 +762,8 @@ function PlayerAttributionPanel({
                     </div>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </GlassCard>
           );
         })}
       </div>
@@ -667,35 +771,41 @@ function PlayerAttributionPanel({
       <div className="mt-6">
         <h4 className="text-base font-medium text-gray-300 mb-4">Player Performance Summary</h4>
         <div className="grid grid-cols-1 gap-3">
-          {teamPlayers.sort((a, b) => b.piv - a.piv).map(player => (
-            <Card key={player.name} className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <LazyPlayerImage playerName={player.name} size="sm" />
-                    <div>
-                      <div className="text-base font-medium text-white">{player.name}</div>
-                      <div className="text-sm text-gray-500">T: {player.tRole} / CT: {player.ctRole}</div>
-                    </div>
+          {teamPlayers.sort((a, b) => b.piv - a.piv).map(player => {
+            const pivPct = maxPIV > 0 ? ((player.piv || 0) / maxPIV) * 100 : 0;
+            return (
+              <GlassCard key={player.name} className="overflow-hidden">
+                <div className="relative p-4">
+                  <div className="absolute inset-0 opacity-[0.03]">
+                    <div className="h-full bg-gradient-to-r from-purple-500 to-transparent" style={{ width: `${pivPct}%` }} />
                   </div>
-                  <div className="flex items-center gap-6">
-                    <div className="text-center">
-                      <div className="text-base font-bold text-white">{player.piv?.toFixed(2)}</div>
-                      <div className="text-xs text-gray-500">PIV</div>
+                  <div className="relative flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <LazyPlayerImage playerName={player.name} size="sm" />
+                      <div>
+                        <div className="text-base font-medium text-white">{player.name}</div>
+                        <div className="text-sm text-gray-500">T: {player.tRole} / CT: {player.ctRole}</div>
+                      </div>
                     </div>
-                    <div className="text-center">
-                      <div className="text-base font-bold text-white">{player.tSidePIV?.toFixed(2) || '—'}</div>
-                      <div className="text-xs text-gray-500">T PIV</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-base font-bold text-white">{player.ctSidePIV?.toFixed(2) || '—'}</div>
-                      <div className="text-xs text-gray-500">CT PIV</div>
+                    <div className="flex items-center gap-6">
+                      <div className="text-center">
+                        <div className="text-base font-bold text-white">{player.piv?.toFixed(2)}</div>
+                        <div className="text-xs text-gray-500">PIV</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-base font-bold text-white">{player.tSidePIV?.toFixed(2) || '—'}</div>
+                        <div className="text-xs text-gray-500">T PIV</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-base font-bold text-white">{player.ctSidePIV?.toFixed(2) || '—'}</div>
+                        <div className="text-xs text-gray-500">CT PIV</div>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
+              </GlassCard>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -705,17 +815,19 @@ function PlayerAttributionPanel({
 function BuyTypeBar({ label, rounds, wins, winRate, frequency, totalRounds, color }: {
   label: string; rounds: number; wins: number; winRate: number; frequency: number; totalRounds: number; color: string;
 }) {
+  const hasHighWinRate = winRate >= 0.55;
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-sm text-gray-300">{label}</span>
+        <span className="text-sm font-medium text-gray-300">{label}</span>
         <span className="text-sm text-gray-500">{rounds} rounds ({(frequency * 100).toFixed(0)}%)</span>
       </div>
-      <div className="flex items-center gap-2">
-        <div className="flex-1 h-4 bg-gray-800 rounded-full overflow-hidden">
-          <div className={`h-full rounded-full ${color}`} style={{ width: `${Math.min(frequency * 100 * 2, 100)}%` }} />
+      <div className="flex items-center gap-3">
+        <div className={`relative flex-1 h-5 bg-gray-800/80 rounded-xl overflow-hidden`}>
+          {hasHighWinRate && <div className="absolute inset-0 rounded-xl bg-green-500/10 blur-sm" />}
+          <div className={`relative h-full rounded-xl ${color}`} style={{ width: `${Math.min(frequency * 100 * 2, 100)}%` }} />
         </div>
-        <span className={`text-sm font-medium min-w-[50px] text-right ${winRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
+        <span className={`text-base font-bold min-w-[55px] text-right ${winRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
           {(winRate * 100).toFixed(0)}% W
         </span>
       </div>
@@ -728,17 +840,20 @@ function MapCard({ mapInfo, isExpanded, onToggle }: {
 }) {
   const totalEndReasons = Object.values(mapInfo.roundEndReasons).reduce((a, b) => a + b, 0);
   const mapDisplayName = mapInfo.map.charAt(0).toUpperCase() + mapInfo.map.slice(1);
+  const winRateTier = getPerformanceTier(mapInfo.winRate, 0.5);
 
   return (
-    <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
+    <GlassCard className="overflow-hidden">
+      <div className={`h-1 ${mapInfo.winRate >= 0.5 ? 'bg-gradient-to-r from-emerald-500/60 via-green-500/40 to-transparent' : 'bg-gradient-to-r from-red-500/60 via-red-500/40 to-transparent'}`} />
       <div className="cursor-pointer" onClick={onToggle}>
-        <CardContent className="p-4">
+        <div className="p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="font-semibold text-white text-base">{mapDisplayName}</span>
               <Badge variant="outline" className="text-xs">{mapInfo.matchesPlayed} matches</Badge>
             </div>
             <div className="flex items-center gap-3">
+              <PerformanceBadge tier={winRateTier} />
               <span className={`text-base font-bold ${mapInfo.winRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
                 {(mapInfo.winRate * 100).toFixed(1)}%
               </span>
@@ -750,57 +865,57 @@ function MapCard({ mapInfo, isExpanded, onToggle }: {
             <span className="text-blue-400">CT {(mapInfo.ctWinRate * 100).toFixed(0)}%</span>
             <span className="text-red-400">T {(mapInfo.tWinRate * 100).toFixed(0)}%</span>
           </div>
-        </CardContent>
+        </div>
       </div>
       {isExpanded && (
-        <div className="border-t border-gray-700/50 px-4 pb-4 space-y-4">
+        <div className="border-t border-white/[0.06] px-4 pb-4 space-y-4">
           <div className="grid grid-cols-2 gap-3 mt-3">
-            <div className="bg-blue-500/10 rounded-xl p-4 text-center">
+            <GlassCard className="p-4 text-center border-l-2 border-l-blue-500/40" glowColor="bg-blue-500">
               <div className={`text-2xl font-bold ${mapInfo.ctWinRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
                 {(mapInfo.ctWinRate * 100).toFixed(1)}%
               </div>
               <div className="text-xs text-blue-400">{mapInfo.ctRounds} CT rounds</div>
-            </div>
-            <div className="bg-red-500/10 rounded-xl p-4 text-center">
+            </GlassCard>
+            <GlassCard className="p-4 text-center border-l-2 border-l-red-500/40" glowColor="bg-red-500">
               <div className={`text-2xl font-bold ${mapInfo.tWinRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
                 {(mapInfo.tWinRate * 100).toFixed(1)}%
               </div>
               <div className="text-xs text-red-400">{mapInfo.tRounds} T rounds</div>
-            </div>
+            </GlassCard>
           </div>
 
           {mapInfo.sitePreference && (
             <div>
               <div className="text-xs text-gray-500 uppercase tracking-wider mb-2">T-Side Site Preference & Post-Plant</div>
               <div className="flex gap-2">
-                <div className="flex-1 bg-gray-900/50 rounded-xl p-3">
+                <GlassCard className="flex-1 p-3" glowColor={mapInfo.sitePreference.a > mapInfo.sitePreference.b ? 'bg-purple-500' : ''}>
                   <div className="text-center mb-1">
                     <div className="text-base font-bold text-white">{(mapInfo.sitePreference.a * 100).toFixed(0)}%</div>
                     <div className="text-xs text-gray-500">A Site ({mapInfo.sitePreference.aCount} plants)</div>
                   </div>
                   {mapInfo.sitePreference.aCount > 0 && (
-                    <div className="text-center border-t border-gray-700/50 pt-1">
+                    <div className="text-center border-t border-white/[0.06] pt-1">
                       <div className={`text-xs font-bold ${(mapInfo.sitePreference.aPostPlantWinRate || 0) >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
                         {((mapInfo.sitePreference.aPostPlantWinRate || 0) * 100).toFixed(0)}%
                       </div>
                       <div className="text-xs text-gray-500">Post-Plant Win ({mapInfo.sitePreference.aPostPlantWins || 0})</div>
                     </div>
                   )}
-                </div>
-                <div className="flex-1 bg-gray-900/50 rounded-xl p-3">
+                </GlassCard>
+                <GlassCard className="flex-1 p-3" glowColor={mapInfo.sitePreference.b > mapInfo.sitePreference.a ? 'bg-purple-500' : ''}>
                   <div className="text-center mb-1">
                     <div className="text-base font-bold text-white">{(mapInfo.sitePreference.b * 100).toFixed(0)}%</div>
                     <div className="text-xs text-gray-500">B Site ({mapInfo.sitePreference.bCount} plants)</div>
                   </div>
                   {mapInfo.sitePreference.bCount > 0 && (
-                    <div className="text-center border-t border-gray-700/50 pt-1">
+                    <div className="text-center border-t border-white/[0.06] pt-1">
                       <div className={`text-xs font-bold ${(mapInfo.sitePreference.bPostPlantWinRate || 0) >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
                         {((mapInfo.sitePreference.bPostPlantWinRate || 0) * 100).toFixed(0)}%
                       </div>
                       <div className="text-xs text-gray-500">Post-Plant Win ({mapInfo.sitePreference.bPostPlantWins || 0})</div>
                     </div>
                   )}
-                </div>
+                </GlassCard>
               </div>
             </div>
           )}
@@ -860,7 +975,7 @@ function MapCard({ mapInfo, isExpanded, onToggle }: {
           </div>
         </div>
       )}
-    </Card>
+    </GlassCard>
   );
 }
 
@@ -1038,9 +1153,12 @@ function TeamTendencies({ teamName, fileIds }: { teamName: string; fileIds?: str
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center gap-2">
-        <h3 className="text-xl font-semibold text-white">Team Tendencies</h3>
-        <Badge variant="outline" className="text-xs">{buyingBehaviour.totalRounds} rounds analysed</Badge>
+      <div>
+        <div className="flex items-center gap-2">
+          <h3 className="text-xl font-semibold text-white">Team Tendencies</h3>
+          <Badge variant="outline" className="text-xs">{buyingBehaviour.totalRounds} rounds analysed</Badge>
+        </div>
+        <div className="h-px bg-gradient-to-r from-transparent via-white/[0.08] to-transparent mt-3" />
       </div>
 
       <div>
@@ -1048,10 +1166,16 @@ function TeamTendencies({ teamName, fileIds }: { teamName: string; fileIds?: str
           <h4 className="text-base font-semibold text-yellow-400 uppercase tracking-wide">Buying Behaviour</h4>
         </div>
 
+        {buyingBehaviour.afterLoss.forceBuyRate > 0.60 && (
+          <div className="mb-4">
+            <InsightBanner icon="🔥" text={`Aggressive post-loss mentality: ${(buyingBehaviour.afterLoss.forceBuyRate * 100).toFixed(0)}% force buy rate after losses`} variant="warning" />
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {['CT', 'T'].map(side => (
-            <Card key={side} className={`border-gray-700/50 rounded-xl ${side === 'CT' ? 'bg-blue-500/5' : 'bg-red-500/5'}`}>
-              <CardContent className="p-4 space-y-2">
+            <GlassCard key={side} className={`${side === 'CT' ? 'border-l-2 border-l-blue-500/40' : 'border-l-2 border-l-red-500/40'}`}>
+              <div className="p-4 space-y-2">
                 <div className={`text-sm font-medium ${side === 'CT' ? 'text-blue-400' : 'text-red-400'}`}>{side}-Side Buy Distribution</div>
                 {['Full Buy', 'Semi-Buy', 'Semi-Eco', 'Full Eco', 'Pistol'].map(bt => {
                   const stat = buyingBehaviour.bySide[side]?.[bt];
@@ -1076,13 +1200,13 @@ function TeamTendencies({ teamName, fileIds }: { teamName: string; fileIds?: str
                     />
                   );
                 })}
-              </CardContent>
-            </Card>
+              </div>
+            </GlassCard>
           ))}
         </div>
 
-        <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl mt-3">
-          <CardContent className="p-5">
+        <GlassCard className="mt-3">
+          <div className="p-5">
             <div className="text-sm font-medium text-gray-400 mb-3">After a Loss</div>
             <div className="grid grid-cols-2 gap-3">
               <div className="text-center">
@@ -1094,8 +1218,8 @@ function TeamTendencies({ teamName, fileIds }: { teamName: string; fileIds?: str
                 <div className="text-xs text-gray-500">Save/Eco ({buyingBehaviour.afterLoss.saveCount})</div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </GlassCard>
       </div>
 
       {utilityAndTrades && (
@@ -1105,37 +1229,29 @@ function TeamTendencies({ teamName, fileIds }: { teamName: string; fileIds?: str
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-3">
-            <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-              <CardContent className="p-5 text-center">
-                <div className="text-2xl font-bold text-white">{utilityAndTrades.utility.perRound.toFixed(1)}</div>
-                <div className="text-xs text-gray-500">Util / Round</div>
-              </CardContent>
-            </Card>
-            <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-              <CardContent className="p-5 text-center">
-                <div className="text-2xl font-bold text-white">{utilityAndTrades.utility.utilDamage.perRound.toFixed(1)}</div>
-                <div className="text-xs text-gray-500">Util DMG / Round</div>
-              </CardContent>
-            </Card>
-            <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-              <CardContent className="p-5 text-center">
-                <div className="text-2xl font-bold text-white">{utilityAndTrades.utility.assistedFlashes}</div>
-                <div className="text-xs text-gray-500">Flash Assists</div>
-              </CardContent>
-            </Card>
-            <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-              <CardContent className="p-5 text-center">
-                <div className={`text-2xl font-bold ${utilityAndTrades.opening.openingKillRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
-                  {(utilityAndTrades.opening.openingKillRate * 100).toFixed(0)}%
-                </div>
-                <div className="text-xs text-gray-500">Opening Kill Rate</div>
-              </CardContent>
-            </Card>
+            <GlassCard className="p-5 text-center" glowColor={utilityAndTrades.utility.perRound > 8 ? 'bg-emerald-500' : ''}>
+              <div className="text-2xl font-bold text-white">{utilityAndTrades.utility.perRound.toFixed(1)}</div>
+              <div className="text-xs text-gray-500">Util / Round</div>
+            </GlassCard>
+            <GlassCard className="p-5 text-center" glowColor={utilityAndTrades.utility.utilDamage.perRound > 25 ? 'bg-orange-500' : ''}>
+              <div className="text-2xl font-bold text-white">{utilityAndTrades.utility.utilDamage.perRound.toFixed(1)}</div>
+              <div className="text-xs text-gray-500">Util DMG / Round</div>
+            </GlassCard>
+            <GlassCard className="p-5 text-center">
+              <div className="text-2xl font-bold text-white">{utilityAndTrades.utility.assistedFlashes}</div>
+              <div className="text-xs text-gray-500">Flash Assists</div>
+            </GlassCard>
+            <GlassCard className="p-5 text-center" glowColor={utilityAndTrades.opening.openingKillRate >= 0.55 ? 'bg-emerald-500' : utilityAndTrades.opening.openingKillRate < 0.45 ? 'bg-red-500' : ''}>
+              <div className={`text-2xl font-bold ${utilityAndTrades.opening.openingKillRate >= 0.5 ? 'text-green-400' : 'text-red-400'}`}>
+                {(utilityAndTrades.opening.openingKillRate * 100).toFixed(0)}%
+              </div>
+              <div className="text-xs text-gray-500">Opening Kill Rate</div>
+            </GlassCard>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-              <CardContent className="p-5">
+            <GlassCard>
+              <div className="p-5">
                 <div className="text-sm font-medium text-gray-400 mb-3">Utility Breakdown</div>
                 <div className="space-y-2">
                   {[
@@ -1161,16 +1277,19 @@ function TeamTendencies({ teamName, fileIds }: { teamName: string; fileIds?: str
                     );
                   })}
                 </div>
-                <div className="flex justify-between mt-2 pt-2 border-t border-gray-700/30">
+                <div className="flex justify-between mt-2 pt-2 border-t border-white/[0.06]">
                   <span className="text-xs text-blue-400">CT Util DMG: {utilityAndTrades.utility.utilDamage.ctSide}</span>
                   <span className="text-xs text-red-400">T Util DMG: {utilityAndTrades.utility.utilDamage.tSide}</span>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </GlassCard>
 
-            <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-              <CardContent className="p-5">
-                <div className="text-sm font-medium text-gray-400 mb-3">Trade Performance</div>
+            <GlassCard>
+              <div className="p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="text-sm font-medium text-gray-400">Trade Performance</div>
+                  <PerformanceBadge tier={getPerformanceTier(utilityAndTrades.trades.teamTradeKillRate, 0.3)} />
+                </div>
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <div className="text-center bg-green-500/10 rounded-lg p-2">
                     <div className="text-2xl font-bold text-green-400">{(utilityAndTrades.trades.teamTradeKillRate * 100).toFixed(0)}%</div>
@@ -1195,8 +1314,8 @@ function TeamTendencies({ teamName, fileIds }: { teamName: string; fileIds?: str
                       </div>
                     ))}
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </GlassCard>
           </div>
         </div>
       )}
@@ -1231,11 +1350,13 @@ function EconomyPanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics | null 
   }
 
   const buyTypeMetrics = [
-    { label: 'Full Buy Win Rate', value: roundMetrics.fullBuyWinRate },
-    { label: 'Force Round Win Rate', value: roundMetrics.forceRoundWinRate },
-    { label: 'Eco Round Win Rate', value: roundMetrics.ecoRoundWinRate },
-    { label: 'Pistol Round Win Rate', value: roundMetrics.pistolRoundWinRate },
+    { label: 'Full Buy Win Rate', value: roundMetrics.fullBuyWinRate, benchmark: 0.55 },
+    { label: 'Force Round Win Rate', value: roundMetrics.forceRoundWinRate, benchmark: 0.35 },
+    { label: 'Eco Round Win Rate', value: roundMetrics.ecoRoundWinRate, benchmark: 0.15 },
+    { label: 'Pistol Round Win Rate', value: roundMetrics.pistolRoundWinRate, benchmark: 0.50 },
   ];
+
+  const getGlowForValue = (v: number): string => v > 0.55 ? 'bg-emerald-500' : v >= 0.40 ? 'bg-amber-500' : v < 0.40 ? 'bg-red-500' : '';
 
   const getAntiEcoColor = (v: number) => v >= 0.80 ? 'text-green-400' : v >= 0.65 ? 'text-yellow-400' : 'text-red-400';
   const getAntiForceColor = (v: number) => v >= 0.65 ? 'text-green-400' : v >= 0.50 ? 'text-yellow-400' : 'text-red-400';
@@ -1245,102 +1366,133 @@ function EconomyPanel({ roundMetrics }: { roundMetrics: TeamRoundMetrics | null 
   const getWinAfter3PlusLossColor = (v: number) => v >= 0.25 ? 'text-green-400' : v >= 0.15 ? 'text-yellow-400' : 'text-red-400';
   const getWinAfterWinColor = (v: number) => v >= 0.60 ? 'text-green-400' : v >= 0.50 ? 'text-yellow-400' : 'text-red-400';
 
+  const insights: Array<{ icon: string; text: string; variant: 'positive' | 'warning' }> = [];
+  if (roundMetrics.fullBuyWinRate > 0.60) insights.push({ icon: '💰', text: `Strong full buy conversion at ${(roundMetrics.fullBuyWinRate * 100).toFixed(1)}% — economic advantage translates to round wins`, variant: 'positive' });
+  if (roundMetrics.forceRoundWinRate > 0.40) insights.push({ icon: '⚡', text: `Above-average force buy success at ${(roundMetrics.forceRoundWinRate * 100).toFixed(1)}% — dangerous on partial buys`, variant: 'positive' });
+  if (roundMetrics.ecoRoundWinRate > 0.20) insights.push({ icon: '🎯', text: `Eco round threat: ${(roundMetrics.ecoRoundWinRate * 100).toFixed(1)}% win rate on eco rounds`, variant: 'positive' });
+  if (insights.length === 0) insights.push({ icon: '⚠️', text: 'Economy efficiency below league averages across all buy types', variant: 'warning' });
+
+  const streakBenchmarks = { winAfterLoss: 0.40, winAfter2Loss: 0.30, winAfter3PlusLoss: 0.20, winAfterWin: 0.55, ecoAfterLoss: 0.50 };
+
   return (
     <div className="space-y-8">
+      <div className="space-y-3">
+        {insights.map((insight, idx) => (
+          <InsightBanner key={idx} icon={insight.icon} text={insight.text} variant={insight.variant} />
+        ))}
+      </div>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {buyTypeMetrics.map(m => (
-          <Card key={m.label} className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-2 mb-2">
+        {buyTypeMetrics.map(m => {
+          const tier = getPerformanceTier(m.value, m.benchmark);
+          return (
+            <GlassCard key={m.label} className="p-6" glowColor={getGlowForValue(m.value)}>
+              <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-medium text-gray-400">{m.label}</span>
+                <PerformanceBadge tier={tier} />
               </div>
               <div className="text-3xl font-bold text-white">{formatPct(m.value)}</div>
-            </CardContent>
-          </Card>
-        ))}
+            </GlassCard>
+          );
+        })}
       </div>
 
       <div>
         <h4 className="text-base font-medium text-gray-300 mb-4">Opponent Economy Close-Out</h4>
         <div className="grid grid-cols-3 gap-4">
-          <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-            <CardContent className="p-5">
+          <GlassCard className="p-5">
+            <div className="flex items-center justify-between mb-1">
               <span className="text-sm text-gray-400">Anti-Eco Win Rate</span>
-              <div className={`text-2xl font-bold mt-1 ${getAntiEcoColor(roundMetrics.antiEcoWinRate)}`}>
-                {formatPct(roundMetrics.antiEcoWinRate)}
-              </div>
-              <div className="text-xs text-gray-500 mt-2">{roundMetrics.antiEcoRounds} rounds</div>
-            </CardContent>
-          </Card>
-          <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-            <CardContent className="p-5">
+              <PerformanceBadge tier={getPerformanceTier(roundMetrics.antiEcoWinRate, 0.75)} />
+            </div>
+            <div className={`text-2xl font-bold mt-1 ${getAntiEcoColor(roundMetrics.antiEcoWinRate)}`}>
+              {formatPct(roundMetrics.antiEcoWinRate)}
+            </div>
+            <div className="text-xs text-gray-500 mt-2">{roundMetrics.antiEcoRounds} rounds</div>
+          </GlassCard>
+          <GlassCard className="p-5">
+            <div className="flex items-center justify-between mb-1">
               <span className="text-sm text-gray-400">Anti-Force Win Rate</span>
-              <div className={`text-2xl font-bold mt-1 ${getAntiForceColor(roundMetrics.antiForceWinRate)}`}>
-                {formatPct(roundMetrics.antiForceWinRate)}
-              </div>
-              <div className="text-xs text-gray-500 mt-2">{roundMetrics.antiForceRounds} rounds</div>
-            </CardContent>
-          </Card>
-          <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-            <CardContent className="p-5">
-              <span className="text-sm text-gray-400">Overall vs Eco+Force</span>
-              <div className="text-2xl font-bold mt-1 text-white">
-                {formatPct(roundMetrics.antiEcoForceOverall)}
-              </div>
-              <div className="text-xs text-gray-500 mt-2">{roundMetrics.antiEcoRounds + roundMetrics.antiForceRounds} rounds</div>
-            </CardContent>
-          </Card>
+              <PerformanceBadge tier={getPerformanceTier(roundMetrics.antiForceWinRate, 0.60)} />
+            </div>
+            <div className={`text-2xl font-bold mt-1 ${getAntiForceColor(roundMetrics.antiForceWinRate)}`}>
+              {formatPct(roundMetrics.antiForceWinRate)}
+            </div>
+            <div className="text-xs text-gray-500 mt-2">{roundMetrics.antiForceRounds} rounds</div>
+          </GlassCard>
+          <GlassCard className="p-5">
+            <span className="text-sm text-gray-400">Overall vs Eco+Force</span>
+            <div className="text-2xl font-bold mt-1 text-white">
+              {formatPct(roundMetrics.antiEcoForceOverall)}
+            </div>
+            <div className="text-xs text-gray-500 mt-2">{roundMetrics.antiEcoRounds + roundMetrics.antiForceRounds} rounds</div>
+          </GlassCard>
         </div>
       </div>
 
       <div>
         <h4 className="text-base font-medium text-gray-300 mb-4">Streak & Momentum</h4>
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-            <CardContent className="p-5">
-              <span className="text-sm text-gray-400">Win After Loss</span>
-              <div className={`text-2xl font-bold mt-1 ${getWinAfterLossColor(roundMetrics.winAfterLossRate)}`}>
+          <GlassCard className="p-5">
+            <span className="text-sm text-gray-400">Win After Loss</span>
+            <div className="flex items-center gap-2 mt-1">
+              <div className={`text-2xl font-bold ${getWinAfterLossColor(roundMetrics.winAfterLossRate)}`}>
                 {formatPct(roundMetrics.winAfterLossRate)}
               </div>
-              <div className="text-xs text-gray-500 mt-2">{roundMetrics.winAfterLossRounds} rounds</div>
-            </CardContent>
-          </Card>
-          <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-            <CardContent className="p-5">
-              <span className="text-sm text-gray-400">Win After 2-Loss Streak</span>
-              <div className={`text-2xl font-bold mt-1 ${getWinAfter2LossColor(roundMetrics.winAfter2LossStreakRate)}`}>
+              <span className={`text-xs font-medium ${roundMetrics.winAfterLossRate >= streakBenchmarks.winAfterLoss ? 'text-emerald-400' : 'text-red-400'}`}>
+                {roundMetrics.winAfterLossRate >= streakBenchmarks.winAfterLoss ? '▲' : '▼'}
+              </span>
+            </div>
+            <div className="text-xs text-gray-500 mt-2">{roundMetrics.winAfterLossRounds} rounds</div>
+          </GlassCard>
+          <GlassCard className="p-5">
+            <span className="text-sm text-gray-400">Win After 2-Loss Streak</span>
+            <div className="flex items-center gap-2 mt-1">
+              <div className={`text-2xl font-bold ${getWinAfter2LossColor(roundMetrics.winAfter2LossStreakRate)}`}>
                 {formatPct(roundMetrics.winAfter2LossStreakRate)}
               </div>
-              <div className="text-xs text-gray-500 mt-2">{roundMetrics.winAfter2LossStreakRounds} rounds</div>
-            </CardContent>
-          </Card>
-          <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-            <CardContent className="p-5">
-              <span className="text-sm text-gray-400">Win After 3+ Loss Streak</span>
-              <div className={`text-2xl font-bold mt-1 ${getWinAfter3PlusLossColor(roundMetrics.winAfter3PlusLossStreakRate)}`}>
+              <span className={`text-xs font-medium ${roundMetrics.winAfter2LossStreakRate >= streakBenchmarks.winAfter2Loss ? 'text-emerald-400' : 'text-red-400'}`}>
+                {roundMetrics.winAfter2LossStreakRate >= streakBenchmarks.winAfter2Loss ? '▲' : '▼'}
+              </span>
+            </div>
+            <div className="text-xs text-gray-500 mt-2">{roundMetrics.winAfter2LossStreakRounds} rounds</div>
+          </GlassCard>
+          <GlassCard className="p-5">
+            <span className="text-sm text-gray-400">Win After 3+ Loss Streak</span>
+            <div className="flex items-center gap-2 mt-1">
+              <div className={`text-2xl font-bold ${getWinAfter3PlusLossColor(roundMetrics.winAfter3PlusLossStreakRate)}`}>
                 {formatPct(roundMetrics.winAfter3PlusLossStreakRate)}
               </div>
-              <div className="text-xs text-gray-500 mt-2">{roundMetrics.winAfter3PlusLossStreakRounds} rounds</div>
-            </CardContent>
-          </Card>
-          <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-            <CardContent className="p-5">
-              <span className="text-sm text-gray-400">Win After Win</span>
-              <div className={`text-2xl font-bold mt-1 ${getWinAfterWinColor(roundMetrics.winAfterWinRate)}`}>
+              <span className={`text-xs font-medium ${roundMetrics.winAfter3PlusLossStreakRate >= streakBenchmarks.winAfter3PlusLoss ? 'text-emerald-400' : 'text-red-400'}`}>
+                {roundMetrics.winAfter3PlusLossStreakRate >= streakBenchmarks.winAfter3PlusLoss ? '▲' : '▼'}
+              </span>
+            </div>
+            <div className="text-xs text-gray-500 mt-2">{roundMetrics.winAfter3PlusLossStreakRounds} rounds</div>
+          </GlassCard>
+          <GlassCard className="p-5">
+            <span className="text-sm text-gray-400">Win After Win</span>
+            <div className="flex items-center gap-2 mt-1">
+              <div className={`text-2xl font-bold ${getWinAfterWinColor(roundMetrics.winAfterWinRate)}`}>
                 {formatPct(roundMetrics.winAfterWinRate)}
               </div>
-              <div className="text-xs text-gray-500 mt-2">{roundMetrics.winAfterWinRounds} rounds</div>
-            </CardContent>
-          </Card>
-          <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-            <CardContent className="p-5">
-              <span className="text-sm text-gray-400">Eco After Loss</span>
-              <div className="text-2xl font-bold mt-1 text-white">
+              <span className={`text-xs font-medium ${roundMetrics.winAfterWinRate >= streakBenchmarks.winAfterWin ? 'text-emerald-400' : 'text-red-400'}`}>
+                {roundMetrics.winAfterWinRate >= streakBenchmarks.winAfterWin ? '▲' : '▼'}
+              </span>
+            </div>
+            <div className="text-xs text-gray-500 mt-2">{roundMetrics.winAfterWinRounds} rounds</div>
+          </GlassCard>
+          <GlassCard className="p-5">
+            <span className="text-sm text-gray-400">Eco After Loss</span>
+            <div className="flex items-center gap-2 mt-1">
+              <div className="text-2xl font-bold text-white">
                 {formatPct(roundMetrics.ecoAfterLossRate)}
               </div>
-              <div className="text-xs text-gray-500 mt-2">{roundMetrics.ecoAfterLossRounds} rounds</div>
-            </CardContent>
-          </Card>
+              <span className={`text-xs font-medium ${roundMetrics.ecoAfterLossRate >= streakBenchmarks.ecoAfterLoss ? 'text-emerald-400' : 'text-red-400'}`}>
+                {roundMetrics.ecoAfterLossRate >= streakBenchmarks.ecoAfterLoss ? '▲' : '▼'}
+              </span>
+            </div>
+            <div className="text-xs text-gray-500 mt-2">{roundMetrics.ecoAfterLossRounds} rounds</div>
+          </GlassCard>
         </div>
       </div>
     </div>
@@ -1363,14 +1515,15 @@ function AdvantageCard({
 
   return (
     <>
-      <Card className={`${borderColor} ${bgColor} rounded-xl`}>
+      <GlassCard className={`${borderColor} overflow-hidden`}>
         <Collapsible open={isOpen} onOpenChange={setIsOpen}>
           <CollapsibleTrigger asChild>
-            <CardContent className={`p-6 ${hasDrilldown ? 'cursor-pointer hover:bg-white/[0.02]' : ''} transition-colors`}>
+            <div className={`p-6 ${hasDrilldown ? 'cursor-pointer hover:bg-white/[0.02]' : ''} transition-colors`}>
               <div className="flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-sm font-medium text-gray-400">{label}</span>
+                    <PerformanceBadge tier={getPerformanceTier(rate / 100, label.includes('5v4') ? 0.65 : 0.25)} />
                   </div>
                   <div className={`text-3xl font-bold ${colorFn(rate)}`}>
                     {rate.toFixed(1)}%
@@ -1381,7 +1534,7 @@ function AdvantageCard({
                   isOpen ? <ChevronDown className="w-5 h-5 text-gray-500" /> : <ChevronRight className="w-5 h-5 text-gray-500" />
                 )}
               </div>
-            </CardContent>
+            </div>
           </CollapsibleTrigger>
           {hasDrilldown && (
             <CollapsibleContent>
@@ -1409,7 +1562,7 @@ function AdvantageCard({
             </CollapsibleContent>
           )}
         </Collapsible>
-      </Card>
+      </GlassCard>
 
       {hasDrilldown && (
         <Dialog open={isExpanded} onOpenChange={setIsExpanded}>
@@ -1418,6 +1571,7 @@ function AdvantageCard({
               <DialogTitle className="flex items-center gap-3">
                 <span>{label}</span>
                 <span className={`text-sm font-bold ${colorFn(rate)}`}>{rate.toFixed(1)}%</span>
+                <PerformanceBadge tier={getPerformanceTier(rate / 100, label.includes('5v4') ? 0.65 : 0.25)} />
               </DialogTitle>
               <DialogDescription>{roundCount} rounds analyzed</DialogDescription>
             </DialogHeader>
@@ -1444,10 +1598,22 @@ function SidePerformancePanel({ roundMetrics, drilldownData }: { roundMetrics: T
   const adv5v4 = (roundMetrics.advantage5v4Rate || 0) * 100;
   const disadv4v5 = (roundMetrics.disadvantage4v5Rate || 0) * 100;
 
+  const sideInsights: Array<{ icon: string; text: string; variant: 'positive' | 'warning' }> = [];
+  if (tWinRate > 52) sideInsights.push({ icon: '⚔️', text: `T-Side dominant: ${tWinRate.toFixed(1)}% win rate gives attacking advantage`, variant: 'positive' });
+  if (ctWinRate > 55) sideInsights.push({ icon: '🛡️', text: `CT-Side fortress: ${ctWinRate.toFixed(1)}% defensive win rate`, variant: 'positive' });
+  if (tWinRate < 45 && ctWinRate < 45) sideInsights.push({ icon: '⚠️', text: 'Struggling on both sides — fundamental improvements needed', variant: 'warning' });
+
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <Card className="border-red-500/20 bg-red-500/5 rounded-xl">
-        <CardContent className="p-6">
+    <div className="space-y-4">
+      {sideInsights.length > 0 && (
+        <div className="space-y-3">
+          {sideInsights.map((insight, idx) => (
+            <InsightBanner key={idx} icon={insight.icon} text={insight.text} variant={insight.variant} />
+          ))}
+        </div>
+      )}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <GlassCard className="border-l-2 border-l-red-500/40 p-6">
           <div className="flex items-center gap-2 mb-2">
             <span className="text-sm font-medium text-gray-400">T-Side</span>
           </div>
@@ -1455,10 +1621,8 @@ function SidePerformancePanel({ roundMetrics, drilldownData }: { roundMetrics: T
             {tWinRate.toFixed(1)}%
           </div>
           <div className="text-xs text-gray-500 mt-2">{roundMetrics.tRoundsPlayed} rounds played</div>
-        </CardContent>
-      </Card>
-      <Card className="border-blue-500/20 bg-blue-500/5 rounded-xl">
-        <CardContent className="p-6">
+        </GlassCard>
+        <GlassCard className="border-l-2 border-l-blue-500/40 p-6">
           <div className="flex items-center gap-2 mb-2">
             <span className="text-sm font-medium text-gray-400">CT-Side</span>
           </div>
@@ -1466,26 +1630,26 @@ function SidePerformancePanel({ roundMetrics, drilldownData }: { roundMetrics: T
             {ctWinRate.toFixed(1)}%
           </div>
           <div className="text-xs text-gray-500 mt-2">{roundMetrics.ctRoundsPlayed} rounds played</div>
-        </CardContent>
-      </Card>
-      <AdvantageCard
-        label="5v4 Conversion"
-        rate={adv5v4}
-        roundCount={roundMetrics.advantage5v4Rounds || 0}
-        borderColor="border-green-500/20"
-        bgColor="bg-green-500/5"
-        colorFn={(v) => v >= 70 ? 'text-green-400' : v >= 60 ? 'text-blue-400' : 'text-yellow-400'}
-        drilldownRounds={drilldownData?.advantage5v4DrilldownRounds || []}
-      />
-      <AdvantageCard
-        label="4v5 Conversion"
-        rate={disadv4v5}
-        roundCount={roundMetrics.disadvantage4v5Rounds || 0}
-        borderColor="border-orange-500/20"
-        bgColor="bg-orange-500/5"
-        colorFn={(v) => v >= 30 ? 'text-green-400' : v >= 20 ? 'text-blue-400' : 'text-yellow-400'}
-        drilldownRounds={drilldownData?.disadvantage4v5DrilldownRounds || []}
-      />
+        </GlassCard>
+        <AdvantageCard
+          label="5v4 Conversion"
+          rate={adv5v4}
+          roundCount={roundMetrics.advantage5v4Rounds || 0}
+          borderColor="border-green-500/20"
+          bgColor="bg-green-500/5"
+          colorFn={(v) => v >= 70 ? 'text-green-400' : v >= 60 ? 'text-blue-400' : 'text-yellow-400'}
+          drilldownRounds={drilldownData?.advantage5v4DrilldownRounds || []}
+        />
+        <AdvantageCard
+          label="4v5 Conversion"
+          rate={disadv4v5}
+          roundCount={roundMetrics.disadvantage4v5Rounds || 0}
+          borderColor="border-orange-500/20"
+          bgColor="bg-orange-500/5"
+          colorFn={(v) => v >= 30 ? 'text-green-400' : v >= 20 ? 'text-blue-400' : 'text-yellow-400'}
+          drilldownRounds={drilldownData?.disadvantage4v5DrilldownRounds || []}
+        />
+      </div>
     </div>
   );
 }
@@ -1620,62 +1784,77 @@ function HeadToHeadPanel({ teamName, opponents }: { teamName: string; opponents:
       </div>
 
       {!selectedOpponent && (
-        <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-          <CardContent className="py-16 text-center text-gray-500">
-            <p className="text-base">Select an opponent to view head-to-head analysis</p>
-          </CardContent>
-        </Card>
+        <GlassCard className="py-16 text-center text-gray-500">
+          <p className="text-base">Select an opponent to view head-to-head analysis</p>
+        </GlassCard>
       )}
 
       {selectedOpponent && isLoadingH2H && (
         <div className="space-y-4">
-          <div className="h-40 bg-gray-800/50 border border-gray-700/50 rounded-xl animate-pulse" />
-          <div className="h-56 bg-gray-800/50 border border-gray-700/50 rounded-xl animate-pulse" />
-          <div className="h-40 bg-gray-800/50 border border-gray-700/50 rounded-xl animate-pulse" />
+          <div className="h-40 bg-gray-800/50 border border-white/[0.06] rounded-xl animate-pulse" />
+          <div className="h-56 bg-gray-800/50 border border-white/[0.06] rounded-xl animate-pulse" />
+          <div className="h-40 bg-gray-800/50 border border-white/[0.06] rounded-xl animate-pulse" />
         </div>
       )}
 
       {selectedOpponent && !isLoadingH2H && h2hData && h2hData.totalMatches === 0 && (
-        <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-          <CardContent className="py-16 text-center text-gray-500">
-            <p className="text-base">No head-to-head matches found between {teamName} and {selectedOpponent}</p>
-          </CardContent>
-        </Card>
+        <GlassCard className="py-16 text-center text-gray-500">
+          <p className="text-base">No head-to-head matches found between {teamName} and {selectedOpponent}</p>
+        </GlassCard>
       )}
 
       {selectedOpponent && !isLoadingH2H && h2hData && h2hData.totalMatches > 0 && (
         <>
-          <Card className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-            <CardContent className="p-8">
-              <div className="flex items-center justify-between mb-4">
-                <div className="text-center flex-1">
-                  <div className="text-2xl font-bold text-white">{h2hData.team1Name}</div>
-                  <div className="text-4xl font-bold text-green-400 mt-1">{h2hData.team1Wins}</div>
-                  <div className="text-sm text-gray-500">wins</div>
+          <GlassCard className="overflow-hidden relative">
+            <div className="absolute inset-0 overflow-hidden pointer-events-none">
+              <div className="absolute -top-20 -left-20 w-60 h-60 rounded-full bg-emerald-500/[0.04] blur-3xl" />
+              <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full bg-red-500/[0.04] blur-3xl" />
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 rounded-full bg-purple-500/[0.03] blur-3xl" />
+            </div>
+            <div className="relative p-8">
+              <div className="flex items-center justify-between mb-6">
+                <div className="text-center flex-1 relative">
+                  {h2hData.team1Wins > h2hData.team2Wins && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-24 h-24 rounded-full bg-emerald-500/[0.06] blur-2xl animate-pulse" />
+                    </div>
+                  )}
+                  <div className="relative">
+                    <div className="text-2xl font-bold text-white">{h2hData.team1Name}</div>
+                    <div className="text-4xl font-bold text-emerald-400 mt-1">{h2hData.team1Wins}</div>
+                    <div className="text-sm text-gray-500">wins</div>
+                  </div>
                 </div>
                 <div className="text-center px-6">
                   <div className="text-sm text-gray-500 uppercase tracking-wider">Total Maps</div>
                   <div className="text-3xl font-bold text-white">{h2hData.totalMatches}</div>
                   <div className="text-sm text-gray-500">played</div>
                 </div>
-                <div className="text-center flex-1">
-                  <div className="text-2xl font-bold text-white">{h2hData.team2Name}</div>
-                  <div className="text-4xl font-bold text-red-400 mt-1">{h2hData.team2Wins}</div>
-                  <div className="text-sm text-gray-500">wins</div>
+                <div className="text-center flex-1 relative">
+                  {h2hData.team2Wins > h2hData.team1Wins && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-24 h-24 rounded-full bg-red-500/[0.06] blur-2xl animate-pulse" />
+                    </div>
+                  )}
+                  <div className="relative">
+                    <div className="text-2xl font-bold text-white">{h2hData.team2Name}</div>
+                    <div className="text-4xl font-bold text-red-400 mt-1">{h2hData.team2Wins}</div>
+                    <div className="text-sm text-gray-500">wins</div>
+                  </div>
                 </div>
               </div>
-              <div className="w-full h-4 bg-gray-700 rounded-full overflow-hidden">
+              <div className="w-full h-5 bg-gray-700/60 rounded-xl overflow-hidden">
                 <div
-                  className="h-full bg-green-500 rounded-full transition-all"
+                  className="h-full bg-gradient-to-r from-emerald-500 to-green-500 rounded-xl transition-all"
                   style={{ width: `${(h2hData.team1WinRate * 100).toFixed(1)}%` }}
                 />
               </div>
               <div className="flex justify-between mt-2">
-                <span className="text-sm text-green-400">{(h2hData.team1WinRate * 100).toFixed(1)}%</span>
-                <span className="text-sm text-red-400">{((1 - h2hData.team1WinRate) * 100).toFixed(1)}%</span>
+                <span className="text-sm font-medium text-emerald-400">{(h2hData.team1WinRate * 100).toFixed(1)}%</span>
+                <span className="text-sm font-medium text-red-400">{((1 - h2hData.team1WinRate) * 100).toFixed(1)}%</span>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </GlassCard>
 
           {h2hData.recentForm.length > 0 && (
             <div>
@@ -1684,8 +1863,8 @@ function HeadToHeadPanel({ teamName, opponents }: { teamName: string; opponents:
                 {h2hData.recentForm.map((match, idx) => {
                   const team1Won = match.winner === h2hData.team1Name;
                   return (
-                    <Card key={idx} className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-                      <CardContent className="p-4">
+                    <GlassCard key={idx}>
+                      <div className="p-4">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             {match.date && (
@@ -1698,19 +1877,19 @@ function HeadToHeadPanel({ teamName, opponents }: { teamName: string; opponents:
                             </Badge>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className={`text-base font-bold ${team1Won ? 'text-green-400' : 'text-gray-400'}`}>
+                            <span className={`text-base font-bold ${team1Won ? 'text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.3)]' : 'text-gray-400'}`}>
                               {h2hData.team1Name}
                             </span>
                             <span className="text-base font-bold text-white">
                               {match.team1Score} - {match.team2Score}
                             </span>
-                            <span className={`text-base font-bold ${!team1Won ? 'text-red-400' : 'text-gray-400'}`}>
+                            <span className={`text-base font-bold ${!team1Won ? 'text-red-400 drop-shadow-[0_0_6px_rgba(248,113,113,0.3)]' : 'text-gray-400'}`}>
                               {h2hData.team2Name}
                             </span>
                           </div>
                         </div>
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </GlassCard>
                   );
                 })}
               </div>
@@ -1725,10 +1904,11 @@ function HeadToHeadPanel({ teamName, opponents }: { teamName: string; opponents:
                   const winRate = map.team1WinRate * 100;
                   const favorable = winRate >= 50;
                   return (
-                    <Card key={map.mapName} className="border-gray-700/50 bg-gray-800/50 rounded-xl">
-                      <CardContent className="p-5">
-                        <div className="flex items-center justify-between mb-3">
-                          <span className="text-base font-medium text-white">{map.mapName}</span>
+                    <GlassCard key={map.mapName} className="p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-base font-medium text-white">{map.mapName}</span>
+                        <div className="flex items-center gap-2">
+                          <PerformanceBadge tier={getPerformanceTier(map.team1WinRate, 0.5)} />
                           <Badge
                             variant="outline"
                             className={`text-sm rounded-lg px-2.5 py-1 ${favorable ? 'border-green-500/30 text-green-400' : 'border-red-500/30 text-red-400'}`}
@@ -1736,21 +1916,21 @@ function HeadToHeadPanel({ teamName, opponents }: { teamName: string; opponents:
                             {winRate.toFixed(0)}%
                           </Badge>
                         </div>
-                        <div className="flex items-center justify-between text-sm text-gray-400 mb-2">
-                          <span>{h2hData.team1Name}: {map.team1Wins}W</span>
-                          <span>{h2hData.team2Name}: {map.team2Wins}W</span>
-                        </div>
-                        <div className="w-full h-3 bg-gray-700 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all ${favorable ? 'bg-green-500' : 'bg-red-500'}`}
-                            style={{ width: `${winRate}%` }}
-                          />
-                        </div>
-                        <div className="text-sm text-gray-500 mt-2 text-center">
-                          {map.totalGames} game{map.totalGames !== 1 ? 's' : ''}
-                        </div>
-                      </CardContent>
-                    </Card>
+                      </div>
+                      <div className="flex items-center justify-between text-sm text-gray-400 mb-2">
+                        <span>{h2hData.team1Name}: {map.team1Wins}W</span>
+                        <span>{h2hData.team2Name}: {map.team2Wins}W</span>
+                      </div>
+                      <div className="w-full h-3 bg-gray-700/60 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${favorable ? 'bg-gradient-to-r from-emerald-500 to-green-500' : 'bg-gradient-to-r from-red-500 to-orange-500'}`}
+                          style={{ width: `${winRate}%` }}
+                        />
+                      </div>
+                      <div className="text-sm text-gray-500 mt-2 text-center">
+                        {map.totalGames} game{map.totalGames !== 1 ? 's' : ''}
+                      </div>
+                    </GlassCard>
                   );
                 })}
               </div>
@@ -1975,22 +2155,23 @@ export default function TeamAnalysisPage() {
           ) : (
             <Tabs defaultValue="strengths" className="w-full">
               <TabsList className="w-full bg-gray-800/20 border border-gray-700/30 p-1.5 rounded-xl gap-1">
-                <TabsTrigger value="strengths" className="flex-1 rounded-lg py-2.5 text-sm font-medium data-[state=active]:bg-gray-700/80 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
+                <TabsTrigger value="strengths" className="flex-1 rounded-lg py-2.5 text-sm font-medium data-[state=active]:bg-white/[0.06] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/5 transition-all">
                   Strengths & Weaknesses
                 </TabsTrigger>
-                <TabsTrigger value="economy" className="flex-1 rounded-lg py-2.5 text-sm font-medium data-[state=active]:bg-gray-700/80 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
+                <TabsTrigger value="economy" className="flex-1 rounded-lg py-2.5 text-sm font-medium data-[state=active]:bg-white/[0.06] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/5 transition-all">
                   Economy
                 </TabsTrigger>
-                <TabsTrigger value="players" className="flex-1 rounded-lg py-2.5 text-sm font-medium data-[state=active]:bg-gray-700/80 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
+                <TabsTrigger value="players" className="flex-1 rounded-lg py-2.5 text-sm font-medium data-[state=active]:bg-white/[0.06] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/5 transition-all">
                   Player Attribution
                 </TabsTrigger>
-                <TabsTrigger value="tendencies" className="flex-1 rounded-lg py-2.5 text-sm font-medium data-[state=active]:bg-gray-700/80 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
+                <TabsTrigger value="tendencies" className="flex-1 rounded-lg py-2.5 text-sm font-medium data-[state=active]:bg-white/[0.06] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/5 transition-all">
                   Team Tendencies
                 </TabsTrigger>
-                <TabsTrigger value="h2h" className="flex-1 rounded-lg py-2.5 text-sm font-medium data-[state=active]:bg-gray-700/80 data-[state=active]:text-white data-[state=active]:shadow-sm transition-all">
+                <TabsTrigger value="h2h" className="flex-1 rounded-lg py-2.5 text-sm font-medium data-[state=active]:bg-white/[0.06] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/5 transition-all">
                   H2H
                 </TabsTrigger>
               </TabsList>
+              <div className="h-px bg-gradient-to-r from-transparent via-purple-500/20 to-transparent mt-2" />
 
               <TabsContent value="strengths" className="mt-4 space-y-8">
                 <SidePerformancePanel roundMetrics={analysisData?.roundMetrics || null} drilldownData={analysisData?.roundDrilldown} />
