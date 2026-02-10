@@ -53,6 +53,7 @@ import { predictionLogs } from '@shared/schema.js';
 // Global cache for processed data
 let dataInitialized = false;
 let dataInitializing = false;
+let roundMetricsReady = false;
 let rawPlayerStats: any[] = [];
 // ✅ REMOVED: Global singleton variable (now using fresh instances per request)
 
@@ -331,17 +332,6 @@ async function initializeDataIfNeeded() {
     
     console.log(`✅ Unified data pipeline initialized: ${allData.players.length} players processed through Supabase → Adapter → Calculator`);
     
-    // Initialize round metrics data processing in background (non-blocking - 21,104 rounds)
-    setTimeout(async () => {
-      try {
-        console.log('🔄 Initializing round metrics processing...');
-        await initializeRoundData();
-        console.log('✅ Round metrics initialization complete');
-      } catch (error) {
-        console.error('Error initializing round metrics:', error);
-      }
-    }, 2000);
-    
     dataInitialized = true;
   } catch (error) {
     console.error('❌ CRITICAL: Error in data initialization pipeline:', error);
@@ -365,15 +355,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize data asynchronously in background
   initializeDataIfNeeded();
   
-  // Initialize precomputed cache in background after data is ready
-  // This enables instant data serving for all features
-  // INCREASED DELAY: Production deployments need 15s+ for Supabase connections to warm up
+  // Initialize precomputed cache - tries persisted cache first (instant), then falls back to full recompute
+  // Persisted cache skips the 75-second recomputation on every restart
   setTimeout(async () => {
     try {
-      console.log('🚀 Initializing precomputed cache for instant data serving...');
-      console.log('   ⏳ Note: In production, this may take 30-60 seconds for cold starts...');
+      console.log('🚀 Initializing precomputed cache (checking for persisted data first)...');
       const { precomputedCache } = await import('./precomputedCache.js');
       await precomputedCache.initialize();
+      roundMetricsReady = true;
       console.log('✅ Precomputed cache ready - instant API responses enabled');
     } catch (error) {
       console.error('❌ Precomputed cache initialization failed:', error);
@@ -381,7 +370,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.warn('⚠️ Falling back to on-demand calculations');
       console.warn('⚠️ Use /api/precomputed-cache/force-init to retry, or cache will auto-retry via health check');
     }
-  }, 15000); // Wait 15s for cold start Supabase connection warmup
+  }, 5000); // 5s warmup for Supabase connection (persisted cache loads fast)
   
   // Simple status endpoint to verify server is working
   app.get('/api/status', (req: Request, res: Response) => {
@@ -674,6 +663,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('🗑️ [/api/precomputed-cache/refresh] Events cache cleared');
       
       await precomputedCache.invalidate();
+      roundMetricsReady = true;
       
       const duration = Date.now() - startTime;
       const stats = precomputedCache.getStats();
@@ -705,6 +695,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       eventsCache = { data: null, timestamp: 0 };
       
       const result = await precomputedCache.forceReinitialize();
+      roundMetricsReady = result.success;
       
       const duration = Date.now() - startTime;
       const stats = precomputedCache.getStats();
@@ -728,6 +719,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
     } catch (error) {
       console.error('❌ [/api/precomputed-cache/force-init] Error:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
+  // Clear persisted cache from Supabase storage (forces full recompute on next restart)
+  app.post('/api/precomputed-cache/clear-persisted', async (req: Request, res: Response) => {
+    try {
+      const { clearPersistedCache } = await import('./cachePersistence.js');
+      await clearPersistedCache();
+      res.json({ success: true, message: 'Persisted cache cleared. Next restart will trigger full recomputation.' });
+    } catch (error) {
+      console.error('❌ [/api/precomputed-cache/clear-persisted] Error:', error);
       res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
     }
   });

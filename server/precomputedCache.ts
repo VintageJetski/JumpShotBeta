@@ -59,7 +59,7 @@ class PrecomputedCache {
   private readonly HEALTH_CHECK_INTERVAL = 60000; // Check cache health every 60 seconds
   
   /**
-   * Initialize the cache by precomputing all PIV/TIR values
+   * Initialize the cache - tries persisted cache first (instant), falls back to full recompute
    * Called during server startup with automatic retry on failure
    */
   async initialize(): Promise<void> {
@@ -70,8 +70,51 @@ class PrecomputedCache {
     
     this.isInitializing = true;
     this.initializationAttempts = 0;
-    console.log('🚀 [PrecomputedCache] Starting precomputation of PIV/TIR values...');
     
+    // Try loading from persisted cache first (instant startup)
+    try {
+      const { loadPersistedCache } = await import('./cachePersistence.js');
+      const persisted = await loadPersistedCache();
+      
+      if (persisted && persisted.players.length > 0 && persisted.teams.length > 0) {
+        this.playersCache = {
+          data: persisted.players,
+          timestamp: persisted.timestamp,
+          version: persisted.version,
+          eventFilter: this.DEFAULT_EVENT_FILTER
+        };
+        this.teamsCache = {
+          data: persisted.teams,
+          timestamp: persisted.timestamp,
+          version: persisted.version,
+          eventFilter: this.DEFAULT_EVENT_FILTER
+        };
+        
+        // Restore round metrics to storage
+        if (persisted.roundMetrics && Object.keys(persisted.roundMetrics).length > 0) {
+          const { storage } = await import('./storage.js');
+          const metricsMap = new Map(Object.entries(persisted.roundMetrics));
+          await storage.setProcessedRoundMetrics(metricsMap);
+          console.log(`✅ [PrecomputedCache] Restored ${metricsMap.size} team round metrics from persisted cache`);
+        }
+        
+        this.isReady = true;
+        this.lastError = null;
+        this.isInitializing = false;
+        this.refreshCount++;
+        
+        const ageHours = ((Date.now() - persisted.timestamp) / (1000 * 60 * 60)).toFixed(1);
+        console.log(`⚡ [PrecomputedCache] Loaded from persisted cache in <1s (${ageHours}h old)`);
+        console.log(`   📊 Players: ${persisted.players.length}`);
+        console.log(`   📊 Teams: ${persisted.teams.length}`);
+        this.startBackgroundRefresh();
+        return;
+      }
+    } catch (error) {
+      console.log('⚠️ [PrecomputedCache] Could not load persisted cache, falling back to full recompute');
+    }
+    
+    console.log('🚀 [PrecomputedCache] No persisted cache found, starting full recomputation...');
     await this.initializeWithRetry();
   }
   
@@ -214,7 +257,7 @@ class PrecomputedCache {
   }
   
   /**
-   * Refresh all cached data
+   * Refresh all cached data and persist to Supabase storage
    * Note: Teams must be computed AFTER players since TIR uses blended PIV values from players cache
    */
   async refreshCache(): Promise<void> {
@@ -231,11 +274,31 @@ class PrecomputedCache {
     const teams = await this.computeAllTeams(version);
     this.teamsCache = teams;
     
+    // Also compute and persist round metrics as part of refresh
+    let roundMetricsMap = new Map<string, any>();
+    try {
+      const { processRoundData } = await import('./roundAnalytics.js');
+      const { storage } = await import('./storage.js');
+      roundMetricsMap = await processRoundData();
+      await storage.setProcessedRoundMetrics(roundMetricsMap);
+      console.log(`✅ [PrecomputedCache] Round metrics computed for ${roundMetricsMap.size} teams`);
+    } catch (error) {
+      console.error('⚠️ [PrecomputedCache] Round metrics computation failed:', error instanceof Error ? error.message : error);
+    }
+    
     const duration = Date.now() - startTime;
     this.refreshCount++;
     this.totalRefreshTime += duration;
     
     console.log(`📊 [PrecomputedCache] Refresh #${this.refreshCount} completed in ${(duration / 1000).toFixed(1)}s`);
+    
+    // Persist cache to Supabase storage for instant startup next time
+    try {
+      const { savePersistedCache } = await import('./cachePersistence.js');
+      await savePersistedCache(players.data, teams.data, roundMetricsMap, version);
+    } catch (error) {
+      console.error('⚠️ [PrecomputedCache] Failed to persist cache (non-critical):', error instanceof Error ? error.message : error);
+    }
   }
   
   /**

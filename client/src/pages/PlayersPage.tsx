@@ -19,14 +19,12 @@ import EnhancedStatsCard from "@/components/stats/EnhancedStatsCard";
 import StatisticalOutliers from "@/components/players/StatisticalOutliers";
 import EnhancedPlayerCard from "@/components/enhanced/EnhancedPlayerCard";
 import { usePIVWeightings } from "@/hooks/usePIVWeightings";
-import { useQueryClient } from "@tanstack/react-query";
 
 function PlayersPageContent() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("All Roles");
   const [viewMode, setViewMode] = useState<"cards" | "table" | "teams">("cards");
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const PLAYERS_PER_PAGE = 25;
   
@@ -34,31 +32,9 @@ function PlayersPageContent() {
   const { state } = usePIVWeightings();
   const { formulaWeights, componentWeights } = state;
   
-  // Query client for manual cache invalidation
-  const queryClient = useQueryClient();
-  
   // Use cached players data for instant loading (with filter fallback)
   // isWarming is true when cache is still being built
   const { data: players, isLoading, isFetching, error, isWarming, cacheError, forceRefresh } = useCachedPlayers();
-
-  // Refresh handler to invalidate backend cache and fetch fresh data
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      // First, trigger backend cache refresh
-      await fetch('/api/precomputed-cache/refresh', { method: 'POST' });
-      
-      // Then refetch the cached players data
-      await queryClient.refetchQueries({ 
-        queryKey: ['players-cached'],
-        type: 'all'
-      });
-    } catch (error) {
-      console.error('Failed to refresh player data:', error);
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
 
   // Generate teams data from players
   const [teams, setTeams] = useState<{[key: string]: PlayerWithPIV[]}>({});
@@ -406,35 +382,6 @@ function PlayersPageContent() {
             </button>
           </div>
           
-          {/* Refresh Button */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-          >
-            <Button
-              onClick={handleRefresh}
-              disabled={isRefreshing || isLoading}
-              variant="outline"
-              size="sm"
-              className="glassmorphism border-blue-500/30 hover:bg-blue-900/40 text-blue-300 hover:text-white transition-all duration-300"
-              data-testid="button-refresh-players"
-            >
-              <motion.div
-                animate={{ 
-                  rotate: isRefreshing ? 360 : 0 
-                }}
-                transition={{ 
-                  duration: 1, 
-                  repeat: isRefreshing ? Infinity : 0,
-                  ease: "linear"
-                }}
-              >
-                <RefreshCw className="h-4 w-4 mr-2" />
-              </motion.div>
-              {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
-            </Button>
-          </motion.div>
         </motion.div>
       </div>
 

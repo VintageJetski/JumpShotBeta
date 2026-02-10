@@ -23,7 +23,8 @@ import {
   ShoppingCart,
   Brain,
   BarChart3,
-  Lock
+  Lock,
+  Database
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState } from "react";
@@ -97,6 +98,7 @@ const sections: Section[] = [
 ];
 
 const adminFeatures: Feature[] = [
+  { name: 'Cache Management', path: '/admin/cache', icon: <Database className="w-4 h-4" /> },
   { name: 'PIV Weighting System', path: '/piv-weightings', icon: <Sigma className="w-4 h-4" /> },
   { name: 'TIR Weighting System', path: '/tir-weightings', icon: <Network className="w-4 h-4" /> },
   { name: 'Documentation', path: '/documentation', icon: <FileText className="w-4 h-4" /> },

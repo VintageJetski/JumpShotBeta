@@ -37,6 +37,7 @@ import TeamAnalysisPage from "@/pages/TeamAnalysisPage";
 import MatchDetailPage from "@/pages/MatchDetailPage";
 import Layout from "@/components/layout/Layout";
 import AdminImportPage from "@/pages/AdminImportPage";
+import AdminCachePage from "@/pages/AdminCachePage";
 
 function Router() {
   return (
@@ -73,7 +74,8 @@ function Router() {
         <Route path="/players/:id" component={PlayerDetailPageEnhanced} />
         <Route path="/teams/:name" component={TeamDetailPage} />
         <Route path="/admin/import-data" component={AdminImportPage} />
-        <Route path="/admin" component={() => <div className="p-8"><h1 className="text-2xl font-bold">Admin Dashboard</h1><p>System statistics and management tools would go here.</p></div>} />
+        <Route path="/admin/cache" component={AdminCachePage} />
+        <Route path="/admin" component={AdminCachePage} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
