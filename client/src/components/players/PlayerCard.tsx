@@ -257,7 +257,7 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
           <div 
             className="absolute inset-0 flex items-center justify-end pointer-events-none"
             style={{
-              opacity: 0.07,
+              opacity: 0.6,
               maskImage: 'radial-gradient(ellipse 80% 90% at 75% 50%, black 10%, transparent 70%)',
               WebkitMaskImage: 'radial-gradient(ellipse 80% 90% at 75% 50%, black 10%, transparent 70%)',
             }}
