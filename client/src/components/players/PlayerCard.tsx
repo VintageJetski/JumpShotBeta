@@ -252,50 +252,24 @@ export default function PlayerCard({ player, index }: PlayerCardProps) {
         className={`bg-gradient-to-r ${roleGradient} p-4 relative overflow-hidden`}
         variants={headerVariants}
       >
-        {/* Team Logo Background Watermark */}
+        {/* Team Logo Background Watermark - bleeds into right of header */}
         {teamLogo && !logoError && (
           <div 
-            className="absolute inset-0 flex items-center justify-center pointer-events-none"
+            className="absolute inset-0 flex items-center justify-end pointer-events-none"
             style={{
-              opacity: 0.12,
-              maskImage: 'radial-gradient(ellipse 70% 80% at center, black 20%, transparent 70%)',
-              WebkitMaskImage: 'radial-gradient(ellipse 70% 80% at center, black 20%, transparent 70%)',
+              opacity: 0.07,
+              maskImage: 'radial-gradient(ellipse 80% 90% at 75% 50%, black 10%, transparent 70%)',
+              WebkitMaskImage: 'radial-gradient(ellipse 80% 90% at 75% 50%, black 10%, transparent 70%)',
             }}
           >
             <img 
               src={teamLogo} 
               alt=""
-              className="h-24 w-24 object-contain"
-              style={{ filter: 'brightness(1.5) contrast(0.9)' }}
+              className="object-contain"
+              style={{ height: '134px', width: '134px', marginRight: '-16px', filter: 'brightness(1.5) contrast(0.9)' }}
             />
           </div>
         )}
-        
-        {/* Team Badge with Logo */}
-        <motion.div 
-          className="absolute top-3 right-3 bg-black/30 backdrop-blur-sm text-white text-xs font-medium py-1 px-2 rounded flex items-center gap-1.5"
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: staggerDelay + 0.2, duration: 0.3 }}
-          whileHover={{ scale: 1.1, backgroundColor: "rgba(0,0,0,0.4)" }}
-          data-testid={`team-badge-${player.name}`}
-        >
-          {logoLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : teamLogo && !logoError ? (
-            <img 
-              src={teamLogo} 
-              alt={`${player.team} logo`}
-              className="h-5 w-5 object-contain"
-              onError={() => setLogoError(true)}
-            />
-          ) : (
-            <span>{player.team}</span>
-          )}
-          {teamLogo && !logoLoading && !logoError && (
-            <span className="sr-only">{player.team}</span>
-          )}
-        </motion.div>
         
         {/* Player Avatar Circle with Image */}
         <div className="flex items-center">
