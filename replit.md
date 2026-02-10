@@ -117,13 +117,12 @@ Preferred communication style: Simple, everyday language. NO placation phrases l
 - **Purpose**: Team-centric command center for coaches, located at `/team-analysis`.
 - **Design System**: Stripe/Linear-inspired with glassmorphism (backdrop-blur, semi-transparent backgrounds), gradient accents, navy color scheme. UI primitives: GlassCard, InsightBanner, PerformanceBadge, StatCard.
 - **Layout**: Team selector, team overview panel (TIR/PIV, player roster with gradient PIV progress bars, T/CT side comparison), Hero Insights section, and a 5-tab analysis interface.
-- **Hero Insights Section**: 6 visually distinct Stripe-style gradient cards between overview and tabs:
-    1. **Opening Duels** (violet, tall 2-row span) — Team opening kill rate, top 2 openers with player images
-    2. **Force Buy Efficiency** (emerald) — Force round win rate vs benchmark, mini bar chart of all buy types
-    3. **5v4 Closer** (amber) — Man-advantage conversion rate with progress bar
-    4. **Post-Plant** (cyan) — Post-plant win rate with per-map A/B site breakdowns
-    5. **Clutch Factor** (rose) — Clutch conversion rate, clutch specialist spotlight
-    6. **Star Player** (blue) — Top PIV player with avatar glow, PIV/delta/best map stats grid
+- **Hero Insights Section**: 5 gradient cards (indigo/blue/slate brand palette) between overview and tabs:
+    1. **Opening Duels** (indigo, tall 2-row span) — Team opening kill rate, top 2 openers with player images
+    2. **Force Buy Efficiency** (blue) — Force round win rate vs benchmark, mini bar chart of all buy types
+    3. **5v4 Closer** (slate) — Man-advantage conversion rate with progress bar
+    4. **Post-Plant** (indigo) — Post-plant win rate with per-map A/B site breakdowns
+    5. **Clutch Factor** (blue) — Clutch conversion rate, clutch specialist spotlight
 - **Tabs**:
     1. **Strengths & Weaknesses**: Side performance panel (T-Side/CT-Side win rates, 5v4/4v5 conversion), strength/weakness cards with drilldowns to specific rounds.
     2. **Economy**: Economy metrics cards: Full Buy Win Rate, Force Round Win Rate, Eco Round Win Rate, Pistol Round Win Rate.

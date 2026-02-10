@@ -182,10 +182,10 @@ function formatRate(value: number): string {
 function getPerformanceTier(value: number, benchmark: number, higherIsBetter = true): { label: string; color: string; bgColor: string; borderColor: string } {
   const diff = higherIsBetter ? value - benchmark : benchmark - value;
   const pct = benchmark > 0 ? (diff / benchmark) * 100 : 0;
-  if (pct > 20) return { label: 'Elite', color: 'text-emerald-400', bgColor: 'bg-emerald-500/10', borderColor: 'border-emerald-500/20' };
-  if (pct > 8) return { label: 'Strong', color: 'text-green-400', bgColor: 'bg-green-500/10', borderColor: 'border-green-500/20' };
-  if (pct > -8) return { label: 'Average', color: 'text-gray-400', bgColor: 'bg-gray-500/10', borderColor: 'border-gray-500/20' };
-  if (pct > -20) return { label: 'Below Avg', color: 'text-orange-400', bgColor: 'bg-orange-500/10', borderColor: 'border-orange-500/20' };
+  if (pct > 30) return { label: 'Elite', color: 'text-emerald-400', bgColor: 'bg-emerald-500/10', borderColor: 'border-emerald-500/20' };
+  if (pct > 12) return { label: 'Strong', color: 'text-green-400', bgColor: 'bg-green-500/10', borderColor: 'border-green-500/20' };
+  if (pct > -12) return { label: 'Average', color: 'text-gray-400', bgColor: 'bg-gray-500/10', borderColor: 'border-gray-500/20' };
+  if (pct > -30) return { label: 'Below Avg', color: 'text-orange-400', bgColor: 'bg-orange-500/10', borderColor: 'border-orange-500/20' };
   return { label: 'Weak', color: 'text-red-400', bgColor: 'bg-red-500/10', borderColor: 'border-red-500/20' };
 }
 
@@ -257,14 +257,6 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
     ? analysisData.playerClutchBreakdown.reduce((best, p) => (p.clutchConversionRate > best.clutchConversionRate && p.totalClutches >= 3) ? p : best, analysisData.playerClutchBreakdown[0])
     : null;
 
-  const topPIVPlayer = teamPlayers.length > 0
-    ? teamPlayers.reduce((best, p) => (p.piv || 0) > (best.piv || 0) ? p : best, teamPlayers[0])
-    : null;
-  const avgPIV = teamPlayers.length > 0
-    ? teamPlayers.reduce((sum, p) => sum + (p.piv || 0), 0) / teamPlayers.length
-    : 0;
-  const pivDelta = topPIVPlayer ? ((topPIVPlayer.piv || 0) - avgPIV) : 0;
-
   const forceWinRate = rm ? rm.forceRoundWinRate * 100 : 0;
   const forceBenchmark = 35;
   const forceAboveAvg = forceWinRate - forceBenchmark;
@@ -275,27 +267,23 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
   const adv5v4Rate = rm ? (rm.advantage5v4Rate || 0) * 100 : 0;
   const adv5v4Benchmark = 65;
 
-  const bestMap = mapBreakdown.length > 0
-    ? mapBreakdown.reduce((best, m) => m.winRate > best.winRate ? m : best, mapBreakdown[0])
-    : null;
-
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
       {/* Card 1: Opening Duel Dominance — tall gradient hero */}
       <div className="relative overflow-hidden rounded-2xl md:row-span-2 group">
-        <div className="absolute inset-0 bg-gradient-to-br from-violet-600/30 via-indigo-900/60 to-slate-900" />
-        <div className="absolute top-0 right-0 w-48 h-48 bg-violet-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-0 w-36 h-36 bg-fuchsia-500/10 rounded-full blur-3xl" />
-        <div className="absolute inset-0 border border-violet-500/10 rounded-2xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/25 via-indigo-900/50 to-slate-900" />
+        <div className="absolute top-0 right-0 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-36 h-36 bg-blue-500/8 rounded-full blur-3xl" />
+        <div className="absolute inset-0 border border-indigo-500/10 rounded-2xl" />
         <div className="relative p-7 h-full flex flex-col justify-between min-h-[340px]">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/15 border border-violet-500/20 mb-5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-violet-300">Opening Duels</span>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/20 mb-5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-300">Opening Duels</span>
             </div>
             <div className="text-5xl font-bold text-white tracking-tight mb-1">
               {(teamOpeningRate * 100).toFixed(0)}%
             </div>
-            <div className="text-sm text-violet-200/60 mb-6">team opening kill rate</div>
+            <div className="text-sm text-indigo-200/60 mb-6">team opening kill rate</div>
           </div>
 
           <div className="space-y-3">
@@ -304,10 +292,10 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
                 <LazyPlayerImage playerName={bestOpener.playerName} size="sm" />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-semibold text-white truncate">{bestOpener.playerName}</div>
-                  <div className="text-xs text-violet-300/60">Top Opener</div>
+                  <div className="text-xs text-indigo-300/60">Top Opener</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-bold text-violet-300">{(bestOpener.openingKillRate * 100).toFixed(0)}%</div>
+                  <div className="text-lg font-bold text-indigo-300">{(bestOpener.openingKillRate * 100).toFixed(0)}%</div>
                   <div className="text-[10px] text-gray-500">{bestOpener.firstKills}FK / {bestOpener.firstDeaths}FD</div>
                 </div>
               </div>
@@ -320,7 +308,7 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium text-gray-300 truncate">{second.playerName}</div>
                   </div>
-                  <div className="text-sm font-bold text-violet-300/70">{(second.openingKillRate * 100).toFixed(0)}%</div>
+                  <div className="text-sm font-bold text-indigo-300/70">{(second.openingKillRate * 100).toFixed(0)}%</div>
                 </div>
               ) : null;
             })()}
@@ -328,14 +316,14 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
         </div>
       </div>
 
-      {/* Card 2: Economy Efficiency — compact sparkline-style */}
+      {/* Card 2: Economy Efficiency */}
       <div className="relative overflow-hidden rounded-2xl group">
-        <div className="absolute inset-0 bg-gradient-to-br from-emerald-600/20 via-teal-900/40 to-slate-900" />
-        <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/8 rounded-full blur-3xl" />
-        <div className="absolute inset-0 border border-emerald-500/10 rounded-2xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 via-slate-800/50 to-slate-900" />
+        <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/8 rounded-full blur-3xl" />
+        <div className="absolute inset-0 border border-blue-500/10 rounded-2xl" />
         <div className="relative p-6">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/20 mb-4">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Force Buy Efficiency</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-500/20 mb-4">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-300">Force Buy Efficiency</span>
           </div>
           <div className="flex items-end gap-3 mb-4">
             <div className="text-4xl font-bold text-white tracking-tight">{forceWinRate.toFixed(0)}%</div>
@@ -343,13 +331,13 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
               {forceAboveAvg >= 0 ? '▲' : '▼'} {Math.abs(forceAboveAvg).toFixed(0)}%
             </div>
           </div>
-          <div className="text-xs text-emerald-200/40 mb-3">vs {forceBenchmark}% league average</div>
+          <div className="text-xs text-blue-200/40 mb-3">vs {forceBenchmark}% league average</div>
           <div className="flex gap-1 items-end h-8">
             {rm && [
-              { label: 'Eco', val: rm.ecoRoundWinRate * 100, color: 'bg-red-400' },
-              { label: 'Force', val: rm.forceRoundWinRate * 100, color: 'bg-amber-400' },
-              { label: 'Full', val: rm.fullBuyWinRate * 100, color: 'bg-emerald-400' },
-              { label: 'Pistol', val: rm.pistolRoundWinRate * 100, color: 'bg-violet-400' },
+              { label: 'Eco', val: rm.ecoRoundWinRate * 100, color: 'bg-slate-400' },
+              { label: 'Force', val: rm.forceRoundWinRate * 100, color: 'bg-blue-400' },
+              { label: 'Full', val: rm.fullBuyWinRate * 100, color: 'bg-indigo-400' },
+              { label: 'Pistol', val: rm.pistolRoundWinRate * 100, color: 'bg-blue-300' },
             ].map((b, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
                 <div className={`w-full rounded-sm ${b.color} opacity-70`} style={{ height: `${Math.max(4, (b.val / 70) * 32)}px` }} />
@@ -362,12 +350,12 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
 
       {/* Card 3: Man-Advantage Closer */}
       <div className="relative overflow-hidden rounded-2xl group">
-        <div className="absolute inset-0 bg-gradient-to-br from-amber-600/20 via-orange-900/30 to-slate-900" />
-        <div className="absolute bottom-0 right-0 w-40 h-40 bg-amber-500/8 rounded-full blur-3xl" />
-        <div className="absolute inset-0 border border-amber-500/10 rounded-2xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-600/25 via-slate-800/50 to-slate-900" />
+        <div className="absolute bottom-0 right-0 w-40 h-40 bg-slate-500/8 rounded-full blur-3xl" />
+        <div className="absolute inset-0 border border-slate-500/10 rounded-2xl" />
         <div className="relative p-6">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/20 mb-4">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">5v4 Closer</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-500/15 border border-slate-400/20 mb-4">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">5v4 Closer</span>
           </div>
           <div className="flex items-end gap-3 mb-2">
             <div className="text-4xl font-bold text-white tracking-tight">{adv5v4Rate.toFixed(0)}%</div>
@@ -375,16 +363,16 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
               {adv5v4Rate >= adv5v4Benchmark ? '▲' : '▼'} {Math.abs(adv5v4Rate - adv5v4Benchmark).toFixed(0)}%
             </div>
           </div>
-          <div className="text-xs text-amber-200/40 mb-4">conversion after first kill</div>
+          <div className="text-xs text-slate-300/40 mb-4">conversion after first kill</div>
           <div className="w-full h-3 bg-white/[0.06] rounded-full overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all"
+              className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-blue-400 transition-all"
               style={{ width: `${Math.min(100, adv5v4Rate)}%` }}
             />
           </div>
           <div className="flex justify-between mt-2 text-[10px] text-gray-500">
             <span>0%</span>
-            <span className="text-amber-400/60">{adv5v4Benchmark}% avg</span>
+            <span className="text-slate-400/60">{adv5v4Benchmark}% avg</span>
             <span>100%</span>
           </div>
         </div>
@@ -392,12 +380,12 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
 
       {/* Card 4: Post-Plant Control */}
       <div className="relative overflow-hidden rounded-2xl group">
-        <div className="absolute inset-0 bg-gradient-to-br from-cyan-600/20 via-sky-900/30 to-slate-900" />
-        <div className="absolute top-0 left-0 w-36 h-36 bg-cyan-500/8 rounded-full blur-3xl" />
-        <div className="absolute inset-0 border border-cyan-500/10 rounded-2xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/15 via-slate-800/40 to-slate-900" />
+        <div className="absolute top-0 left-0 w-36 h-36 bg-indigo-500/8 rounded-full blur-3xl" />
+        <div className="absolute inset-0 border border-indigo-500/10 rounded-2xl" />
         <div className="relative p-6">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/20 mb-4">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Post-Plant</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/20 mb-4">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-300">Post-Plant</span>
           </div>
           <div className="flex items-end gap-3 mb-2">
             <div className="text-4xl font-bold text-white tracking-tight">{postPlantWinRate.toFixed(0)}%</div>
@@ -405,7 +393,7 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
               {postPlantWinRate >= postPlantBenchmark ? '▲' : '▼'} {Math.abs(postPlantWinRate - postPlantBenchmark).toFixed(0)}%
             </div>
           </div>
-          <div className="text-xs text-cyan-200/40 mb-4">win rate after bomb plant</div>
+          <div className="text-xs text-indigo-200/40 mb-4">win rate after bomb plant</div>
           {mapBreakdown.filter(m => m.sitePreference).slice(0, 3).map(map => {
             const sp = map.sitePreference!;
             const aRate = sp.aPostPlantWinRate ?? 0;
@@ -415,16 +403,16 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
                 <span className="text-[11px] text-gray-400 w-16 truncate">{map.map}</span>
                 <div className="flex-1 flex items-center gap-1.5">
                   <div className="flex-1 h-2 bg-white/[0.04] rounded-full overflow-hidden">
-                    <div className="h-full rounded-full bg-cyan-400/60" style={{ width: `${aRate * 100}%` }} />
+                    <div className="h-full rounded-full bg-indigo-400/60" style={{ width: `${aRate * 100}%` }} />
                   </div>
-                  <span className="text-[10px] text-cyan-300/70 w-6">{(aRate * 100).toFixed(0)}%</span>
+                  <span className="text-[10px] text-indigo-300/70 w-6">{(aRate * 100).toFixed(0)}%</span>
                 </div>
                 <span className="text-[9px] text-gray-600 w-5">A/B</span>
                 <div className="flex-1 flex items-center gap-1.5">
                   <div className="flex-1 h-2 bg-white/[0.04] rounded-full overflow-hidden">
-                    <div className="h-full rounded-full bg-teal-400/60" style={{ width: `${bRate * 100}%` }} />
+                    <div className="h-full rounded-full bg-blue-400/60" style={{ width: `${bRate * 100}%` }} />
                   </div>
-                  <span className="text-[10px] text-teal-300/70 w-6">{(bRate * 100).toFixed(0)}%</span>
+                  <span className="text-[10px] text-blue-300/70 w-6">{(bRate * 100).toFixed(0)}%</span>
                 </div>
               </div>
             );
@@ -434,28 +422,28 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
 
       {/* Card 5: Clutch Factor */}
       <div className="relative overflow-hidden rounded-2xl group">
-        <div className="absolute inset-0 bg-gradient-to-br from-rose-600/20 via-pink-900/30 to-slate-900" />
-        <div className="absolute bottom-0 left-0 w-40 h-40 bg-rose-500/8 rounded-full blur-3xl" />
-        <div className="absolute inset-0 border border-rose-500/10 rounded-2xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-600/15 via-slate-800/40 to-slate-900" />
+        <div className="absolute bottom-0 left-0 w-40 h-40 bg-blue-500/8 rounded-full blur-3xl" />
+        <div className="absolute inset-0 border border-blue-500/10 rounded-2xl" />
         <div className="relative p-6">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/20 mb-4">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-300">Clutch Factor</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-500/20 mb-4">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-300">Clutch Factor</span>
           </div>
           {clutchStats && (
             <>
               <div className="flex items-end gap-3 mb-1">
                 <div className="text-4xl font-bold text-white tracking-tight">{clutchStats.clutchConversionRate.toFixed(0)}%</div>
               </div>
-              <div className="text-xs text-rose-200/40 mb-4">{clutchStats.clutchesWon}/{clutchStats.totalClutches} clutches won</div>
+              <div className="text-xs text-blue-200/40 mb-4">{clutchStats.clutchesWon}/{clutchStats.totalClutches} clutches won</div>
               {bestClutcher && bestClutcher.totalClutches >= 3 && (
                 <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.04] border border-white/[0.06]">
                   <LazyPlayerImage playerName={bestClutcher.playerName} size="sm" />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold text-white truncate">{bestClutcher.playerName}</div>
-                    <div className="text-xs text-rose-300/60">Clutch Specialist</div>
+                    <div className="text-xs text-blue-300/60">Clutch Specialist</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-lg font-bold text-rose-300">{bestClutcher.clutchConversionRate.toFixed(0)}%</div>
+                    <div className="text-lg font-bold text-blue-300">{bestClutcher.clutchConversionRate.toFixed(0)}%</div>
                     <div className="text-[10px] text-gray-500">{bestClutcher.clutchesWon}/{bestClutcher.totalClutches}</div>
                   </div>
                 </div>
@@ -464,46 +452,6 @@ function HeroInsights({ analysisData, tendenciesData, teamPlayers }: {
           )}
         </div>
       </div>
-
-      {/* Card 6: Player Impact Spotlight */}
-      {topPIVPlayer && (
-        <div className="relative overflow-hidden rounded-2xl group">
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 via-indigo-900/30 to-slate-900" />
-          <div className="absolute top-0 right-0 w-44 h-44 bg-blue-500/8 rounded-full blur-3xl" />
-          <div className="absolute inset-0 border border-blue-500/10 rounded-2xl" />
-          <div className="relative p-6">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-500/20 mb-4">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-300">Star Player</span>
-            </div>
-            <div className="flex items-center gap-4 mb-4">
-              <div className="relative">
-                <div className="absolute -inset-1 rounded-full bg-gradient-to-br from-blue-500/30 to-purple-500/30 blur-sm" />
-                <div className="relative">
-                  <LazyPlayerImage playerName={topPIVPlayer.name} size="lg" />
-                </div>
-              </div>
-              <div>
-                <div className="text-xl font-bold text-white">{topPIVPlayer.name}</div>
-                <div className="text-xs text-blue-300/60">{topPIVPlayer.tRole || 'Player'}</div>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="text-center p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.04]">
-                <div className="text-xl font-bold text-blue-300">{(topPIVPlayer.piv || 0).toFixed(2)}</div>
-                <div className="text-[10px] text-gray-500 mt-0.5">PIV</div>
-              </div>
-              <div className="text-center p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.04]">
-                <div className="text-xl font-bold text-emerald-300">+{pivDelta.toFixed(2)}</div>
-                <div className="text-[10px] text-gray-500 mt-0.5">vs team avg</div>
-              </div>
-              <div className="text-center p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.04]">
-                <div className="text-xl font-bold text-violet-300">{bestMap ? `${(bestMap.winRate * 100).toFixed(0)}%` : '—'}</div>
-                <div className="text-[10px] text-gray-500 mt-0.5">{bestMap ? bestMap.map : 'Best map'}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -618,7 +566,7 @@ function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle }: { t
           <GlassCard className="p-6 border-l-2 border-l-red-500/40">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-medium text-gray-300">T-Side Performance</span>
-              <PerformanceBadge tier={getPerformanceTier(avgTSidePIV, 1.0, true)} />
+              <PerformanceBadge tier={getPerformanceTier(avgTSidePIV, 1.32, true)} />
             </div>
             <div className="text-3xl font-bold text-white tracking-tight">{avgTSidePIV.toFixed(2)}</div>
             <div className="text-xs text-gray-500 mt-1">Average T-Side PIV</div>
@@ -626,7 +574,7 @@ function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle }: { t
           <GlassCard className="p-6 border-l-2 border-l-blue-500/40">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-medium text-gray-300">CT-Side Performance</span>
-              <PerformanceBadge tier={getPerformanceTier(avgCTSidePIV, 1.0, true)} />
+              <PerformanceBadge tier={getPerformanceTier(avgCTSidePIV, 1.42, true)} />
             </div>
             <div className="text-3xl font-bold text-white tracking-tight">{avgCTSidePIV.toFixed(2)}</div>
             <div className="text-xs text-gray-500 mt-1">Average CT-Side PIV</div>
