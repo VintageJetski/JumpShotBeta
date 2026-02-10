@@ -3070,7 +3070,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         if (eventIds.length > 0) {
-          const fetchPlayerStats = async (table: string, select: string) => {
+          const fetchPlayerStats = async (table: string, select: string, useEventFilter: boolean = true) => {
             const allRows: any[] = [];
             const pageSize = 1000;
             for (let i = 0; i < teamSteamIds.length; i += 10) {
@@ -3078,12 +3078,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
               let offset = 0;
               let hasMore = true;
               while (hasMore) {
-                const { data, error } = await supabase
+                let query = supabase
                   .from(table)
-                  .select(select)
-                  .in('event_id', eventIds)
+                  .select(select);
+                if (useEventFilter) {
+                  query = query.in('event_id', eventIds);
+                }
+                query = query
                   .in('steam_id::text', batch)
                   .range(offset, offset + pageSize - 1);
+                const { data, error } = await query;
                 if (error) throw error;
                 if (data && data.length > 0) {
                   allRows.push(...data);
@@ -3099,8 +3103,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           const [utilityStats, generalStats, killStats] = await Promise.all([
             fetchPlayerStats('utility_stats', 'steam_id::text, flashes_thrown, ct_flashes_thrown, t_flashes_thrown, he_thrown, ct_he_thrown, t_he_thrown, infernos_thrown, ct_infernos_thrown, t_infernos_thrown, smokes_thrown, ct_smokes_thrown, t_smokes_thrown, total_util_thrown, total_util_dmg, ct_total_util_dmg, t_total_util_dmg, assisted_flashes, event_id'),
-            fetchPlayerStats('general_stats', 'steam_id::text, trade_kills, trade_deaths, deaths, total_rounds_won, t_rounds_won, ct_rounds_won, event_id'),
-            fetchPlayerStats('kill_stats', 'steam_id::text, kills, first_kills, first_deaths, ct_first_kills, t_first_kills, ct_first_deaths, t_first_deaths, event_id')
+            fetchPlayerStats('general_stats', 'steam_id::text, trade_kills, trade_deaths, deaths, total_rounds_won, t_rounds_won, ct_rounds_won, event_id', false),
+            fetchPlayerStats('kill_stats', 'steam_id::text, kills, first_kills, first_deaths, ct_first_kills, t_first_kills, ct_first_deaths, t_first_deaths, event_id', false)
           ]);
 
           const statsRoundDenom = totalTeamRounds;

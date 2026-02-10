@@ -258,7 +258,6 @@ function TeamOverview({ team, allPlayers, selectedPlayers, onPlayerToggle }: { t
             <div>
               <div className="flex items-center gap-3">
                 <h2 className="text-3xl font-bold text-white tracking-tight">{team.name}</h2>
-                <PerformanceBadge tier={tirTier} />
               </div>
               <p className="text-sm text-gray-500 mt-1">{team.players?.length || 0} players</p>
             </div>
@@ -487,8 +486,8 @@ function StrengthWeaknessCard({
 
   return (
     <>
-      <div className={`border-l-4 ${item.type === 'strength' ? 'border-l-emerald-500/60' : item.type === 'weakness' ? 'border-l-red-500/60' : 'border-l-gray-500/40'}`}>
-        <GlassCard className="transition-all">
+      <div className={`border-l-4 rounded-2xl overflow-hidden ${item.type === 'strength' ? 'border-l-emerald-500/60' : item.type === 'weakness' ? 'border-l-red-500/60' : 'border-l-gray-500/40'}`}>
+        <GlassCard className="transition-all rounded-l-none">
           <Collapsible open={isOpen} onOpenChange={onToggle}>
             <CollapsibleTrigger asChild>
               <div className="p-5 cursor-pointer hover:bg-white/[0.02] transition-colors">
@@ -2176,13 +2175,13 @@ export default function TeamAnalysisPage() {
               <TabsContent value="strengths" className="mt-4 space-y-8">
                 <SidePerformancePanel roundMetrics={analysisData?.roundMetrics || null} drilldownData={analysisData?.roundDrilldown} />
 
-                {weaknesses.length > 0 && (
+                {strengths.length > 0 && (
                   <div>
                     <div className="flex items-center gap-2 mb-4">
-                      <h3 className="text-base font-semibold text-red-400 uppercase tracking-wide">Weaknesses</h3>
+                      <h3 className="text-base font-semibold text-green-400 uppercase tracking-wide">Strengths & Neutral</h3>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {weaknesses.map(item => (
+                      {strengths.map(item => (
                         <StrengthWeaknessCard
                           key={item.id}
                           item={item}
@@ -2195,13 +2194,13 @@ export default function TeamAnalysisPage() {
                   </div>
                 )}
 
-                {strengths.length > 0 && (
+                {weaknesses.length > 0 && (
                   <div>
                     <div className="flex items-center gap-2 mb-4">
-                      <h3 className="text-base font-semibold text-green-400 uppercase tracking-wide">Strengths & Neutral</h3>
+                      <h3 className="text-base font-semibold text-red-400 uppercase tracking-wide">Weaknesses</h3>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {strengths.map(item => (
+                      {weaknesses.map(item => (
                         <StrengthWeaknessCard
                           key={item.id}
                           item={item}
