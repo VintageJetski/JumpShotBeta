@@ -1,0 +1,79 @@
+# JumpShotBeta
+
+## Overview
+
+JumpShotBeta is a CS2 (Counter-Strike 2) analytics and visualization application. It processes player position, movement, and game state data from CS2 matches to provide tactical map analysis, territory control visualization, and gameplay insights. The app features interactive map overlays (currently supporting de_inferno) with player tracking, zone-based territory analysis, and round-by-round playback capabilities.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend
+- **Framework**: React with TypeScript
+- **UI Components**: shadcn/ui component library (Card, Select, Tabs, Button, Slider, Badge, Progress, etc.)
+- **Data Fetching**: TanStack React Query for server state management
+- **Routing**: Client-side routing with pages structure (e.g., `TerritoryPage.tsx`)
+- **Build Tool**: Vite (indicated by `@/` and `@assets/` path aliases)
+- **Styling**: Tailwind CSS (implied by shadcn/ui usage)
+
+### Data Model
+- **Player Data (XYZPlayerData)**: Core data structure containing per-tick player state including:
+  - Position (X, Y, Z coordinates)
+  - Velocity vectors
+  - Health, armor, flash duration
+  - Player identity (steamid, name)
+  - Game context (round number, tick, side, place/zone)
+  - View angles (pitch, yaw)
+- **Map Configuration**: Zone-based spatial mapping with coordinate bounds for translating game coordinates to map image positions
+
+### Map Visualization
+- Uses actual CS2 map images (map overview and radar views) as background layers
+- Coordinate transformation system maps real CS2 game coordinates to pixel positions on map images
+- Zone definitions with bounding boxes, colors, names, and priority levels for territory analysis
+- Supports multiple visualization modes (map view, radar view)
+
+### Backend
+- API server (implied by React Query usage) serving match/player data
+- Client expects REST-style API endpoints
+
+### Project Structure
+```
+client/
+  src/
+    pages/          # Page-level components (TerritoryPage, etc.)
+    components/
+      ui/           # shadcn/ui components
+    assets/         # Map images and static assets
+```
+
+### Key Architectural Decisions
+
+1. **Client-side map rendering over external mapping libraries**: The app renders CS2 maps using static images with custom coordinate transformation rather than using mapping libraries like Leaflet or Mapbox. This gives full control over the CS2-specific coordinate system and avoids unnecessary geographic mapping overhead.
+
+2. **Per-tick data granularity**: The data model captures per-tick player state, enabling detailed playback and movement analysis. This supports features like velocity tracking and precise position history.
+
+3. **Zone-based territory system**: Map areas are defined as named rectangular zones with metadata (priority, color). This simplifies territory control calculations and visualization compared to pixel-level heatmaps.
+
+4. **TanStack React Query for data fetching**: Chosen for its caching, refetching, and server state management capabilities, which are important when dealing with large match datasets.
+
+## External Dependencies
+
+### Frontend Libraries
+- **React** - UI framework
+- **TypeScript** - Type safety
+- **TanStack React Query** - Async server state management
+- **shadcn/ui** - Pre-built accessible UI components
+- **Tailwind CSS** - Utility-first CSS framework
+- **Lucide React** - Icon library
+
+### Static Assets
+- CS2 map images (de_inferno map overview and radar images)
+
+### Development Tools
+- **Vite** - Build tool and dev server
+- **Semgrep** - Static analysis security scanning (configured in `.config/.semgrep/`)
+
+### Database
+- Not yet visible in the provided code, but the app likely needs a data store for match/player data. The backend architecture should support storing and querying large volumes of per-tick game data.
